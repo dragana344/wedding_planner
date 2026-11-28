@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
-import * as eventsLib from "@/lib/venue/events";
+import * as listsClient from "@/lib/venue/event-lists-client";
 import * as menuNumbersClient from "@/lib/venue/menu-numbers-client";
 import { EventsClient } from "@/components/venue/dashboard/EventsClient";
 import { ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
@@ -21,14 +21,19 @@ const event: EventDetail = {
   menuNumbers: { latest: null, previous: null },
 };
 
+const counts = {
+  total: 1203, upcoming_list: 3, today_list: 0, week_list: 1, month_list: 2, past_list: 1200, after_today: 3,
+  upcoming_active: 3, today_active: 0, month_active: 2, guests_active: 1205,
+};
+
 describe("EventsClient deep link (B9 notifications)", () => {
   it("opens the event named in ?event=", () => {
-    const { container } = render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event]} rooms={[]} menuTemplates={[]} initialFilter="all" initialEventId="e1" /></ManagerElevationProvider>);
+    const { container } = render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" initialEventId="e1" /></ManagerElevationProvider>);
     expect(container.ownerDocument.querySelector(".modal-panel")).not.toBeNull();
   });
 
   it("ignores an unknown id", () => {
-    const { container } = render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event]} rooms={[]} menuTemplates={[]} initialFilter="all" initialEventId="nope" /></ManagerElevationProvider>);
+    const { container } = render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" initialEventId="nope" /></ManagerElevationProvider>);
     expect(container.ownerDocument.querySelector(".modal-panel")).toBeNull();
   });
 
@@ -37,7 +42,7 @@ describe("EventsClient deep link (B9 notifications)", () => {
       { id: "a", name: "Класично", isCustom: false, items: [] },
       { id: "b", name: "Посно", isCustom: false, items: [] },
     ] };
-    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event, withMenus]} rooms={[]} menuTemplates={[]} initialFilter="all" /></ManagerElevationProvider>);
+    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event, withMenus]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" /></ManagerElevationProvider>);
     expect(screen.getByText("Класично, Посно")).toBeInTheDocument();
     expect(screen.getByText("Без мени")).toBeInTheDocument();
   });
@@ -48,7 +53,7 @@ describe("EventsClient deep link (B9 notifications)", () => {
       { id: "c", name: "Сопствено", isCustom: true, items: [{ id: "d2", name: "Торта", course: "dessert", photo_path: null }] },
     ] };
     const templates = [{ id: "a", venue_id: "v1", name: "Класично", description: null, items: [{ id: "d1", name: "Супа", course: "starter", photo_path: null }] }];
-    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[withMenus]} rooms={[]} menuTemplates={templates as never} initialFilter="all" /></ManagerElevationProvider>);
+    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[withMenus]} rooms={[]} menuTemplates={templates as never} initialFilter="upcoming" /></ManagerElevationProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Класично, Сопствено" }));
     const cards = Array.from(document.querySelectorAll(".modal-panel .mp-menu-card"));
     expect(cards).toHaveLength(2);
@@ -74,10 +79,10 @@ describe("EventsClient deep link (B9 notifications)", () => {
     });
     const unseen = { ...event, id: "u1", couple_names: "Нови", unseenSections: ["menu_numbers" as const], menuNumbers: { latest: sub(null), previous: null } };
     const seen = { ...event, id: "u2", couple_names: "Видени", menuNumbers: { latest: sub("2026-06-15T10:00:00Z"), previous: null } };
-    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[seen]} rooms={[]} menuTemplates={[]} initialFilter="all" /></ManagerElevationProvider>);
+    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[seen]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" /></ManagerElevationProvider>);
     expect(screen.queryByText("Нови бројки")).not.toBeInTheDocument();
     cleanup();
-    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[unseen]} rooms={[]} menuTemplates={[]} initialFilter="all" /></ManagerElevationProvider>);
+    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[unseen]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" /></ManagerElevationProvider>);
     expect(screen.getByText("Нови бројки")).toBeInTheDocument();
   });
 
@@ -97,10 +102,16 @@ describe("EventsClient deep link (B9 notifications)", () => {
     const unseen = { ...event, menuNumbers: { latest: sub(null), previous: null } };
     const seen = { ...event, menuNumbers: { latest: sub("2026-06-15T10:00:00Z"), previous: null } };
     vi.spyOn(menuNumbersClient, "markMenuNumbersSeenViaApi").mockResolvedValue(undefined);
-    vi.spyOn(eventsLib, "listEventsWithDetails").mockResolvedValue([seen]);
+    vi.spyOn(listsClient, "fetchEventById").mockResolvedValue(seen);
+    vi.spyOn(listsClient, "fetchEventCounts").mockResolvedValue(counts);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).includes("/api/venue/events/private")) return Response.json({ events: [] });
+      throw new Error("offline");
+    });
     const manager = { managerName: "Марко", isOwner: false, token: "t", elevate: async () => ({ ok: true as const }), deAuthorize: () => {}, passwordResetNoticeAt: null, dismissPasswordResetNotice: async () => {} };
-    render(<ManagerElevationContext.Provider value={manager}><EventsClient venueId="v1" initialEvents={[unseen]} rooms={[]} menuTemplates={[]} initialFilter="all" initialEventId="e1" /></ManagerElevationContext.Provider>);
-    expect(screen.getByText("Нови бројки од парот")).toBeInTheDocument();
+    render(<ManagerElevationContext.Provider value={manager}><EventsClient venueId="v1" initialEvents={[unseen]} rooms={[]} menuTemplates={[]} initialFilter="upcoming" initialEventId="e1" /></ManagerElevationContext.Provider>);
+    // A manager's form shows once the contacts and money have arrived.
+    expect(await screen.findByText("Нови бројки од парот")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
     await waitFor(() => expect(screen.queryByText("Нови бројки од парот")).not.toBeInTheDocument());
     expect(document.querySelector(".modal-panel")).not.toBeNull();
@@ -108,12 +119,12 @@ describe("EventsClient deep link (B9 notifications)", () => {
 });
 
 describe("EventsClient filter counts", () => {
-  it("shows how many events each filter chip holds", () => {
-    const past = { ...event, id: "p1", event_date: "2020-01-01" };
-    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event, past]} rooms={[]} menuTemplates={[]} initialFilter="all" /></ManagerElevationProvider>);
+  it("shows the database's count on each view chip and tile", () => {
+    render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={[event]} initialCounts={counts} rooms={[]} menuTemplates={[]} initialFilter="upcoming" /></ManagerElevationProvider>);
     const group = screen.getByRole("group", { name: "Филтри" });
-    expect(group).toHaveTextContent("Сите настани 2");
-    expect(group).toHaveTextContent("Претстојни 1");
-    expect(group).toHaveTextContent("Завршени 1");
+    expect(group).toHaveTextContent("Претстојни 3");
+    expect(group).toHaveTextContent("Поминати 1200");
+    expect(screen.getByText("1,205")).toBeInTheDocument();
+    expect(screen.getByText("Прикажани 1 од 3 настани")).toBeInTheDocument();
   });
 });

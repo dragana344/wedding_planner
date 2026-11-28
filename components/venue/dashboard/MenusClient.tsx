@@ -8,6 +8,7 @@ import { PackageBuilder } from "./PackageBuilder";
 import { EventCustomMenusSection } from "./EventCustomMenusSection";
 import { MenuItemForm } from "@/components/venue/MenuItemForm";
 import { Icon } from "@/components/venue/shell/Icon";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import {
   COURSE_META,
   COURSE_ORDER,
@@ -48,6 +49,8 @@ export function MenusClient({
     null,
   );
   const [creatingTemplate, setCreatingTemplate] = useState(false);
+  // 0190: dishes, prices and packages are changed by a manager only; staff see them.
+  const canEdit = useManagerToken() !== null;
 
   async function refreshItems() {
     // Packages too: deleting a dish removes it from every package (cascade),
@@ -134,7 +137,7 @@ export function MenusClient({
               Пакети
             </button>
           </div>
-          {tab === "packages" ? (
+          {!canEdit ? null : tab === "packages" ? (
             <button
               className="btn btn-gold"
               type="button"
@@ -152,6 +155,11 @@ export function MenusClient({
             </button>
           )}
         </div>
+        {canEdit ? null : (
+          <p className="ev-hint" style={{ margin: "0 16px 8px" }}>
+            Јадења, цени и пакети менува само менаџер. Најавете се како менаџер од менито горе десно.
+          </p>
+        )}
 
         {tab === "packages" ? (
           <>
@@ -162,14 +170,16 @@ export function MenusClient({
               <div className="empty">
                 <b>Нема пакети</b>
                 Создадете пакет и додадете јадења за да го составите.
-                <button
-                  className="btn btn-gold"
-                  type="button"
-                  style={{ marginTop: 12 }}
-                  onClick={() => setCreatingTemplate(true)}
-                >
-                  <Icon name="plus" size="sm" /> Нов пакет
-                </button>
+                {canEdit ? (
+                  <button
+                    className="btn btn-gold"
+                    type="button"
+                    style={{ marginTop: 12 }}
+                    onClick={() => setCreatingTemplate(true)}
+                  >
+                    <Icon name="plus" size="sm" /> Нов пакет
+                  </button>
+                ) : null}
               </div>
             ) : (
               <div className="mp-pk-grid" style={{ padding: "0 16px 16px" }}>
@@ -193,6 +203,7 @@ export function MenusClient({
                       key={template.id}
                       type="button"
                       className="mp-pk-card"
+                      disabled={!canEdit}
                       onClick={() => setEditingTemplateId(template.id)}
                     >
                       <div className="mp-pk-inner">
@@ -229,16 +240,18 @@ export function MenusClient({
                     </button>
                   );
                 })}
-                <button
-                  type="button"
-                  className="mp-pk-new"
-                  onClick={() => setCreatingTemplate(true)}
-                >
-                  <span className="mp-th" style={{ width: 52, height: 52 }}>
-                    <Icon name="plus" size="lg" />
-                  </span>
-                  Креирај нов пакет
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className="mp-pk-new"
+                    onClick={() => setCreatingTemplate(true)}
+                  >
+                    <span className="mp-th" style={{ width: 52, height: 52 }}>
+                      <Icon name="plus" size="lg" />
+                    </span>
+                    Креирај нов пакет
+                  </button>
+                ) : null}
               </div>
             )}
             <ArchivedPackages venueId={venueId} refreshKey={templates} onRestored={refreshTemplates} />

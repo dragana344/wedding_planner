@@ -11,6 +11,10 @@ import { MenuNumbersSection } from "./MenuNumbersSection";
 import { ChangeBox } from "./ChangeBox";
 import { EventSeatingOverlay } from "./EventSeatingOverlay";
 import { MiniEventTablesTab } from "./MiniEventTablesTab";
+import { MiniRoomTablesPicker } from "./MiniRoomTablesPicker";
+import { checkSpaceViaApi } from "@/lib/venue/space-client";
+import type { SpaceCheckInput } from "@/lib/venue/space";
+import { getReservationForEvent } from "@/lib/venue/reservations";
 import { PriceCalculator, type PerGuestPrice } from "@/components/venue/events/PriceCalculator";
 import { priceComparison, totalMatchesPerGuest } from "@/lib/venue/price";
 import { estimateNote, sentMeals } from "@/lib/menu-numbers";
@@ -26,6 +30,7 @@ import {
   updateEventViaApi,
   updateEventContactInfoViaApi,
   updateEventFinanceViaApi,
+  updateEventStatusViaApi,
   regenerateEventPasswordViaApi,
 } from "@/lib/venue/events-client";
 import { fetchMenuUsage } from "@/lib/venue/menu-usage-client";
@@ -51,8 +56,9 @@ import { errorMessage } from "@/lib/venue/user-error";
 import { fetchEventChanges, type EventChangesData } from "@/lib/venue/changes-client";
 import { groupBySection, unseenChanges } from "@/lib/changes/rules";
 import { todayIn } from "@/lib/date";
-import { DEPOSIT_OVER_TOTAL_ERROR, depositExceedsTotal } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/events";
 import { TimeInput } from "@/components/shared/TimeInput";
+import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR, endsNextDay } from "@/lib/venue/event-end";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline, formatDeadline, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
 
 function PrivateLoading({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
@@ -68,6 +74,9 @@ function PrivateLoading({ failed, onRetry }: { failed: boolean; onRetry?: () => 
     </p>
   );
 }
+
+/** Shown before a new couple password is made (decision 8). */
+const REGENERATE_WARNING = "Сите што се најавени (вклучително ко-организаторите) ќе бидат одјавени.";
 
 export function EventEditForm({
   event,
@@ -88,9 +97,11 @@ export function EventEditForm({
   menuTemplates: (MenuTemplate & { items: MenuItem[] })[];
   onClose: () => void;
   onChanged: () => void;
-  /** True for past events: every field renders disabled and save/add actions
-   * are hidden, but deleting the event is still allowed either way — staff
-   * choice, never automatic. */
+  /** True once the event has ended (decision 4: its end time, not midnight):
+   * the couple's planning (details, halls, menus, seating, numbers) renders
+   * disabled, while the status, finances and contact stay editable for a
+   * manager. Deleting the event is still allowed either way — staff choice,
+   * never automatic. */
   readOnly?: boolean;
   /** Whether `event` carries the manager-only contacts and money (0117).
    * False while they are still loading for a manager — the two sections
@@ -111,6 +122,30 @@ export function EventEditForm({
   const [eventType, setEventType] = useState<EventType>(event.event_type);
   const [eventTypeLabel, setEventTypeLabel] = useState(event.event_type_label ?? "");
   const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>(event.room_ids);
+  // Decision 2: a mini event moved to another hall chooses its tables there
+  // in the same save (only when it already had tables in the old one).
+  const isMini = event.seating_mode === "mini";
+  const newMiniRoomId =
+    isMini && selectedRoomIds.length === 1 && !event.room_ids.includes(selectedRoomIds[0]) ? selectedRoomIds[0] : null;
+  const [miniReservation, setMiniReservation] = useState<{ id: string; hasTables: boolean } | null | undefined>(undefined);
+  const [newRoomTables, setNewRoomTables] = useState<{ roomId: string | null; ids: string[] }>({ roomId: null, ids: [] });
+  const newRoomTableIds = newRoomTables.roomId === newMiniRoomId ? newRoomTables.ids : [];
+  const needsNewTables = Boolean(newMiniRoomId && miniReservation?.hasTables);
+  useEffect(() => {
+    if (!newMiniRoomId || miniReservation !== undefined) return;
+    let cancelled = false;
+    getReservationForEvent(event.id)
+      .then((r) => {
+        if (!cancelled) setMiniReservation(r ? { id: r.id, hasTables: r.table_ids.length > 0 } : null);
+      })
+      .catch(() => {
+        // Unknown: the save itself still says "Изберете маси во новата сала." when needed.
+        if (!cancelled) setMiniReservation(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [newMiniRoomId, event.id, miniReservation]);
   const [seatingSelfEditEnabled, setSeatingSelfEditEnabled] = useState<boolean | null>(event.seating_self_edit_enabled);
   // 0180: empty follows the venue's "N days before the event".
   const [rsvpDeadline, setRsvpDeadline] = useState(event.rsvp_deadline ?? "");
@@ -184,6 +219,8 @@ export function EventEditForm({
   const [contactError, setContactError] = useState<string | null>(null);
   const [totalPrice, setTotalPrice] = useState(event.total_price !== null ? String(event.total_price) : "");
   const [depositPaid, setDepositPaid] = useState(event.deposit_paid !== null ? String(event.deposit_paid) : "");
+  // 0187: everything received so far, the deposit included (empty: only the deposit).
+  const [amountPaid, setAmountPaid] = useState(event.amount_paid != null ? String(event.amount_paid) : "");
   // 0182: the calculator's per-guest price behind the total, if it was priced that way.
   const [perGuest, setPerGuest] = useState<PerGuestPrice | null>(
     event.price_per_guest != null && event.contracted_guests != null ? { price: Number(event.price_per_guest), guests: event.contracted_guests } : null,
@@ -293,6 +330,8 @@ export function EventEditForm({
   }, [event.id]);
 
   async function handleRegeneratePassword() {
+    // Decision 8: a new password signs everyone out — say so first.
+    if (!window.confirm(`${REGENERATE_WARNING}\nДа се генерира нова лозинка?`)) return;
     setRegenerateError(null);
     setIsRegenerating(true);
     try {
@@ -352,6 +391,10 @@ export function EventEditForm({
       setFinanceError(DEPOSIT_OVER_TOTAL_ERROR);
       return;
     }
+    if (paidBelowDeposit(amountPaid, depositPaid)) {
+      setFinanceError(PAID_BELOW_DEPOSIT_ERROR);
+      return;
+    }
     setIsSavingFinance(true);
     try {
       const total = totalPrice === "" ? null : Number(totalPrice);
@@ -360,6 +403,7 @@ export function EventEditForm({
       await updateEventFinanceViaApi(event.id, {
         total_price: total,
         deposit_paid: depositPaid === "" ? null : Number(depositPaid),
+        amount_paid: amountPaid === "" ? null : Number(amountPaid),
         price_per_guest: keep ? perGuest.price : null,
         contracted_guests: keep ? perGuest.guests : null,
       }, managerToken);
@@ -397,16 +441,86 @@ export function EventEditForm({
   }
 
   function toggleRoom(roomId: string) {
+    // A mini event is in exactly one hall: picking another one moves it.
     setSelectedRoomIds((prev) =>
-      prev.includes(roomId) ? prev.filter((id) => id !== roomId) : [...prev, roomId]
+      isMini ? [roomId] : prev.includes(roomId) ? prev.filter((id) => id !== roomId) : [...prev, roomId]
     );
   }
+
+  // Decision 3: no space at the new date, hours or halls — said before
+  // saving. Only asked when one of those (or a reopened status) changed,
+  // so an event already sharing its hall stays editable for anything else.
+  // The database refuses the save anyway when there is no space.
+  const inactive = (s: EventStatus) => s === "cancelled" || s === "completed";
+  const sameRooms =
+    selectedRoomIds.length === event.room_ids.length && selectedRoomIds.every((id) => event.room_ids.includes(id));
+  // 0191: a new date, new hours or other halls need both times; an older
+  // event without them stays editable for everything else.
+  const whenWhereChanged =
+    eventDate !== event.event_date ||
+    (startTime || null) !== (event.start_time?.slice(0, 5) ?? null) ||
+    (endTime || null) !== (event.end_time?.slice(0, 5) ?? null) ||
+    !sameRooms;
+  const slotChanged = whenWhereChanged || (inactive(event.status) && !inactive(status)) || newRoomTableIds.length > 0;
+  const spaceInput: SpaceCheckInput | null =
+    !locked && slotChanged && !inactive(status) && eventDate && selectedRoomIds.length > 0
+      ? {
+          kind: event.seating_mode,
+          room_ids: selectedRoomIds,
+          date: eventDate,
+          start_time: startTime || null,
+          end_time: endTime || null,
+          table_ids: newRoomTableIds,
+          exclude_event_id: event.id,
+        }
+      : null;
+  const spaceKey = spaceInput ? JSON.stringify(spaceInput) : "";
+  const [spaceConflict, setSpaceConflict] = useState<string | null>(null);
+  useEffect(() => {
+    if (!spaceKey) {
+      setSpaceConflict(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      checkSpaceViaApi(JSON.parse(spaceKey), controller.signal)
+        .then(setSpaceConflict)
+        .catch(() => {
+          if (!controller.signal.aborted) setSpaceConflict(null);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [spaceKey]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (whenWhereChanged && !startTime) {
+      setError(EVENT_START_REQUIRED_ERROR);
+      return;
+    }
+    if (whenWhereChanged && !endTime) {
+      setError(EVENT_END_REQUIRED_ERROR);
+      return;
+    }
+    if (needsNewTables && newRoomTableIds.length === 0) {
+      setError("Изберете маси во новата сала.");
+      return;
+    }
     setIsSubmitting(true);
     try {
+      // Asked once more right before saving; if asking fails, the database still decides.
+      if (spaceInput) {
+        const conflict = await checkSpaceViaApi(spaceInput).catch(() => null);
+        setSpaceConflict(conflict);
+        if (conflict) {
+          setError(conflict);
+          return;
+        }
+      }
       const input: UpdateEventInput = {
         couple_names: coupleNames,
         event_date: eventDate,
@@ -420,6 +534,7 @@ export function EventEditForm({
         seating_self_edit_enabled: seatingSelfEditEnabled,
         rsvp_deadline: shownDeadline || null,
         ...diffMenus(),
+        ...(newMiniRoomId && newRoomTableIds.length > 0 ? { table_ids: newRoomTableIds } : {}),
       };
       await updateEventViaApi(event.id, input, managerToken);
       onChanged();
@@ -428,6 +543,24 @@ export function EventEditForm({
       setError(errorMessage(err, "Не успеа зачувувањето на промените. Обидете се повторно."));
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  // Decision 4: after the event only the status is saved from here (the
+  // rest of the form is the couple's planning, closed by now).
+  const [isSavingStatus, setIsSavingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  async function handleSaveStatus(e: React.FormEvent) {
+    e.preventDefault();
+    setStatusError(null);
+    setIsSavingStatus(true);
+    try {
+      await updateEventStatusViaApi(event.id, status, managerToken);
+      onChanged();
+    } catch (err) {
+      setStatusError(errorMessage(err, "Не успеа зачувувањето на статусот. Обидете се повторно."));
+    } finally {
+      setIsSavingStatus(false);
     }
   }
 
@@ -483,7 +616,7 @@ export function EventEditForm({
         <h2>{event.couple_names}</h2>
         <div className="ev-head-actions">
           {readOnly ? (
-            <span className="ev-hint">Само за преглед</span>
+            <span className="ev-hint">Настанот заврши</span>
           ) : !canEdit ? (
             <span className="ev-hint">Потребна е најава како менаџер за уредување</span>
           ) : (
@@ -556,7 +689,47 @@ export function EventEditForm({
         ) : null}
       </div>
 
+      {readOnly ? (
+        <form onSubmit={handleSaveStatus} className="ev-fieldset" aria-label="Статус по настанот">
+          <p className="ev-hint" style={{ margin: "0 0 8px" }}>
+            Настанот заврши: гостите, седењето и менијата повеќе не се менуваат. Статусот, финансиите и контактот можете
+            да ги менувате.
+          </p>
+          <div className="ev-form-grid">
+            <div className="ev-field">
+              <label className="lab-s" htmlFor="edit-status">
+                Статус
+              </label>
+              <select
+                id="edit-status"
+                className="fld"
+                value={status}
+                disabled={!canEdit}
+                onChange={(e) => setStatus(e.target.value as EventStatus)}
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{statusError}</p> : null}
+          {canEdit && status !== event.status ? (
+            <button type="submit" className="btn btn-ghost" style={{ marginTop: 8 }} disabled={isSavingStatus}>
+              {isSavingStatus ? "Се зачувува..." : "Зачувај статус"}
+            </button>
+          ) : null}
+        </form>
+      ) : null}
+
       <form id="event-edit-form" onSubmit={handleSave} className="ev-form">
+        {!event.end_time && !readOnly ? (
+          <p role="status" className="ev-warn" data-testid="end-time-missing" style={{ margin: "0 0 10px" }}>
+            Додадете крај на настанот за салата да биде правилно зафатена.
+          </p>
+        ) : null}
         <fieldset className="ev-form-grid" disabled={locked} style={{ border: 0, padding: 0, margin: 0 }}>
           <div className="ev-field ev-field-wide">
             <label className="lab-s" htmlFor="edit-couple-names">
@@ -587,16 +760,21 @@ export function EventEditForm({
 
           <div className="ev-field">
             <label className="lab-s" htmlFor="edit-start-time">
-              Почеток
+              Почеток <span className="req">*</span>
             </label>
             <TimeInput id="edit-start-time" className="fld" value={startTime} onChange={setStartTime} />
           </div>
 
           <div className="ev-field">
             <label className="lab-s" htmlFor="edit-end-time">
-              Крај
+              Крај <span className="req">*</span>
             </label>
             <TimeInput id="edit-end-time" className="fld" value={endTime} onChange={setEndTime} />
+            {endsNextDay(startTime, endTime) ? (
+              <p className="ev-hint" data-testid="ends-next-day">
+                завршува следниот ден
+              </p>
+            ) : null}
           </div>
 
           <div className="ev-field">
@@ -674,6 +852,7 @@ export function EventEditForm({
             </p>
           </div>
 
+          {readOnly ? null : (
           <div className="ev-field">
             <label className="lab-s" htmlFor="edit-status">
               Статус
@@ -691,6 +870,7 @@ export function EventEditForm({
               ))}
             </select>
           </div>
+          )}
 
           <div className="ev-field ev-field-wide ev-menus">
             <div className="ev-menus-head">
@@ -769,7 +949,8 @@ export function EventEditForm({
             {rooms.length === 0 ? (
               <p className="ev-hint">Нема дефинирани простории за овој локал.</p>
             ) : (
-              rooms.map((room) => {
+              // 0190: an archived hall only while this event is already in it.
+              rooms.filter((room) => !room.archived_at || event.room_ids.includes(room.id)).map((room) => {
                 const isChecked = selectedRoomIds.includes(room.id);
                 // Only a room already attached to the event has a seating layout
                 // to open — a room just checked in this unsaved edit doesn't
@@ -785,9 +966,9 @@ export function EventEditForm({
                         disabled={locked}
                         onChange={() => toggleRoom(room.id)}
                       />
-                      {room.name}
+                      {room.archived_at ? `${room.name} (архивирана)` : room.name}
                     </label>
-                    {canEditSeating && event.seating_mode === "mini" ? (
+                    {canEditSeating && isMini ? (
                       <button type="button" className="ev-room-toggle" onClick={() => setShowMiniTables(true)}>
                         <Icon name="tables" size="sm" />
                         Маси
@@ -807,6 +988,24 @@ export function EventEditForm({
               })
             )}
           </div>
+          {needsNewTables && newMiniRoomId ? (
+            <MiniRoomTablesPicker
+              roomId={newMiniRoomId}
+              roomName={rooms.find((r) => r.id === newMiniRoomId)?.name ?? ""}
+              date={eventDate}
+              startTime={startTime}
+              endTime={endTime || null}
+              excludeReservationId={miniReservation?.id ?? null}
+              selected={newRoomTableIds}
+              onChange={(ids) => setNewRoomTables({ roomId: newMiniRoomId, ids })}
+              disabled={locked}
+            />
+          ) : null}
+          {spaceConflict && error !== spaceConflict ? (
+            <p role="alert" className="ev-warn" data-testid="space-conflict" style={{ margin: "6px 0 0" }}>
+              {spaceConflict}
+            </p>
+          ) : null}
         </fieldset>
 
         {event.seating_mode === "full" ? (
@@ -842,6 +1041,7 @@ export function EventEditForm({
         eventId={event.id}
         menuNumbers={event.menuNumbers}
         eventDate={event.event_date}
+        ended={readOnly}
         createdAt={event.created_at}
         menus={event.menus}
         menuChoicePending={event.menuChoicePending ?? 0}
@@ -859,7 +1059,7 @@ export function EventEditForm({
           <PrivateLoading failed={privateFailed} onRetry={onRetryPrivate} />
         ) : (
           <form onSubmit={handleSaveFinance}>
-            <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+            <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
               <div className="ev-form-grid">
                 <div className="ev-field">
                   <label className="lab-s" htmlFor="edit-total-price">
@@ -903,10 +1103,28 @@ export function EventEditForm({
                     onChange={(e) => setDepositPaid(e.target.value)}
                   />
                 </div>
+                <div className="ev-field">
+                  <label className="lab-s" htmlFor="edit-amount-paid">
+                    Платено вкупно (МКД)
+                  </label>
+                  <input
+                    id="edit-amount-paid"
+                    className="fld"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={amountPaid}
+                    placeholder={depositPaid || undefined}
+                    onChange={(e) => setAmountPaid(e.target.value)}
+                  />
+                  <p className="ev-hint" style={{ margin: "4px 0 0" }}>
+                    Со капарот. Празно: платен е само капарот.
+                  </p>
+                </div>
               </div>
             </fieldset>
             {financeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{financeError}</p> : null}
-            {locked ? null : (
+            {!canEdit ? null : (
               <button type="submit" className="btn btn-ghost" disabled={isSavingFinance}>
                 {isSavingFinance ? "Се зачувува..." : "Зачувај финансии"}
               </button>
@@ -924,7 +1142,7 @@ export function EventEditForm({
           <PrivateLoading failed={privateFailed} onRetry={onRetryPrivate} />
         ) : (
           <form onSubmit={handleSaveContactInfo}>
-            <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+            <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
             <div className="ev-form-grid">
               <div className="ev-field">
                 <input
@@ -971,7 +1189,7 @@ export function EventEditForm({
             ) : null}
             </fieldset>
             {contactError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{contactError}</p> : null}
-            {locked ? null : (
+            {!canEdit ? null : (
               <button type="submit" className="btn btn-ghost" disabled={isSavingContact}>
                 {isSavingContact ? "Се зачувува..." : "Зачувај контакт"}
               </button>
@@ -992,7 +1210,7 @@ export function EventEditForm({
           </p>
         ) : null}
         {regenerateError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 8px" }}>{regenerateError}</p> : null}
-        {locked ? null : (
+        {!canEdit ? null : (
           <button type="button" onClick={handleRegeneratePassword} disabled={isRegenerating} className="btn btn-ghost">
             {isRegenerating ? "Се генерира..." : "Генерирај нова лозинка"}
           </button>
@@ -1015,7 +1233,7 @@ export function EventEditForm({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt="" style={{ width: 64, height: 64, borderRadius: 10, objectFit: "cover" }} />
                   </button>
-                  {locked ? null : (
+                  {!canEdit ? null : (
                     <button
                       type="button"
                       onClick={() => handleShowcaseDelete(photo.id)}
@@ -1039,7 +1257,7 @@ export function EventEditForm({
             })}
           </div>
         )}
-        {locked ? null : (
+        {!canEdit ? null : (
           <label className="btn btn-ghost" style={{ display: "inline-flex", cursor: "pointer" }}>
             <Icon name="plus" size="sm" />
             {isUploadingShowcase ? "Се прикачува..." : "Додади фотографија"}

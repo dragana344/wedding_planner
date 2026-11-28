@@ -128,33 +128,67 @@ export async function listMenuTemplatesWithItems(
   }));
 }
 
-export async function createMenuTemplate(
-  venueId: string,
-  name: string,
-  description?: string,
-): Promise<MenuTemplate> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("menu_templates")
-    .insert({ venue_id: venueId, name, description: description ?? null })
-    .select("id, venue_id, name, description")
-    .single();
+export const MENU_DISH_NOT_OURS_ERROR = "Едно или повеќе јадења не се од овој локал.";
+
+export type MenuTemplateSaved = {
+  template: MenuTemplate;
+  /** Name, description and dish names before the save; null for a new package (for the audit row). */
+  before: { name: string; description: string | null; dishes: string[] } | null;
+  dishes: string[];
+};
+
+async function dishNames(venueId: string, itemIds: string[], client: SupabaseClient): Promise<string[]> {
+  const unique = Array.from(new Set(itemIds));
+  if (unique.length === 0) return [];
+  const { data, error } = await client.from("menu_items").select("id, name").eq("venue_id", venueId).in("id", unique);
   if (error) throw error;
-  return data;
+  if ((data ?? []).length !== unique.length) throw new Error(MENU_DISH_NOT_OURS_ERROR);
+  return (data ?? []).map((d) => d.name as string).sort();
 }
 
-export async function updateMenuTemplate(
-  templateId: string,
-  name: string,
-  description: string | null,
-): Promise<MenuTemplate> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("menu_templates")
-    .update({ name, description })
-    .eq("id", templateId)
-    .select("id, venue_id, name, description")
-    .single();
+/**
+ * POST /api/venue/menus/templates and PATCH .../templates/[id] (manager,
+ * service role since 0190): a standard package's name, description and
+ * dishes, saved together. A new package that then fails on its dishes is
+ * removed again. Null when `templateId` isn't one of this venue's packages.
+ */
+export async function saveMenuTemplate(
+  venueId: string,
+  templateId: string | null,
+  input: { name: string; description: string | null; itemIds: string[] },
+  client: SupabaseClient,
+): Promise<MenuTemplateSaved | null> {
+  const dishes = await dishNames(venueId, input.itemIds, client);
+  let before: MenuTemplateSaved["before"] = null;
+  if (templateId) {
+    const { data, error } = await client
+      .from("menu_templates")
+      .select("id, name, description, menu_template_items(menu_items(name))")
+      .eq("id", templateId)
+      .eq("venue_id", venueId)
+      .is("event_id", null)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const links = (data.menu_template_items ?? []) as unknown as { menu_items: { name: string } | null }[];
+    before = {
+      name: data.name,
+      description: data.description,
+      dishes: links.flatMap((l) => (l.menu_items ? [l.menu_items.name] : [])).sort(),
+    };
+  }
+  const fields = { name: input.name, description: input.description };
+  const { data: template, error } = templateId
+    ? await client.from("menu_templates").update(fields).eq("id", templateId).select("id, venue_id, name, description").single()
+    : await client.from("menu_templates").insert({ venue_id: venueId, ...fields }).select("id, venue_id, name, description").single();
   if (error) throw error;
-  return data;
+  try {
+    await setMenuTemplateItems(template.id, input.itemIds, client);
+  } catch (err) {
+    if (!templateId) await client.from("menu_templates").delete().eq("id", template.id);
+    throw err;
+  }
+  return { template, before, dishes };
 }
 
 /**
@@ -193,12 +227,25 @@ export function packageInEventsMessage(count: number): string {
  * Takes a package off the venue's list. One that any event uses — upcoming
  * or past — is archived instead of deleted (0181): the event keeps the menu
  * and the guests keep their choice of it; only changing the event's own menus
- * takes it off an event. One nobody uses is deleted. Returns which it was.
+ * takes it off an event. One nobody uses is deleted. Returns which it was,
+ * or null when it isn't one of this venue's packages. Runs in DELETE
+ * /api/venue/menus/templates/[id] (manager, service role): staff can't
+ * delete packages from the browser since 0189.
  */
 export async function deleteMenuTemplate(
+  venueId: string,
   templateId: string,
-  client: SupabaseClient = resolveSupabaseClient(),
-): Promise<"archived" | "deleted"> {
+  client: SupabaseClient,
+): Promise<"archived" | "deleted" | null> {
+  const { data: template, error: findError } = await client
+    .from("menu_templates")
+    .select("id")
+    .eq("id", templateId)
+    .eq("venue_id", venueId)
+    .is("event_id", null)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (!template) return null;
   const { upcoming, past } = await countEventsUsingTemplate(templateId, client);
   const { error } =
     upcoming + past > 0
@@ -224,11 +271,24 @@ export async function listArchivedMenuTemplates(
   return (data ?? []) as { id: string; name: string; archived_at: string }[];
 }
 
-/** "Врати": an archived package goes back on the venue's list (offered for new events again). */
-export async function restoreMenuTemplate(templateId: string, client: SupabaseClient = resolveSupabaseClient()): Promise<void> {
-  const { data, error } = await client.from("menu_templates").update({ archived_at: null }).eq("id", templateId).select("id");
+/**
+ * "Врати": an archived package goes back on the venue's list (offered for
+ * new events again). POST /api/venue/menus/templates/[id]/restore (manager,
+ * service role since 0190); its name, or null when it isn't this venue's
+ * archived package.
+ */
+export async function restoreMenuTemplate(venueId: string, templateId: string, client: SupabaseClient): Promise<string | null> {
+  const { data, error } = await client
+    .from("menu_templates")
+    .update({ archived_at: null })
+    .eq("id", templateId)
+    .eq("venue_id", venueId)
+    .is("event_id", null)
+    .not("archived_at", "is", null)
+    .select("name")
+    .maybeSingle();
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Пакетот не е пронајден.");
+  return data?.name ?? null;
 }
 
 export interface MenuTemplateWithItemCount extends MenuTemplate {
@@ -308,7 +368,8 @@ export async function listMenuTemplateItems(
 export async function setMenuTemplateItems(
   templateId: string,
   menuItemIds: string[],
-  client: SupabaseClient = resolveSupabaseClient(),
+  // Service role only since 0190 (the manager routes and event custom menus).
+  client: SupabaseClient,
 ): Promise<void> {
   const { error } = await client.rpc("replace_menu_template_items", {
     p_template_id: templateId,
@@ -317,36 +378,38 @@ export async function setMenuTemplateItems(
   if (error) throw error;
 }
 
-export async function addMenuItem(input: MenuItemInput): Promise<MenuItem> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("menu_items")
-    .insert(input)
-    .select(MENU_ITEM_COLUMNS)
-    .single();
+/** POST /api/venue/menus/items (manager, service role since 0190). */
+export async function addMenuItem(input: MenuItemInput & { photo_path?: string | null }, client: SupabaseClient): Promise<MenuItem> {
+  const { data, error } = await client.from("menu_items").insert(input).select(MENU_ITEM_COLUMNS).single();
   if (error) throw error;
   return data;
 }
 
+/** PATCH /api/venue/menus/items/[id] (manager, service role since 0190): the dish before and after; null when it isn't this venue's. */
 export async function updateMenuItem(
+  venueId: string,
   itemId: string,
   input: MenuItemUpdateInput,
-): Promise<MenuItem> {
-  const { data, error } = await resolveSupabaseClient()
+  client: SupabaseClient,
+): Promise<{ before: MenuItem; after: MenuItem } | null> {
+  const { data: before, error: findError } = await client
     .from("menu_items")
-    .update(input)
-    .eq("id", itemId)
     .select(MENU_ITEM_COLUMNS)
-    .single();
+    .eq("id", itemId)
+    .eq("venue_id", venueId)
+    .maybeSingle();
+  if (findError) throw findError;
+  if (!before) return null;
+  const { data: after, error } = await client.from("menu_items").update(input).eq("id", itemId).select(MENU_ITEM_COLUMNS).single();
   if (error) throw error;
-  return data;
+  return { before, after };
 }
 
-export async function deleteMenuItem(itemId: string): Promise<void> {
-  const { error } = await resolveSupabaseClient()
-    .from("menu_items")
-    .delete()
-    .eq("id", itemId);
+/** Removes a dish of this venue (DELETE /api/venue/menus/items/[id], manager, service role since 0189); its name, or null when it isn't this venue's. */
+export async function deleteMenuItem(venueId: string, itemId: string, client: SupabaseClient): Promise<string | null> {
+  const { data, error } = await client.from("menu_items").delete().eq("id", itemId).eq("venue_id", venueId).select("name");
   if (error) throw error;
+  return (data ?? [])[0]?.name ?? null;
 }
 
 export type EventCustomMenu = MenuTemplate & {

@@ -664,7 +664,7 @@ describe("final review fixes", () => {
     const past = await newEvent("Мината PUT", "2020-05-01");
     const refused = await put(past, { name: "Х", item_ids: [dishA] }, managerToken);
     expect(refused.status).toBe(409);
-    expect((await refused.json()).error).toBe("Настанот е во минатото и повеќе не може да се уредува.");
+    expect((await refused.json()).error).toBe("Настанот заврши. Податоците за планирање повеќе не се менуваат; статусот и финансиите остануваат достапни.");
     expect((await admin.from("menu_templates").select("id").eq("event_id", past)).data).toHaveLength(0);
 
     const ev = await newEvent("Празно", "2099-04-03");
@@ -711,6 +711,8 @@ describe("custom menu built in the new-event form", () => {
     return {
       couple_names: name,
       event_date: "2099-05-01",
+      start_time: "18:00",
+      end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "par@example.com", contact_phone: "070 123 456" },

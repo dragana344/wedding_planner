@@ -64,11 +64,11 @@ describe("NotificationsList", () => {
     expect(yellow.getAttribute("href")).toBe("/venue/notifications?notifFrom=2028-01-01&color=yellow");
     expect(screen.getByRole("link", { name: "Бројки за мени" })).toHaveAttribute("aria-current", "true");
     expect(yellow).not.toHaveAttribute("aria-current");
-    expect(screen.getAllByRole("link").filter((l) => ["Настани", "Пристап", "Приватност"].includes(l.textContent ?? ""))).toHaveLength(3);
+    expect(screen.getAllByRole("link").filter((l) => ["Настани", "Пристап и поставки", "Приватност"].includes(l.textContent ?? ""))).toHaveLength(3);
     expect(screen.getByRole("link", { name: "Сите" }).getAttribute("href")).toBe("/venue/notifications?notifFrom=2028-01-01");
   });
 
-  it("shows the manager filter as links that keep other params, marks the active one, and clears with Сите менаџери (0133)", () => {
+  it("shows the manager filter as links that keep other params, marks the active one, and clears with Сите (0133/0188)", () => {
     render(
       <NotificationsList
         items={[base]}
@@ -82,7 +82,7 @@ describe("NotificationsList", () => {
     const goran = screen.getByRole("link", { name: "Горан" });
     expect(goran).not.toHaveAttribute("aria-current");
     expect(decodeURIComponent(goran.getAttribute("href")!)).toBe("/venue/notifications?notifFrom=2028-01-01&color=red&manager=Горан");
-    const all = screen.getByRole("link", { name: "Сите менаџери" });
+    const all = screen.getByRole("link", { name: "Сите" });
     expect(all.getAttribute("href")).toBe("/venue/notifications?notifFrom=2028-01-01&color=red");
   });
 

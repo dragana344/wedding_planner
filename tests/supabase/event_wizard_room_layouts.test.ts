@@ -32,11 +32,14 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
+// A day of its own per event: a full event takes its halls for the evening (0186).
+let day = 0;
 function createFull(over: Record<string, unknown>) {
+  day += 1;
   return admin.rpc("create_event_full", {
     p_venue_id: venueId,
     p_couple_names: "Ана и Марко",
-    p_event_date: "2030-09-01",
+    p_event_date: `2030-09-${String(day).padStart(2, "0")}`,
     p_start_time: "18:00",
     p_end_time: "23:00",
     p_event_type: "wedding",

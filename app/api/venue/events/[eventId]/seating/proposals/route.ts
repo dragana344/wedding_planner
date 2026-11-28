@@ -5,7 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { listEventLayoutElements } from "@/lib/venue/floorplan";
-import { assertEventNotPast, EventNotFoundError, PastEventError } from "@/lib/venue/events";
+import { assertEventNotEnded, EventNotFoundError, PastEventError } from "@/lib/venue/events";
 import { requireManagerElevation } from "@/lib/venue/manager-guard";
 import {
   createSeatingProposal,
@@ -107,13 +107,13 @@ export const POST = withPublic(
     try {
       if (body.op === "send") {
         await assertEventRoom(client, venueId, eventId, body.room_id);
-        await assertEventNotPast(eventId, venueId, client);
+        await assertEventNotEnded(eventId, venueId, client);
         const elements = await listEventLayoutElements(eventId, body.room_id, client);
         return NextResponse.json(await createSeatingProposal(eventId, body.room_id, "venue", elements, { client, createdBy: elevation.managerName }));
       }
       const roomId = await roomOfProposal(client, eventId, body.proposal_id);
       await assertEventRoom(client, venueId, eventId, roomId);
-      await assertEventNotPast(eventId, venueId, client);
+      await assertEventNotEnded(eventId, venueId, client);
       if (body.op === "approve") return NextResponse.json(await approveSeatingProposal(body.proposal_id, elevation.managerName, client));
       return NextResponse.json(await rejectSeatingProposal(body.proposal_id, elevation.managerName, body.note ?? null, client));
     } catch (err) {

@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/venue/rooms", () => ({ createRoom: vi.fn() }));
+// 0190: a new hall goes through the manager route (rooms-client).
+vi.mock("@/lib/venue/rooms-client", () => ({ createRoomViaApi: vi.fn() }));
 
-import { createRoom } from "@/lib/venue/rooms";
+import { createRoomViaApi as createRoom } from "@/lib/venue/rooms-client";
 import { AddRoomForm } from "@/components/venue/dashboard/AddRoomForm";
 
 const create = vi.mocked(createRoom);
@@ -22,7 +23,7 @@ describe("AddRoomForm", () => {
     fireEvent.change(screen.getByLabelText("Линк до мапа (опционално)"), { target: { value: "https://maps.example/x" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај просторија" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(create).toHaveBeenCalledWith("v1", "Голема сала", { address: "Водно бб", map_url: "https://maps.example/x" });
+    expect(create).toHaveBeenCalledWith("Голема сала", { address: "Водно бб", map_url: "https://maps.example/x" }, null);
   });
 
   it("still works with just a name", async () => {
@@ -31,7 +32,7 @@ describe("AddRoomForm", () => {
     fireEvent.change(screen.getByLabelText(/Име на просторијата/), { target: { value: "Мала сала" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај просторија" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(create).toHaveBeenCalledWith("v1", "Мала сала", { address: "", map_url: "" });
+    expect(create).toHaveBeenCalledWith("Мала сала", { address: "", map_url: "" }, null);
   });
 
   it("shows the map-link error from the server", async () => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runAuthUserDeletionRetries, runRetentionPurge, runScheduledVenueDeletions } from "@/lib/privacy/retention";
+import { runEventCompletion } from "@/lib/venue/event-completion";
 import { errorFields, log } from "@/lib/log";
 import { safeEqual } from "@/lib/security/safe-equal";
 
@@ -8,8 +9,9 @@ import { safeEqual } from "@/lib/security/safe-equal";
 // ended, one at a time, and old contact-form messages and closed support
 // tickets (0170, 0176, 0178); deletes venues whose admin-scheduled deletion
 // is due (0172); and retries staff Auth users a venue deletion could not
-// remove (0178). The three run independently: one failing does not skip
-// the others.
+// remove (0178). Also marks the events that have ended as "Завршен" (0187,
+// decision 4). The four run independently: one failing does not skip the
+// others.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -18,9 +20,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   let failed = false;
+  let completed = {};
   let purge = {};
   let venues = {};
   let authUsers = {};
+  try {
+    completed = await runEventCompletion();
+    log("info", "event_completion", completed);
+  } catch (err) {
+    failed = true;
+    log("error", "event_completion_failed", errorFields(err));
+  }
   try {
     purge = await runRetentionPurge();
     log("info", "retention_purge", purge);
@@ -43,5 +53,5 @@ export async function GET(request: NextRequest) {
     log("error", "auth_user_deletion_retries_failed", errorFields(err));
   }
   if (failed) return NextResponse.json({ error: "Retention purge failed" }, { status: 500 });
-  return NextResponse.json({ ...purge, ...venues, ...authUsers });
+  return NextResponse.json({ ...completed, ...purge, ...venues, ...authUsers });
 }

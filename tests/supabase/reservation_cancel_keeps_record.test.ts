@@ -32,10 +32,13 @@ vi.mock("@/lib/supabase/server", async () => {
 import { PATCH, DELETE } from "@/app/api/venue/reservations/[reservationId]/route";
 import { createManagerElevation } from "@/lib/venue/manager-elevation";
 import { MANAGER_TOKEN_HEADER } from "@/lib/venue/manager-guard";
+import { STAFF_NAME_HEADER, encodeStaffName } from "@/lib/venue/staff-name";
 
+// Without a manager login a staff member names themselves (decision 6, 0188).
 function req(id: string, method: string, body: unknown, token?: string) {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (token) headers[MANAGER_TOKEN_HEADER] = token;
+  else headers[STAFF_NAME_HEADER] = encodeStaffName("Келнер Тест");
   return new NextRequest(`http://localhost/api/venue/reservations/${id}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 const ctx = (reservationId: string) => ({ params: Promise.resolve({ reservationId }) });
@@ -158,11 +161,12 @@ describe("PATCH /api/venue/reservations/[id]", () => {
     expect((await PATCH(req(id, "PATCH", { status: "reserved" }, managerToken), ctx(id))).status).toBe(400);
   });
 
-  it("refuses to cancel a mini event that is already in the past", async () => {
+  it("cancels a mini event that is already over too: a status change, open after the event (decision 4)", async () => {
     const eventId = (await admin.from("events").insert({ venue_id: venueId, couple_names: "Стар Настан", event_date: "2020-01-01", seating_mode: "mini" }).select("id").single()).data!.id;
     const id = await booking({ eventId, date: "2020-01-01" });
     const res = await PATCH(req(id, "PATCH", { status: "cancelled" }, managerToken), ctx(id));
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
+    expect((await admin.from("events").select("status").eq("id", eventId).single()).data!.status).toBe("cancelled");
   });
 });
 
@@ -178,16 +182,18 @@ describe("a mini event's reservation follows the event's status (0174 trigger)",
     expect(back.reservation_tables).toHaveLength(1);
   });
 
-  it("reverting still works when the table was taken meanwhile: the reservation comes back without tables", async () => {
+  it("reverting when the table was taken meanwhile is refused with the tables' message, nothing dropped (0189)", async () => {
     const eventId = (await admin.from("events").insert({ venue_id: venueId, couple_names: "Матурска", event_date: "2099-05-02", seating_mode: "mini" }).select("id").single()).data!.id;
     const id = await booking({ eventId, date: "2099-05-02", start: "20:00", withTable: true });
     await admin.from("events").update({ status: "cancelled" }).eq("id", eventId);
     await booking({ date: "2099-05-02", start: "20:00", withTable: true });
     const { error } = await admin.from("events").update({ status: "confirmed" }).eq("id", eventId);
-    expect(error).toBeNull();
+    expect(error).toMatchObject({ code: "23P01", hint: "space_conflict" });
+    expect(error!.message).toMatch(/^Масата .* е зафатена во тоа време\.$/);
+    expect((await admin.from("events").select("status").eq("id", eventId).single()).data!.status).toBe("cancelled");
     const back = (await admin.from("reservations").select("status, reservation_tables(layout_element_id)").eq("id", id).single()).data!;
-    expect(back.status).toBe("reserved");
-    expect(back.reservation_tables).toHaveLength(0);
+    expect(back.status).toBe("cancelled");
+    expect(back.reservation_tables).toHaveLength(1);
   });
 });
 
@@ -245,7 +251,7 @@ describe("staff can't bypass the audited routes from the browser (0178)", () => 
       createReservation(
         {
           venue_id: venueId, room_id: roomId, guest_name: `Orphan ${stamp}`, phone: "070127127", date: "2099-08-01",
-          start_time: "12:00", end_time: null, party_size: 2, table_ids: ["00000000-0000-0000-0000-000000000000"],
+          start_time: "12:00", end_time: null, party_size: 2, server_name: "Келнер", table_ids: ["00000000-0000-0000-0000-000000000000"],
         },
         staff,
       ),
@@ -254,7 +260,7 @@ describe("staff can't bypass the audited routes from the browser (0178)", () => 
 
     // And still books normally.
     const ok = await createReservation(
-      { venue_id: venueId, room_id: roomId, guest_name: `Booked ${stamp}`, phone: "070127128", date: "2099-08-02", start_time: "12:00", end_time: null, party_size: 2, table_ids: [tableId] },
+      { venue_id: venueId, room_id: roomId, guest_name: `Booked ${stamp}`, phone: "070127128", date: "2099-08-02", start_time: "12:00", end_time: null, party_size: 2, server_name: "Келнер", table_ids: [tableId] },
       staff,
     );
     expect(ok.table_ids).toEqual([tableId]);
@@ -288,8 +294,8 @@ describe("staff can't bypass the audited routes from the browser (0178)", () => 
     expect((await staff.from("reservations").update({ event_id: otherEvent }).eq("id", id)).error?.code).toBe("42501");
     expect((await admin.from("reservations").select("status, event_id").eq("id", id).single()).data).toEqual({ status: "reserved", event_id: eventId });
 
-    // The day list's own steps stay free.
-    expect((await staff.from("reservations").update({ status: "seated" }).eq("id", id)).error).toBeNull();
+    // 0189: not even the day list's own steps — they go through the audited route.
+    expect((await staff.from("reservations").update({ status: "seated" }).eq("id", id)).error?.code).toBe("42501");
 
     // Through the event it follows; restoring it alone while the event is cancelled is refused.
     await admin.from("events").update({ status: "cancelled" }).eq("id", eventId);

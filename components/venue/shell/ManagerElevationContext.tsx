@@ -168,3 +168,8 @@ export function useManagerElevation(): ManagerElevationValue {
   if (!ctx) throw new Error("useManagerElevation must be used within ManagerElevationProvider");
   return ctx;
 }
+
+/** The manager token for a gated request, or null — also outside the provider (a screen rendered on its own). */
+export function useManagerToken(): string | null {
+  return useContext(ManagerElevationContext)?.token ?? null;
+}

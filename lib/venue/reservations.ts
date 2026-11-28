@@ -2,7 +2,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
 import type { EventType } from "./events";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { MAX_LIST_ROWS } from "@/lib/list-bound";
+import { checkSpace, spaceConflictError, tablesTakenMessage } from "./space";
+import { listRoomLayoutElements, numberTables } from "./floorplan";
 
 /**
  * Arrival-based lifecycle: reserved (booked, guests not here yet) -> seated
@@ -126,19 +128,45 @@ export async function getReservationForEvent(
   return data ? mapRow(data) : null;
 }
 
-export async function listReservations(
+export interface ReservationCounts {
+  /** Still holding tables (reserved or seated), any date. */
+  total: number;
+  reserved: number;
+  seated: number;
+}
+
+/** Резервации's tiles, counted in the database (no row cap). */
+export async function getReservationCounts(
   venueId: string,
   client: SupabaseClient = resolveSupabaseClient()
-): Promise<Reservation[]> {
-  const { data, error } = await client
-    .from("reservations")
-    .select(RESERVATION_COLUMNS)
-    .eq("venue_id", venueId)
-    .order("date", { ascending: false })
-    .order("start_time", { ascending: true })
-    .limit(MAX_LIST_ROWS); // newest first, so older history is what a bound drops
-  if (error) throw error;
-  return checkListBound(data, "reservations").map(mapRow);
+): Promise<ReservationCounts> {
+  const count = async (status: ReservationStatus) => {
+    const { count: n, error } = await client
+      .from("reservations")
+      .select("id", { count: "exact", head: true })
+      .eq("venue_id", venueId)
+      .eq("status", status);
+    if (error) throw error;
+    return n ?? 0;
+  };
+  const [reserved, seated] = await Promise.all([count("reserved"), count("seated")]);
+  return { total: reserved + seated, reserved, seated };
+}
+
+/** The tiles after one booking went from `from` to `to` (null: a new booking / a removed one). */
+export function applyReservationCountChange(
+  counts: ReservationCounts,
+  from: ReservationStatus | null,
+  to: ReservationStatus | null
+): ReservationCounts {
+  const next = { ...counts };
+  for (const [status, delta] of [[from, -1], [to, 1]] as const) {
+    if (status === "reserved" || status === "seated") {
+      next[status] += delta;
+      next.total += delta;
+    }
+  }
+  return next;
 }
 
 export async function listReservationsForDate(
@@ -347,12 +375,45 @@ export async function getTableAvailability(
   return { reserved: Array.from(reserved) };
 }
 
+/** "Масите 3, 4 се зафатени во тоа време.", numbered as the hall's floor plan shows them. */
+export async function tablesTakenMessageFor(
+  roomId: string,
+  tableIds: string[],
+  client: SupabaseClient = resolveSupabaseClient()
+): Promise<string> {
+  const numbers = numberTables(await listRoomLayoutElements(roomId, client));
+  return tablesTakenMessage(tableIds.map((id) => numbers.get(id) ?? null));
+}
+
+/** When the database caught a race the checks above missed (0035): 23P01, or 40P01 when both waited on each other. */
 const TABLE_CONFLICT_MESSAGE = "Една или повеќе од избраните маси се веќе резервирани за тоа време.";
+
+function tableWriteError(err: { code?: string }): Error | { code?: string } {
+  const space = spaceConflictError(err);
+  if (space) return space;
+  if (err.code === "23P01" || err.code === "40P01") return new Error(TABLE_CONFLICT_MESSAGE);
+  return err;
+}
 
 export async function createReservation(
   input: ReservationInput,
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<Reservation> {
+  // 0186: a full event in the hall, or the tables taken — the same message
+  // the database would give, before anything is written.
+  const blocked = await checkSpace(
+    input.venue_id,
+    {
+      kind: "reservation",
+      room_ids: [input.room_id],
+      date: input.date,
+      start_time: input.start_time,
+      end_time: input.end_time ?? null,
+      table_ids: input.table_ids,
+    },
+    client
+  );
+  if (blocked) throw new Error(blocked);
   const conflicts = await findConflictingTables(
     input.room_id,
     input.date,
@@ -363,7 +424,7 @@ export async function createReservation(
     client
   );
   if (conflicts.length > 0) {
-    throw new Error(TABLE_CONFLICT_MESSAGE);
+    throw new Error(await tablesTakenMessageFor(input.room_id, conflicts, client));
   }
 
   const { data: reservation, error } = await client
@@ -385,7 +446,7 @@ export async function createReservation(
     })
     .select("id")
     .single();
-  if (error) throw error;
+  if (error) throw tableWriteError(error);
 
   if (input.table_ids.length > 0) {
     const { error: tablesError } = await client
@@ -398,10 +459,8 @@ export async function createReservation(
       // this function removes only a just-made booking with no tables.
       await client.rpc("discard_unbooked_reservation", { p_reservation_id: reservation.id });
       // The database's no-overlap constraint (migration 0035) caught a
-      // booking that raced ours past the check above: 23P01, or 40P01 when
-      // both inserts were in flight at once and each waited on the other.
-      if (tablesError.code === "23P01" || tablesError.code === "40P01") throw new Error(TABLE_CONFLICT_MESSAGE);
-      throw tablesError;
+      // booking that raced ours past the check above.
+      throw tableWriteError(tablesError);
     }
   }
 
@@ -417,47 +476,42 @@ export async function createReservation(
 /**
  * Replaces a reservation's table assignment outright — the Маси tab (Project
  * B §3), where staff add or remove tables as a mini-event's guest count
- * changes, same re-check-then-replace shape as createReservation. Re-checks
- * conflicts excluding the reservation's own current tables, so a table it
- * already holds is never reported as conflicting with itself.
+ * changes. Re-checks conflicts excluding the reservation's own current
+ * tables, so a table it already holds is never reported as conflicting with
+ * itself; then replace_reservation_tables (0189) swaps them in one
+ * transaction under the hall's lock, so a refusal leaves the old tables.
+ * Service role (PUT /api/venue/reservations/[id]/tables): staff have no
+ * update or delete on reservation_tables.
  */
 export async function updateReservationTables(
   reservationId: string,
+  venueId: string,
   roomId: string,
   date: string,
   startTime: string,
   endTime: string | null,
   tableIds: string[],
-  client: SupabaseClient = resolveSupabaseClient()
+  client: SupabaseClient
 ): Promise<Reservation> {
   const conflicts = await findConflictingTables(roomId, date, startTime, endTime, tableIds, reservationId, client);
-  if (conflicts.length > 0) throw new Error(TABLE_CONFLICT_MESSAGE);
+  if (conflicts.length > 0) throw new Error(await tablesTakenMessageFor(roomId, conflicts, client));
 
-  const { error: deleteError } = await client.from("reservation_tables").delete().eq("reservation_id", reservationId);
-  if (deleteError) throw deleteError;
-
-  if (tableIds.length > 0) {
-    const { error: insertError } = await client
-      .from("reservation_tables")
-      .insert(tableIds.map((layout_element_id) => ({ reservation_id: reservationId, layout_element_id })));
-    if (insertError) {
-      if (insertError.code === "23P01" || insertError.code === "40P01") throw new Error(TABLE_CONFLICT_MESSAGE);
-      throw insertError;
-    }
-  }
+  const { data: replaced, error } = await client.rpc("replace_reservation_tables", {
+    p_venue_id: venueId,
+    p_reservation_id: reservationId,
+    p_table_ids: tableIds,
+  });
+  if (error) throw plainRefusal(error) ?? tableWriteError(error);
+  if (!replaced) throw new ReservationNotFoundError();
 
   const { data, error: fetchError } = await client.from("reservations").select(RESERVATION_COLUMNS).eq("id", reservationId).single();
   if (fetchError) throw fetchError;
   return mapRow(data);
 }
 
-export async function updateReservationStatus(
-  reservationId: string,
-  status: ReservationStatus,
-  client: SupabaseClient = resolveSupabaseClient()
-): Promise<void> {
-  const { error } = await client.from("reservations").update({ status }).eq("id", reservationId);
-  if (error) throw error;
+/** A Macedonian refusal raised by a 0189 function (P0001), as a plain Error. */
+function plainRefusal(err: { code?: string; message?: string }): Error | null {
+  return err.code === "P0001" && typeof err.message === "string" && /[А-Яа-я]/.test(err.message) ? new Error(err.message) : null;
 }
 
 /**
@@ -481,8 +535,8 @@ export class ReservationNotFoundError extends Error {
   }
 }
 
-/** Who did it, for the audit row (0174): the staff user and, when elevated, the manager. */
-export type ReservationActor = { actorId: string | null; managerName: string | null };
+/** Who did it, for the audit row (0174): the staff user and, when elevated, the manager; else the staff member's typed name (0188). */
+export type ReservationActor = { actorId: string | null; managerName: string | null; staffName?: string | null };
 
 /**
  * Sets a reservation's status through set_reservation_status (0174), which
@@ -503,12 +557,10 @@ export async function setReservationStatus(
     p_status: status,
     p_actor_id: actor.actorId,
     p_manager_name: actor.managerName,
+    p_staff_name: actor.managerName ? null : (actor.staffName ?? null),
   });
-  if (error) {
-    // Restoring a booking whose tables were taken since (0035).
-    if (error.code === "23P01" || error.code === "40P01") throw new Error(TABLE_CONFLICT_MESSAGE);
-    throw error;
-  }
+  // Restoring a booking whose tables (0035) or hall (0186) were taken since.
+  if (error) throw tableWriteError(error);
   if (!data) throw new ReservationNotFoundError();
 }
 
@@ -528,6 +580,7 @@ export async function deleteInactiveReservation(
     p_venue_id: venueId,
     p_actor_id: actor.actorId,
     p_manager_name: actor.managerName,
+    p_staff_name: actor.managerName ? null : (actor.staffName ?? null),
   });
   if (error) throw error;
   if (!data) throw new ReservationNotFoundError();

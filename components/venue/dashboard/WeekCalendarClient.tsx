@@ -6,10 +6,14 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTime, formatTimeRange } from "@/lib/venue/event-display";
 import { ChangeMark } from "./ChangeMark";
 import { DayDots } from "./DayDots";
-import { assignLanes } from "@/lib/venue/calendar-lanes";
+import { assignLanes, continuationsByDate } from "@/lib/venue/calendar-lanes";
 import { NO_ROOM_COLOR, eventRoomColor, roomColor } from "@/lib/venue/calendar-colors";
 import type { EventDetail, EventStatus, EventType } from "@/lib/venue/events";
 import type { RoomWithSeatTotal } from "@/lib/venue/rooms";
+import { addDaysToIso, nowLocalIn } from "@/lib/date";
+import { useVenueToday } from "@/components/venue/shell/useVenueToday";
+import { monthRange, monthsCovering } from "@/lib/venue/event-windows";
+import { fetchEventsInRange } from "@/lib/venue/event-lists-client";
 
 type ViewMode = "day" | "week" | "month";
 
@@ -40,6 +44,11 @@ function toGridMinutes(minutesOfDay: number): number {
   return minutesOfDay < HOUR_START * 60 ? minutesOfDay + 24 * 60 : minutesOfDay;
 }
 
+/** "2027-06-12" as a local Date at midnight (the grid's day arithmetic is local). */
+function dateOfIso(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
 function isoOf(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -76,14 +85,24 @@ function buildMonthCells(year: number, month: number): (number | null)[] {
 
 export function WeekCalendarClient({
   rooms,
-  events,
+  events: initialEvents,
+  loadedRange,
+  upcoming,
   totalCapacity,
 }: {
   rooms: RoomWithSeatTotal[];
+  /** Every event on the days of `loadedRange` (or, without it, all the calendar will show). */
   events: EventDetail[];
+  /** Decision 1: the page loads the days around today; other months are fetched as they come into view. */
+  loadedRange?: { from: string; to: string };
+  /** The next events from today on, for "Претстојни настани" (else taken from `events`). */
+  upcoming?: EventDetail[];
   totalCapacity: number;
 }) {
-  const today = useMemo(() => new Date(), []);
+  // Decision 8: Skopje's today (not the device clock); it moves on at
+  // midnight and when the tab comes back, and a view left on today follows.
+  const todayKey = useVenueToday();
+  const today = useMemo(() => dateOfIso(todayKey), [todayKey]);
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   // A week's seven columns don't fit a phone: there the planner opens on
   // today's day view (the Недела/Месец buttons still switch).
@@ -104,9 +123,27 @@ export function WeekCalendarClient({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [anchor, setAnchor] = useState(today);
   const [miniCalMonth, setMiniCalMonth] = useState(today);
+  const [seenToday, setSeenToday] = useState(todayKey);
+  if (seenToday !== todayKey) {
+    setSeenToday(todayKey);
+    if (isoOf(anchor) === seenToday) {
+      setAnchor(today);
+      setMiniCalMonth(today);
+    }
+  }
   const [roomFilter, setRoomFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState<"all" | EventType>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | EventStatus>("all");
+
+  // Months fetched since the page loaded ("YYYY-MM" → its events).
+  const [fetchedMonths, setFetchedMonths] = useState<Map<string, EventDetail[]>>(() => new Map());
+  const events = useMemo(() => {
+    const byId = new Map(initialEvents.map((ev) => [ev.id, ev]));
+    for (const list of fetchedMonths.values()) for (const ev of list) byId.set(ev.id, ev);
+    return [...byId.values()].sort(
+      (a, b) => a.event_date.localeCompare(b.event_date) || (a.start_time ?? "99").localeCompare(b.start_time ?? "99"),
+    );
+  }, [initialEvents, fetchedMonths]);
 
   const filteredEvents = useMemo(
     () =>
@@ -126,6 +163,9 @@ export function WeekCalendarClient({
     }
     return map;
   }, [filteredEvents]);
+  // Events past midnight also show on the next day, as "продолжува"
+  // (the months loaded around the view include the day before it).
+  const continuedByDate = useMemo(() => continuationsByDate(filteredEvents), [filteredEvents]);
 
   const weekStart = startOfWeek(anchor);
   const daysInView = viewMode === "day" ? [anchor] : Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -137,6 +177,30 @@ export function WeekCalendarClient({
     viewMode === "month"
       ? isoOf(new Date(miniCalMonth.getFullYear(), miniCalMonth.getMonth() + 1, 0))
       : isoOf(daysInView[daysInView.length - 1]);
+
+  // Load the months the view (with a week's margin) and the small calendar
+  // show, unless the page already brought them; refetched as the range moves.
+  const miniMonthKey = isoOf(miniCalMonth).slice(0, 7);
+  const neededKey = loadedRange
+    ? [...new Set([...monthsCovering(addDaysToIso(rangeStartIso, -7), addDaysToIso(rangeEndIso, 7)), miniMonthKey])]
+        .filter((month) => {
+          const { from, to } = monthRange(month);
+          return from < loadedRange.from || to > loadedRange.to;
+        })
+        .join(",")
+    : "";
+  useEffect(() => {
+    if (!neededKey) return;
+    const controller = new AbortController();
+    for (const month of neededKey.split(",")) {
+      const { from, to } = monthRange(month);
+      fetchEventsInRange(from, to, controller.signal)
+        .then((list) => setFetchedMonths((prev) => new Map(prev).set(month, list)))
+        // A month that failed stays empty; moving away and back asks again.
+        .catch(() => {});
+    }
+    return () => controller.abort();
+  }, [neededKey]);
 
   const rangeLabel =
     viewMode === "day"
@@ -201,10 +265,16 @@ export function WeekCalendarClient({
 
   const upcomingEvents = useMemo(() => {
     const todayIso = isoOf(today);
-    return filteredEvents
-      .filter((ev) => ev.event_date >= todayIso && ev.status !== "cancelled")
-      .slice(0, 5);
-  }, [filteredEvents, today]);
+    const source = upcoming
+      ? upcoming.filter(
+          (ev) =>
+            (roomFilter === "all" || ev.room_ids.includes(roomFilter)) &&
+            (typeFilter === "all" || ev.event_type === typeFilter) &&
+            (statusFilter === "all" || ev.status === statusFilter)
+        )
+      : filteredEvents;
+    return source.filter((ev) => ev.event_date >= todayIso && ev.status !== "cancelled").slice(0, 5);
+  }, [upcoming, filteredEvents, today, roomFilter, typeFilter, statusFilter]);
 
   const monthCells = buildMonthCells(miniCalMonth.getFullYear(), miniCalMonth.getMonth());
   const roomIds = rooms.map((r) => r.id);
@@ -290,7 +360,7 @@ export function WeekCalendarClient({
             <select className="fld" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}>
               <option value="all">Сите сали</option>
               {rooms.map((r) => (
-                <option key={r.id} value={r.id}>{r.name}</option>
+                <option key={r.id} value={r.id}>{r.archived_at ? `${r.name} (архивирана)` : r.name}</option>
               ))}
             </select>
             <select
@@ -326,7 +396,8 @@ export function WeekCalendarClient({
             {rooms.length > 0 ? (
               <div className="cal-legend" aria-label="Боја по сала">
                 <span className="cal-legend-t">Сали</span>
-                {rooms.map((r) => (
+                {/* An archived hall (0190) only while a shown event is in it. */}
+                {rooms.filter((r) => !r.archived_at || filteredEvents.some((ev) => ev.room_ids.includes(r.id))).map((r) => (
                   <span key={r.id} className="cal-legend-item">
                     <i style={{ background: roomColor(r.id, roomIds) }} aria-hidden="true" />
                     {r.name}
@@ -346,6 +417,7 @@ export function WeekCalendarClient({
                 monthDate={miniCalMonth}
                 todayIso={todayIso}
                 eventsByDate={eventsByDate}
+                continuedByDate={continuedByDate}
                 roomIds={roomIds}
                 onSelectDay={(iso) => {
                   setAnchor(new Date(`${iso}T00:00:00`));
@@ -353,9 +425,9 @@ export function WeekCalendarClient({
                 }}
               />
             ) : isPhone ? (
-              <DayList days={daysInView} todayIso={todayIso} eventsByDate={eventsByDate} rooms={rooms} grouped={viewMode === "week"} />
+              <DayList days={daysInView} todayIso={todayIso} eventsByDate={eventsByDate} continuedByDate={continuedByDate} rooms={rooms} grouped={viewMode === "week"} />
             ) : (
-              <TimeGrid days={daysInView} todayIso={todayIso} eventsByDate={eventsByDate} rooms={rooms} />
+              <TimeGrid days={daysInView} todayIso={todayIso} eventsByDate={eventsByDate} continuedByDate={continuedByDate} rooms={rooms} />
             )}
           </div>
 
@@ -507,6 +579,7 @@ function MonthGrid({
   monthDate,
   todayIso,
   eventsByDate,
+  continuedByDate,
   roomIds,
   onSelectDay,
 }: {
@@ -514,6 +587,7 @@ function MonthGrid({
   monthDate: Date;
   todayIso: string;
   eventsByDate: Map<string, EventDetail[]>;
+  continuedByDate: Map<string, EventDetail[]>;
   roomIds: string[];
   onSelectDay: (iso: string) => void;
 }) {
@@ -539,6 +613,14 @@ function MonthGrid({
               {dayEvents.length > 1 ? <span className="cal-multi">{dayEvents.length} настани</span> : null}
             </span>
             <div className="cal-month-chips">
+              {(continuedByDate.get(iso) ?? []).map((ev) => {
+                const color = eventRoomColor(ev.room_ids, roomIds);
+                return (
+                  <span key={`c${ev.id}`} className="cal-month-chip is-cont" title={`${eventTypeLabel(ev)} · продолжува до ${formatTime(ev.end_time)}`} style={{ color, borderLeft: `3px dashed ${color}` }}>
+                    ↳ {ev.couple_names}
+                  </span>
+                );
+              })}
               {shown.map((ev) => {
                 const color = eventRoomColor(ev.room_ids, roomIds);
                 return (
@@ -563,25 +645,28 @@ function DayList({
   days,
   todayIso,
   eventsByDate,
+  continuedByDate,
   rooms,
   grouped,
 }: {
   days: Date[];
   todayIso: string;
   eventsByDate: Map<string, EventDetail[]>;
+  continuedByDate: Map<string, EventDetail[]>;
   rooms: RoomWithSeatTotal[];
   grouped: boolean;
 }) {
   const roomIds = rooms.map((r) => r.id);
   const byStart = (a: EventDetail, b: EventDetail) => (a.start_time ?? "").localeCompare(b.start_time ?? "");
-  const weekTotal = days.reduce((n, d) => n + (eventsByDate.get(isoOf(d))?.length ?? 0), 0);
+  const weekTotal = days.reduce((n, d) => n + (eventsByDate.get(isoOf(d))?.length ?? 0) + (continuedByDate.get(isoOf(d))?.length ?? 0), 0);
   if (grouped && weekTotal === 0) return <p className="cal-list-empty">Нема настани оваа недела.</p>;
   return (
     <div className="cal-list">
       {days.map((d) => {
         const iso = isoOf(d);
         const dayEvents = [...(eventsByDate.get(iso) ?? [])].sort(byStart);
-        if (grouped && dayEvents.length === 0) return null;
+        const continued = continuedByDate.get(iso) ?? [];
+        if (grouped && dayEvents.length === 0 && continued.length === 0) return null;
         return (
           <section key={iso} className="cal-list-day" aria-label={`${MK_DAYS_LONG[(d.getDay() + 6) % 7]} ${d.getDate()} ${MK_MONTHS[d.getMonth()]}`}>
             {grouped ? (
@@ -589,7 +674,19 @@ function DayList({
                 {MK_DAYS_LONG[(d.getDay() + 6) % 7]}, {d.getDate()} {MK_MONTHS[d.getMonth()]}
               </h3>
             ) : null}
-            {dayEvents.length === 0 ? (
+            {continued.map((ev) => {
+              const color = eventRoomColor(ev.room_ids, roomIds);
+              return (
+                <Link key={`c${ev.id}`} href={`/venue/events?event=${ev.id}`} className="cal-list-row is-cont" style={{ borderLeftColor: color }}>
+                  <span className="cal-list-time">до {formatTime(ev.end_time)}</span>
+                  <span className="cal-list-main">
+                    <b>{ev.couple_names}</b>
+                    <span>{eventTypeLabel(ev)} · продолжува од претходниот ден</span>
+                  </span>
+                </Link>
+              );
+            })}
+            {dayEvents.length === 0 && continued.length > 0 ? null : dayEvents.length === 0 ? (
               <p className="cal-list-empty">Нема настани овој ден.</p>
             ) : (
               dayEvents.map((ev) => {
@@ -625,21 +722,21 @@ function TimeGrid({
   days,
   todayIso,
   eventsByDate,
+  continuedByDate,
   rooms,
 }: {
   days: Date[];
   todayIso: string;
   eventsByDate: Map<string, EventDetail[]>;
+  continuedByDate: Map<string, EventDetail[]>;
   rooms: RoomWithSeatTotal[];
 }) {
   // Read the clock only in the browser: rendered on the server it is the
   // server's time zone (UTC), which drew the line two hours early.
   const [nowMinutes, setNowMinutes] = useState<number | null>(null);
   useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setNowMinutes(now.getHours() * 60 + now.getMinutes());
-    };
+    // Skopje's wall clock (decision 8), not the device's.
+    const tick = () => setNowMinutes(timeToMinutes(nowLocalIn().slice(11)));
     tick();
     const id = setInterval(tick, 60_000);
     return () => clearInterval(id);
@@ -649,7 +746,7 @@ function TimeGrid({
   // as toGridMinutes applies to events.
   const nowIsTail = nowMinutes !== null && nowMinutes < HOUR_START * 60;
   const nowGridMinutes = nowMinutes === null ? null : toGridMinutes(nowMinutes);
-  const nowLineIso = nowIsTail ? isoOf(addDays(new Date(), -1)) : todayIso;
+  const nowLineIso = nowIsTail ? addDaysToIso(todayIso, -1) : todayIso;
   const showNowLine = nowGridMinutes !== null && nowGridMinutes >= HOUR_START * 60 && nowGridMinutes <= HOUR_END * 60;
 
   return (
@@ -664,6 +761,12 @@ function TimeGrid({
             {(eventsByDate.get(iso)?.length ?? 0) > 1 ? (
               <span className="cal-multi">{eventsByDate.get(iso)!.length} настани</span>
             ) : null}
+            {/* The grid draws a night's tail in the column it started in; the next day only notes it. */}
+            {(continuedByDate.get(iso) ?? []).map((ev) => (
+              <Link key={`c${ev.id}`} href={`/venue/events?event=${ev.id}`} className="cal-cont" title={eventTypeLabel(ev)}>
+                ↳ {ev.couple_names} · продолжува до {formatTime(ev.end_time)}
+              </Link>
+            ))}
           </div>
         );
       })}

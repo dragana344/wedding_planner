@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { totalMatchesPerGuest } from "@/lib/venue/price";
-import { countEventsByDate, findSameDayRoomEvents, listFullyBookedDatesByRoom } from "@/lib/venue/events";
+import { countEventsByDate, listFullyBookedDatesByRoom } from "@/lib/venue/events";
+import { checkSpaceViaApi } from "@/lib/venue/space-client";
+import type { SpaceCheckInput } from "@/lib/venue/space";
 import { monthRange } from "@/lib/venue/calendar-grid";
 import { createEventViaApi, fetchNewEventCustomMenuEnabled } from "@/lib/venue/events-client";
 import { listMenuItems, type MenuItem } from "@/lib/venue/menus";
 import { Modal } from "@/components/venue/dashboard/Modal";
 import { PackageBuilder } from "@/components/venue/dashboard/PackageBuilder";
-import { formatTimeRange, eventTypeLabel, normalizeEventTypeLabel } from "@/lib/venue/event-display";
+import { eventTypeLabel, normalizeEventTypeLabel } from "@/lib/venue/event-display";
 import { formatMkDate, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { parseCoupleContacts } from "@/lib/venue/event-contacts";
 import { generateRandomPassword } from "@/lib/venue/credentials";
@@ -126,6 +128,40 @@ export function NewEventWizard({
       cancelled = true;
     };
   }, [calendarMonth, rooms]);
+
+  // Decision 3: whether the chosen halls are free for the chosen hours —
+  // asked whenever date, times, halls or the kind of event change, shown
+  // before saving. The database refuses the create anyway when there is no
+  // space (e.g. someone booked the hall in the meantime).
+  const [spaceConflict, setSpaceConflict] = useState<string | null>(null);
+  const spaceInput: SpaceCheckInput | null = wizard.date && wizard.roomIds.length > 0
+    ? {
+        kind: wizard.seatingMode ?? "full",
+        room_ids: wizard.roomIds,
+        date: wizard.date,
+        start_time: wizard.startTime || null,
+        end_time: wizard.endTime || null,
+      }
+    : null;
+  const spaceKey = spaceInput ? JSON.stringify(spaceInput) : "";
+  useEffect(() => {
+    if (!spaceKey) {
+      setSpaceConflict(null);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      checkSpaceViaApi(JSON.parse(spaceKey), controller.signal)
+        .then(setSpaceConflict)
+        .catch(() => {
+          if (!controller.signal.aborted) setSpaceConflict(null);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [spaceKey]);
 
   function toggleMenu(menuTemplateId: string) {
     update({
@@ -280,23 +316,18 @@ export function NewEventWizard({
       setError(contacts.error);
       return;
     }
-    // Two honest mistakes worth one question each before anything is saved:
-    // a date that has already passed, and a hall already booked that day.
+    // A date that has already passed is worth one question before saving.
     if (wizard.date < todayIn(VENUE_TIME_ZONE) && !window.confirm(`Датумот ${formatMkDate(wizard.date)} е во минатото. Да се креира настанот сепак?`)) return;
     setIsSubmitting(true);
     try {
-      let sameDay: Awaited<ReturnType<typeof findSameDayRoomEvents>> = [];
-      try {
-        sameDay = await findSameDayRoomEvents(venueId, wizard.date, wizard.roomIds);
-      } catch {
-        // The warning is a courtesy; failing to check must not block the booking.
-      }
-      if (sameDay.length > 0) {
-        const list = sameDay
-          .map((e) => `• ${e.couple_names}${formatTimeRange(e.start_time, e.end_time) ? ` (${formatTimeRange(e.start_time, e.end_time)})` : ""}`)
-          .join("\n");
-        if (!window.confirm(`Во избраната сала на ${formatMkDate(wizard.date)} веќе има настан:\n${list}\n\nДа се креира и овој?`)) {
-          setIsSubmitting(false);
+      // A hall already taken at these hours: no "create anyway" (decision
+      // 3). Asked once more right before saving; if asking fails, the
+      // database still decides.
+      if (spaceInput) {
+        const conflict = await checkSpaceViaApi(spaceInput).catch(() => null);
+        setSpaceConflict(conflict);
+        if (conflict) {
+          setError(conflict);
           return;
         }
       }
@@ -473,6 +504,11 @@ export function NewEventWizard({
           ) : null}
         </div>
 
+        {spaceConflict && step >= 3 && error !== spaceConflict ? (
+          <p className="ev-wiz-err" role="alert" data-testid="space-conflict">
+            {spaceConflict}
+          </p>
+        ) : null}
         <p className="ev-wiz-err" role={error ? "alert" : undefined}>
           {error}
         </p>

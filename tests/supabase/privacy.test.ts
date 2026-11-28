@@ -86,7 +86,11 @@ type SeededEvent = {
 };
 
 /** One event with a row in every personal-data table, each carrying `tag`. */
+// Each seeded event its own half hour (06:00–17:00): a full event takes
+// the whole hall for its span (0186), and these share one hall and day.
+let seededCount = 0;
 async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promise<SeededEvent> {
+  const hour = String(6 + (seededCount++ % 11)).padStart(2, "0");
   const event = await must(
     admin
       .from("events")
@@ -94,6 +98,8 @@ async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promi
         venue_id: v.venueId,
         couple_names: `Couple ${tag}`,
         event_date: eventDate,
+        start_time: `${hour}:00`,
+        end_time: `${hour}:30`,
         contact_email: `${tag}@couple.test`,
         contact_phone: `070-${tag}`,
         total_price: 1000,
@@ -334,7 +340,7 @@ describe("event erasure (DATA-005)", () => {
         p_couple_names: `Mini Erase ${stamp}`,
         p_event_date: "2027-06-01",
         p_start_time: "18:00",
-        p_end_time: null,
+        p_end_time: "23:00",
         p_event_type: "birthday",
         p_status: "preparation",
         p_guest_count_estimate: 10,

@@ -36,6 +36,8 @@ export default function NewEventPage() {
         .from("rooms")
         .select("id, venue_id, name, width_cm, height_cm")
         .eq("venue_id", vId)
+        // 0190: an archived hall takes no new event.
+        .is("archived_at", null)
         .order("name");
       if (roomsError) throw roomsError;
       const templates = await listMenuTemplatesWithItems(vId, supabase);

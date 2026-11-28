@@ -293,14 +293,14 @@ describe("contracted vs final price (decision 11)", () => {
 });
 
 describe("archived packages", () => {
-  it("staff restore an archived package (Врати): back on the list, off the archive", async () => {
+  it("a manager restores an archived package (Врати): back on the list, off the archive", async () => {
     const pkg = (await admin.from("menu_templates").insert({ venue_id: venueId, name: `Архива ${stamp}` }).select("id").single()).data!.id as string;
     const e = await newEvent("Архива");
     await admin.from("event_menu_templates").insert({ event_id: e, menu_template_id: pkg });
-    expect(await deleteMenuTemplate(pkg, staffClient)).toBe("archived");
+    expect(await deleteMenuTemplate(venueId, pkg, admin)).toBe("archived");
     expect((await listArchivedMenuTemplates(venueId, staffClient)).map((t) => t.id)).toContain(pkg);
     expect((await listMenuTemplates(venueId, staffClient)).map((t) => t.id)).not.toContain(pkg);
-    await restoreMenuTemplate(pkg, staffClient);
+    expect(await restoreMenuTemplate(venueId, pkg, admin)).toBe(`Архива ${stamp}`); // the manager route (0190)
     expect((await listArchivedMenuTemplates(venueId, staffClient)).map((t) => t.id)).not.toContain(pkg);
     expect((await listMenuTemplates(venueId, staffClient)).map((t) => t.id)).toContain(pkg);
   });

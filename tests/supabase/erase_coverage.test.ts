@@ -29,13 +29,18 @@ async function must<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<Non
 
 type Seeded = { eventId: string; checklistId: string; tag: string; ticketId: string };
 
+// Each seeded event its own half hour (06:00–17:00): a full event takes
+// the whole hall for its span (0186), and these share one hall and day.
+let seededCount = 0;
+
 /** One event with a row in every personal-data table the couple and guests fill. */
 async function seedEvent(tag: string, eventDate = "2027-06-01"): Promise<Seeded> {
+  const hour = String(6 + (seededCount++ % 11)).padStart(2, "0");
   const event = await must(
     admin
       .from("events")
       .insert({
-        venue_id: venueId, couple_names: `Couple ${tag}`, event_date: eventDate, contact_email: `${tag}@couple.test`,
+        venue_id: venueId, couple_names: `Couple ${tag}`, event_date: eventDate, start_time: `${hour}:00`, end_time: `${hour}:30`, contact_email: `${tag}@couple.test`,
         contact_email_2: `${tag}-2@couple.test`, contact_phone: `070-${tag}`, total_price: 1000, deposit_paid: 200, guest_count_estimate: 80,
       })
       .select("id")
@@ -143,7 +148,7 @@ async function remainingPersonalData(eventId: string, checklistId: string): Prom
 async function newMiniEvent(tag: string): Promise<string> {
   return (await must(
     admin.rpc("create_event_full", {
-      p_venue_id: venueId, p_couple_names: `Mini ${tag}`, p_event_date: "2027-06-01", p_start_time: "18:00", p_end_time: null,
+      p_venue_id: venueId, p_couple_names: `Mini ${tag}`, p_event_date: "2027-06-01", p_start_time: "18:00", p_end_time: "23:00",
       p_event_type: "birthday", p_status: "preparation", p_guest_count_estimate: 10, p_room_ids: [roomId], p_contact_email: `${tag}@mini.test`,
       p_contact_email_2: null, p_contact_phone: "070 999 888", p_total_price: 300, p_deposit_paid: null, p_username: `cov-mini-${tag}`,
       p_password: "a-strong-password-1", p_menu_template_ids: null, p_seating_mode: "mini",

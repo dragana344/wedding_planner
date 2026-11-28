@@ -69,6 +69,8 @@ const SERVICE_ROLE_ONLY_TABLES = [
   "venue_managers",
   "venue_manager_elevations",
   "event_seating_proposals",
+  // 0187: a deleted event's business record, read only by the reports route.
+  "deleted_event_records",
 ];
 
 let db: Client;
@@ -117,5 +119,30 @@ describe("RLS guard (SEC-007)", () => {
       [SERVICE_ROLE_ONLY_TABLES],
     );
     expect(rows).toEqual([]);
+  });
+
+  // 0189: staff writes that only the audited routes may make.
+  it("gives authenticated no delete on halls, floor plans, table types and menus, and no reservation updates", async () => {
+    const { rows } = await db.query(
+      `select table_name, privilege_type from information_schema.role_table_grants
+       where grantee in ('authenticated', 'anon') and table_schema = 'public'
+         and ((privilege_type = 'DELETE' and table_name in ('rooms', 'room_layout_elements', 'table_types', 'menu_items', 'menu_templates', 'reservation_tables'))
+           or (privilege_type = 'UPDATE' and table_name in ('reservations', 'reservation_tables')))`,
+    );
+    expect(rows).toEqual([]);
+    const { rows: columns } = await db.query(
+      `select column_name, privilege_type from information_schema.column_privileges
+       where grantee = 'authenticated' and table_schema = 'public' and table_name = 'reservations' and privilege_type in ('INSERT', 'UPDATE')
+       order by column_name`,
+    );
+    const inserted = columns.filter((c) => c.privilege_type === "INSERT").map((c) => c.column_name);
+    expect(columns.filter((c) => c.privilege_type === "UPDATE")).toEqual([]);
+    // The booking form never picks the id, the time it was made or a mini event link.
+    for (const column of ["id", "created_at", "event_id"]) expect(inserted).not.toContain(column);
+    expect(inserted).toContain("guest_name");
+    const { rows: policies } = await db.query(
+      `select cmd from pg_policies where schemaname = 'public' and tablename = 'reservation_tables' order by cmd`,
+    );
+    expect(policies.map((p) => p.cmd)).toEqual(["INSERT", "SELECT"]);
   });
 });

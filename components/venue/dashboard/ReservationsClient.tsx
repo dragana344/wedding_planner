@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { PhoneQuickContact } from "@/components/shared/PhoneQuickContact";
 import { usePaged } from "./ShowMore";
-import { formatVenueDatePadded } from "@/lib/date";
+import { addDaysToIso, formatVenueDatePadded } from "@/lib/date";
+import { useVenueToday } from "@/components/venue/shell/useVenueToday";
+import { searchReservationsViaApi } from "@/lib/venue/event-lists-client";
+import type { ReservationSearchHit, SearchResult } from "@/lib/venue/venue-search";
 import { type RoomWithSeatTotal } from "@/lib/venue/rooms";
 import {
   listReservationsForDate,
+  applyReservationCountChange,
   isActiveReservation,
   RESERVATION_STATUS_META,
   type Reservation,
+  type ReservationCounts,
   type ReservationStatus,
 } from "@/lib/venue/reservations";
 import { errorMessage } from "@/lib/venue/user-error";
@@ -18,32 +23,26 @@ import { setReservationStatusViaApi, deleteReservationViaApi } from "@/lib/venue
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { ReservationWizard } from "./ReservationWizard";
-
-function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function addDaysIso(iso: string, delta: number): string {
-  const d = new Date(`${iso}T00:00:00`);
-  d.setDate(d.getDate() + delta);
-  return todayIsoFrom(d);
-}
-function todayIsoFrom(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+import { useStaffNameGate } from "@/components/venue/shell/StaffNamePrompt";
 
 const LOAD_ERROR = "Податоците за резервациите не можеа да се вчитаат.";
+const SEARCH_ERROR = "Пребарувањето не успеа. Обидете се повторно.";
 
 export function ReservationsClient({
   venueId,
-  initialReservations,
+  initialCounts,
   rooms,
 }: {
   venueId: string;
-  initialReservations: Reservation[];
+  /** Counted in the database (no row cap), then kept in step with this page's own changes. */
+  initialCounts: ReservationCounts;
   rooms: RoomWithSeatTotal[];
 }) {
   const { token: managerToken } = useManagerElevation();
+  // 0190: an archived hall still names its past bookings, but takes no new ones.
+  const activeRooms = rooms.filter((r) => !r.archived_at);
+  // Decision 6: without a manager login, each change carries the staff member's own name.
+  const staff = useStaffNameGate();
 
   // Project C: the venue's own logo, watermarked over the floor plan.
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -54,19 +53,19 @@ export function ReservationsClient({
   }, [venueId]);
 
   // ---- overall stats (venue-wide, independent of the day being viewed) ----
-  const [reservations, setReservations] = useState(initialReservations);
   // Cancelled and completed bookings stay as history (0174) but aren't counted.
-  const counts = useMemo(
-    () => ({
-      total: reservations.filter(isActiveReservation).length,
-      reserved: reservations.filter((r) => r.status === "reserved").length,
-      seated: reservations.filter((r) => r.status === "seated").length,
-    }),
-    [reservations]
-  );
+  const [counts, setCounts] = useState(initialCounts);
 
+  // Decision 8: Skopje's date (not the device clock), moving on at midnight
+  // and when the tab returns; a list left on "today" follows it to the new day.
+  const today = useVenueToday();
   // The day being listed (and where a new booking lands afterwards).
-  const [date, setDate] = useState(todayIso());
+  const [date, setDate] = useState(today);
+  const [seenToday, setSeenToday] = useState(today);
+  if (seenToday !== today) {
+    setSeenToday(today);
+    if (date === seenToday) setDate(today);
+  }
   const [wizardOpen, setWizardOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,33 +110,62 @@ export function ReservationsClient({
     };
   }, [venueId, date, refreshTick]);
 
-  const filteredDayReservations = dayReservations.filter((r) => {
-    if (listRoomFilter !== "all" && r.room_id !== listRoomFilter) return false;
-    if (search && !r.guest_name.toLowerCase().includes(search.toLowerCase()) && !r.phone.includes(search)) return false;
-    return true;
-  });
+  const filteredDayReservations = dayReservations.filter((r) => listRoomFilter === "all" || r.room_id === listRoomFilter);
   // Live bookings first; cancelled/completed ones sit in a collapsed group
   // below so staff can still see the day's history.
   const activeDayReservations = filteredDayReservations.filter(isActiveReservation);
   const pastDayReservations = filteredDayReservations.filter((r) => !isActiveReservation(r));
   const [showPast, setShowPast] = useState(false);
-  // 10 at a time; a new day, hall or search starts over.
-  const dayPage = usePaged(activeDayReservations, `${date}|${listRoomFilter}|${search}`);
+  // 10 at a time; a new day or hall starts over.
+  const dayPage = usePaged(activeDayReservations, `${date}|${listRoomFilter}`);
+
+  // Decision 7: the search box asks the database over every date (name,
+  // phone, date, hall) once typing pauses; a hit jumps the list to its day.
+  const trimmedSearch = search.trim();
+  const [searchResult, setSearchResult] = useState<(SearchResult<ReservationSearchHit> & { q: string }) | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!trimmedSearch) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchReservationsViaApi(trimmedSearch, controller.signal)
+        .then((result) => {
+          setSearchResult({ ...result, q: trimmedSearch });
+          setSearchError(null);
+        })
+        .catch((err) => {
+          if (err?.name !== "AbortError") setSearchError(SEARCH_ERROR);
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trimmedSearch]);
+  const shownSearch = searchResult && searchResult.q === trimmedSearch ? searchResult : null;
+
+  function jumpToHit(hit: ReservationSearchHit) {
+    setSearch("");
+    setListRoomFilter("all");
+    setDate(hit.date);
+    setOpenRowId(hit.id);
+  }
 
   function handleCreated(created: Reservation) {
     setWizardOpen(false);
-    setReservations((prev) => [...prev, created]);
+    setCounts((prev) => applyReservationCountChange(prev, null, created.status));
     setDate(created.date);
     if (created.date === date) setDayReservations((prev) => [...prev, created]);
     setNotice(`Резервацијата за ${created.guest_name} е зачувана (${formatVenueDatePadded(created.date)}, ${created.start_time.slice(0, 5)}).`);
   }
 
   function setStatusLocally(id: string, status: ReservationStatus) {
-    setReservations((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    const before = findReservation(id)?.status ?? null;
+    if (before !== null) setCounts((prev) => applyReservationCountChange(prev, before, status));
     setDayReservations((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
   }
   function findReservation(id: string) {
-    return dayReservations.find((r) => r.id === id) ?? reservations.find((r) => r.id === id);
+    return dayReservations.find((r) => r.id === id);
   }
 
   // Cancelling keeps the record (status 'cancelled', audited — 0174); it
@@ -145,7 +173,10 @@ export function ReservationsClient({
   // §6: a mini event's table claim follows the event, so cancelling it
   // cancels the event itself (manager only); the event can be reopened, or
   // deleted for good, from its own page.
-  async function handleCancel(id: string) {
+  function handleCancel(id: string) {
+    staff.withName((staffName) => void cancel(id, staffName));
+  }
+  async function cancel(id: string, staffName: string | null) {
     const reservation = findReservation(id);
     const who = reservation ? ` на ${reservation.guest_name}` : "";
     const confirmMessage = reservation?.event_id
@@ -154,7 +185,7 @@ export function ReservationsClient({
     if (!window.confirm(confirmMessage)) return;
     setError(null);
     try {
-      await setReservationStatusViaApi(id, "cancelled", managerToken);
+      await setReservationStatusViaApi(id, "cancelled", managerToken, staffName);
       setStatusLocally(id, "cancelled");
     } catch (err) {
       setError(errorMessage(err, "Не успеа откажувањето на резервацијата. Обидете се повторно."));
@@ -163,11 +194,14 @@ export function ReservationsClient({
 
   // reserved -> seated (table now occupied); seated -> completed ("guests
   // left": the table frees up and the booking stays as history).
-  async function handleToggleOccupied(id: string, currentStatus: ReservationStatus) {
+  function handleToggleOccupied(id: string, currentStatus: ReservationStatus) {
+    staff.withName((staffName) => void toggleOccupied(id, currentStatus, staffName));
+  }
+  async function toggleOccupied(id: string, currentStatus: ReservationStatus, staffName: string | null) {
     setError(null);
     const next: ReservationStatus = currentStatus === "reserved" ? "seated" : "completed";
     try {
-      await setReservationStatusViaApi(id, next, managerToken);
+      await setReservationStatusViaApi(id, next, managerToken, staffName);
       setStatusLocally(id, next);
     } catch (err) {
       setError(errorMessage(err, "Не успеа промената на резервацијата. Обидете се повторно."));
@@ -175,10 +209,13 @@ export function ReservationsClient({
   }
 
   // A cancelled booking back to "Резервирано" (the server re-checks its tables).
-  async function handleRestore(id: string) {
+  function handleRestore(id: string) {
+    staff.withName((staffName) => void restore(id, staffName));
+  }
+  async function restore(id: string, staffName: string | null) {
     setError(null);
     try {
-      await setReservationStatusViaApi(id, "reserved", managerToken);
+      await setReservationStatusViaApi(id, "reserved", managerToken, staffName);
       setStatusLocally(id, "reserved");
     } catch (err) {
       setError(errorMessage(err, "Не успеа враќањето на резервацијата. Обидете се повторно."));
@@ -187,22 +224,23 @@ export function ReservationsClient({
 
   // "Избриши засекогаш": only for a cancelled/completed ordinary booking,
   // named in the question, audited with its details.
-  async function handleHardDelete(id: string) {
+  function handleHardDelete(id: string) {
+    staff.withName((staffName) => void hardDelete(id, staffName));
+  }
+  async function hardDelete(id: string, staffName: string | null) {
     const r = findReservation(id);
     if (!r) return;
     const what = `${r.guest_name} (${formatVenueDatePadded(r.date)}, ${r.start_time.slice(0, 5)}, ${r.party_size} ${r.party_size === 1 ? "гостин" : "гости"})`;
     if (!window.confirm(`Да се избрише засекогаш резервацијата на ${what}? Ова не може да се врати.`)) return;
     setError(null);
     try {
-      await deleteReservationViaApi(id, managerToken);
-      setReservations((prev) => prev.filter((x) => x.id !== id));
+      await deleteReservationViaApi(id, managerToken, staffName);
       setDayReservations((prev) => prev.filter((x) => x.id !== id));
     } catch (err) {
       setError(errorMessage(err, "Не успеа бришењето на резервацијата. Обидете се повторно."));
     }
   }
 
-  const today = todayIso();
   function renderRow(r: Reservation) {
     const status = RESERVATION_STATUS_META[r.status];
     const roomForRow = rooms.find((room) => room.id === r.room_id);
@@ -308,10 +346,12 @@ export function ReservationsClient({
       </section>
 
       <div className="qb-new-bar">
+        {staff.line}
         <button type="button" className="btn btn-gold qb-new-btn" onClick={() => setWizardOpen(true)}>
           <Icon name="plus" size="sm" /> Нова резервација
         </button>
       </div>
+      {staff.dialog}
       {notice ? (
         <p role="status" className="qb-notice">
           <Icon name="check" size="sm" /> {notice}
@@ -331,7 +371,7 @@ export function ReservationsClient({
         </p>
       ) : null}
       {wizardOpen ? (
-        <ReservationWizard venueId={venueId} rooms={rooms} logoUrl={logoUrl} onCreated={handleCreated} onClose={() => setWizardOpen(false)} />
+        <ReservationWizard venueId={venueId} rooms={activeRooms} logoUrl={logoUrl} onCreated={handleCreated} onClose={() => setWizardOpen(false)} />
       ) : null}
 
       <section className="panel qb-day">
@@ -340,13 +380,13 @@ export function ReservationsClient({
             <Icon name="book" size="sm" /> Резервации за {formatVenueDatePadded(date)}
           </h2>
           <div className="qb-day-nav">
-            <button type="button" className="sq" aria-label="Претходен ден" onClick={() => setDate((d) => addDaysIso(d, -1))}>
+            <button type="button" className="sq" aria-label="Претходен ден" onClick={() => setDate((d) => addDaysToIso(d, -1))}>
               <Icon name="left" size="sm" />
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setDate(todayIso())}>
+            <button type="button" className="btn btn-ghost" onClick={() => setDate(today)}>
               Денес
             </button>
-            <button type="button" className="sq" aria-label="Следен ден" onClick={() => setDate((d) => addDaysIso(d, 1))}>
+            <button type="button" className="sq" aria-label="Следен ден" onClick={() => setDate((d) => addDaysToIso(d, 1))}>
               <Icon name="right" size="sm" />
             </button>
           </div>
@@ -354,7 +394,7 @@ export function ReservationsClient({
             <button type="button" aria-pressed={listRoomFilter === "all"} onClick={() => setListRoomFilter("all")}>
               Сите простории
             </button>
-            {rooms.map((r) => (
+            {activeRooms.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -368,14 +408,18 @@ export function ReservationsClient({
           </div>
           <input
             className="fld"
-            placeholder="Пребарај по име или телефон"
+            type="search"
+            placeholder="Име, телефон, датум или сала"
+            aria-label="Пребарај резервации"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <span className="count">{activeDayReservations.length} резервации</span>
         </div>
 
-        {activeDayReservations.length === 0 ? (
+        {trimmedSearch ? (
+          <ReservationSearchResults result={shownSearch} error={searchError} rooms={rooms} onPick={jumpToHit} />
+        ) : activeDayReservations.length === 0 ? (
           <div className="empty" style={{ padding: "24px 20px" }}>
             <b>Нема резервации</b>
             Нема резервации за {formatVenueDatePadded(date)} што одговараат на филтрите.
@@ -395,8 +439,8 @@ export function ReservationsClient({
             {dayPage.visible.map(renderRow)}
           </div>
         )}
-        {dayPage.showMore}
-        {pastDayReservations.length > 0 ? (
+        {trimmedSearch ? null : dayPage.showMore}
+        {!trimmedSearch && pastDayReservations.length > 0 ? (
           <>
             <div className="qb-past-h">
               <button type="button" className="cl-done-toggle" aria-expanded={showPast} onClick={() => setShowPast((v) => !v)}>
@@ -408,6 +452,100 @@ export function ReservationsClient({
           </>
         ) : null}
       </section>
+    </div>
+  );
+}
+
+/** Every reservation matching the search, over all dates; picking one opens its day. */
+function ReservationSearchResults({
+  result,
+  error,
+  rooms,
+  onPick,
+}: {
+  result: SearchResult<ReservationSearchHit> | null;
+  error: string | null;
+  rooms: RoomWithSeatTotal[];
+  onPick: (hit: ReservationSearchHit) => void;
+}) {
+  if (error) {
+    return (
+      <p role="alert" className="empty" style={{ color: "var(--bad)", padding: "24px 20px" }}>
+        {error}
+      </p>
+    );
+  }
+  if (!result) return <div className="empty" style={{ padding: "24px 20px" }}>Се пребарува...</div>;
+  if (result.hits.length === 0) {
+    return (
+      <div className="empty" style={{ padding: "24px 20px" }}>
+        <b>Нема резервации</b>
+        Ништо не одговара на пребарувањето.
+      </div>
+    );
+  }
+  return (
+    <div className="qb-slot-table qb-search-results" aria-label="Резултати од пребарувањето">
+      <div className="qb-slot-row qb-slot-head">
+        <span>Датум</span>
+        <span>Име на клиент</span>
+        <span>Телефон</span>
+        <span>Сала</span>
+        <span>Гости</span>
+        <span>Време</span>
+        <span>Статус</span>
+        <span></span>
+      </div>
+      {result.hits.map((hit) => {
+        const status = RESERVATION_STATUS_META[hit.status];
+        return (
+          <div className="qb-slot-row" key={hit.id}>
+            {/* Phones show only this line (the cells below are desktop columns). */}
+            <button type="button" className="qb-rp-head" onClick={() => onPick(hit)}>
+              <span className="qb-rp-time">{formatVenueDatePadded(hit.date).slice(0, 5)}</span>
+              <span className="qb-rp-main">
+                <b>{hit.guest_name}</b>
+                <span>
+                  {[
+                    formatVenueDatePadded(hit.date),
+                    hit.start_time.slice(0, 5),
+                    rooms.find((r) => r.id === hit.room_id)?.name,
+                    `${hit.party_size} ${hit.party_size === 1 ? "гостин" : "гости"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <span className={`pill ${status.pill}`}>{status.label}</span>
+            </button>
+            <span>{formatVenueDatePadded(hit.date)}</span>
+            <span>
+              <b>{hit.guest_name}</b>
+              {hit.event_id ? <span className="pill p-info" style={{ marginLeft: 6 }}>Мини настан</span> : null}
+            </span>
+            <span>{hit.phone}</span>
+            <span>{rooms.find((r) => r.id === hit.room_id)?.name ?? "—"}</span>
+            <span>{hit.party_size}</span>
+            <span>{hit.start_time.slice(0, 5)}</span>
+            <span className={`pill ${status.pill}`}>{status.label}</span>
+            <span className="qb-row-actions" style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label={`Отвори го денот ${formatVenueDatePadded(hit.date)}: ${hit.guest_name}`}
+                onClick={() => onPick(hit)}
+              >
+                Отвори го денот
+              </button>
+            </span>
+          </div>
+        );
+      })}
+      {result.limited ? (
+        <p className="muted" style={{ padding: "10px 20px", margin: 0 }}>
+          Прикажани се првите 50 — внесете повеќе за попрецизно пребарување.
+        </p>
+      ) : null}
     </div>
   );
 }

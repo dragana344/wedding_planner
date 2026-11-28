@@ -3,11 +3,12 @@ import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { updateEventFinance, EventNotFoundError, PastEventError } from "@/lib/venue/events";
+import { updateEventFinance, EventNotFoundError } from "@/lib/venue/events";
 import { requireManagerElevation } from "@/lib/venue/manager-guard";
 import { NOT_AUTHENTICATED_ERROR, errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, updateEventFinanceBody, uuid } from "@/lib/api/schemas";
 import { recordAudit } from "@/lib/audit";
+import { withEventChanges } from "@/lib/venue/event-audit";
 
 const MANAGER_REQUIRED_ERROR = "Потребна е најава како менаџер.";
 const paramsSchema = z.object({ eventId: uuid });
@@ -24,12 +25,15 @@ export const PATCH = withPublic(
       // the signed-in staff session's own writes to a few unguarded columns
       // (migration 0096), so the actual write uses the service-role client
       // — which bypasses RLS entirely, so venueId is checked explicitly.
-      await updateEventFinance(params.eventId, venueId, body, createServiceRoleClient());
-      await recordAudit({ action: "event_finance_updated", actorType: "staff", venueId, eventId: params.eventId, targetId: params.eventId, managerName: manager.managerName });
+      const db = createServiceRoleClient();
+      const { changes } = await withEventChanges(params.eventId, venueId, "finance", db, () => updateEventFinance(params.eventId, venueId, body, db));
+      await recordAudit({
+        action: "event_finance_updated", actorType: "staff", venueId, eventId: params.eventId, targetId: params.eventId,
+        details: { changes }, managerName: manager.managerName,
+      });
       return NextResponse.json({ ok: true });
     } catch (err) {
       if (err instanceof EventNotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
-      if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
       return errorResponse(err, "Финансиите не можеа да се зачуваат.", request);
     }
   },

@@ -120,7 +120,10 @@ select 'd0000000-0000-4000-8000-0000000000a1',
        (array['wedding','wedding','birthday','baptism','graduation','corporate'])[1 + i % 6],
        case when current_date - 120 + i * 9 < current_date then 'completed' else (array['preparation','confirmed'])[1 + i % 2] end,
        60 + (i * 37) % 180
-from generate_series(1, 40) as i;
+-- i = 20 falls on the demo wedding's day and hall; a full event takes the
+-- whole hall (0186), so that booking is left out.
+from generate_series(1, 40) as i
+where i <> 20;
 
 insert into public.event_rooms (event_id, room_id)
 select e.id, case when row_number() over (order by e.event_date) % 3 = 0 then 'd0000000-0000-4000-8000-0000000000b2'::uuid

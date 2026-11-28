@@ -9,6 +9,8 @@ describe("notification colours", () => {
     expect(venueKindColor("event_deleted")).toBe("blue");
     expect(venueKindColor("credentials_created")).toBe("grey");
     expect(venueKindColor("password_regenerated")).toBe("grey");
+    // Halls, floor plans, table types and menus (0190).
+    expect(venueKindColor("venue_setup")).toBe("grey");
     expect(venueKindColor("data_erased")).toBe("red");
     expect(venueKindColor("data_exported")).toBe("red");
   });
@@ -18,7 +20,7 @@ describe("notification colours", () => {
       { color: "yellow", label: "Промени од парот", icon: "send" },
       { color: "green", label: "Бројки за мени", icon: "bookmark" },
       { color: "blue", label: "Настани", icon: "cal" },
-      { color: "grey", label: "Пристап", icon: "login" },
+      { color: "grey", label: "Пристап и поставки", icon: "login" },
       { color: "red", label: "Приватност", icon: "shield" },
     ]);
   });

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NewEventWizard } from "@/components/venue/events/NewEventWizard";
 import { ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
-import * as events from "@/lib/venue/events";
+import * as spaceClient from "@/lib/venue/space-client";
 import * as eventsClient from "@/lib/venue/events-client";
 import * as menusLib from "@/lib/venue/menus";
 import { formatMkDate } from "@/lib/date";
@@ -50,7 +50,7 @@ function pad2(n: number): string {
  * already passed this month. Most callers rely on the result being a
  * genuinely future date (e.g. to avoid the unrelated past-date confirm
  * dialog); see pickPastDate below for the one that wants the past. */
-async function pickDate(day: number): Promise<string> {
+async function pickDateOnly(day: number): Promise<string> {
   const now = new Date();
   let year = now.getFullYear();
   let month = now.getMonth();
@@ -66,11 +66,25 @@ async function pickDate(day: number): Promise<string> {
   return `${year}-${pad2(month + 1)}-${pad2(day)}`;
 }
 
+/** 0191: every event has a start and an end time. */
+async function fillTimes(start = "18:00", end = "02:00") {
+  await userEvent.type(screen.getByLabelText(/почеток/i), start);
+  await userEvent.type(screen.getByLabelText(/крај/i), end);
+}
+
+/** The date plus both times — what the date step needs to move on. */
+async function pickDate(day: number): Promise<string> {
+  const date = await pickDateOnly(day);
+  await fillTimes();
+  return date;
+}
+
 /** Navigates the date-step calendar back one month and picks day 1 — reliably in the past, for the past-date confirmation test. */
 async function pickPastDate(): Promise<string> {
   const now = new Date();
   await userEvent.click(screen.getByRole("button", { name: "Претходен месец" }));
   await userEvent.click(screen.getByRole("button", { name: "1" }));
+  await fillTimes();
   const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   return `${prevMonth.getFullYear()}-${pad2(prevMonth.getMonth() + 1)}-01`;
 }
@@ -86,7 +100,7 @@ function renderWizard(props: Partial<React.ComponentProps<typeof NewEventWizard>
 let confirmSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-  vi.spyOn(events, "findSameDayRoomEvents").mockResolvedValue([]);
+  vi.spyOn(spaceClient, "checkSpaceViaApi").mockResolvedValue(null);
   vi.spyOn(eventsClient, "fetchNewEventCustomMenuEnabled").mockResolvedValue(true);
 });
 
@@ -204,8 +218,8 @@ describe("NewEventWizard", () => {
         venue_id: "v1",
         couple_names: "Ivana & Petar",
         event_date: expectedDate,
-        start_time: null,
-        end_time: null,
+        start_time: "18:00",
+        end_time: "02:00",
         event_type: "wedding",
         event_type_label: null,
         seating_mode: "full",
@@ -648,24 +662,53 @@ describe("NewEventWizard", () => {
     expect(screen.getByRole("button", { name: "Избери распоред" })).toBeInTheDocument();
   });
 
-  it("warns about another event in the same hall that day, and respects a decline", async () => {
-    const createSpy = vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockResolvedValue({ id: "e1" });
-    vi.spyOn(events, "findSameDayRoomEvents").mockResolvedValue([
-      { id: "other", couple_names: "Existing Party", start_time: "18:00", end_time: "22:00" } as Awaited<ReturnType<typeof events.findSameDayRoomEvents>>[number],
-    ]);
+  it("the date step asks for a start and an end time, and says when the event ends the next day (0191)", async () => {
     const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
-    confirmSpy.mockReturnValue(false);
     renderWizard({ rooms: [room], menuTemplates: [], onCreated: vi.fn() });
-
     await userEvent.click(screen.getByRole("button", { name: /свадба/i }));
     await userEvent.click(await screen.findByRole("button", { name: /цел простор/i }));
     await waitFor(() => expect(screen.getByLabelText(/имиња на младенците/i)).toBeInTheDocument());
+    await userEvent.type(screen.getByLabelText(/имиња на младенците/i), "Ана и Петар");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await pickDateOnly(15);
+
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(await screen.findByText("Внесете почеток на настанот.")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/почеток/i), "19:00");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(await screen.findByText("Внесете крај на настанот.")).toBeInTheDocument();
+
+    expect(screen.queryByText("Завршува следниот ден")).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/крај/i), "02:00");
+    expect(screen.getByText("Завршува следниот ден")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(screen.queryByText("Внесете крај на настанот.")).not.toBeInTheDocument();
+    expect(await screen.findByText("Колку гости очекувате?")).toBeInTheDocument();
+  });
+
+  it("shows what holds the hall at those hours before saving, and refuses to create (no 'create anyway')", async () => {
+    const HALL_TAKEN = "Салата „Garden“ е зафатена од 18:00 до 02:00 (свадба).";
+    const createSpy = vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockResolvedValue({ id: "e1" });
+    const checkSpy = vi.spyOn(spaceClient, "checkSpaceViaApi").mockResolvedValue(HALL_TAKEN);
+    const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
+    renderWizard({ rooms: [room], menuTemplates: [], onCreated: vi.fn() });
+
+    await userEvent.click(screen.getByRole("button", { name: /свадба/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /мини настан/i }));
+    await waitFor(() => expect(screen.getByLabelText(/имиња на младенците/i)).toBeInTheDocument());
     await userEvent.type(screen.getByLabelText(/имиња на младенците/i), "Ана и Марко");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await pickDate(15);
+    const date = await pickDateOnly(15);
+    await fillTimes("20:00", "23:00");
+    // Already on the date step: the hall is pre-checked, so the clash shows here.
+    expect(await screen.findByTestId("space-conflict")).toHaveTextContent(HALL_TAKEN);
+    expect(checkSpy).toHaveBeenLastCalledWith(
+      { kind: "mini", room_ids: ["r1"], date, start_time: "20:00", end_time: "23:00" },
+      expect.anything(),
+    );
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // date -> guests
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // guests -> rooms
-    await userEvent.click(screen.getByRole("button", { name: "Garden" })); // toggles the pre-checked hall OFF
+    expect(screen.getByTestId("space-conflict")).toHaveTextContent(HALL_TAKEN);
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // menu -> price
     await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
@@ -678,7 +721,26 @@ describe("NewEventWizard", () => {
     await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
-    await waitFor(() => expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Existing Party")));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(HALL_TAKEN));
     expect(createSpy).not.toHaveBeenCalled();
+    // Only the past-date question exists any more; no "create anyway".
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it("a hall booked by someone else meanwhile: the database's refusal on save is shown as is", async () => {
+    const HALL_TAKEN = "Салата „Garden“ е зафатена од 18:00 до 02:00 (свадба).";
+    vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockRejectedValue(new Error(HALL_TAKEN));
+    const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
+    renderWizard({ rooms: [room], menuTemplates: [], onCreated: vi.fn() });
+    await fillThroughToSubmit({
+      type: /свадба/i,
+      name: "Ана и Марко",
+      username: "ana-marko",
+      password: "a-strong-password",
+      email: "couple@example.com",
+      phone: "070 123 456",
+    });
+    await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
+    expect(await screen.findByText(HALL_TAKEN)).toBeInTheDocument();
   });
 });

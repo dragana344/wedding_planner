@@ -5,7 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { staffLayoutActions } from "@/lib/venue/floorplan-history";
-import { assertEventNotPast, EventNotFoundError, PastEventError } from "@/lib/venue/events";
+import { assertEventNotEnded, EventNotFoundError, PastEventError } from "@/lib/venue/events";
 import { requireManagerElevation } from "@/lib/venue/manager-guard";
 import { NOT_AUTHENTICATED_ERROR, errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, ID_LIST_MAX, seatingElementCreateBody, seatingElementUpdateBody, uuid } from "@/lib/api/schemas";
@@ -85,7 +85,7 @@ export const POST = withPublic(
       // same reason it's exempt from manager elevation above — it's what
       // makes a past event's seating viewable at all the first time anyone
       // opens it, not really an edit from the caller's perspective.
-      if (body.op !== "initialize") await assertEventNotPast(eventId, venueId, client);
+      if (body.op !== "initialize") await assertEventNotEnded(eventId, venueId, client);
       switch (body.op) {
         case "add": {
           const { element } = body;

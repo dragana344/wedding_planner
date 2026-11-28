@@ -11,6 +11,8 @@ const floorplanLib = vi.hoisted(() => ({ listFixedElements: vi.fn() }));
 const roomsLib = vi.hoisted(() => ({ listTableTypes: vi.fn() }));
 
 vi.mock("@/lib/venue/room-presets", () => presetsLib);
+// 0190: saving the plan goes through the manager route.
+vi.mock("@/lib/venue/rooms-client", () => ({ saveRoomPresetViaApi: presetsLib.saveRoomPresetFromElements }));
 vi.mock("@/lib/venue/floorplan", async (importOriginal) => ({ ...(await importOriginal<object>()), ...floorplanLib }));
 vi.mock("@/lib/venue/rooms", async (importOriginal) => ({ ...(await importOriginal<object>()), ...roomsLib }));
 
@@ -140,7 +142,7 @@ describe("EventRoomLayoutModal", () => {
     await userEvent.type(screen.getByLabelText("Име на планот"), "Мој план");
     await userEvent.click(screen.getByRole("button", { name: /зачувај и продолжи/i }));
 
-    await waitFor(() => expect(presetsLib.saveRoomPresetFromElements).toHaveBeenCalledWith("r1", "Мој план", []));
+    await waitFor(() => expect(presetsLib.saveRoomPresetFromElements).toHaveBeenCalledWith("r1", "Мој план", null, []));
     expect(onResolved).toHaveBeenCalledWith([]);
   });
 

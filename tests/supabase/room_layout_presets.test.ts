@@ -3,9 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   saveRoomPreset,
   listRoomPresets,
-  loadRoomPreset,
-  deleteRoomPreset,
-  saveRoomPresetFromElements,
+  loadRoomPresetChecked,
   getRoomPresetSnapshot,
   ReservationsBlockPresetLoadError,
 } from "@/lib/venue/room-presets";
@@ -46,7 +44,7 @@ describe("room layout presets (0135, Project A §2)", () => {
     await must(admin.from("room_fixed_elements").insert({ room_id: roomId, element_type: "wall", x_cm: 0, y_cm: 0, width_cm: 1000, height_cm: 10 }));
     await must(admin.from("room_layout_elements").insert({ room_id: roomId, element_type: "table", table_type_id: tableTypeId, x_cm: 50, y_cm: 50, width_cm: 160, length_cm: 160, label: "Маса А" }));
 
-    const preset = await saveRoomPreset(roomId, "  Стандарден  ");
+    const preset = await saveRoomPreset(roomId, "  Стандарден  ", admin);
     expect(preset.name).toBe("Стандарден"); // trimmed
     expect(preset.room_id).toBe(roomId);
 
@@ -57,7 +55,7 @@ describe("room layout presets (0135, Project A §2)", () => {
   it("saving the same name again updates the existing preset instead of erroring", async () => {
     await must(admin.from("room_layout_elements").insert({ room_id: roomId, element_type: "table", table_type_id: tableTypeId, x_cm: 999, y_cm: 999, width_cm: 160, length_cm: 160 }));
     const before = await listRoomPresets(roomId);
-    const second = await saveRoomPreset(roomId, "Стандарден");
+    const second = await saveRoomPreset(roomId, "Стандарден", admin);
     const after = await listRoomPresets(roomId);
     expect(after).toHaveLength(before.length); // still one preset named "Стандарден", not two
     expect(second.id).toBe(before[0].id);
@@ -69,13 +67,13 @@ describe("room layout presets (0135, Project A §2)", () => {
     const originalTable = await must(
       admin.from("room_layout_elements").insert({ room_id: roomB, element_type: "table", x_cm: 10, y_cm: 10, width_cm: 160, length_cm: 160, label: "Оригинал" }).select("id").single(),
     );
-    const preset = await saveRoomPreset(roomB, "Базен распоред");
+    const preset = await saveRoomPreset(roomB, "Базен распоред", admin);
 
     // Rearrange the room away from the saved preset.
     await admin.from("room_layout_elements").delete().eq("room_id", roomB);
     await must(admin.from("room_layout_elements").insert({ room_id: roomB, element_type: "table", x_cm: 777, y_cm: 777, width_cm: 160, length_cm: 160, label: "Друго" }));
 
-    await loadRoomPreset(preset.id, roomB);
+    expect(await loadRoomPresetChecked(venueId, roomB, preset.id, admin)).toBe(true);
 
     const fixed = await listFixedElements(roomB);
     const elements = await listRoomLayoutElements(roomB);
@@ -89,7 +87,7 @@ describe("room layout presets (0135, Project A §2)", () => {
 
   it("refuses to load a preset when a live reservation still books one of the room's current tables", async () => {
     const roomC = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Ц ${stamp}` }).select("id").single())).id;
-    const preset = await saveRoomPreset(roomC, "Празна"); // empty snapshot is fine on its own
+    const preset = await saveRoomPreset(roomC, "Празна", admin); // empty snapshot is fine on its own
     const tableEl = await must(
       admin.from("room_layout_elements").insert({ room_id: roomC, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 160, length_cm: 160 }).select("id").single(),
     );
@@ -98,7 +96,7 @@ describe("room layout presets (0135, Project A §2)", () => {
     );
     await must(admin.from("reservation_tables").insert({ reservation_id: reservation.id, layout_element_id: tableEl.id }));
 
-    await expect(loadRoomPreset(preset.id, roomC)).rejects.toThrow(ReservationsBlockPresetLoadError);
+    await expect(loadRoomPresetChecked(venueId, roomC, preset.id, admin)).rejects.toThrow(ReservationsBlockPresetLoadError);
 
     // Nothing was touched: the table and its reservation link both survive.
     const stillThere = await listRoomLayoutElements(roomC);
@@ -109,7 +107,7 @@ describe("room layout presets (0135, Project A §2)", () => {
 
   it("allows loading once the blocking reservation is cancelled", async () => {
     const roomD = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Д ${stamp}` }).select("id").single())).id;
-    const preset = await saveRoomPreset(roomD, "Нова");
+    const preset = await saveRoomPreset(roomD, "Нова", admin);
     const tableEl = await must(
       admin.from("room_layout_elements").insert({ room_id: roomD, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 160, length_cm: 160 }).select("id").single(),
     );
@@ -118,12 +116,12 @@ describe("room layout presets (0135, Project A §2)", () => {
     );
     await must(admin.from("reservation_tables").insert({ reservation_id: reservation.id, layout_element_id: tableEl.id }));
 
-    await expect(loadRoomPreset(preset.id, roomD)).resolves.toBeUndefined();
+    await expect(loadRoomPresetChecked(venueId, roomD, preset.id, admin)).resolves.toBe(true);
   });
 
   it("a past-dated reservation does not block loading", async () => {
     const roomE = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Е ${stamp}` }).select("id").single())).id;
-    const preset = await saveRoomPreset(roomE, "Стара");
+    const preset = await saveRoomPreset(roomE, "Стара", admin);
     const tableEl = await must(
       admin.from("room_layout_elements").insert({ room_id: roomE, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 160, length_cm: 160 }).select("id").single(),
     );
@@ -132,31 +130,44 @@ describe("room layout presets (0135, Project A §2)", () => {
     );
     await must(admin.from("reservation_tables").insert({ reservation_id: reservation.id, layout_element_id: tableEl.id }));
 
-    await expect(loadRoomPreset(preset.id, roomE)).resolves.toBeUndefined();
+    await expect(loadRoomPresetChecked(venueId, roomE, preset.id, admin)).resolves.toBe(true);
   });
 
   it("refuses to load a preset belonging to a different room", async () => {
     const roomF = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Ф ${stamp}` }).select("id").single())).id;
     const roomG = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Г ${stamp}` }).select("id").single())).id;
-    const preset = await saveRoomPreset(roomF, "Само за Ф");
-    await expect(loadRoomPreset(preset.id, roomG)).rejects.toThrow();
+    const preset = await saveRoomPreset(roomF, "Само за Ф", admin);
+    expect(await loadRoomPresetChecked(venueId, roomG, preset.id, admin)).toBe(false);
   });
 
-  it("deletes a preset", async () => {
-    const preset = await saveRoomPreset(roomId, `За бришење ${stamp}`);
-    await deleteRoomPreset(preset.id, roomId);
-    const list = await listRoomPresets(roomId);
-    expect(list.find((p) => p.id === preset.id)).toBeUndefined();
+  it("loading a plan archives a current table with booking history instead of deleting it (0190)", async () => {
+    const roomL = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Л ${stamp}` }).select("id").single())).id;
+    const empty = await saveRoomPreset(roomL, "Празен", admin);
+    const table = (await must(admin.from("room_layout_elements").insert({ room_id: roomL, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 160, length_cm: 160 }).select("id").single())).id;
+    const plain = (await must(admin.from("room_layout_elements").insert({ room_id: roomL, element_type: "stage", x_cm: 300, y_cm: 0, width_cm: 200, length_cm: 100 }).select("id").single())).id;
+    // A booking from last year held the table.
+    const res = (await must(admin.from("reservations").insert({
+      venue_id: venueId, room_id: roomL, guest_name: "Г", phone: "070000000", date: "2025-03-01", start_time: "19:00", end_time: "22:00", party_size: 2, status: "completed", server_name: "Тест",
+    }).select("id").single())).id;
+    await must(admin.from("reservation_tables").insert({ reservation_id: res, layout_element_id: table }));
+
+    expect(await loadRoomPresetChecked(venueId, roomL, empty.id, admin)).toBe(true);
+    expect(await listRoomLayoutElements(roomL, admin)).toEqual([]);
+    const { data: kept } = await admin.from("room_layout_elements").select("id, archived_at").in("id", [table, plain]);
+    expect(kept).toHaveLength(1);
+    expect(kept![0]).toMatchObject({ id: table });
+    expect(kept![0].archived_at).toBeTruthy();
+    expect((await admin.from("reservation_tables").select("layout_element_id").eq("reservation_id", res)).data).toEqual([{ layout_element_id: table }]);
   });
 
   it("refuses an empty name", async () => {
-    await expect(saveRoomPreset(roomId, "   ")).rejects.toThrow();
+    await expect(saveRoomPreset(roomId, "   ", admin)).rejects.toThrow();
   });
 
   it("getRoomPresetSnapshot reads a preset's snapshot without touching the room's live elements", async () => {
     const roomH = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Х ${stamp}` }).select("id").single())).id;
     await must(admin.from("room_layout_elements").insert({ room_id: roomH, element_type: "table", x_cm: 5, y_cm: 5, width_cm: 160, length_cm: 160, label: "Снапшот" }));
-    const preset = await saveRoomPreset(roomH, "За читање");
+    const preset = await saveRoomPreset(roomH, "За читање", admin);
 
     // Rearrange the room: a read must not disturb this.
     await admin.from("room_layout_elements").delete().eq("room_id", roomH);
@@ -172,7 +183,7 @@ describe("room layout presets (0135, Project A §2)", () => {
   it("getRoomPresetSnapshot refuses a preset belonging to a different room", async () => {
     const roomI = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба И ${stamp}` }).select("id").single())).id;
     const roomJ = (await must(admin.from("rooms").insert({ venue_id: venueId, name: `Соба Ј ${stamp}` }).select("id").single())).id;
-    const preset = await saveRoomPreset(roomI, "Само за И");
+    const preset = await saveRoomPreset(roomI, "Само за И", admin);
     await expect(getRoomPresetSnapshot(preset.id, roomJ)).rejects.toThrow();
   });
 
@@ -185,7 +196,7 @@ describe("room layout presets (0135, Project A §2)", () => {
     const builtElements = [
       { element_type: "table" as const, table_type_id: null, x_cm: 70, y_cm: 70, width_cm: 160, length_cm: 160, rotation_deg: 0, label: "Нова маса", group_id: null, table_role: "guest" as const },
     ];
-    const preset = await saveRoomPresetFromElements(roomK, "Изграден во волшебникот", builtElements);
+    const preset = await saveRoomPreset(roomK, "Изграден во волшебникот", admin, builtElements);
 
     const snapshot = await getRoomPresetSnapshot(preset.id, roomK);
     expect(snapshot.fixed).toMatchObject([{ x_cm: 2, y_cm: 2, width_cm: 300, height_cm: 10 }]);

@@ -4,8 +4,10 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 // A new dish whose photo fails to upload: the dish is already saved, so the
 // message says so, and a retry must not add the dish a second time.
 
+// 0190: the dish is saved through the manager routes (menus-client).
 const lib = vi.hoisted(() => ({ addMenuItem: vi.fn(), updateMenuItem: vi.fn(), uploadMenuItemPhoto: vi.fn() }));
-vi.mock("@/lib/venue/menus", async (importOriginal) => ({ ...(await importOriginal<object>()), ...lib }));
+vi.mock("@/lib/venue/menus", async (importOriginal) => ({ ...(await importOriginal<object>()), uploadMenuItemPhoto: lib.uploadMenuItemPhoto }));
+vi.mock("@/lib/venue/menus-client", () => ({ addMenuItemViaApi: lib.addMenuItem, updateMenuItemViaApi: lib.updateMenuItem }));
 
 import { MenuItemForm } from "@/components/venue/MenuItemForm";
 
@@ -39,7 +41,7 @@ describe("MenuItemForm", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     expect(lib.addMenuItem).toHaveBeenCalledTimes(1);
     expect(lib.uploadMenuItemPhoto).toHaveBeenCalledTimes(2);
-    expect(lib.updateMenuItem).toHaveBeenLastCalledWith("d1", expect.objectContaining({ name: "Пиле", photo_path: "v1/d1.jpg" }));
+    expect(lib.updateMenuItem).toHaveBeenLastCalledWith("d1", expect.objectContaining({ name: "Пиле", photo_path: "v1/d1.jpg" }), null);
   });
 
   it("adds a dish with its photo in one go", async () => {

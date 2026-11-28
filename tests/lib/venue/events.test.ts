@@ -2,7 +2,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
-  listEvents,
   createEvent,
   isVenueStaffForEvent,
   getEventById,
@@ -10,10 +9,11 @@ import {
   updateEvent,
   updateEventContactInfo,
   updateEventFinance,
-  hasFullEventOnDate,
+  updateEventStatus,
   listFullyBookedDatesByRoom,
   PastEventError,
 } from "@/lib/venue/events";
+import { checkSpace } from "@/lib/venue/space";
 import { todayIn } from "@/lib/date";
 
 const admin = createClient(
@@ -23,7 +23,7 @@ const admin = createClient(
 
 let venueId: string;
 
-describe("events data layer: listEvents", () => {
+describe("events data layer: listEventsWithDetails basics", () => {
   beforeAll(async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Events List Test Venue" }).select().single();
     venueId = venue!.id;
@@ -40,7 +40,7 @@ describe("events data layer: listEvents", () => {
   });
 
   it("lists events for a venue ordered by date", async () => {
-    const events = await listEvents(venueId);
+    const events = await listEventsWithDetails(venueId, admin);
     expect(events).toHaveLength(1);
     expect(events[0].couple_names).toBe("Ana & Marko");
     expect(events[0].guest_count_estimate).toBe(120);
@@ -150,7 +150,7 @@ describe("events data layer: createEvent seating_mode (Project A §1/§3)", () =
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Iva's Birthday",
-      event_date: "2099-10-01",
+      event_date: "2099-10-01", end_time: "23:00",
       start_time: "18:00",
       room_ids: [room!.id],
       menu_template_ids: [],
@@ -210,7 +210,7 @@ describe("events data layer: createEvent seating_mode (Project A §1/§3)", () =
       createEvent({
         venue_id: venue!.id,
         couple_names: "Two Rooms",
-        event_date: "2099-10-03",
+        event_date: "2099-10-03", end_time: "23:00",
         start_time: "18:00",
         room_ids: [roomA!.id, roomB!.id],
         menu_template_ids: [],
@@ -224,7 +224,7 @@ describe("events data layer: createEvent seating_mode (Project A §1/§3)", () =
       createEvent({
         venue_id: venue!.id,
         couple_names: "No Rooms",
-        event_date: "2099-10-03",
+        event_date: "2099-10-03", end_time: "23:00",
         start_time: "18:00",
         room_ids: [],
         menu_template_ids: [],
@@ -236,17 +236,19 @@ describe("events data layer: createEvent seating_mode (Project A §1/§3)", () =
   });
 });
 
-describe("events data layer: hasFullEventOnDate (Project B §5)", () => {
-  it("is true only for a full event on that room and date, never a mini-event or a cancelled one", async () => {
+describe("events data layer: checkSpace for a table booking (0186, replaces hasFullEventOnDate)", () => {
+  it("is blocked only by a full event overlapping that hall and time, never a mini event or a cancelled one", async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Full Flag Test Venue" }).select().single();
     const { data: room } = await admin.from("rooms").insert({ venue_id: venue!.id, name: "Garden" }).select().single();
+    const booking = (date: string) =>
+      checkSpace(venue!.id, { kind: "reservation", room_ids: [room!.id], date, start_time: "19:00", end_time: "21:00" }, admin);
 
-    expect(await hasFullEventOnDate(room!.id, "2099-11-01")).toBe(false);
+    expect(await booking("2099-11-01")).toBeNull();
 
     const mini = await createEvent({
       venue_id: venue!.id,
       couple_names: "Mini That Day",
-      event_date: "2099-11-01",
+      event_date: "2099-11-01", end_time: "23:00",
       start_time: "18:00",
       room_ids: [room!.id],
       menu_template_ids: [],
@@ -254,23 +256,23 @@ describe("events data layer: hasFullEventOnDate (Project B §5)", () => {
       credentials: { username: `full-flag-mini-${Date.now()}`, password: "a-strong-password-1" },
       seating_mode: "mini",
     });
-    expect(await hasFullEventOnDate(room!.id, "2099-11-01")).toBe(false);
+    expect(await booking("2099-11-01")).toBeNull();
     await admin.from("events").delete().eq("id", mini.id);
 
     const full = await createEvent({
       venue_id: venue!.id,
       couple_names: "Full That Day",
-      event_date: "2099-11-01",
+      event_date: "2099-11-01", start_time: "18:00", end_time: "23:00",
       room_ids: [room!.id],
       menu_template_ids: [],
       contacts: { contact_email: "a@example.mk", contact_phone: "070 123 456" },
       credentials: { username: `full-flag-full-${Date.now()}`, password: "a-strong-password-1" },
     });
-    expect(await hasFullEventOnDate(room!.id, "2099-11-01")).toBe(true);
-    expect(await hasFullEventOnDate(room!.id, "2099-11-02")).toBe(false);
+    expect(await booking("2099-11-01")).toBe("Салата „Garden“ е зафатена од 18:00 до 23:00 (настан).");
+    expect(await booking("2099-11-02")).toBeNull();
 
     await admin.from("events").update({ status: "cancelled" }).eq("id", full.id);
-    expect(await hasFullEventOnDate(room!.id, "2099-11-01")).toBe(false);
+    expect(await booking("2099-11-01")).toBeNull();
   });
 });
 
@@ -285,7 +287,7 @@ describe("events data layer: listFullyBookedDatesByRoom (event-wizard date-step 
     const fullA = await createEvent({
       venue_id: venue!.id,
       couple_names: "Full That Day",
-      event_date: "2099-12-10",
+      event_date: "2099-12-10", start_time: "18:00", end_time: "23:00",
       room_ids: [roomA!.id],
       menu_template_ids: [],
       contacts: { contact_email: "a@example.mk", contact_phone: "070 123 456" },
@@ -294,7 +296,7 @@ describe("events data layer: listFullyBookedDatesByRoom (event-wizard date-step 
     const fullB = await createEvent({
       venue_id: venue!.id,
       couple_names: "Full Same Day Other Room",
-      event_date: "2099-12-10",
+      event_date: "2099-12-10", start_time: "18:00", end_time: "23:00",
       room_ids: [roomB!.id],
       menu_template_ids: [],
       contacts: { contact_email: "a@example.mk", contact_phone: "070 123 456" },
@@ -303,7 +305,7 @@ describe("events data layer: listFullyBookedDatesByRoom (event-wizard date-step 
     const mini = await createEvent({
       venue_id: venue!.id,
       couple_names: "Mini Same Day",
-      event_date: "2099-12-15",
+      event_date: "2099-12-15", end_time: "23:00",
       start_time: "18:00",
       room_ids: [roomB!.id],
       menu_template_ids: [],
@@ -349,7 +351,7 @@ describe("events data layer: createEvent", () => {
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Ivana & Petar",
-      event_date: "2099-10-01",
+      event_date: "2099-10-01", start_time: "18:00", end_time: "23:00",
       room_ids: [room!.id],
       menu_template_ids: [template!.id],
       contacts: { contact_email: "ivana@example.mk", contact_phone: "070 123 456" },
@@ -377,7 +379,7 @@ describe("events data layer: createEvent", () => {
       createEvent({
         venue_id: venue!.id,
         couple_names: "No Contacts",
-        event_date: "2026-10-02",
+        event_date: "2026-10-02", start_time: "18:00", end_time: "23:00",
         room_ids: [],
         menu_template_ids: [],
         contacts: { contact_email: "", contact_phone: "070 123 456" },
@@ -396,7 +398,7 @@ describe("events data layer: createEvent", () => {
     await createEvent({
       venue_id: venue!.id,
       couple_names: "First Claim",
-      event_date: "2026-10-03",
+      event_date: "2026-10-03", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "first@example.mk", contact_phone: "070 000 000" },
@@ -406,7 +408,7 @@ describe("events data layer: createEvent", () => {
       createEvent({
         venue_id: venue!.id,
         couple_names: "Collides On Username",
-        event_date: "2026-10-04",
+        event_date: "2026-10-04", start_time: "18:00", end_time: "23:00",
         room_ids: [],
         menu_template_ids: [],
         contacts: { contact_email: "second@example.mk", contact_phone: "070 111 111" },
@@ -434,7 +436,7 @@ describe("events data layer: createEvent", () => {
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Ана и Петар",
-      event_date: "2099-10-05",
+      event_date: "2099-10-05", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [classic!.id, posno!.id],
       contacts: { contact_email: "ana@example.mk", contact_phone: "070 222 333" },
@@ -448,7 +450,7 @@ describe("events data layer: createEvent", () => {
       createEvent({
         venue_id: venue!.id,
         couple_names: "Foreign Menu",
-        event_date: "2099-10-06",
+        event_date: "2099-10-06", start_time: "18:00", end_time: "23:00",
         room_ids: [],
         menu_template_ids: ["00000000-0000-4000-8000-000000000000"],
         contacts: { contact_email: "x@example.mk", contact_phone: "070 000 111" },
@@ -466,7 +468,7 @@ describe("events data layer: createEvent", () => {
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Update Menus",
-      event_date: "2099-12-05",
+      event_date: "2099-12-05", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [a!.id, b!.id],
       contacts: { contact_email: "um@example.mk", contact_phone: "070 111 222" },
@@ -479,7 +481,7 @@ describe("events data layer: createEvent", () => {
     ]);
 
     await updateEvent(event.id, venue!.id, {
-      couple_names: "Update Menus", event_date: "2099-12-05", start_time: null, end_time: null,
+      couple_names: "Update Menus", event_date: "2099-12-05", start_time: "18:00", end_time: "23:00",
       status: "preparation", event_type: "wedding", guest_count_estimate: null, room_ids: [],
       added_menu_ids: [], removed_menu_ids: [a!.id], seating_self_edit_enabled: null,
     }, admin);
@@ -497,7 +499,7 @@ describe("events data layer: createEvent", () => {
     const { data: p1 } = await admin.from("menu_templates").insert({ venue_id: venue!.id, name: "P1" }).select().single();
     const { data: p2 } = await admin.from("menu_templates").insert({ venue_id: venue!.id, name: "P2" }).select().single();
     const event = await createEvent({
-      venue_id: venue!.id, couple_names: "Stale", event_date: "2099-12-10", room_ids: [], menu_template_ids: [p1!.id],
+      venue_id: venue!.id, couple_names: "Stale", event_date: "2099-12-10", start_time: "18:00", end_time: "23:00", room_ids: [], menu_template_ids: [p1!.id],
       contacts: { contact_email: "stale@example.mk", contact_phone: "070 111 555" },
       credentials: { username: `stale-${Date.now()}`, password: "a-strong-password-1" },
     });
@@ -508,7 +510,7 @@ describe("events data layer: createEvent", () => {
       { event_id: event.id, menu_template_id: c!.id },
     ]);
     const base = {
-      couple_names: "Stale", event_date: "2099-12-10", start_time: null, end_time: null,
+      couple_names: "Stale", event_date: "2099-12-10", start_time: "18:00", end_time: "23:00",
       status: "preparation" as const, event_type: "wedding" as const, guest_count_estimate: null, room_ids: [] as string[], seating_self_edit_enabled: null,
     };
     const linked = async () =>
@@ -536,13 +538,13 @@ describe("events data layer: createEvent", () => {
     const { data: b } = await admin.from("menu_templates").insert({ venue_id: venue!.id, name: "B" }).select().single();
     const { data: c } = await admin.from("menu_templates").insert({ venue_id: venue!.id, name: "C" }).select().single();
     const event = await createEvent({
-      venue_id: venue!.id, couple_names: "Concurrent", event_date: "2099-12-12", room_ids: [],
+      venue_id: venue!.id, couple_names: "Concurrent", event_date: "2099-12-12", start_time: "18:00", end_time: "23:00", room_ids: [],
       menu_template_ids: [a!.id, b!.id],
       contacts: { contact_email: "concurrent@example.mk", contact_phone: "070 111 666" },
       credentials: { username: `concurrent-${Date.now()}`, password: "a-strong-password-1" },
     });
     const base = {
-      couple_names: "Concurrent", event_date: "2099-12-12", start_time: null, end_time: null,
+      couple_names: "Concurrent", event_date: "2099-12-12", start_time: "18:00", end_time: "23:00",
       status: "preparation" as const, event_type: "wedding" as const, guest_count_estimate: null, room_ids: [] as string[], seating_self_edit_enabled: null,
     };
 
@@ -568,7 +570,7 @@ describe("events data layer: createEvent", () => {
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Refusal",
-      event_date: "2099-12-06",
+      event_date: "2099-12-06", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "r@example.mk", contact_phone: "070 111 333" },
@@ -578,7 +580,7 @@ describe("events data layer: createEvent", () => {
     const { data: someoneElsesCustom } = await admin.from("menu_templates").insert({ venue_id: venue!.id, name: "Туѓо посебно", event_id: otherEvent!.id }).select().single();
     const MSG = "Едно или повеќе менија не припаѓаат на овој локал.";
     const base = {
-      couple_names: "Refusal", event_date: "2099-12-06", start_time: null, end_time: null,
+      couple_names: "Refusal", event_date: "2099-12-06", start_time: "18:00", end_time: "23:00",
       status: "preparation" as const, event_type: "wedding" as const, guest_count_estimate: null, room_ids: [] as string[], seating_self_edit_enabled: null,
     };
 
@@ -586,7 +588,7 @@ describe("events data layer: createEvent", () => {
     await expect(updateEvent(event.id, venue!.id, { ...base, added_menu_ids: [someoneElsesCustom!.id], removed_menu_ids: [] }, admin)).rejects.toThrow(MSG);
     await expect(
       createEvent({
-        venue_id: venue!.id, couple_names: "R2", event_date: "2099-12-08", room_ids: [],
+        venue_id: venue!.id, couple_names: "R2", event_date: "2099-12-08", start_time: "18:00", end_time: "23:00", room_ids: [],
         menu_template_ids: [someoneElsesCustom!.id],
         contacts: { contact_email: "r2@example.mk", contact_phone: "070 111 444" },
         credentials: { username: `refusal2-${Date.now()}`, password: "a-strong-password-1" },
@@ -608,8 +610,8 @@ describe("events data layer: createEvent", () => {
       p_venue_id: venue!.id,
       p_couple_names: "Rooms Rollback Couple",
       p_event_date: "2099-11-01",
-      p_start_time: null,
-      p_end_time: null,
+      p_start_time: "18:00",
+      p_end_time: "23:00",
       p_event_type: "wedding",
       p_status: "preparation",
       p_guest_count_estimate: null,
@@ -638,7 +640,7 @@ describe("events data layer: updateEvent atomicity (final review finding)", () =
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Original Name",
-      event_date: "2099-11-02",
+      event_date: "2099-11-02", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "update-atomic@example.mk", contact_phone: "070 333 333" },
@@ -654,8 +656,8 @@ describe("events data layer: updateEvent atomicity (final review finding)", () =
       p_venue_id: venue!.id,
       p_couple_names: "Changed Name",
       p_event_date: "2099-11-02",
-      p_start_time: null,
-      p_end_time: null,
+      p_start_time: "18:00",
+      p_end_time: "23:00",
       p_event_type: "wedding",
       p_status: "confirmed",
       p_guest_count_estimate: null,
@@ -680,6 +682,8 @@ describe("events data layer: event_type_label (0148)", () => {
     const base = {
       venue_id: venue!.id,
       event_date: "2099-12-01",
+      start_time: "18:00",
+      end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "type-label@example.mk", contact_phone: "070 444 444" },
@@ -705,8 +709,8 @@ describe("events data layer: event_type_label (0148)", () => {
     const update = {
       couple_names: "Ана и Марко",
       event_date: "2099-12-01",
-      start_time: null,
-      end_time: null,
+      start_time: "18:00",
+      end_time: "23:00",
       status: "preparation" as const,
       guest_count_estimate: null,
       room_ids: [],
@@ -849,8 +853,8 @@ describe("events data layer: updateEventContactInfo", () => {
   });
 });
 
-describe("events data layer: past-event write lock (security review fix)", () => {
-  it("refuses updateEvent, updateEventContactInfo and updateEventFinance on a past event, but createEvent can still insert one", async () => {
+describe("events data layer: past-event write lock (security review fix; decision 4)", () => {
+  it("refuses the full edit of an ended event, keeps its status, money and contact open, and createEvent can still insert one", async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Past Event Lock Venue" }).select().single();
 
     // Deliberately backdated at creation — a legitimate, still-allowed flow
@@ -859,7 +863,7 @@ describe("events data layer: past-event write lock (security review fix)", () =>
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Past Couple",
-      event_date: "2000-01-01",
+      event_date: "2000-01-01", start_time: "18:00", end_time: "23:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "past@example.mk", contact_phone: "070 000 000" },
@@ -874,8 +878,8 @@ describe("events data layer: past-event write lock (security review fix)", () =>
       updateEvent(event.id, venue!.id, {
         couple_names: "Past Couple",
         event_date: "2000-01-01",
-        start_time: null,
-        end_time: null,
+        start_time: "18:00",
+        end_time: "23:00",
         status: "confirmed",
         event_type: "wedding",
         guest_count_estimate: null,
@@ -886,19 +890,17 @@ describe("events data layer: past-event write lock (security review fix)", () =>
       }),
     ).rejects.toThrow(PastEventError);
 
-    await expect(
-      updateEventContactInfo(event.id, venue!.id, {
-        contact_email: "new@example.mk",
-        contact_email_2: null,
-        contact_phone: "070 111 111",
-      }),
-    ).rejects.toThrow(PastEventError);
+    // Decision 4: the venue's own business stays open after the event.
+    await updateEventContactInfo(event.id, venue!.id, {
+      contact_email: "new@example.mk",
+      contact_email_2: null,
+      contact_phone: "070 111 111",
+    });
+    await updateEventFinance(event.id, venue!.id, { total_price: 999, deposit_paid: 100, amount_paid: 999 });
+    await updateEventStatus(event.id, venue!.id, "completed");
 
-    await expect(updateEventFinance(event.id, venue!.id, { total_price: 999, deposit_paid: null })).rejects.toThrow(PastEventError);
-
-    // Untouched by any of the rejected attempts.
-    const { data: untouched } = await admin.from("events").select("contact_email, total_price").eq("id", event.id).single();
-    expect(untouched).toEqual({ contact_email: "past@example.mk", total_price: 500 });
+    const { data: after } = await admin.from("events").select("contact_email, total_price, amount_paid, status, couple_names").eq("id", event.id).single();
+    expect(after).toEqual({ contact_email: "new@example.mk", total_price: 999, amount_paid: 999, status: "completed", couple_names: "Past Couple" });
 
     await admin.from("venues").delete().eq("id", venue!.id);
   });
@@ -908,7 +910,8 @@ describe("events data layer: past-event write lock (security review fix)", () =>
     const event = await createEvent({
       venue_id: venue!.id,
       couple_names: "Today Couple",
-      event_date: todayIn(),
+      // An end at the start's own hour is the next day's, so "today" has not ended whenever this runs.
+      event_date: todayIn(), start_time: "12:00", end_time: "12:00",
       room_ids: [],
       menu_template_ids: [],
       contacts: { contact_email: "today@example.mk", contact_phone: "070 000 000" },

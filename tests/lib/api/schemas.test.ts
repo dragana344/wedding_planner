@@ -23,6 +23,8 @@ import {
   INVALID_INPUT_ERROR,
   addManagerBody,
   changeManagerPasswordBody,
+  createEventBody,
+  updateEventBody,
   coOrganizerCreateBody,
   regenerateEventPasswordBody,
 } from "@/lib/api/schemas";
@@ -251,5 +253,37 @@ describe("location map links (SEC-025 SR-11)", () => {
     for (const bad of ["javascript:alert(1)", "data:text/html,x", "ftp://x"]) {
       expect(locationBody.safeParse({ label: "Сала", map_url: bad }).success, bad).toBe(false);
     }
+  });
+});
+
+describe("event times (0191)", () => {
+  const create = {
+    couple_names: "Ана и Марко",
+    event_date: "2031-06-01",
+    start_time: "19:00",
+    end_time: "02:00",
+    room_ids: [],
+    menu_template_ids: [],
+    contacts: { contact_email: "a@example.com", contact_phone: "070 123 456" },
+    credentials: { username: "ana-marko", password: "a-strong-password" },
+  };
+  const parse = (v: unknown) => parseInput(createEventBody, v, "Неважечки податоци за настанот.");
+
+  it("a new event needs a start and an end time, said in plain words", () => {
+    expect(parse(create).success).toBe(true);
+    expect(parse({ ...create, end_time: "02:00:00" }).success).toBe(true);
+    for (const missing of [null, undefined, "", "25:00"]) {
+      expect(parse({ ...create, end_time: missing })).toEqual({ success: false, error: "Внесете крај на настанот." });
+      expect(parse({ ...create, start_time: missing })).toEqual({ success: false, error: "Внесете почеток на настанот." });
+    }
+  });
+
+  it("an edit may still carry no times (an older event; the database asks for them when the date, hours or halls change)", () => {
+    const update = {
+      couple_names: "Ана и Марко", event_date: "2031-06-01", start_time: null, end_time: null, status: "confirmed",
+      event_type: "wedding", guest_count_estimate: 100, room_ids: [], added_menu_ids: [], removed_menu_ids: [],
+      seating_self_edit_enabled: null,
+    };
+    expect(parseInput(updateEventBody, update, "x").success).toBe(true);
   });
 });

@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { render, screen, fireEvent, act } from "@testing-library/react";
+import { todayIn } from "@/lib/date";
 import { WeekCalendarClient } from "@/components/venue/dashboard/WeekCalendarClient";
 import type { EventDetail } from "@/lib/venue/events";
 
+// The calendar's today is Skopje's (decision 8).
 function isoToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return todayIn();
 }
 
 function baseEvent(overrides: Partial<EventDetail>): EventDetail {
@@ -156,5 +157,60 @@ describe("WeekCalendarClient on a phone", () => {
     fireEvent.change(screen.getByDisplayValue("Сите статуси"), { target: { value: "confirmed" } });
     expect(screen.getByRole("button", { name: "Филтри (1)" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getAllByRole("link", { name: /Нов настан/ })).toHaveLength(1);
+  });
+});
+
+describe("WeekCalendarClient — today is Skopje's (decision 8)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("marks Skopje's date as today, and moves on at Skopje midnight", () => {
+    vi.useFakeTimers();
+    // 23:30 UTC on the 19th is already 00:30 on the 20th in Skopje.
+    vi.setSystemTime(new Date("2026-11-19T23:30:00Z"));
+    const { container } = render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
+    expect(container.querySelector(".mc-d.is-today")?.textContent).toBe("20");
+
+    // The next Skopje midnight (23:00 UTC on the 20th) and a second later.
+    act(() => {
+      vi.advanceTimersByTime(23.5 * 3600_000 + 2000);
+    });
+    expect(container.querySelector(".mc-d.is-today")?.textContent).toBe("21");
+  });
+});
+
+describe("WeekCalendarClient — events past midnight on the next day (group C)", () => {
+  // Monday of the week on screen, so the next day is in the same week.
+  function mondayIso(): string {
+    const [y, m, d] = isoToday().split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  it("notes a 22:00–03:00 event on the next day's column as continuing", () => {
+    const { container } = render(
+      <WeekCalendarClient rooms={[]} events={[baseEvent({ event_date: mondayIso(), start_time: "22:00:00", end_time: "03:00:00" })]} totalCapacity={0} />
+    );
+    const notes = container.querySelectorAll(".cal-cont");
+    expect(notes).toHaveLength(1);
+    expect(notes[0].textContent).toContain("Ана и Петар · продолжува до 03:00");
+    // Still one block, in the column it started in.
+    expect(container.querySelectorAll(".cal-event")).toHaveLength(1);
+  });
+
+  it("an event ending at midnight or the same evening doesn't continue", () => {
+    const { container } = render(
+      <WeekCalendarClient
+        rooms={[]}
+        events={[
+          baseEvent({ id: "a", event_date: mondayIso(), start_time: "18:00:00", end_time: "00:00:00" }),
+          baseEvent({ id: "b", event_date: mondayIso(), start_time: "10:00:00", end_time: "12:00:00" }),
+        ]}
+        totalCapacity={0}
+      />
+    );
+    expect(container.querySelectorAll(".cal-cont")).toHaveLength(0);
   });
 });

@@ -48,15 +48,21 @@ async function restoreRoom(
   return snapshotRoom(client, roomId);
 }
 
-/** Runs a room edit and keeps its undo step only if the edit succeeded. */
+/**
+ * Runs a room edit and keeps its undo step only if the edit succeeded and
+ * changed something (`changed`: by default, a result that isn't null). The
+ * manager routes run it with the service role (0190: staff can't write
+ * rooms.layout_history).
+ */
 export async function recordAroundRoom<T>(
   roomId: string,
   edit: () => Promise<T>,
-  client: SupabaseClient = resolveSupabaseClient()
+  client: SupabaseClient,
+  changed: (result: T) => boolean = (result) => result != null,
 ): Promise<T> {
   const before = await snapshotRoom(client, roomId);
   const result = await edit();
-  await writeHistory(client, roomId, recordRoom(await readHistory(client, roomId), before));
+  if (changed(result)) await writeHistory(client, roomId, recordRoom(await readHistory(client, roomId), before));
   return result;
 }
 

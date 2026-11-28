@@ -3350,6 +3350,15 @@
   border-color: var(--gold);
   transform: translateY(-2px);
 }
+/* 0190: staff see packages; only a manager opens them to edit. */
+.vp .mp-pk-card:disabled {
+  cursor: default;
+  color: inherit;
+}
+.vp .mp-pk-card:disabled:hover {
+  border-color: var(--line);
+  transform: none;
+}
 .vp .mp-menu-card {
   text-align: center;
   background: var(--gold-tint);
@@ -6452,4 +6461,26 @@
   .vp .addp-chev {
     transition: none;
   }
+}
+
+/* An event past midnight, noted on the day it runs into (group C). */
+.vp .cal-month-chip.is-cont {
+  background: transparent;
+  font-weight: 600;
+  opacity: 0.85;
+}
+.vp .cal-cont {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+.vp .cal-page .cal-list-row.is-cont {
+  border-left-style: dashed;
+  opacity: 0.85;
 }

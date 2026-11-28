@@ -39,3 +39,31 @@ export function assignLanes<T>(events: T[], range: (e: T) => { start: number; en
   closeGroup();
   return result;
 }
+
+type DatedTimes = { event_date: string; start_time: string | null; end_time: string | null };
+
+/** "2027-06-12" + 1 day, in plain date arithmetic (no time zone). */
+function nextDay(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Events that run past midnight into the next day (an end at or before the
+ * start, as event_span reads it; ending exactly at 00:00 doesn't count),
+ * keyed by that next day — the calendar draws them there as a
+ * "продолжува" item. Pure.
+ */
+export function continuationsByDate<T extends DatedTimes>(events: T[]): Map<string, T[]> {
+  const result = new Map<string, T[]>();
+  for (const ev of events) {
+    if (!ev.start_time || !ev.end_time) continue;
+    const start = ev.start_time.slice(0, 5);
+    const end = ev.end_time.slice(0, 5);
+    if (end > start || end === "00:00") continue;
+    const day = nextDay(ev.event_date);
+    result.set(day, [...(result.get(day) ?? []), ev]);
+  }
+  return result;
+}

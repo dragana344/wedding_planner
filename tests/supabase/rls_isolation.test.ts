@@ -544,35 +544,34 @@ describe("RLS isolation (TEST-003)", () => {
   });
 
   describe("staff A can still manage its own venue (non-vacuous)", () => {
-    it("inserts, updates and deletes its own rooms, table types, menus, events and reservations", async () => {
-      const { data: room, error: roomError } = await staffA
-        .from("rooms")
-        .insert({ venue_id: A.venueId, name: `${RUN} own room` })
-        .select()
-        .single();
-      expect(roomError).toBeNull();
-
+    it("makes its own reservations; halls, table types and menus only through the manager routes (0189, 0190)", async () => {
+      // 0190: no browser inserts or updates of halls, floor plans, table
+      // types or menus — every change goes through a manager route.
+      const { error: roomError } = await staffA.from("rooms").insert({ venue_id: A.venueId, name: `${RUN} own room` });
+      expect(roomError?.code).toBe("42501");
       const { error: ttError } = await staffA.from("table_types").insert({
-        room_id: room!.id,
-        name: "own",
-        shape: "rectangular",
-        seats: 6,
-        width_cm: 80,
-        length_cm: 200,
-        quantity: 2,
+        room_id: A.roomId, name: "own", shape: "rectangular", seats: 6, width_cm: 80, length_cm: 200, quantity: 2,
       });
-      expect(ttError).toBeNull();
-
-      const { data: item, error: itemError } = await staffA
+      expect(ttError?.code).toBe("42501");
+      const { error: itemError } = await staffA
         .from("menu_items")
-        .insert({ venue_id: A.venueId, course: "dessert", name: `${RUN} own dessert`, tiers: ["special"] })
-        .select()
-        .single();
-      expect(itemError).toBeNull();
+        .insert({ venue_id: A.venueId, course: "dessert", name: `${RUN} own dessert`, tiers: ["special"] });
+      expect(itemError?.code).toBe("42501");
       const { error: mtiError } = await staffA
         .from("menu_template_items")
-        .insert({ menu_template_id: A.menuTemplateId, menu_item_id: item!.id });
-      expect(mtiError).toBeNull();
+        .insert({ menu_template_id: A.menuTemplateId, menu_item_id: A.menuItemId });
+      expect(mtiError?.code).toBe("42501");
+      for (const [table, id, patch] of [
+        ["rooms", A.roomId, { name: "x" }],
+        ["table_types", A.tableTypeId, { seats: 2 }],
+        ["menu_templates", A.menuTemplateId, { name: "x" }],
+        ["room_layout_elements", A.roomLayoutElementId, { x_cm: 1 }],
+      ] as const) {
+        const { error } = await staffA.from(table).update(patch).eq("id", id);
+        expect(error?.code, table).toBe("42501");
+      }
+      // Reading stays.
+      expect((await staffA.from("rooms").select("id").eq("id", A.roomId)).data).toHaveLength(1);
 
       // event_rooms (Plan 2, migration 0096): no longer staff-writable at
       // all — room assignments go through the gated /api/venue/events
@@ -590,6 +589,7 @@ describe("RLS isolation (TEST-003)", () => {
           date: "2027-08-01",
           start_time: "13:00",
           party_size: 3,
+          server_name: "Келнер", // 0188: staff bookings name the staff member
         })
         .select()
         .single();
@@ -622,8 +622,18 @@ describe("RLS isolation (TEST-003)", () => {
       // takes its reservations with it (cascade).
       const { error: deleteResError } = await staffA.from("reservations").delete().eq("id", res!.id);
       expect(deleteResError?.code).toBe("42501");
-      const { data: deletedRoom } = await staffA.from("rooms").delete().eq("id", room!.id).select();
-      expect(deletedRoom).toHaveLength(1);
+      // reservations (0189): no direct update either — status, tables and
+      // deletes all go through the audited routes.
+      const { error: updateResError } = await staffA.from("reservations").update({ party_size: 5 }).eq("id", res!.id);
+      expect(updateResError?.code).toBe("42501");
+      // 0189: halls, floor plans, table types and menus are deleted only
+      // through the manager routes (service role), which refuse a hall
+      // still in use instead of cascading its bookings away.
+      for (const [table, id] of [["rooms", A.roomId], ["menu_templates", A.menuTemplateId], ["table_types", A.tableTypeId], ["room_layout_elements", A.roomLayoutElementId]] as const) {
+        const { error } = await staffA.from(table).delete().eq("id", id);
+        expect(error?.code, table).toBe("42501");
+      }
+      expect(await adminRead("rooms", { id: A.roomId })).toHaveLength(1);
     });
   });
 });

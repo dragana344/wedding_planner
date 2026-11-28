@@ -144,7 +144,7 @@ describe("the venue's answer deadline", () => {
   it("0184: moving the event later drops its own deadline when that falls before the new date's default; a deadline typed in the same save is kept", async () => {
     const { venueId, eventId } = await setup("Moved later", day(30));
     const base: UpdateEventInput = {
-      couple_names: "Moved later", event_date: day(30), start_time: null, end_time: null, status: "preparation", event_type: "wedding",
+      couple_names: "Moved later", event_date: day(30), start_time: "18:00", end_time: "23:00", status: "preparation", event_type: "wedding",
       guest_count_estimate: null, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
     };
     await updateEvent(eventId, venueId, { ...base, rsvp_deadline: day(20) }, admin);

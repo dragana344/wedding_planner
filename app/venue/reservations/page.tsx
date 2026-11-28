@@ -1,6 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { listReservations } from "@/lib/venue/reservations";
+import { getReservationCounts } from "@/lib/venue/reservations";
 import { listRoomsWithSeatTotals } from "@/lib/venue/rooms";
 import { ReservationsClient } from "@/components/venue/dashboard/ReservationsClient";
 import { ComingSoon } from "@/components/venue/shell/ComingSoon";
@@ -26,9 +26,10 @@ export default async function ReservationsPage() {
   const venueId = await getCurrentVenueId(supabase);
   // No venue: the layout decides (none → /login, blocked → BlockedScreen); render nothing.
   if (!venueId) return null;
-  const [reservations, rooms] = await Promise.all([
-    listReservations(venueId, supabase),
-    listRoomsWithSeatTotals(venueId, supabase),
+  const [counts, rooms] = await Promise.all([
+    getReservationCounts(venueId, supabase),
+    // Archived halls too (0190): past bookings in them keep their hall.
+    listRoomsWithSeatTotals(venueId, supabase, { includeArchived: true }),
   ]);
-  return <ReservationsClient venueId={venueId} initialReservations={reservations} rooms={rooms} />;
+  return <ReservationsClient venueId={venueId} initialCounts={counts} rooms={rooms} />;
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { recordAroundRoom, undoRoomStep, redoRoomStep, roomHistoryStepState, ROOM_NOTHING_TO_UNDO, ROOM_NOTHING_TO_REDO } from "@/lib/venue/room-layout-history";
-import { addRoomLayoutElement, addFixedElement, deleteRoomLayoutElement, listRoomLayoutElements, listFixedElements } from "@/lib/venue/floorplan";
+import { deleteRoomElementChecked, listRoomLayoutElements, listFixedElements } from "@/lib/venue/floorplan";
+import { addFixedElementAs, addRoomLayoutElementAs } from "../room-writes";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const RUN = `rhist-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -34,17 +35,17 @@ describe("room layout history (RoomFloorPlanPage's undo/redo)", () => {
 
     const table = await recordAroundRoom(
       roomId,
-      () => addRoomLayoutElement({ room_id: roomId, element_type: "table", table_type_id: tableTypeId, x_cm: 100, y_cm: 100, width_cm: 150, length_cm: 150 }),
+      () => addRoomLayoutElementAs(admin, { room_id: roomId, element_type: "table", table_type_id: tableTypeId, x_cm: 100, y_cm: 100, width_cm: 150, length_cm: 150 }),
       admin,
     );
     expect(await roomHistoryStepState(roomId, admin)).toEqual({ canUndo: true, canRedo: false });
 
     await recordAroundRoom(
       roomId,
-      () => addFixedElement({ room_id: roomId, element_type: "wall", x_cm: 0, y_cm: 0, width_cm: 500, height_cm: 20 }),
+      () => addFixedElementAs(admin, { room_id: roomId, element_type: "wall", x_cm: 0, y_cm: 0, width_cm: 500, height_cm: 20 }),
       admin,
     );
-    await recordAroundRoom(roomId, () => deleteRoomLayoutElement(table.id), admin);
+    await recordAroundRoom(roomId, () => deleteRoomElementChecked(venueId, table.id, admin), admin);
     expect(await listRoomLayoutElements(roomId, admin)).toEqual([]);
 
     // Undo the delete: the table comes back.

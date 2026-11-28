@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { assertEventNotPast, EventNotFoundError, PastEventError } from "@/lib/venue/events";
+import { EventNotFoundError } from "@/lib/venue/events";
 import {
   deleteInactiveReservation,
   findConflictingTables,
   getVenueReservation,
   isActiveReservation,
   setReservationStatus,
+  tablesTakenMessageFor,
   ReservationNotFoundError,
   type ReservationStatus,
 } from "@/lib/venue/reservations";
-import { requireManagerElevation } from "@/lib/venue/manager-guard";
+import { reservationCaller as caller, staffNameMissing } from "@/lib/venue/reservation-caller";
+import { checkSpace } from "@/lib/venue/space";
 import { todayIn } from "@/lib/date";
 import { NOT_AUTHENTICATED_ERROR, errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, reservationStatusBody, uuid } from "@/lib/api/schemas";
@@ -25,6 +25,8 @@ import { INVALID_JSON_ERROR, reservationStatusBody, uuid } from "@/lib/api/schem
 // row. Cancelling a mini event cancels the event itself, which (like
 // deleting it used to) needs a manager. Writes go through 0174's functions
 // with the service-role client; venueId is what scopes them.
+// Decision 6: without a manager login the staff member's typed name is
+// required (header, lib/venue/staff-name.ts) and goes on the audit row.
 
 const MANAGER_REQUIRED_ERROR = "Потребна е најава како менаџер.";
 const paramsSchema = z.object({ reservationId: uuid });
@@ -37,21 +39,12 @@ const ALLOWED: Record<ReservationStatus, ReservationStatus[]> = {
   completed: [],
 };
 
-async function caller(request: Request) {
-  const supabase = await createServerSupabaseClient();
-  const venueId = await getCurrentVenueId(supabase);
-  if (!venueId) return null;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const manager = await requireManagerElevation(request, venueId);
-  return { venueId, actorId: user?.id ?? null, managerName: manager?.managerName ?? null };
-}
-
 export const PATCH = withPublic(
   async ({ request, params, body }) => {
     const who = await caller(request);
     if (!who) return NextResponse.json({ error: NOT_AUTHENTICATED_ERROR }, { status: 401 });
+    const noName = staffNameMissing(who);
+    if (noName) return noName;
     const db = createServiceRoleClient();
     try {
       const reservation = await getVenueReservation(params.reservationId, who.venueId, db);
@@ -67,23 +60,37 @@ export const PATCH = withPublic(
           return NextResponse.json({ error: "Мини настанот се враќа од страницата на настанот." }, { status: 400 });
         }
         if (next === "cancelled") {
+          // Cancelling it cancels the event: a status change, open after the event too (decision 4).
           if (!who.managerName) return NextResponse.json({ error: MANAGER_REQUIRED_ERROR }, { status: 403 });
-          await assertEventNotPast(reservation.event_id, who.venueId, db);
         }
       }
 
       if (next === "reserved") {
-        // Restoring: only a booking still ahead, and only when its tables
-        // are still free (0035 refuses an overlap anyway; this gives the
-        // same friendly message the booking form does).
+        // Restoring: only a booking still ahead, and only when its hall
+        // (no full event, 0186) and tables are still free. The database
+        // refuses either anyway; this gives the booking form's message.
         if (reservation.date < todayIn()) {
           return NextResponse.json({ error: "Помината резервација не може да се врати." }, { status: 400 });
         }
+        const blocked = await checkSpace(
+          who.venueId,
+          {
+            kind: "reservation",
+            room_ids: [reservation.room_id],
+            date: reservation.date,
+            start_time: reservation.start_time,
+            end_time: reservation.end_time,
+            table_ids: reservation.table_ids,
+            exclude_reservation_id: reservation.id,
+          },
+          db,
+        );
+        if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
         const conflicts = await findConflictingTables(
           reservation.room_id, reservation.date, reservation.start_time, reservation.end_time, reservation.table_ids, reservation.id, db,
         );
         if (conflicts.length > 0) {
-          return NextResponse.json({ error: "Една или повеќе од масите се веќе резервирани за тоа време." }, { status: 409 });
+          return NextResponse.json({ error: await tablesTakenMessageFor(reservation.room_id, conflicts, db) }, { status: 409 });
         }
       }
 
@@ -93,7 +100,6 @@ export const PATCH = withPublic(
       if (err instanceof ReservationNotFoundError || err instanceof EventNotFoundError) {
         return NextResponse.json({ error: err.message }, { status: 404 });
       }
-      if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
       return errorResponse(err, "Не успеа промената на резервацијата. Обидете се повторно.", request);
     }
   },
@@ -104,6 +110,8 @@ export const DELETE = withPublic(
   async ({ request, params }) => {
     const who = await caller(request);
     if (!who) return NextResponse.json({ error: NOT_AUTHENTICATED_ERROR }, { status: 401 });
+    const noName = staffNameMissing(who);
+    if (noName) return noName;
     const db = createServiceRoleClient();
     try {
       const reservation = await getVenueReservation(params.reservationId, who.venueId, db);

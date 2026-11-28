@@ -10,6 +10,30 @@ export function todayIn(timeZone: string = VENUE_TIME_ZONE, now: Date = new Date
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 
+/**
+ * Milliseconds until the next midnight in the given time zone (at least one
+ * second), for a screen that must notice the date change while it stays open.
+ */
+export function msUntilNextMidnightIn(timeZone: string = VENUE_TIME_ZONE, now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const elapsed = ((part("hour") * 60 + part("minute")) * 60 + part("second")) * 1000 + now.getMilliseconds();
+  return Math.max(1000, 24 * 60 * 60 * 1000 - elapsed);
+}
+
+/** The wall clock ("YYYY-MM-DDTHH:MM") in the given time zone, whatever zone this code runs in. */
+export function nowLocalIn(timeZone: string = VENUE_TIME_ZONE, now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return `${todayIn(timeZone, now)}T${part("hour")}:${part("minute")}`;
+}
+
+/** "2026-11-30" + 1 → "2026-12-01": calendar arithmetic on an ISO date, time-zone free. */
+export function addDaysToIso(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
 /** "YYYY-MM-DD" of a Date's own calendar fields (no conversion to UTC). */
 export function localIsoDate(date: Date): string {
   const y = date.getFullYear();

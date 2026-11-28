@@ -100,7 +100,7 @@ describe("audit log (SEC-018)", () => {
     // migration's own header for why).
     const { data: fullEventId, error: fullError } = await admin.rpc("create_event_full", {
       p_venue_id: venueId, p_couple_names: "Манаџер & Тест", p_event_date: "2027-10-01",
-      p_start_time: null, p_end_time: null, p_event_type: "wedding", p_status: "preparation",
+      p_start_time: "18:00", p_end_time: "23:00", p_event_type: "wedding", p_status: "preparation",
       p_guest_count_estimate: null, p_room_ids: [], p_contact_email: "m@example.com", p_contact_email_2: null,
       p_contact_phone: "070111222", p_total_price: null, p_deposit_paid: null,
       p_username: `audit-full-${stamp}`, p_password: "long-enough-1", p_menu_template_ids: [],

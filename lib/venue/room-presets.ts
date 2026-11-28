@@ -22,13 +22,11 @@ export interface RoomPresetSnapshot {
   elements: SnapshotElement[];
 }
 
-/** Loading a preset would delete and recreate room_layout_elements rows, and
- * reservation_tables.layout_element_id cascades on delete — so a live
- * (future, non-cancelled) reservation booking one of the room's current
- * tables must block the load instead of silently losing its table link. */
+/** "Вчитај план" was refused (0189): a live reservation or seating uses one
+ * of the room's current tables, which the load would delete. */
 export class ReservationsBlockPresetLoadError extends Error {
-  constructor() {
-    super("Постојат резервации за моментално поставените маси. Откажете ги или преместете ги пред да вчитате друг план.");
+  constructor(message: string) {
+    super(message);
     this.name = "ReservationsBlockPresetLoadError";
   }
 }
@@ -45,50 +43,37 @@ export async function listRoomPresets(roomId: string, client: SupabaseClient = r
   return data;
 }
 
-/** Snapshots the room's current fixed + movable elements under `name`; saving an existing name's preset again overwrites it. */
-export async function saveRoomPreset(roomId: string, name: string, client: SupabaseClient = resolveSupabaseClient()): Promise<RoomPreset> {
-  const trimmed = name.trim();
-  if (!trimmed) throw new Error("Внесете име за планот.");
-  const [fixed, elements] = await Promise.all([listFixedElements(roomId, client), listRoomLayoutElements(roomId, client)]);
-  const snapshot: RoomPresetSnapshot = {
-    fixed: fixed.map((f) => ({
-      element_type: f.element_type, x_cm: f.x_cm, y_cm: f.y_cm, width_cm: f.width_cm, height_cm: f.height_cm,
-      rotation_deg: f.rotation_deg, label: f.label,
-    })),
-    elements: elements.map((el) => ({
-      element_type: el.element_type, table_type_id: el.table_type_id, x_cm: el.x_cm, y_cm: el.y_cm,
-      width_cm: el.width_cm, length_cm: el.length_cm, rotation_deg: el.rotation_deg, label: el.label,
-      group_id: el.group_id, table_role: el.table_role, shape: el.shape,
-    })),
-  };
-  const { data, error } = await client
-    .from("room_layout_presets")
-    .upsert({ room_id: roomId, name: trimmed, snapshot, updated_at: new Date().toISOString() }, { onConflict: "room_id,name" })
-    .select(PRESET_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-/** Snapshots an explicit, not-yet-persisted set of movable elements (e.g. a
- * layout just built in the event-creation wizard) as a named preset, under
- * the room's current fixed elements — unlike saveRoomPreset, never reads
- * room_layout_elements, so it cannot pick up edits the caller hasn't made. */
-export async function saveRoomPresetFromElements(
+/**
+ * POST /api/venue/rooms/[id]/presets (manager, service role since 0190):
+ * snapshots the room's current fixed + movable elements under `name`, or —
+ * with `elements` (a layout just built in the event-creation wizard, not yet
+ * on the room) — those under the room's current fixed elements. Saving an
+ * existing name's preset again overwrites it.
+ */
+export async function saveRoomPreset(
   roomId: string,
   name: string,
-  elements: SnapshotElement[],
-  client: SupabaseClient = resolveSupabaseClient(),
+  client: SupabaseClient,
+  elements?: SnapshotElement[],
 ): Promise<RoomPreset> {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("Внесете име за планот.");
-  const fixed = await listFixedElements(roomId, client);
+  const [fixed, current] = await Promise.all([
+    listFixedElements(roomId, client),
+    elements ? Promise.resolve(null) : listRoomLayoutElements(roomId, client),
+  ]);
   const snapshot: RoomPresetSnapshot = {
     fixed: fixed.map((f) => ({
       element_type: f.element_type, x_cm: f.x_cm, y_cm: f.y_cm, width_cm: f.width_cm, height_cm: f.height_cm,
       rotation_deg: f.rotation_deg, label: f.label,
     })),
-    elements,
+    elements:
+      elements ??
+      (current ?? []).map((el) => ({
+        element_type: el.element_type, table_type_id: el.table_type_id, x_cm: el.x_cm, y_cm: el.y_cm,
+        width_cm: el.width_cm, length_cm: el.length_cm, rotation_deg: el.rotation_deg, label: el.label,
+        group_id: el.group_id, table_role: el.table_role, shape: el.shape,
+      })),
   };
   const { data, error } = await client
     .from("room_layout_presets")
@@ -114,52 +99,20 @@ export async function getRoomPresetSnapshot(
   return data.snapshot as RoomPresetSnapshot;
 }
 
-/** Replaces the room's current fixed + movable elements with a fresh copy of the preset's snapshot (new row ids). */
-export async function loadRoomPreset(presetId: string, roomId: string, client: SupabaseClient = resolveSupabaseClient()): Promise<void> {
-  const { data: preset, error } = await client.from("room_layout_presets").select("room_id, snapshot").eq("id", presetId).single();
+/**
+ * Replaces the room's current fixed + movable elements with a fresh copy of
+ * the preset's snapshot (new row ids) — POST
+ * /api/venue/rooms/[id]/presets/[presetId]/load (manager, service role;
+ * load_room_preset_checked, 0189: one transaction under the hall's lock).
+ * Returns false when the hall or preset isn't this venue's.
+ */
+export async function loadRoomPresetChecked(venueId: string, roomId: string, presetId: string, client: SupabaseClient): Promise<boolean> {
+  const { data, error } = await client.rpc("load_room_preset_checked", { p_venue_id: venueId, p_room_id: roomId, p_preset_id: presetId });
   if (error) throw error;
-  if (preset.room_id !== roomId) throw new Error("Планот не припаѓа на оваа сала.");
-  const snapshot = preset.snapshot as RoomPresetSnapshot;
-
-  const currentElements = await listRoomLayoutElements(roomId, client);
-  if (currentElements.length > 0) {
-    const { data: blocking, error: blockingError } = await client
-      .from("reservation_tables")
-      .select("layout_element_id, reservations!inner(date, status)")
-      .in(
-        "layout_element_id",
-        currentElements.map((e) => e.id),
-      )
-      .gte("reservations.date", new Date().toISOString().slice(0, 10))
-      // Cancelled/completed bookings are kept as history (0174) and hold no table.
-      .not("reservations.status", "in", "(cancelled,completed)");
-    if (blockingError) throw blockingError;
-    if (blocking && blocking.length > 0) throw new ReservationsBlockPresetLoadError();
-  }
-
-  const { error: delFixedError } = await client.from("room_fixed_elements").delete().eq("room_id", roomId);
-  if (delFixedError) throw delFixedError;
-  const { error: delLayoutError } = await client.from("room_layout_elements").delete().eq("room_id", roomId);
-  if (delLayoutError) throw delLayoutError;
-
-  if (snapshot.fixed.length > 0) {
-    const { error: fixedInsertError } = await client.from("room_fixed_elements").insert(snapshot.fixed.map((f) => ({ ...f, room_id: roomId })));
-    if (fixedInsertError) throw fixedInsertError;
-  }
-  if (snapshot.elements.length > 0) {
-    // Explicit, increasing created_at: one bulk insert would give every row
-    // the same timestamp and scramble "Маса N" (numbered by created_at) —
-    // same reasoning as copyRoomLayoutToEvent in ./floorplan.
-    const { error: elInsertError } = await client.from("room_layout_elements").insert(
-      snapshot.elements.map((el, i) => ({ ...el, room_id: roomId, created_at: new Date(Date.now() + i).toISOString() })),
-    );
-    if (elInsertError) throw elInsertError;
-  }
-}
-
-export async function deleteRoomPreset(presetId: string, roomId: string, client: SupabaseClient = resolveSupabaseClient()): Promise<void> {
-  const { error } = await client.from("room_layout_presets").delete().eq("id", presetId).eq("room_id", roomId);
-  if (error) throw error;
+  const result = data as { refused?: string; ok?: boolean } | null;
+  if (!result) return false;
+  if (result.refused) throw new ReservationsBlockPresetLoadError(result.refused);
+  return true;
 }
 
 const EVENT_LAYOUT_COLUMNS =

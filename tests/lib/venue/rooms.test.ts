@@ -10,16 +10,19 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
   listRooms,
-  createRoom,
+  createRoom as createRoomFor,
   listTableTypes,
-  upsertTableType,
-  updateTableType,
-  deleteTableType,
+  createTableType,
+  updateTableTypeForVenue,
+  deleteTableTypeForVenue,
   getRoomById,
-  updateRoomName,
-  updateRoomDetails,
+  updateRoomForVenue,
+  restoreRoomForVenue,
+  listArchivedRooms,
+  listRoomsWithSeatTotals,
   ROOM_MAP_URL_ERROR,
-  deleteRoom,
+  deleteRoomChecked,
+  type RoomPlaceInput,
 } from "@/lib/venue/rooms";
 
 const admin = createClient(
@@ -28,6 +31,8 @@ const admin = createClient(
 );
 
 let venueId: string;
+// 0190: the manager routes write with the service role.
+const createRoom = (v: string, name: string, place: RoomPlaceInput = {}) => createRoomFor(v, name, place, admin);
 
 describe("rooms data layer", () => {
   beforeAll(async () => {
@@ -47,7 +52,7 @@ describe("rooms data layer", () => {
 
   it("upserts a table type and lists it by room", async () => {
     const room = await createRoom(venueId, "Indoor Hall");
-    await upsertTableType({
+    await createTableType(venueId, {
       room_id: room.id,
       name: "Round-10",
       shape: "round",
@@ -55,7 +60,7 @@ describe("rooms data layer", () => {
       width_cm: 150,
       length_cm: 150,
       quantity: 12,
-    });
+    }, admin);
     const tableTypes = await listTableTypes(room.id);
     expect(tableTypes).toHaveLength(1);
     expect(tableTypes[0].quantity).toBe(12);
@@ -73,8 +78,11 @@ describe("rooms data layer", () => {
 
   it("renames a room", async () => {
     const room = await createRoom(venueId, "Old Name");
-    const renamed = await updateRoomName(room.id, "New Name");
-    expect(renamed.name).toBe("New Name");
+    const renamed = await updateRoomForVenue(venueId, room.id, { name: "New Name" }, admin);
+    expect(renamed?.before.name).toBe("Old Name");
+    expect(renamed?.after.name).toBe("New Name");
+    // Another venue's hall: not found.
+    expect(await updateRoomForVenue("00000000-0000-0000-0000-000000000000", room.id, { name: "X" }, admin)).toBeNull();
 
     const found = await getRoomById(room.id);
     expect(found?.name).toBe("New Name");
@@ -89,16 +97,16 @@ describe("rooms data layer", () => {
     expect(plain.address).toBeNull();
     expect(plain.map_url).toBeNull();
 
-    const updated = await updateRoomDetails(room.id, "Terrace 2", { address: "", map_url: "" });
-    expect(updated).toMatchObject({ name: "Terrace 2", address: null, map_url: null });
+    const updated = await updateRoomForVenue(venueId, room.id, { name: "Terrace 2", address: "", map_url: "" }, admin);
+    expect(updated?.after).toMatchObject({ name: "Terrace 2", address: null, map_url: null });
 
     await expect(createRoom(venueId, "Bad", { map_url: "javascript:alert(1)" })).rejects.toThrow(ROOM_MAP_URL_ERROR);
-    await expect(updateRoomDetails(room.id, "Terrace 2", { map_url: "data:text/html,x" })).rejects.toThrow(ROOM_MAP_URL_ERROR);
+    await expect(updateRoomForVenue(venueId, room.id, { map_url: "data:text/html,x" }, admin)).rejects.toThrow(ROOM_MAP_URL_ERROR);
   });
 
   it("updates and deletes a table type", async () => {
     const room = await createRoom(venueId, "Ballroom");
-    const created = await upsertTableType({
+    const created = (await createTableType(venueId, {
       room_id: room.id,
       name: "Round-8",
       shape: "round",
@@ -106,29 +114,51 @@ describe("rooms data layer", () => {
       width_cm: 150,
       length_cm: 150,
       quantity: 5,
-    });
+    }, admin))!;
 
-    const updated = await updateTableType(created.id, {
-      room_id: room.id,
+    const updated = await updateTableTypeForVenue(venueId, created.id, {
       name: "Round-8 Updated",
       shape: "round",
       seats: 8,
       width_cm: 150,
       length_cm: 150,
       quantity: 10,
-    });
-    expect(updated.name).toBe("Round-8 Updated");
-    expect(updated.quantity).toBe(10);
+    }, admin);
+    expect(updated?.before.quantity).toBe(5);
+    expect(updated?.after.name).toBe("Round-8 Updated");
+    expect(updated?.after.quantity).toBe(10);
 
-    await deleteTableType(created.id);
+    expect(await deleteTableTypeForVenue(venueId, created.id, admin)).toMatchObject({ room_id: room.id });
     const remaining = await listTableTypes(room.id);
     expect(remaining.some((t) => t.id === created.id)).toBe(false);
   });
 
   it("deletes a room", async () => {
     const room = await createRoom(venueId, "Temporary Room");
-    await deleteRoom(room.id);
+    expect(await deleteRoomChecked(venueId, room.id, admin)).toMatchObject({ result: "deleted", name: "Temporary Room", past_events: 0, past_reservations: 0 });
     const found = await getRoomById(room.id);
     expect(found).toBeNull();
+  });
+
+  it("archives a room with any history instead of deleting it, and restores it (0190)", async () => {
+    const room = await createRoom(venueId, "Old Hall");
+    // A cancelled reservation from last year is history too.
+    const { error } = await admin.from("reservations").insert({
+      venue_id: venueId, room_id: room.id, guest_name: "Г", phone: "070000000", date: "2025-01-10", start_time: "19:00", end_time: "22:00",
+      party_size: 2, status: "cancelled", server_name: "Тест",
+    });
+    expect(error).toBeNull();
+    expect(await deleteRoomChecked(venueId, room.id, admin)).toMatchObject({ result: "archived", name: "Old Hall", past_reservations: 1 });
+    const kept = await getRoomById(room.id);
+    expect(kept?.archived_at).toBeTruthy();
+    // Still named on past events (listRooms), hidden from pickers (seat totals), listed for "Врати".
+    expect((await listRooms(venueId)).some((r) => r.id === room.id)).toBe(true);
+    expect((await listRoomsWithSeatTotals(venueId)).some((r) => r.id === room.id)).toBe(false);
+    expect((await listArchivedRooms(venueId)).map((r) => r.id)).toContain(room.id);
+    expect((await admin.from("reservations").select("id").eq("room_id", room.id)).data).toHaveLength(1);
+
+    expect(await restoreRoomForVenue(venueId, room.id, admin)).toMatchObject({ id: room.id, archived_at: null });
+    expect(await restoreRoomForVenue(venueId, room.id, admin)).toBeNull(); // not archived any more
+    expect((await listRoomsWithSeatTotals(venueId)).some((r) => r.id === room.id)).toBe(true);
   });
 });

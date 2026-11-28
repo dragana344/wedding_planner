@@ -21,8 +21,12 @@ async function must<T>(q: PromiseLike<{ data: T; error: { message: string } | nu
   return data as NonNullable<T>;
 }
 
+// A day of its own per event: a full event takes the hall for the day (0186).
+let eventDay = 0;
 async function newEvent(): Promise<string> {
-  const id = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: RUN, event_date: "2027-11-01" }).select("id").single())).id;
+  eventDay += 1;
+  const eventDate = `2027-11-${String(eventDay).padStart(2, "0")}`;
+  const id = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: RUN, event_date: eventDate }).select("id").single())).id;
   await must(admin.from("event_rooms").insert({ event_id: id, room_id: roomId }));
   return id;
 }

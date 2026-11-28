@@ -1,6 +1,7 @@
 import type { EventType, EventStatus } from "./events";
 import { depositExceedsTotal, DEPOSIT_OVER_TOTAL_ERROR } from "./events";
 import { parseCoupleContacts } from "./event-contacts";
+import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "./event-end";
 import { transliterateToSlug } from "./transliterate";
 import type { SnapshotElement } from "./room-presets";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
@@ -92,9 +93,10 @@ export function validateStep(step: number, state: WizardState): string | null {
       return state.type === "wedding" ? "Внесете ги имињата на младенците" : "Внесете име на прославата";
     case 3:
       if (!state.date) return "Изберете датум";
-      // Project B §2: a mini-event's table claim is a reservation, which
-      // needs a concrete start time — a full event can still leave it for later.
-      if (state.seatingMode === "mini" && !state.startTime) return "Изберете почетно време";
+      // 0191: every event has a start and an end, so its hall is taken for
+      // exactly those hours (an end at or before the start is the next day's).
+      if (!state.startTime) return EVENT_START_REQUIRED_ERROR;
+      if (!state.endTime) return EVENT_END_REQUIRED_ERROR;
       return null;
     case 5:
       // Project B §2: a mini-event claims exactly one room; a full event may skip this step.

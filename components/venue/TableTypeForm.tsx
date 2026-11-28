@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { seatsAffectedByTableType, upsertTableType, updateTableType, type TableType, type TableTypeInput } from "@/lib/venue/rooms";
+import { seatsAffectedByTableType, type TableType, type TableTypeInput } from "@/lib/venue/rooms";
+import { createTableTypeViaApi, updateTableTypeViaApi } from "@/lib/venue/rooms-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { errorMessage } from "@/lib/venue/user-error";
 
 export function TableTypeForm({
@@ -15,6 +17,8 @@ export function TableTypeForm({
   onSaved: () => void;
   onCancel?: () => void;
 }) {
+  // 0190: table types are a manager action (server routes).
+  const managerToken = useManagerToken();
   const [name, setName] = useState(editingType?.name ?? "");
   const [shape, setShape] = useState<TableTypeInput["shape"]>(editingType?.shape ?? "round");
   const [seats, setSeats] = useState(editingType?.seats ?? 10);
@@ -46,9 +50,9 @@ export function TableTypeForm({
             return;
           }
         }
-        await updateTableType(editingType.id, input);
+        await updateTableTypeViaApi(editingType.id, input, managerToken);
       } else {
-        await upsertTableType(input);
+        await createTableTypeViaApi(input, managerToken);
       }
       onSaved();
     } catch (err) {

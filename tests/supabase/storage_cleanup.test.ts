@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { drainStorageCleanupQueue, sweepStaleInvitationUploads } from "@/lib/storage-cleanup";
 import { GET as cronGET } from "@/app/api/cron/storage-cleanup/route";
+import { deleteMenuItem } from "@/lib/venue/menus";
 
 // DATA-011: deleting rows (directly or by cascade) or replacing a photo
 // removes the stored object once the cleanup queue is drained.
@@ -72,7 +73,9 @@ describe("storage cleanup (DATA-011)", () => {
     expect(await publicStatus("menu-item-photos", newPath)).toBe(200);
   });
 
-  it("queues the file when staff delete a row from the browser (authenticated role)", async () => {
+  // 0189: staff no longer delete dishes from the browser; the manager route
+  // (service role) does, and the row's photo is still queued.
+  it("queues the file when a dish is deleted through the manager route; staff can't delete it from the browser", async () => {
     const email = `cleanup-staff-${Date.now()}@test.local`;
     const { data: user, error: userError } = await admin.auth.admin.createUser({ email, password: "test-password-123", email_confirm: true });
     if (userError) throw userError;
@@ -90,7 +93,8 @@ describe("storage cleanup (DATA-011)", () => {
 
     try {
       const { error } = await staff.from("menu_items").delete().eq("id", item!.id);
-      expect(error).toBeNull();
+      expect(error?.code).toBe("42501");
+      expect(await deleteMenuItem(venueId, item!.id, admin)).toBe("Staff Dish");
       await drainStorageCleanupQueue();
       expect(await publicStatus("menu-item-photos", path)).not.toBe(200);
     } finally {

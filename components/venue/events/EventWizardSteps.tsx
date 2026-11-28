@@ -218,13 +218,13 @@ export function DateTimeStep({
         <div className="ev-dt-time-col">
           <div className="ev-field">
             <label className="lab-s" htmlFor="ev-wiz-start">
-              <Icon name="clock" size="sm" /> Почеток
+              <Icon name="clock" size="sm" /> Почеток <span className="req">*</span>
             </label>
             <TimeInput id="ev-wiz-start" className="fld" value={startTime} onChange={onStartChange} />
           </div>
           <div className="ev-field">
             <label className="lab-s" htmlFor="ev-wiz-end">
-              <Icon name="clock" size="sm" /> Крај
+              <Icon name="clock" size="sm" /> Крај <span className="req">*</span>
             </label>
             <TimeInput id="ev-wiz-end" className="fld" value={endTime} onChange={onEndChange} />
           </div>

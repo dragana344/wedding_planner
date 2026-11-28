@@ -85,12 +85,12 @@ describe("0016 schema: reservations", () => {
 
     const { error: ownInsertError } = await staffClient
       .from("reservations")
-      .insert({ venue_id: venueAId, room_id: roomAId, guest_name: "Own", phone: "1", date: "2026-10-02", start_time: "12:00", party_size: 2 });
+      .insert({ venue_id: venueAId, room_id: roomAId, guest_name: "Own", phone: "1", date: "2026-10-02", start_time: "12:00", party_size: 2, server_name: "Келнер" });
     expect(ownInsertError).toBeNull();
 
     const { error: foreignInsertError } = await staffClient
       .from("reservations")
-      .insert({ venue_id: venueBId, room_id: roomAId, guest_name: "Foreign", phone: "1", date: "2026-10-02", start_time: "12:00", party_size: 2 });
+      .insert({ venue_id: venueBId, room_id: roomAId, guest_name: "Foreign", phone: "1", date: "2026-10-02", start_time: "12:00", party_size: 2, server_name: "Келнер" });
     expect(foreignInsertError).not.toBeNull();
 
     const { data: ownReservations } = await staffClient.from("reservations").select("id").eq("venue_id", venueAId);

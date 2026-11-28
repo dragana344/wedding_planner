@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-const lib = vi.hoisted(() => ({ countEventsUsingTemplate: vi.fn(), deleteMenuTemplate: vi.fn() }));
+const lib = vi.hoisted(() => ({ countEventsUsingTemplate: vi.fn() }));
 vi.mock("@/lib/venue/menus", async (importOriginal) => ({ ...(await importOriginal<object>()), ...lib }));
+// 0189: the delete goes through the manager route.
+const api = vi.hoisted(() => ({ deleteMenuTemplateViaApi: vi.fn() }));
+vi.mock("@/lib/venue/menus-client", () => api);
 
 import { PackageBuilder } from "@/components/venue/dashboard/PackageBuilder";
 
@@ -19,13 +22,13 @@ describe("PackageBuilder delete", () => {
   // 0181: a package events use is archived, not deleted — they keep it with the guests' choices.
   it("says a package used by events stays on them, and still lets the venue take it off the list (plural)", async () => {
     lib.countEventsUsingTemplate.mockResolvedValue({ upcoming: 3, past: 2 });
-    lib.deleteMenuTemplate.mockResolvedValue("archived");
+    api.deleteMenuTemplateViaApi.mockResolvedValue("archived");
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Пакетот се користи во 5 настани — таму останува (со изборот на гостите), но нема да се нуди за нови настани.",
     );
     fireEvent.click(screen.getByRole("button", { name: /потврди бришење/i }));
-    await waitFor(() => expect(lib.deleteMenuTemplate).toHaveBeenCalledWith("p1"));
+    await waitFor(() => expect(api.deleteMenuTemplateViaApi).toHaveBeenCalledWith("p1", null));
   });
 
   it("singular copy for one event", async () => {
@@ -58,7 +61,7 @@ describe("PackageBuilder onSave", () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ name: "Класичен", description: null, itemIds: ["i1"] }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onChanged).toHaveBeenCalled();
-    expect(lib.deleteMenuTemplate).not.toHaveBeenCalled();
+    expect(api.deleteMenuTemplateViaApi).not.toHaveBeenCalled();
   });
 
   it("custom-menu mode: no description, default name and menu save label", async () => {

@@ -308,6 +308,20 @@ describe("EventEditForm", () => {
     await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith("e1", "test-manager-token"));
   });
 
+  it("warns that everyone gets signed out before making a new couple password (decision 8)", async () => {
+    mockSupportingCalls();
+    const regenerateSpy = vi.spyOn(eventsClient, "regenerateEventPasswordViaApi").mockResolvedValue();
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    renderForm({ event: baseEvent, onClose: () => {}, onChanged: () => {} });
+    fireEvent.click(screen.getByRole("button", { name: "Генерирај нова лозинка" }));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Сите што се најавени (вклучително ко-организаторите) ќе бидат одјавени."));
+    expect(regenerateSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Генерирај нова лозинка" }));
+    await waitFor(() => expect(regenerateSpy).toHaveBeenCalledWith("e1", expect.any(String), "test-manager-token"));
+    expect(await screen.findByText(/Нова лозинка \(се прикажува само еднаш\)/)).toBeInTheDocument();
+    confirmSpy.mockRestore();
+  });
+
   it("keeps the couple's email and phone required when editing contacts (A21)", async () => {
     mockSupportingCalls();
     const contactSpy = vi.spyOn(eventsClient, "updateEventContactInfoViaApi").mockResolvedValue();
@@ -560,6 +574,44 @@ describe("EventEditForm custom menu", () => {
     unmount();
     renderForm({ event: withCustom, readOnly: true, onClose: () => {}, onChanged: () => {} });
     expect(screen.queryByRole("button", { name: /сопствено мени/i })).not.toBeInTheDocument();
+  });
+
+  it("after the event ended (decision 4): planning is closed, status, finances and contact stay open", async () => {
+    mockSupportingCalls();
+    const statusSpy = vi.spyOn(eventsClient, "updateEventStatusViaApi").mockResolvedValue();
+    const financeSpy = vi.spyOn(eventsClient, "updateEventFinanceViaApi").mockResolvedValue();
+    const onChanged = vi.fn();
+    renderForm({
+      event: { ...baseEvent, total_price: 100000, deposit_paid: 20000, amount_paid: null, contact_email: "a@b.mk", contact_phone: "070 000 000" },
+      readOnly: true,
+      onClose: () => {},
+      onChanged,
+    });
+    expect(screen.getByText("Настанот заврши")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Зачувај промени" })).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Ana & Marko")).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Статус"), { target: { value: "completed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај статус" }));
+    await waitFor(() => expect(statusSpy).toHaveBeenCalledWith("e1", "completed", "test-manager-token"));
+
+    const paid = screen.getByLabelText("Платено вкупно (МКД)");
+    expect(paid).toBeEnabled();
+    fireEvent.change(paid, { target: { value: "10000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
+    expect(await screen.findByText("Платеното вкупно не може да биде помало од капарот.")).toBeInTheDocument();
+    expect(financeSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(paid, { target: { value: "100000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
+    await waitFor(() =>
+      expect(financeSpy).toHaveBeenCalledWith(
+        "e1",
+        expect.objectContaining({ total_price: 100000, deposit_paid: 20000, amount_paid: 100000 }),
+        "test-manager-token",
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Зачувај контакт" })).toBeEnabled();
   });
 
   it("one Escape closes only the builder, not the event form", async () => {

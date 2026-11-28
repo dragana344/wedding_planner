@@ -2,13 +2,14 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { listRoomsWithSeatTotals, listTableTypes } from "@/lib/venue/rooms";
 import { listMenuTemplatesWithItemCounts } from "@/lib/venue/menus";
-import { listEventsWithDetails } from "@/lib/venue/events";
+import { getEventCounts, listEventsInRange, listEventsPage } from "@/lib/venue/events";
 import { listReservationsForDate } from "@/lib/venue/reservations";
 import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
 import { listFixedElements, listRoomLayoutElements } from "@/lib/venue/floorplan";
 import { peakConcurrentGuests } from "@/lib/venue/occupancy";
 import { DashboardClient, type RoomLayout } from "@/components/venue/dashboard/DashboardClient";
-import { todayIn } from "@/lib/date";
+import { addDaysToIso, todayIn } from "@/lib/date";
+import { continuationsByDate } from "@/lib/venue/calendar-lanes";
 
 // This page has no client-side refetch mechanism of its own — every stat,
 // list, and calendar dot is computed server-side on each render. Without
@@ -52,26 +53,35 @@ export default async function VenueHomePage() {
   const now = skopjeToday();
   const today = isoOf(now);
 
-  const [rooms, menuTemplates, allEvents, todayReservations] = await Promise.all([
-    listRoomsWithSeatTotals(venueId, supabase),
-    listMenuTemplatesWithItemCounts(venueId, supabase),
-    listEventsWithDetails(venueId, supabase),
-    TABLE_RESERVATIONS_ENABLED ? listReservationsForDate(venueId, today, supabase) : Promise.resolve([]),
-  ]);
-
-  const todayEvents = allEvents.filter((e) => e.event_date === today);
-  const upcomingEvents = allEvents
-    .filter((e) => e.event_date > today && e.status !== "cancelled")
-    .slice(0, 4);
-
   // Monday-first week containing today.
   const weekStart = new Date(now);
   weekStart.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+
+  // Decision 1: only the days this page shows — this week, this month and
+  // next (the mini calendars) — plus the next few events and the counts,
+  // never "every event".
+  // Yesterday too: an event past midnight still runs today.
+  const windowFrom = [isoOf(weekStart), `${today.slice(0, 7)}-01`, addDaysToIso(today, -1)].sort()[0];
+  const windowTo = isoOf(new Date(now.getFullYear(), now.getMonth() + 2, 0));
+  const [rooms, menuTemplates, windowEvents, upcomingPage, counts, todayReservations] = await Promise.all([
+    listRoomsWithSeatTotals(venueId, supabase),
+    listMenuTemplatesWithItemCounts(venueId, supabase),
+    listEventsInRange(venueId, windowFrom, windowTo, supabase),
+    listEventsPage(venueId, { from: addDaysToIso(today, 1), activeOnly: true, offset: 0, limit: 4 }, supabase),
+    getEventCounts(venueId, today, supabase),
+    TABLE_RESERVATIONS_ENABLED ? listReservationsForDate(venueId, today, supabase) : Promise.resolve([]),
+  ]);
+
+  const todayEvents = windowEvents.filter((e) => e.event_date === today);
+  // Yesterday's events that end after midnight (lib/venue/calendar-lanes.ts), still on today's plan.
+  const continuedEvents = (continuationsByDate(windowEvents).get(today) ?? []).filter((e) => e.status !== "cancelled");
+  const upcomingEvents = upcomingPage.events;
   const weekCounts = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     const iso = isoOf(d);
-    return { iso, count: allEvents.filter((e) => e.event_date === iso).length };
+    return { iso, count: windowEvents.filter((e) => e.event_date === iso).length };
   });
 
   // Each day-of-month's events (as their room ids), for the mini calendar's
@@ -79,7 +89,7 @@ export default async function VenueHomePage() {
   // grid is compact on its own.
   function eventDaysForMonthPrefix(prefix: string): Record<number, string[][]> {
     const days: Record<number, string[][]> = {};
-    for (const e of allEvents) {
+    for (const e of windowEvents) {
       if (e.event_date.startsWith(prefix)) {
         const day = Number(e.event_date.slice(8, 10));
         (days[day] ??= []).push(e.room_ids);
@@ -90,7 +100,6 @@ export default async function VenueHomePage() {
   const monthPrefix = today.slice(0, 7);
   const monthEventDays = eventDaysForMonthPrefix(monthPrefix);
 
-  const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const nextMonthPrefix = isoOf(nextMonthDate).slice(0, 7);
   const nextMonthEventDays = eventDaysForMonthPrefix(nextMonthPrefix);
 
@@ -119,6 +128,7 @@ export default async function VenueHomePage() {
       roomLayouts={roomLayouts}
       menuTemplates={menuTemplates}
       todayEvents={todayEvents}
+      continuedEvents={continuedEvents}
       todayReservations={todayReservations}
       upcomingEvents={upcomingEvents}
       weekCounts={weekCounts}
@@ -135,7 +145,7 @@ export default async function VenueHomePage() {
         peakGuests: peakConcurrentGuests(todayEvents),
         inPreparation: todayEvents.filter((e) => e.status === "preparation").length,
         completedToday: todayEvents.filter((e) => e.status === "completed").length,
-        upcomingCount: allEvents.filter((e) => e.event_date > today).length,
+        upcomingCount: counts.after_today,
         totalCapacity,
       }}
     />

@@ -39,62 +39,6 @@ export async function listFixedElements(
   return data;
 }
 
-export async function addFixedElement(input: FixedElementInput): Promise<FixedElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_fixed_elements")
-    .insert(input)
-    .select(FIXED_ELEMENT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function updateFixedElementPosition(
-  id: string,
-  xCm: number,
-  yCm: number
-): Promise<FixedElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_fixed_elements")
-    .update({ x_cm: xCm, y_cm: yCm })
-    .eq("id", id)
-    .select(FIXED_ELEMENT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function updateFixedElementSize(
-  id: string,
-  widthCm: number,
-  heightCm: number
-): Promise<FixedElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_fixed_elements")
-    .update({ width_cm: widthCm, height_cm: heightCm })
-    .eq("id", id)
-    .select(FIXED_ELEMENT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function updateFixedElementRotation(id: string, rotationDeg: number): Promise<FixedElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_fixed_elements")
-    .update({ rotation_deg: rotationDeg })
-    .eq("id", id)
-    .select(FIXED_ELEMENT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function deleteFixedElement(id: string): Promise<void> {
-  const { error } = await resolveSupabaseClient().from("room_fixed_elements").delete().eq("id", id);
-  if (error) throw error;
-}
-
 export const FIXED_TYPE_COLORS: Record<FixedElementType, string> = {
   wall: "#525252",
   pillar: "#9CA3AF",
@@ -129,18 +73,6 @@ export async function setLayoutLockPassword(
   });
   if (error) throw error;
   if (!data) throw new Error("Лозинката за распоредот не е зачувана. Обидете се повторно.");
-}
-
-export async function updateRoomDimensions(
-  roomId: string,
-  widthCm: number,
-  heightCm: number
-): Promise<void> {
-  const { error } = await resolveSupabaseClient()
-    .from("rooms")
-    .update({ width_cm: widthCm, height_cm: heightCm })
-    .eq("id", roomId);
-  if (error) throw error;
 }
 
 export type LayoutElementType = "table" | "stage" | "dance_floor" | "bar_movable" | "music" | "photo_stage" | "other";
@@ -236,6 +168,8 @@ export async function listRoomLayoutElements(
     .from("room_layout_elements")
     .select(ROOM_LAYOUT_COLUMNS)
     .eq("room_id", roomId)
+    // 0190: a table with booking history that left the plan stays only for those bookings.
+    .is("archived_at", null)
     // id is a tiebreaker: rows added in the same bulk insert (e.g. demo
     // seeding) can share an identical created_at timestamp, and Postgres
     // does not guarantee a stable order across equal sort keys — without
@@ -263,60 +197,100 @@ export function numberTables(elements: RoomLayoutElement[]): Map<string, number>
   return numbers;
 }
 
-export async function addRoomLayoutElement(input: RoomLayoutElementInput): Promise<RoomLayoutElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_layout_elements")
-    .insert(input)
-    .select(ROOM_LAYOUT_COLUMNS)
+// Floor-plan writes (0190): a manager route each (service role, audited),
+// scoped to the venue's own hall. Staff only read the plan.
+
+export type RoomElementKind = "movable" | "fixed";
+
+/** Position, size or rotation of one element; a fixed element's depth is `height_cm`, a movable one's `length_cm`. */
+export interface RoomElementPatch {
+  x_cm?: number;
+  y_cm?: number;
+  width_cm?: number;
+  length_cm?: number;
+  height_cm?: number;
+  rotation_deg?: number;
+}
+
+async function venueRoomId(venueId: string, roomId: string, client: SupabaseClient): Promise<boolean> {
+  const { data, error } = await client.from("rooms").select("id").eq("id", roomId).eq("venue_id", venueId).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+/** POST /api/venue/rooms/[id]/elements. Null when the hall isn't this venue's. */
+export async function addRoomElementForVenue(
+  venueId: string,
+  kind: RoomElementKind,
+  input: RoomLayoutElementInput | FixedElementInput,
+  client: SupabaseClient,
+): Promise<RoomLayoutElement | FixedElement | null> {
+  if (!(await venueRoomId(venueId, input.room_id, client))) return null;
+  const row: Record<string, unknown> = { ...input };
+  const { data, error } = await client
+    .from(kind === "fixed" ? "room_fixed_elements" : "room_layout_elements")
+    .insert(row)
+    .select(kind === "fixed" ? FIXED_ELEMENT_COLUMNS : ROOM_LAYOUT_COLUMNS)
     .single();
+  if (error) throw error;
+  return data as unknown as RoomLayoutElement | FixedElement;
+}
+
+/** PATCH /api/venue/rooms/[id]/elements/[elementId]: the element before and after; null when it isn't on this venue's hall's plan. */
+export async function updateRoomElementForVenue(
+  venueId: string,
+  roomId: string,
+  elementId: string,
+  kind: RoomElementKind,
+  patch: RoomElementPatch,
+  client: SupabaseClient,
+): Promise<{ before: RoomLayoutElement | FixedElement; after: RoomLayoutElement | FixedElement } | null> {
+  if (!(await venueRoomId(venueId, roomId, client))) return null;
+  const { length_cm, height_cm, ...shared } = patch;
+  const update = kind === "fixed" ? { ...shared, ...(height_cm !== undefined ? { height_cm } : {}) } : { ...shared, ...(length_cm !== undefined ? { length_cm } : {}) };
+  const table = kind === "fixed" ? "room_fixed_elements" : "room_layout_elements";
+  const columns = kind === "fixed" ? FIXED_ELEMENT_COLUMNS : ROOM_LAYOUT_COLUMNS;
+  let find = client.from(table).select(columns).eq("id", elementId).eq("room_id", roomId);
+  if (kind === "movable") find = find.is("archived_at", null);
+  const { data: before, error: findError } = await find.maybeSingle();
+  if (findError) throw findError;
+  if (!before) return null;
+  const { data: after, error } = await client.from(table).update(update).eq("id", elementId).select(columns).single();
+  if (error) throw error;
+  return { before: before as unknown as RoomLayoutElement | FixedElement, after: after as unknown as RoomLayoutElement | FixedElement };
+}
+
+/** DELETE /api/venue/rooms/[id]/elements/[elementId]?kind=fixed: a wall, door etc. has no bookings, so it simply goes. */
+export async function deleteFixedElementForVenue(
+  venueId: string,
+  roomId: string,
+  elementId: string,
+  client: SupabaseClient,
+): Promise<FixedElement | null> {
+  if (!(await venueRoomId(venueId, roomId, client))) return null;
+  const { data, error } = await client.from("room_fixed_elements").delete().eq("id", elementId).eq("room_id", roomId).select(FIXED_ELEMENT_COLUMNS).maybeSingle();
   if (error) throw error;
   return data;
 }
 
-export async function updateRoomLayoutElementPosition(
-  id: string,
-  xCm: number,
-  yCm: number
-): Promise<RoomLayoutElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_layout_elements")
-    .update({ x_cm: xCm, y_cm: yCm })
-    .eq("id", id)
-    .select(ROOM_LAYOUT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
+export type DeleteRoomElementResult =
+  | { refused: string }
+  | { room_id: string; element_type: LayoutElementType; table_role: TableRole; table_number: number | null; archived: boolean };
 
-export async function updateRoomLayoutElementSize(
-  id: string,
-  widthCm: number,
-  lengthCm: number
-): Promise<RoomLayoutElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_layout_elements")
-    .update({ width_cm: widthCm, length_cm: lengthCm })
-    .eq("id", id)
-    .select(ROOM_LAYOUT_COLUMNS)
-    .single();
+/**
+ * One floor-plan element of this venue's hall (0189: manager route, service
+ * role). Refused while a reservation that hasn't ended, or a live event's
+ * seating, uses the table. A table with booking history is archived instead
+ * (0190: `archived`). Null when it isn't this venue's.
+ */
+export async function deleteRoomElementChecked(
+  venueId: string,
+  elementId: string,
+  client: SupabaseClient
+): Promise<DeleteRoomElementResult | null> {
+  const { data, error } = await client.rpc("delete_room_element_checked", { p_venue_id: venueId, p_element_id: elementId });
   if (error) throw error;
-  return data;
-}
-
-export async function updateRoomLayoutElementRotation(id: string, rotationDeg: number): Promise<RoomLayoutElement> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("room_layout_elements")
-    .update({ rotation_deg: rotationDeg })
-    .eq("id", id)
-    .select(ROOM_LAYOUT_COLUMNS)
-    .single();
-  if (error) throw error;
-  return data;
-}
-
-export async function deleteRoomLayoutElement(id: string): Promise<void> {
-  const { error } = await resolveSupabaseClient().from("room_layout_elements").delete().eq("id", id);
-  if (error) throw error;
+  return (data as DeleteRoomElementResult | null) ?? null;
 }
 
 export interface EventLayoutElement {

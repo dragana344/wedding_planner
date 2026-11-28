@@ -3,16 +3,22 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
-  listReservations,
+  getReservationCounts,
   listReservationsForDate,
   findConflictingTables,
   createReservation,
-  updateReservationStatus,
   updateReservationTables,
   getReservationForEvent,
   getTableAvailability,
   deleteReservation,
 } from "@/lib/venue/reservations";
+
+// A status written straight on the row (service role) — staff change it
+// only through the audited route since 0189.
+async function updateReservationStatus(id: string, status: string, client: import("@supabase/supabase-js").SupabaseClient): Promise<void> {
+  const { error } = await client.from("reservations").update({ status }).eq("id", id);
+  if (error) throw error;
+}
 
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -66,8 +72,7 @@ describe("lib/venue/reservations", () => {
     expect(created.status).toBe("reserved");
     expect(created.table_ids).toEqual([tableAId]);
 
-    const listed = await listReservations(venueId, admin);
-    expect(listed.map((r) => r.id)).toContain(created.id);
+    expect(await getReservationCounts(venueId, admin)).toEqual({ total: 1, reserved: 1, seated: 0 });
 
     const forDate = await listReservationsForDate(venueId, "2026-11-01", admin);
     expect(forDate).toHaveLength(1);
@@ -417,10 +422,10 @@ describe("lib/venue/reservations", () => {
         admin,
       );
 
-      const updated = await updateReservationTables(reservation.id, roomId, "2026-12-10", "18:00", null, [tableBId], admin);
+      const updated = await updateReservationTables(reservation.id, venueId, roomId, "2026-12-10", "18:00", null, [tableBId], admin);
       expect(updated.table_ids).toEqual([tableBId]);
 
-      const cleared = await updateReservationTables(reservation.id, roomId, "2026-12-10", "18:00", null, [], admin);
+      const cleared = await updateReservationTables(reservation.id, venueId, roomId, "2026-12-10", "18:00", null, [], admin);
       expect(cleared.table_ids).toEqual([]);
     });
 
@@ -453,9 +458,9 @@ describe("lib/venue/reservations", () => {
       );
 
       // Claiming the already-held table conflicts.
-      await expect(updateReservationTables(mine.id, roomId, "2026-12-11", "18:00", null, [tableBId], admin)).rejects.toThrow();
+      await expect(updateReservationTables(mine.id, venueId, roomId, "2026-12-11", "18:00", null, [tableBId], admin)).rejects.toThrow();
       // Re-claiming its own table is never a conflict with itself.
-      const unchanged = await updateReservationTables(mine.id, roomId, "2026-12-11", "18:00", null, [tableAId], admin);
+      const unchanged = await updateReservationTables(mine.id, venueId, roomId, "2026-12-11", "18:00", null, [tableAId], admin);
       expect(unchanged.table_ids).toEqual([tableAId]);
 
       await deleteReservation(other.id, admin);

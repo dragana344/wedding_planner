@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { getEventById } from "@/lib/venue/events";
-import { todayIn } from "@/lib/date";
+import { hasEventEnded } from "@/lib/venue/event-end";
 import { getRoomById, listTableTypes } from "@/lib/venue/rooms";
 import { listFixedElements, listEventLayoutElements } from "@/lib/venue/floorplan";
 import { VenueEventSeating } from "@/components/venue/dashboard/VenueEventSeating";
@@ -60,7 +60,8 @@ export default async function EventSeatingRoute({
       // the event-modal's seating tab (EventEditForm → EventSeatingOverlay,
       // which already passes pastEvent={readOnly}) — a past event's full-
       // page seating editor was fully unlocked.
-      pastEvent={event.event_date < todayIn()}
+      // Decision 4: from the event's end time, not midnight.
+      pastEvent={hasEventEnded(event)}
       printLinks={{ plan: `/venue/events/${event.id}/print/plan`, qr: canPrintQr ? `/venue/events/${event.id}/print/qr` : undefined }}
       guestCountEstimate={event.guest_count_estimate}
       logoUrl={logoUrl}

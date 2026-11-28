@@ -60,9 +60,15 @@ describe("validateStep", () => {
     expect(validateStep(2, state({ type: "wedding", name: "Ана и Петар" }))).toBeNull();
   });
 
-  it("step 3 requires a date", () => {
+  it("step 3 requires a date, a start and an end time (0191), for full and mini events alike", () => {
     expect(validateStep(3, state())).toBe("Изберете датум");
-    expect(validateStep(3, state({ date: "2027-06-01" }))).toBeNull();
+    expect(validateStep(3, state({ date: "2027-06-01" }))).toBe("Внесете почеток на настанот.");
+    expect(validateStep(3, state({ date: "2027-06-01", startTime: "18:00" }))).toBe("Внесете крај на настанот.");
+    expect(validateStep(3, state({ date: "2027-06-01", endTime: "23:00" }))).toBe("Внесете почеток на настанот.");
+    expect(validateStep(3, state({ date: "2027-06-01", startTime: "18:00", endTime: "23:00" }))).toBeNull();
+    // An end at or before the start is the next day's, not an error.
+    expect(validateStep(3, state({ date: "2027-06-01", startTime: "18:00", endTime: "02:00" }))).toBeNull();
+    expect(validateStep(3, state({ seatingMode: "mini", date: "2027-06-01", startTime: "18:00" }))).toBe("Внесете крај на настанот.");
   });
 
   it("step 4 (guests) and step 6 (menu) have no required fields; step 5 (rooms) none either for a full event with no rooms picked yet", () => {
@@ -85,8 +91,8 @@ describe("validateStep", () => {
   });
 
   it("a mini-event additionally requires a start time (step 3) and exactly one room (step 5, Project B §2)", () => {
-    expect(validateStep(3, state({ seatingMode: "mini", date: "2027-06-01" }))).toBe("Изберете почетно време");
-    expect(validateStep(3, state({ seatingMode: "mini", date: "2027-06-01", startTime: "18:00" }))).toBeNull();
+    expect(validateStep(3, state({ seatingMode: "mini", date: "2027-06-01" }))).toBe("Внесете почеток на настанот.");
+    expect(validateStep(3, state({ seatingMode: "mini", date: "2027-06-01", startTime: "18:00", endTime: "22:00" }))).toBeNull();
 
     expect(validateStep(5, state({ seatingMode: "mini" }))).toBe("Изберете една сала");
     expect(validateStep(5, state({ seatingMode: "mini", roomIds: ["r1", "r2"] }))).toBe("Изберете една сала");

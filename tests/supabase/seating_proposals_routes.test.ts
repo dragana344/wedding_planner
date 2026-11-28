@@ -162,7 +162,8 @@ describe("venue seating proposals route", () => {
   });
 
   it("rejecting a venue-sent proposal restores the room's live layout to the last resolved state, not just the edit", async () => {
-    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 4б", event_date: "2027-09-04" }).select("id").single())).id;
+    // Each event its own day: a full event takes the hall for the day (0186).
+    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 4б", event_date: "2027-09-14" }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
     const tableA = "9b1e2c3d-0000-4000-8000-0000000000a1";
     const tableB = "9b1e2c3d-0000-4000-8000-0000000000a2";
@@ -197,7 +198,7 @@ describe("venue seating proposals route", () => {
     const tableBase = "9b1e2c3d-0000-4000-8000-0000000000b1";
     const tableExtra = "9b1e2c3d-0000-4000-8000-0000000000b2";
     eventId = (await must(admin.from("events").insert({
-      venue_id: venueId, couple_names: "Пар 4в", event_date: "2027-09-04",
+      venue_id: venueId, couple_names: "Пар 4в", event_date: "2027-09-15",
       seating_baseline: { [roomId]: [{ id: tableBase, element_type: "table", table_type_id: tableTypeId, x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150, rotation_deg: 0, label: null, group_id: null, table_role: "guest" }] },
     }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
@@ -218,7 +219,7 @@ describe("venue seating proposals route", () => {
     const tableA = "9b1e2c3d-0000-4000-8000-0000000000e2";
     const tableB = "9b1e2c3d-0000-4000-8000-0000000000e3";
     eventId = (await must(admin.from("events").insert({
-      venue_id: venueId, couple_names: "Пар 4е", event_date: "2027-09-04",
+      venue_id: venueId, couple_names: "Пар 4е", event_date: "2027-09-16",
       seating_baseline: { [roomId]: [{ id: tableBase, element_type: "table", table_type_id: tableTypeId, x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150, rotation_deg: 0, label: null, group_id: null, table_role: "guest" }] },
     }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
@@ -242,7 +243,7 @@ describe("venue seating proposals route", () => {
     const tableBase = "9b1e2c3d-0000-4000-8000-0000000000c1";
     const tableExtra = "9b1e2c3d-0000-4000-8000-0000000000c2";
     eventId = (await must(admin.from("events").insert({
-      venue_id: venueId, couple_names: "Пар 4г", event_date: "2027-09-04",
+      venue_id: venueId, couple_names: "Пар 4г", event_date: "2027-09-17",
       seating_baseline: { [roomId]: [{ id: tableBase, element_type: "table", table_type_id: tableTypeId, x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150, rotation_deg: 0, label: null, group_id: null, table_role: "guest" }] },
     }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
@@ -268,9 +269,9 @@ describe("venue seating proposals route", () => {
   });
 
   it("GET with proposal_id refuses a foreign event's proposal", async () => {
-    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 4д", event_date: "2027-09-04" }).select("id").single())).id;
+    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 4д", event_date: "2027-09-18" }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
-    const otherEventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Друг пар", event_date: "2027-09-04" }).select("id").single())).id;
+    const otherEventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Друг пар", event_date: "2027-09-19" }).select("id").single())).id;
     const { data: foreign } = await admin
       .from("event_seating_proposals")
       .insert({ event_id: otherEventId, room_id: roomId, proposed_by: "venue", snapshot: { elements: [] } })

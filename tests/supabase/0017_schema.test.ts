@@ -81,6 +81,7 @@ describe("0017 schema: reservations room/venue ownership check", () => {
       date: "2026-10-06",
       start_time: "12:00",
       party_size: 2,
+      server_name: "Келнер", // 0188: required for staff, so the room check is what refuses it
     });
     expect(error).not.toBeNull();
   });

@@ -78,3 +78,22 @@ describe("dashboard change marks", () => {
     expect(screen.queryByLabelText("Има промени од парот")).toBeNull();
   });
 });
+
+describe("dashboard day plan: past midnight", () => {
+  it("lists yesterday's event still running after midnight as 'продолжува од вчера'", () => {
+    const layout = { fixedElements: [], layoutElements: [], tableTypes: [] };
+    const late = { ...ev("y1", "Ноќна свадба", ["r1"]), event_date: "2027-05-31", start_time: "20:00:00", end_time: "02:30:00" } as EventDetail;
+    render(
+      <DashboardClient
+        today="2027-06-01" rooms={rooms as never} roomLayouts={{ r1: layout, r2: layout } as never} menuTemplates={[]}
+        todayEvents={[]} continuedEvents={[late]} todayReservations={[]} upcomingEvents={[]} weekCounts={[]}
+        monthEventDays={{}} monthLabel="Јуни" nextMonthEventDays={{}} nextMonthLabel="Јули"
+        stats={{ todayCount: 0, todayGuests: 0, peakGuests: 0, inPreparation: 0, completedToday: 0, upcomingCount: 0, totalCapacity: 480 }}
+      />,
+    );
+    expect(screen.getByText("Ноќна свадба")).toBeInTheDocument();
+    expect(screen.getByText("до 02:30")).toBeInTheDocument();
+    expect(screen.getByText(/Голема сала · продолжува од вчера/)).toBeInTheDocument();
+    expect(screen.queryByText("Нема настани денес")).not.toBeInTheDocument();
+  });
+});

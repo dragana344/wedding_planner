@@ -24,8 +24,10 @@ import {
   listReservationsForRoom,
   type Reservation,
 } from "@/lib/venue/reservations";
-import { hasFullEventOnDate } from "@/lib/venue/events";
+import { checkSpaceViaApi } from "@/lib/venue/space-client";
 import { errorMessage } from "@/lib/venue/user-error";
+import { STAFF_NAME_MAX, normalizeStaffName } from "@/lib/venue/staff-name";
+import { readRememberedStaffName, rememberStaffName } from "@/components/venue/shell/useStaffName";
 
 export const TIME_PRESETS = ["11:00", "15:00", "17:00", "20:00", "22:00"];
 const LOAD_ERROR = "Податоците за салата не можеа да се вчитаат.";
@@ -79,7 +81,8 @@ export function ReservationWizard({
   const [tableTypes, setTableTypes] = useState<TableType[]>([]);
   const [reservedTableIds, setReservedTableIds] = useState<string[]>([]);
   const [roomDayReservations, setRoomDayReservations] = useState<Reservation[]>([]);
-  const [fullEventToday, setFullEventToday] = useState(false);
+  // 0186: a full event holding the whole hall at this time (its message), or null.
+  const [hallBlocked, setHallBlocked] = useState<string | null>(null);
   const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
   const [tableView, setTableView] = useState<"list" | "map">("list");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -87,7 +90,9 @@ export function ReservationWizard({
 
   const [guestName, setGuestName] = useState("");
   const [phone, setPhone] = useState("");
-  const [serverName, setServerName] = useState("");
+  // Decision 6: the staff member's own name, prefilled from this device (the
+  // wizard only renders after a tap, so reading storage here is safe).
+  const [serverName, setServerName] = useState(() => readRememberedStaffName());
   const [showExtra, setShowExtra] = useState(false);
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
@@ -151,17 +156,30 @@ export function ReservationWizard({
       .catch(() => {
         if (!cancelled) setLoadError(LOAD_ERROR);
       });
-    hasFullEventOnDate(roomId, date)
-      .then((has) => {
-        if (!cancelled) setFullEventToday(has);
-      })
-      .catch(() => {
-        if (!cancelled) setFullEventToday(false);
-      });
     return () => {
       cancelled = true;
     };
   }, [roomId, date, refreshTick]);
+
+  // Decision 3: a full event takes the whole hall for its hours, so no
+  // table is free then. Asked again whenever the slot changes; the database
+  // refuses the booking anyway if this answer is stale.
+  useEffect(() => {
+    if (!roomId || !date || !startTime) {
+      setHallBlocked(null);
+      return;
+    }
+    const controller = new AbortController();
+    checkSpaceViaApi(
+      { kind: "reservation", room_ids: [roomId], date, start_time: startTime, end_time: endTime || null },
+      controller.signal,
+    )
+      .then(setHallBlocked)
+      .catch(() => {
+        if (!controller.signal.aborted) setHallBlocked(null);
+      });
+    return () => controller.abort();
+  }, [roomId, date, startTime, endTime, refreshTick]);
 
   const tableEls = useMemo(() => layoutElements.filter((el) => el.element_type === "table"), [layoutElements]);
   const tableNumbers = useMemo(() => numberTables(layoutElements), [layoutElements]);
@@ -204,11 +222,11 @@ export function ReservationWizard({
             label: number != null ? `Маса ${number}` : (el.label ?? type?.name ?? "Маса"),
             seats: type?.seats ?? 0,
             round: type?.shape === "round",
-            reserved: reservedTableIds.includes(el.id),
+            reserved: hallBlocked !== null || reservedTableIds.includes(el.id),
           };
         })
         .sort((a, b) => a.number - b.number),
-    [tableEls, tableTypes, tableNumbers, reservedTableIds],
+    [tableEls, tableTypes, tableNumbers, reservedTableIds, hallBlocked],
   );
   const selected = tables.filter((t) => selectedTableIds.includes(t.id));
   const selectedSeats = selected.reduce((sum, t) => sum + t.seats, 0);
@@ -290,7 +308,8 @@ export function ReservationWizard({
       setError("Внесете име и телефон на гостинот.");
       return;
     }
-    if (!serverName.trim()) {
+    const staffName = normalizeStaffName(serverName);
+    if (!staffName) {
       setServerNameMissing(true);
       setError("Внесете кој келнер ја прави резервацијата.");
       return;
@@ -308,9 +327,10 @@ export function ReservationWizard({
         end_time: endTime || null,
         party_size: partySize,
         note: note || null,
-        server_name: serverName.trim(),
+        server_name: staffName,
         table_ids: selectedTableIds,
       });
+      rememberStaffName(staffName);
       onCreated(created);
     } catch (err) {
       setError(errorMessage(err, "Не успеа резервацијата. Обидете се повторно."));
@@ -463,7 +483,11 @@ export function ReservationWizard({
                   </div>
                 </>
               ) : null}
-              {fullEventToday ? <p className="rw-note">Овој датум има настан со целосен капацитет во оваа сала.</p> : null}
+              {hallBlocked ? (
+                <p className="rw-note" role="alert">
+                  {hallBlocked}
+                </p>
+              ) : null}
             </>
           ) : null}
 
@@ -483,6 +507,11 @@ export function ReservationWizard({
               <p className="rw-hint">
                 {room?.name} · {dateLabel} во {startTime} · {freeCount} од {tables.length} маси слободни
               </p>
+              {hallBlocked ? (
+                <p className="rw-note" role="alert">
+                  {hallBlocked}
+                </p>
+              ) : null}
               {tableView === "list" ? (
                 <ul className="rw-tables">
                   {tables.map((t) => {
@@ -575,7 +604,8 @@ export function ReservationWizard({
                     aria-required="true"
                     aria-invalid={serverNameMissing || undefined}
                     aria-describedby={serverNameMissing ? "res-form-error" : undefined}
-                    placeholder="Кој ја прави резервацијата"
+                    placeholder="Вашето име"
+                    maxLength={STAFF_NAME_MAX}
                     value={serverName}
                     onChange={(e) => setServerName(e.target.value)}
                   />

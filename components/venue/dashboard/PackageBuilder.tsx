@@ -5,17 +5,15 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { DietTags } from "./MenuItemCard";
 import {
   countEventsUsingTemplate,
-  createMenuTemplate,
-  deleteMenuTemplate,
   getMenuItemPhotoUrl,
   packageInEventsMessage,
-  setMenuTemplateItems,
-  updateMenuTemplate,
   type MenuItem,
   type MenuTemplate,
 } from "@/lib/venue/menus";
 import { COURSE_META, COURSE_ORDER, filterDishes, formatPrice, type DishFilter } from "@/lib/venue/menu-display";
 import { errorMessage } from "@/lib/venue/user-error";
+import { deleteMenuTemplateViaApi, saveMenuTemplateViaApi } from "@/lib/venue/menus-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 
 function groupByCourse(ids: Set<string>, items: MenuItem[]): [MenuItem["course"], MenuItem[]][] {
   return COURSE_ORDER.map(
@@ -25,12 +23,12 @@ function groupByCourse(ids: Set<string>, items: MenuItem[]): [MenuItem["course"]
 
 /**
  * The package editor doubles as the "create a package" flow: for a brand
- * new package `template` is null and Save calls createMenuTemplate instead
- * of updateMenuTemplate — otherwise it's the same unified name/description/
- * items editor.
+ * new package `template` is null and Save creates it instead of changing
+ * it — otherwise it's the same unified name/description/items editor. Both
+ * go through the manager routes (0190), name, description and dishes in one
+ * save.
  */
 export function PackageBuilder({
-  venueId,
   template,
   initialItemIds,
   items,
@@ -39,7 +37,8 @@ export function PackageBuilder({
   onSave,
   allowDelete = true,
 }: {
-  venueId: string;
+  /** Unused since 0190 (the route takes the venue from the session); kept for callers. */
+  venueId?: string;
   template: MenuTemplate | null;
   initialItemIds: string[];
   items: MenuItem[];
@@ -51,6 +50,8 @@ export function PackageBuilder({
   /** False hides the delete control. */
   allowDelete?: boolean;
 }) {
+  // 0189/0190: saving and taking a package off the list are manager actions (server routes).
+  const managerToken = useManagerToken();
   const [name, setName] = useState(template?.name || (onSave ? "Сопствено мени" : ""));
   const [description, setDescription] = useState(template?.description ?? "");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(initialItemIds));
@@ -99,17 +100,11 @@ export function PackageBuilder({
         return;
       }
       const existing = template ?? createdTemplate;
-      let savedTemplate: MenuTemplate;
-      if (existing) {
-        savedTemplate = await updateMenuTemplate(existing.id, finalName, description || null);
-      } else {
-        savedTemplate = await createMenuTemplate(venueId, finalName, description);
-        setCreatedTemplate(savedTemplate);
-      }
       // Only dishes that still exist: one deleted since the builder opened
       // would make the whole save fail.
       const itemIds = Array.from(selectedIds).filter((id) => items.some((item) => item.id === id));
-      await setMenuTemplateItems(savedTemplate.id, itemIds);
+      const savedTemplate = await saveMenuTemplateViaApi(existing?.id ?? null, { name: finalName, description: description || null, itemIds }, managerToken);
+      if (!existing) setCreatedTemplate(savedTemplate);
       onChanged();
       onClose();
     } catch (err) {
@@ -124,7 +119,7 @@ export function PackageBuilder({
     setDeleteError(null);
     setIsDeleting(true);
     try {
-      await deleteMenuTemplate(template.id);
+      await deleteMenuTemplateViaApi(template.id, managerToken);
       onChanged();
       onClose();
     } catch (err) {

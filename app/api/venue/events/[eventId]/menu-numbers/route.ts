@@ -4,7 +4,7 @@ import { withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, uuid } from "@/lib/api/schemas";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { requireManagerForEvent } from "@/lib/venue/event-guard";
-import { assertEventNotPast, PastEventError } from "@/lib/venue/events";
+import { assertEventNotEnded, PastEventError } from "@/lib/venue/events";
 
 // The venue enters the final menu numbers itself (e.g. the couple phoned
 // them in). Stored like a sending, marked as the venue's own and already seen.
@@ -14,7 +14,7 @@ export const POST = withPublic(
     if (guard instanceof NextResponse) return guard;
     const client = createServiceRoleClient();
     try {
-      await assertEventNotPast(params.eventId, guard.venueId, client);
+      await assertEventNotEnded(params.eventId, guard.venueId, client);
     } catch (err) {
       if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
       throw err;

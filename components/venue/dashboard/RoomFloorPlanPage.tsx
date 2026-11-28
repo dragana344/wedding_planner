@@ -7,18 +7,7 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "./FloorPlanCanvas";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
 import {
-  addFixedElement,
-  updateFixedElementPosition,
-  updateFixedElementSize,
-  updateFixedElementRotation,
-  deleteFixedElement,
   verifyLayoutLockPassword,
-  updateRoomDimensions,
-  addRoomLayoutElement,
-  updateRoomLayoutElementPosition,
-  updateRoomLayoutElementSize,
-  updateRoomLayoutElementRotation,
-  deleteRoomLayoutElement,
   listFixedElements,
   listRoomLayoutElements,
   numberTables,
@@ -37,9 +26,6 @@ import {
 } from "@/lib/venue/floorplan";
 import {
   listTableTypes,
-  updateRoomDetails,
-  deleteRoom,
-  deleteTableType,
   seatsAffectedByTableType,
   roomUsage,
   type Room,
@@ -48,8 +34,21 @@ import {
 import { errorMessage } from "@/lib/venue/user-error";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { openSpot } from "@/lib/venue/open-spot";
-import { listRoomPresets, saveRoomPreset, loadRoomPreset, type RoomPreset } from "@/lib/venue/room-presets";
-import { recordAroundRoom, undoRoomStep, redoRoomStep, roomHistoryStepState } from "@/lib/venue/room-layout-history";
+import { listRoomPresets, type RoomPreset } from "@/lib/venue/room-presets";
+import { roomHistoryStepState } from "@/lib/venue/room-layout-history";
+import {
+  addRoomElementViaApi,
+  deleteRoomElementViaApi,
+  deleteRoomViaApi,
+  deleteTableTypeViaApi,
+  loadRoomPresetViaApi,
+  restoreRoomViaApi,
+  roomLayoutStepViaApi,
+  saveRoomPresetViaApi,
+  updateRoomElementViaApi,
+  updateRoomViaApi,
+  type NewRoomElement,
+} from "@/lib/venue/rooms-client";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
 import { Modal } from "./Modal";
@@ -179,7 +178,7 @@ export function RoomFloorPlanPage({
   const [isSavingRoomName, setIsSavingRoomName] = useState(false);
   const [roomNameError, setRoomNameError] = useState<string | null>(null);
   const [confirmingDeleteRoom, setConfirmingDeleteRoom] = useState(false);
-  const [roomUsageInfo, setRoomUsageInfo] = useState<{ events: number; reservations: number } | null>(null);
+  const [roomUsageInfo, setRoomUsageInfo] = useState<{ events: number; reservations: number; history: boolean } | null>(null);
   const [isDeletingRoom, setIsDeletingRoom] = useState(false);
   const [deleteRoomError, setDeleteRoomError] = useState<string | null>(null);
   const [openTileMenuId, setOpenTileMenuId] = useState<string | null>(null);
@@ -198,8 +197,15 @@ export function RoomFloorPlanPage({
     document.addEventListener("mousedown", onDocMouseDown);
     return () => document.removeEventListener("mousedown", onDocMouseDown);
   }, [openTileMenuId]);
-  const { managerName } = useManagerElevation();
+  // 0189/0190: every change to the hall's plan goes through a manager route;
+  // without a manager login the plan is only shown (and printed). An
+  // archived hall (0190) is only shown until it is restored.
+  const { managerName, token: managerToken } = useManagerElevation();
   const isManager = managerName !== null;
+  const isArchived = Boolean(room.archived_at);
+  const canEdit = isManager && !isArchived;
+  const [isRestoringRoom, setIsRestoringRoom] = useState(false);
+  const [restoreRoomError, setRestoreRoomError] = useState<string | null>(null);
 
   // Project C: a wide room starts zoomed to fit the visible width instead of
   // overflowing into a horizontal scrollbar at 100% — already wired into the
@@ -277,7 +283,7 @@ export function RoomFloorPlanPage({
     setHistoryError(null);
     setIsUndoing(true);
     try {
-      const { elements, fixed } = await undoRoomStep(room.id);
+      const { elements, fixed } = await roomLayoutStepViaApi(room.id, "undo", managerToken);
       setLayoutElements(elements);
       setFixedElements(fixed);
       setHistory(await roomHistoryStepState(room.id));
@@ -292,7 +298,7 @@ export function RoomFloorPlanPage({
     setHistoryError(null);
     setIsRedoing(true);
     try {
-      const { elements, fixed } = await redoRoomStep(room.id);
+      const { elements, fixed } = await roomLayoutStepViaApi(room.id, "redo", managerToken);
       setLayoutElements(elements);
       setFixedElements(fixed);
       setHistory(await roomHistoryStepState(room.id));
@@ -306,15 +312,18 @@ export function RoomFloorPlanPage({
   // Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z, except while typing in a field.
   const undoRef = useRef(handleUndo);
   const redoRef = useRef(handleRedo);
+  const canEditRef = useRef(canEdit);
   useEffect(() => {
     undoRef.current = handleUndo;
     redoRef.current = handleRedo;
+    canEditRef.current = canEdit;
   });
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      if (!canEditRef.current) return;
       e.preventDefault();
       if (e.shiftKey) redoRef.current();
       else undoRef.current();
@@ -334,7 +343,7 @@ export function RoomFloorPlanPage({
     }
     setPresetBusy(true);
     try {
-      await saveRoomPreset(room.id, name);
+      await saveRoomPresetViaApi(room.id, name, managerToken);
       setPresets(await listRoomPresets(room.id));
       setPresetName("");
       setPresetSaved(true);
@@ -352,7 +361,7 @@ export function RoomFloorPlanPage({
     if (!window.confirm("Со ова ќе се замени тековниот распоред на масите со избраниот план (можете да го вратите со „Врати“). Продолжи?")) return;
     setPresetBusy(true);
     try {
-      await recordAroundRoom(room.id, () => loadRoomPreset(selectedPresetId, room.id));
+      await loadRoomPresetViaApi(room.id, selectedPresetId, managerToken);
       await refresh();
     } catch (err) {
       setPresetError(errorMessage(err, "Планот не можеше да се вчита."));
@@ -395,12 +404,16 @@ export function RoomFloorPlanPage({
     return layoutElements.filter((el) => el.element_type === "table" && el.table_type_id === tableTypeId).length;
   }
 
+  /** A new element on the plan (manager route, kept for "Врати"). */
+  async function addElement(element: NewRoomElement): Promise<RoomLayoutElement | FixedElement> {
+    return addRoomElementViaApi(room.id, element, managerToken);
+  }
+
   async function handleAddFixed(type: FixedElementType) {
     setActionError(null);
     try {
-      const created = await recordAroundRoom(room.id, () =>
-        addFixedElement({
-          room_id: room.id,
+      const created = await addElement({
+          kind: "fixed",
           element_type: type,
           ...openSpot(
             { x_cm: Math.max(0, (widthCm - 100) / 2), y_cm: Math.max(0, (heightCm - 20) / 2) },
@@ -410,8 +423,7 @@ export function RoomFloorPlanPage({
           ),
           width_cm: 100,
           height_cm: 20,
-        }),
-      );
+        });
       await refresh();
       setSelectedId(created.id);
     } catch (err) {
@@ -422,9 +434,8 @@ export function RoomFloorPlanPage({
   async function handleAddMovable(type: LayoutElementType) {
     setActionError(null);
     try {
-      const created = await recordAroundRoom(room.id, () =>
-        addRoomLayoutElement({
-          room_id: room.id,
+      const created = await addElement({
+          kind: "movable",
           element_type: type,
           ...openSpot(
             { x_cm: Math.max(0, (widthCm - 200) / 2), y_cm: Math.max(0, (heightCm - 150) / 2) },
@@ -434,8 +445,7 @@ export function RoomFloorPlanPage({
           ),
           width_cm: 200,
           length_cm: 150,
-        }),
-      );
+        });
       await refresh();
       setSelectedId(created.id);
     } catch (err) {
@@ -450,9 +460,8 @@ export function RoomFloorPlanPage({
     if (!specialTableType) return;
     setActionError(null);
     try {
-      const created = await recordAroundRoom(room.id, () =>
-        addRoomLayoutElement({
-          room_id: room.id,
+      const created = await addElement({
+          kind: "movable",
           element_type: "table",
           table_type_id: specialTableType.id,
           table_role: role,
@@ -465,8 +474,7 @@ export function RoomFloorPlanPage({
           width_cm: specialTableType.width_cm,
           length_cm: specialTableType.length_cm,
           label: null,
-        }),
-      );
+        });
       await refresh();
       setSelectedId(created.id);
     } catch (err) {
@@ -477,9 +485,8 @@ export function RoomFloorPlanPage({
   async function handleAddDecoration(input: DecorationInput) {
     setActionError(null);
     try {
-      const created = await recordAroundRoom(room.id, () =>
-        addRoomLayoutElement({
-          room_id: room.id,
+      const created = await addElement({
+          kind: "movable",
           element_type: "other",
           label: input.label,
           shape: input.shape,
@@ -491,8 +498,7 @@ export function RoomFloorPlanPage({
           ),
           width_cm: input.widthCm,
           length_cm: input.lengthCm,
-        }),
-      );
+        });
       await refresh();
       setSelectedId(created.id);
       setShowAddTableType(false);
@@ -508,9 +514,8 @@ export function RoomFloorPlanPage({
       return;
     }
     try {
-      const created = await recordAroundRoom(room.id, () =>
-        addRoomLayoutElement({
-          room_id: room.id,
+      const created = await addElement({
+          kind: "movable",
           element_type: "table",
           table_type_id: tableType.id,
           ...openSpot(
@@ -523,8 +528,7 @@ export function RoomFloorPlanPage({
           length_cm: tableType.length_cm,
           label: null,
           table_role: "guest",
-        }),
-      );
+        });
       await refresh();
       setSelectedId(created.id);
     } catch (err) {
@@ -535,13 +539,10 @@ export function RoomFloorPlanPage({
   async function handleMoveEnd(id: string, xCm: number, yCm: number) {
     setActionError(null);
     try {
+      if (!canEdit) return;
       const isFixed = fixedElements.some((el) => el.id === id);
-      if (isFixed) {
-        if (!isManager || !isUnlocked) return;
-        await recordAroundRoom(room.id, () => updateFixedElementPosition(id, xCm, yCm));
-      } else {
-        await recordAroundRoom(room.id, () => updateRoomLayoutElementPosition(id, xCm, yCm));
-      }
+      if (isFixed && !isUnlocked) return;
+      await updateRoomElementViaApi(room.id, id, isFixed ? "fixed" : "movable", { x_cm: xCm, y_cm: yCm }, managerToken);
       await refresh();
     } catch (err) {
       setActionError(errorMessage(err, "Не успеа поместувањето на елементот. Обидете се повторно."));
@@ -551,13 +552,10 @@ export function RoomFloorPlanPage({
   async function handleResizeEnd(id: string, w: number, h: number) {
     setActionError(null);
     try {
+      if (!canEdit) return;
       const isFixed = fixedElements.some((el) => el.id === id);
-      if (isFixed) {
-        if (!isManager || !isUnlocked) return;
-        await recordAroundRoom(room.id, () => updateFixedElementSize(id, w, h));
-      } else {
-        await recordAroundRoom(room.id, () => updateRoomLayoutElementSize(id, w, h));
-      }
+      if (isFixed && !isUnlocked) return;
+      await updateRoomElementViaApi(room.id, id, isFixed ? "fixed" : "movable", isFixed ? { width_cm: w, height_cm: h } : { width_cm: w, length_cm: h }, managerToken);
       await refresh();
     } catch (err) {
       setActionError(errorMessage(err, "Не успеа менувањето на големината. Обидете се повторно."));
@@ -567,13 +565,10 @@ export function RoomFloorPlanPage({
   async function handleDelete(id: string) {
     setActionError(null);
     try {
+      if (!canEdit) return;
       const isFixed = fixedElements.some((el) => el.id === id);
-      if (isFixed) {
-        if (!isManager || !isUnlocked) return;
-        await recordAroundRoom(room.id, () => deleteFixedElement(id));
-      } else {
-        await recordAroundRoom(room.id, () => deleteRoomLayoutElement(id));
-      }
+      if (isFixed && !isUnlocked) return;
+      await deleteRoomElementViaApi(room.id, id, managerToken, isFixed ? "fixed" : "movable");
       setSelectedId(null);
       await refresh();
     } catch (err) {
@@ -584,13 +579,10 @@ export function RoomFloorPlanPage({
   async function handleRotateEnd(id: string, rotationDeg: number) {
     setActionError(null);
     try {
+      if (!canEdit) return;
       const isFixed = fixedElements.some((el) => el.id === id);
-      if (isFixed) {
-        if (!isManager || !isUnlocked) return;
-        await recordAroundRoom(room.id, () => updateFixedElementRotation(id, rotationDeg));
-      } else {
-        await recordAroundRoom(room.id, () => updateRoomLayoutElementRotation(id, rotationDeg));
-      }
+      if (isFixed && !isUnlocked) return;
+      await updateRoomElementViaApi(room.id, id, isFixed ? "fixed" : "movable", { rotation_deg: rotationDeg }, managerToken);
       await refresh();
     } catch (err) {
       setActionError(errorMessage(err, "Не успеа ротирањето на елементот. Обидете се повторно."));
@@ -602,7 +594,7 @@ export function RoomFloorPlanPage({
     setRoomNameError(null);
     setIsSavingRoomName(true);
     try {
-      await updateRoomDetails(room.id, roomNameInput, { address: roomAddressInput, map_url: roomMapUrlInput });
+      await updateRoomViaApi(room.id, { name: roomNameInput, address: roomAddressInput, map_url: roomMapUrlInput }, managerToken);
       setIsEditingRoomName(false);
       router.refresh();
     } catch (err) {
@@ -611,6 +603,8 @@ export function RoomFloorPlanPage({
       setIsSavingRoomName(false);
     }
   }
+
+  const roomInUse = roomUsageInfo !== null && (roomUsageInfo.events > 0 || roomUsageInfo.reservations > 0);
 
   function startDeleteRoomConfirm() {
     setDeleteRoomError(null);
@@ -624,11 +618,25 @@ export function RoomFloorPlanPage({
     setDeleteRoomError(null);
     setIsDeletingRoom(true);
     try {
-      await deleteRoom(room.id);
+      await deleteRoomViaApi(room.id, managerToken);
       router.push("/venue/tables");
+      router.refresh();
     } catch (err) {
       setDeleteRoomError(errorMessage(err, "Не успеа бришењето на просторијата. Обидете се повторно."));
       setIsDeletingRoom(false);
+    }
+  }
+
+  async function handleRestoreRoom() {
+    setRestoreRoomError(null);
+    setIsRestoringRoom(true);
+    try {
+      await restoreRoomViaApi(room.id, managerToken);
+      router.refresh();
+    } catch (err) {
+      setRestoreRoomError(errorMessage(err, "Не успеа враќањето на просторијата. Обидете се повторно."));
+    } finally {
+      setIsRestoringRoom(false);
     }
   }
 
@@ -642,7 +650,7 @@ export function RoomFloorPlanPage({
     try {
       const affected = await seatsAffectedByTableType(tableTypeId, null);
       if (affected > 0 && !window.confirm(`${affected} седнати гости се на маси од овој вид и ќе го изгубат местото. Продолжи?`)) return;
-      await deleteTableType(tableTypeId);
+      await deleteTableTypeViaApi(room.id, tableTypeId, managerToken);
       setConfirmingDeleteTableTypeId(null);
       setOpenTileMenuId(null);
       setTableTypes(await listTableTypes(room.id));
@@ -672,7 +680,7 @@ export function RoomFloorPlanPage({
       return;
     }
     try {
-      await updateRoomDimensions(room.id, nextWidthCm, nextHeightCm);
+      await updateRoomViaApi(room.id, { width_cm: nextWidthCm, height_cm: nextHeightCm }, managerToken);
       setWidthCm(nextWidthCm);
       setHeightCm(nextHeightCm);
       setDimensionsSaved(true);
@@ -696,7 +704,7 @@ export function RoomFloorPlanPage({
       color: FIXED_TYPE_COLORS[el.element_type],
       label: el.label ?? FIXED_LABELS[el.element_type],
       shape: "rect" as const,
-      locked: !isUnlocked,
+      locked: !canEdit || !isUnlocked,
       rotationDeg: el.rotation_deg,
     })),
     ...layoutElements.map((el) => {
@@ -735,6 +743,7 @@ export function RoomFloorPlanPage({
         shape,
         rotationDeg: el.rotation_deg,
         seatCount: el.element_type === "table" ? tableType?.seats : undefined,
+        locked: !canEdit,
       };
     }),
   ];
@@ -756,15 +765,19 @@ export function RoomFloorPlanPage({
               value={room.id}
               onChange={(e) => router.push(`/venue/rooms/${e.target.value}/floor-plan`)}
             >
-              {rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
+              {rooms
+                .filter((r) => !r.archived_at || r.id === room.id)
+                .map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.archived_at ? `${r.name} (архивирана)` : r.name}
+                  </option>
+                ))}
             </select>
             <span className="rp-dims-badge">
               <Icon name="expand" size="sm" /> {widthCm / 100} м × {heightCm / 100} м
             </span>
+            {canEdit ? (
+            <>
             <button
               type="button"
               className="btn btn-ghost"
@@ -788,6 +801,8 @@ export function RoomFloorPlanPage({
             >
               <Icon name="trash" size="sm" />
             </button>
+            </>
+            ) : null}
           </div>
           <div className="qb-floor-actions">
             <Link href={`/venue/rooms/${room.id}/print`} className="btn btn-ghost" target="_blank">
@@ -802,6 +817,21 @@ export function RoomFloorPlanPage({
         </div>
 
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+          {isArchived ? (
+            <p className="rp-presets-note" role="status" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              Оваа сала е архивирана: останува на минатите настани и резервации, но не се нуди за нови.
+              {isManager ? (
+                <button type="button" className="btn btn-gold" disabled={isRestoringRoom} onClick={() => void handleRestoreRoom()}>
+                  {isRestoringRoom ? "Се враќа..." : "Врати"}
+                </button>
+              ) : null}
+            </p>
+          ) : !isManager ? (
+            <p className="rp-presets-note" role="status">
+              Распоредот на салата го менува само менаџер. Најавете се како менаџер од менито горе десно.
+            </p>
+          ) : null}
+          {restoreRoomError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{restoreRoomError}</p> : null}
           {isEditingRoomName ? (
             <form onSubmit={handleSaveRoomName} className="rp-presets">
               <div className="ev-field" style={{ flex: "0 1 260px" }}>
@@ -840,26 +870,34 @@ export function RoomFloorPlanPage({
 
           {confirmingDeleteRoom ? (
             <p className="rp-presets-note" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {roomUsageInfo && (roomUsageInfo.events > 0 || roomUsageInfo.reservations > 0)
-                ? `Во оваа просторија има ${roomUsageInfo.events} ${roomUsageInfo.events === 1 ? "настан" : "настани"} и ${roomUsageInfo.reservations} ${roomUsageInfo.reservations === 1 ? "идна резервација" : "идни резервации"}. Со бришење се губат нивниот распоред, седењето и резервациите. Да се избрише?`
-                : "Да се избрише просторијата?"}
-              <button
-                type="button"
-                onClick={() => void handleDeleteRoom()}
-                disabled={isDeletingRoom}
-                className="btn btn-ghost"
-                style={{ color: "var(--bad)" }}
-              >
-                {isDeletingRoom ? "Се брише..." : "Да, избриши"}
-              </button>
+              {/* 0189: a hall with upcoming events or reservations isn't deleted; they're moved first. */}
+              {/* 0190: a hall with any history is archived, never deleted with it. */}
+              {roomInUse && roomUsageInfo
+                ? `Во оваа просторија има ${roomUsageInfo.events} ${roomUsageInfo.events === 1 ? "закажан настан" : "закажани настани"} и ${roomUsageInfo.reservations} ${roomUsageInfo.reservations === 1 ? "идна резервација" : "идни резервации"} — прво преместете ги.`
+                : !isManager
+                  ? "Просторија може да избрише само менаџер."
+                  : roomUsageInfo?.history
+                    ? "Да се отстрани просторијата? Има минати настани или резервации, па ќе се архивира: останува на нив, но не се нуди за нови. Може да ја вратите."
+                    : "Да се избрише просторијата?"}
+              {roomInUse || !isManager ? null : (
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteRoom()}
+                  disabled={isDeletingRoom}
+                  className="btn btn-ghost"
+                  style={{ color: "var(--bad)" }}
+                >
+                  {isDeletingRoom ? "Се брише..." : "Да, избриши"}
+                </button>
+              )}
               <button type="button" onClick={() => setConfirmingDeleteRoom(false)} disabled={isDeletingRoom} className="btn btn-ghost">
-                Откажи
+                {roomInUse || !isManager ? "Во ред" : "Откажи"}
               </button>
             </p>
           ) : null}
           {deleteRoomError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteRoomError}</p> : null}
 
-          {!isManager ? null : !isUnlocked ? (
+          {!canEdit ? null : !isUnlocked ? (
             <form onSubmit={handleUnlock} className="rp-presets">
               <div className="ev-field" style={{ flex: "0 1 260px" }}>
                 <label className="lab-s" htmlFor="unlock-password">
@@ -919,8 +957,9 @@ export function RoomFloorPlanPage({
               Големината е зачувана.
             </p>
           ) : null}
-          {!isManager || !isUnlocked ? <p className="muted">Големина на просторијата: {widthCm / 100}м × {heightCm / 100}м</p> : null}
+          {!canEdit || !isUnlocked ? <p className="muted">Големина на просторијата: {widthCm / 100}м × {heightCm / 100}м</p> : null}
 
+          {canEdit ? (
           <div className="rp-presets">
             <div className="ev-field" style={{ flex: "0 1 220px" }}>
               <label className="lab-s" htmlFor="preset-load">
@@ -938,7 +977,7 @@ export function RoomFloorPlanPage({
             <button type="button" className="btn btn-gold" disabled={!selectedPresetId || presetBusy} onClick={() => void handleLoadPreset()}>
               Вчитај план
             </button>
-            {isManager && isUnlocked ? (
+            {isUnlocked ? (
               <form onSubmit={handleSavePreset} className="rp-presets-save">
                 <div className="ev-field" style={{ flex: "0 1 220px" }}>
                   <label className="lab-s" htmlFor="preset-name">
@@ -958,7 +997,9 @@ export function RoomFloorPlanPage({
               </p>
             ) : null}
           </div>
+          ) : null}
 
+          {canEdit ? (
           <div className="rp-palette">
             <p className="rp-palette-title">Додај елемент</p>
             <div className="rp-tile-grid">
@@ -1085,19 +1126,22 @@ export function RoomFloorPlanPage({
               </button>
             </div>
           </div>
+          ) : null}
           {actionError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{actionError}</p> : null}
           {deleteTableTypeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteTableTypeError}</p> : null}
         </div>
 
         <div className="rp-canvas-toolbar">
-          <div role="group" aria-label="Историја">
-            <button type="button" className="btn btn-ghost" onClick={() => void handleUndo()} disabled={!history.canUndo || isUndoing} title="Ctrl+Z">
-              ← Назад
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void handleRedo()} disabled={!history.canRedo || isRedoing} title="Shift+Ctrl+Z">
-              Напред →
-            </button>
-          </div>
+          {canEdit ? (
+            <div role="group" aria-label="Историја">
+              <button type="button" className="btn btn-ghost" onClick={() => void handleUndo()} disabled={!history.canUndo || isUndoing} title="Ctrl+Z">
+                ← Назад
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => void handleRedo()} disabled={!history.canRedo || isRedoing} title="Shift+Ctrl+Z">
+                Напред →
+              </button>
+            </div>
+          ) : null}
           <div className="qb-zoom">
             <button
               type="button"

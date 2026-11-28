@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, elevateAsOwner, loginCouple, pickFutureCalendarDate, createVenueAndSignIn, uniqueId } from "./helpers";
+import { adminClient, elevateAsOwner, fillEventTimes, loginCouple, pickFutureCalendarDate, createVenueAndSignIn, uniqueId } from "./helpers";
 
 // Project B: a mini-event claims part of a room's capacity instead of the
 // whole room — created via the wizard's Mini choice, its tables assigned by
@@ -34,7 +34,7 @@ test("a mini-event is created, staff assigns its tables, and the couple sees the
   await page.getByLabel("Име на прославата").fill(coupleNames);
   await page.getByRole("button", { name: "Понатаму" }).click();
   await pickFutureCalendarDate(page);
-  await page.getByLabel("Почеток").fill("18:00");
+  await fillEventTimes(page, "18:00", "22:00");
   await page.getByRole("button", { name: "Понатаму" }).click();
   await page.getByRole("button", { name: "Понатаму" }).click(); // guests: default is fine
   // The venue's only hall is pre-checked; nothing else to pick on this step.

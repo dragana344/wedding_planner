@@ -13,12 +13,25 @@ const lib = vi.hoisted(() => ({
 const presetsLib = vi.hoisted(() => ({
   listRoomPresets: vi.fn(),
   saveRoomPreset: vi.fn(),
-  loadRoomPreset: vi.fn(),
+}));
+// 0189/0190: every change to the hall goes through a manager route
+// (rooms-client); adds and table types reach the old spies below.
+const apiLib = vi.hoisted(() => ({
+  addRoomElementViaApi: vi.fn(),
+  updateRoomElementViaApi: vi.fn(),
+  updateRoomViaApi: vi.fn(),
+  restoreRoomViaApi: vi.fn(),
+  createTableTypeViaApi: vi.fn(),
+  updateTableTypeViaApi: vi.fn(),
+  saveRoomPresetViaApi: vi.fn(),
+  deleteRoomViaApi: vi.fn(),
+  deleteRoomElementViaApi: vi.fn(),
+  deleteTableTypeViaApi: vi.fn(),
+  loadRoomPresetViaApi: vi.fn(),
+  roomLayoutStepViaApi: vi.fn(),
 }));
 const historyLib = vi.hoisted(() => ({
   recordAroundRoom: vi.fn((_roomId: string, edit: () => Promise<unknown>) => edit()),
-  undoRoomStep: vi.fn(),
-  redoRoomStep: vi.fn(),
   roomHistoryStepState: vi.fn(),
 }));
 const elevation = vi.hoisted(() => ({ managerName: "Тест Менаџер" as string | null }));
@@ -30,8 +43,6 @@ const roomsLib = vi.hoisted(() => ({
   updateTableType: vi.fn(),
   seatsAffectedByTableType: vi.fn(),
   updateRoomDetails: vi.fn(),
-  deleteRoom: vi.fn(),
-  deleteTableType: vi.fn(),
   roomUsage: vi.fn(),
 }));
 
@@ -39,9 +50,11 @@ vi.mock("@/lib/venue/floorplan", async (importOriginal) => ({ ...(await importOr
 vi.mock("@/lib/venue/rooms", async (importOriginal) => ({ ...(await importOriginal<object>()), ...roomsLib }));
 vi.mock("@/lib/venue/room-presets", () => presetsLib);
 vi.mock("@/lib/venue/room-layout-history", () => historyLib);
+vi.mock("@/lib/venue/rooms-client", () => apiLib);
 vi.mock("@/lib/venue/venue-profile", () => profileLib);
 vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
   useManagerElevation: () => ({ managerName: elevation.managerName, isOwner: false, token: elevation.managerName ? "test-token" : null }),
+  useManagerToken: () => (elevation.managerName ? "test-token" : null),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -71,14 +84,22 @@ beforeEach(() => {
   roomsLib.upsertTableType.mockResolvedValue({ id: "tt3", room_id: "r1", name: "Нова-6", shape: "round", seats: 6, width_cm: 120, length_cm: 120, quantity: 2 });
   roomsLib.listTableTypes.mockResolvedValue([round, rect]);
   roomsLib.updateRoomDetails.mockResolvedValue({ ...room, name: "Нова сала" });
-  roomsLib.deleteRoom.mockResolvedValue(undefined);
-  roomsLib.deleteTableType.mockResolvedValue(undefined);
+  apiLib.deleteRoomViaApi.mockResolvedValue(undefined);
+  apiLib.deleteTableTypeViaApi.mockResolvedValue(undefined);
+  apiLib.deleteRoomElementViaApi.mockResolvedValue(undefined);
   roomsLib.seatsAffectedByTableType.mockResolvedValue(0);
   roomsLib.roomUsage.mockResolvedValue({ events: 0, reservations: 0 });
   presetsLib.listRoomPresets.mockResolvedValue([]);
   profileLib.getVenueLogoUrl.mockResolvedValue(null);
   historyLib.recordAroundRoom.mockImplementation((_roomId: string, edit: () => Promise<unknown>) => edit());
   historyLib.roomHistoryStepState.mockResolvedValue({ canUndo: false, canRedo: false });
+  apiLib.addRoomElementViaApi.mockImplementation((_roomId: string, element: { kind: string }) =>
+    element.kind === "fixed" ? lib.addFixedElement(element) : lib.addRoomLayoutElement(element),
+  );
+  apiLib.createTableTypeViaApi.mockImplementation((input: unknown) => roomsLib.upsertTableType(input));
+  apiLib.updateTableTypeViaApi.mockImplementation((id: string, input: unknown) => roomsLib.updateTableType(id, input));
+  apiLib.updateRoomViaApi.mockImplementation((_id: string, patch: unknown) => roomsLib.updateRoomDetails(patch));
+  apiLib.saveRoomPresetViaApi.mockImplementation((roomId: string, name: string) => presetsLib.saveRoomPreset(roomId, name));
   vi.stubGlobal("confirm", vi.fn(() => true));
 });
 
@@ -172,16 +193,31 @@ describe("RoomFloorPlanPage palette (B4)", () => {
   });
 
   describe("room presets (0135, Project A §2)", () => {
-    it("lets a plain staff session (no manager elevation) load a saved preset without unlocking", async () => {
+    it("a plain staff session sees the plan only: no load, save, undo/redo, delete, rename or palette (0190)", async () => {
       elevation.managerName = null;
       presetsLib.listRoomPresets.mockResolvedValue([{ id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" }]);
-      presetsLib.loadRoomPreset.mockResolvedValue(undefined);
+      renderPage([el("t1", {})]);
+      expect(await screen.findByText(/Распоредот на салата го менува само менаџер/)).toBeInTheDocument();
+      expect(screen.queryByLabelText("Зачувани планови")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Вчитај план" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "← Назад" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Напред →" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Избриши просторија" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Преименувај просторија" })).not.toBeInTheDocument();
+      expect(screen.queryByText("Додај елемент")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Зачувај го тековниот распоред/)).not.toBeInTheDocument();
+      // Printing stays.
+      expect(screen.getByText(/Печати план/)).toBeInTheDocument();
+      expect(apiLib.loadRoomPresetViaApi).not.toHaveBeenCalled();
+    });
+
+    it("loads a saved plan through the manager route", async () => {
+      presetsLib.listRoomPresets.mockResolvedValue([{ id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" }]);
+      apiLib.loadRoomPresetViaApi.mockResolvedValue(undefined);
       renderPage();
       fireEvent.change(await screen.findByLabelText("Зачувани планови"), { target: { value: "p1" } });
       fireEvent.click(screen.getByRole("button", { name: "Вчитај план" }));
-      await waitFor(() => expect(presetsLib.loadRoomPreset).toHaveBeenCalledWith("p1", "r1"));
-      // Saving a new preset still requires the manager unlock, invisible here.
-      expect(screen.queryByLabelText(/Зачувај го тековниот распоред/)).not.toBeInTheDocument();
+      await waitFor(() => expect(apiLib.loadRoomPresetViaApi).toHaveBeenCalledWith("r1", "p1", "test-token"));
     });
 
     it("saves the current layout as a named preset (manager, unlocked)", async () => {
@@ -207,12 +243,12 @@ describe("RoomFloorPlanPage palette (B4)", () => {
         { id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" },
         { id: "p2", room_id: "r1", name: "Свечен", created_at: "x", updated_at: "x" },
       ]);
-      presetsLib.loadRoomPreset.mockResolvedValue(undefined);
+      apiLib.loadRoomPresetViaApi.mockResolvedValue(undefined);
       renderPage();
       fireEvent.change(await screen.findByLabelText("Зачувани планови"), { target: { value: "p2" } });
       fireEvent.click(screen.getByRole("button", { name: "Вчитај план" }));
       expect(window.confirm).toHaveBeenCalled();
-      await waitFor(() => expect(presetsLib.loadRoomPreset).toHaveBeenCalledWith("p2", "r1"));
+      await waitFor(() => expect(apiLib.loadRoomPresetViaApi).toHaveBeenCalledWith("r1", "p2", "test-token"));
     });
 
     it("does nothing when the load confirmation is declined", async () => {
@@ -221,12 +257,12 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       renderPage();
       fireEvent.change(await screen.findByLabelText("Зачувани планови"), { target: { value: "p1" } });
       fireEvent.click(screen.getByRole("button", { name: "Вчитај план" }));
-      expect(presetsLib.loadRoomPreset).not.toHaveBeenCalled();
+      expect(apiLib.loadRoomPresetViaApi).not.toHaveBeenCalled();
     });
 
     it("shows the reservation-blocking error when a load is refused", async () => {
       presetsLib.listRoomPresets.mockResolvedValue([{ id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" }]);
-      presetsLib.loadRoomPreset.mockRejectedValue(new Error("Постојат резервации за моментално поставените маси. Откажете ги или преместете ги пред да вчитате друг план."));
+      apiLib.loadRoomPresetViaApi.mockRejectedValue(new Error("Постојат резервации за моментално поставените маси. Откажете ги или преместете ги пред да вчитате друг план."));
       renderPage();
       fireEvent.change(await screen.findByLabelText("Зачувани планови"), { target: { value: "p1" } });
       fireEvent.click(screen.getByRole("button", { name: "Вчитај план" }));
@@ -235,7 +271,7 @@ describe("RoomFloorPlanPage palette (B4)", () => {
   });
 
   describe("undo/redo", () => {
-    it("starts disabled, then enables undo after an edit and calls undoRoomStep on click", async () => {
+    it("starts disabled, then enables undo after an edit and undoes through the manager route on click", async () => {
       renderPage();
       const undoBtn = await screen.findByRole("button", { name: "← Назад" });
       const redoBtn = screen.getByRole("button", { name: "Напред →" });
@@ -246,24 +282,24 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       fireEvent.click(screen.getByRole("button", { name: "Музика" }));
       await waitFor(() => expect(undoBtn).not.toBeDisabled());
 
-      historyLib.undoRoomStep.mockResolvedValue({ elements: [], fixed: [] });
+      apiLib.roomLayoutStepViaApi.mockResolvedValue({ elements: [], fixed: [] });
       fireEvent.click(undoBtn);
-      await waitFor(() => expect(historyLib.undoRoomStep).toHaveBeenCalledWith("r1"));
+      await waitFor(() => expect(apiLib.roomLayoutStepViaApi).toHaveBeenCalledWith("r1", "undo", "test-token"));
     });
 
-    it("calls redoRoomStep on click when enabled", async () => {
+    it("redoes through the manager route on click when enabled", async () => {
       historyLib.roomHistoryStepState.mockResolvedValue({ canUndo: false, canRedo: true });
-      historyLib.redoRoomStep.mockResolvedValue({ elements: [], fixed: [] });
+      apiLib.roomLayoutStepViaApi.mockResolvedValue({ elements: [], fixed: [] });
       renderPage();
       const redoBtn = await screen.findByRole("button", { name: "Напред →" });
       await waitFor(() => expect(redoBtn).not.toBeDisabled());
       fireEvent.click(redoBtn);
-      await waitFor(() => expect(historyLib.redoRoomStep).toHaveBeenCalledWith("r1"));
+      await waitFor(() => expect(apiLib.roomLayoutStepViaApi).toHaveBeenCalledWith("r1", "redo", "test-token"));
     });
 
     it("surfaces an error message when undo fails (e.g. nothing to undo)", async () => {
       historyLib.roomHistoryStepState.mockResolvedValue({ canUndo: true, canRedo: false });
-      historyLib.undoRoomStep.mockRejectedValue(new Error("Нема што да се врати."));
+      apiLib.roomLayoutStepViaApi.mockRejectedValue(new Error("Нема што да се врати."));
       renderPage();
       const undoBtn = await screen.findByRole("button", { name: "← Назад" });
       await waitFor(() => expect(undoBtn).not.toBeDisabled());
@@ -358,7 +394,9 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       const input = screen.getByLabelText("Име на просторијата");
       fireEvent.change(input, { target: { value: "Нова сала" } });
       fireEvent.submit(screen.getByRole("button", { name: "Зачувај" }).closest("form")!);
-      await waitFor(() => expect(roomsLib.updateRoomDetails).toHaveBeenCalledWith("r1", "Нова сала", { address: "", map_url: "" }));
+      await waitFor(() =>
+        expect(apiLib.updateRoomViaApi).toHaveBeenCalledWith("r1", { name: "Нова сала", address: "", map_url: "" }, "test-token"),
+      );
       await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     });
 
@@ -369,25 +407,61 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       fireEvent.change(screen.getByLabelText("Линк до мапа (опционално)"), { target: { value: "https://maps.example/hall" } });
       fireEvent.submit(screen.getByRole("button", { name: "Зачувај" }).closest("form")!);
       await waitFor(() =>
-        expect(roomsLib.updateRoomDetails).toHaveBeenCalledWith("r1", room.name, { address: "Водно бб, Скопје", map_url: "https://maps.example/hall" }),
+        expect(apiLib.updateRoomViaApi).toHaveBeenCalledWith(
+          "r1", { name: room.name, address: "Водно бб, Скопје", map_url: "https://maps.example/hall" }, "test-token",
+        ),
       );
     });
 
     it("deletes the room and navigates back to the room list", async () => {
       renderPage();
       fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
-      expect(await screen.findByText("Да се избрише просторијата?")).toBeInTheDocument();
+      expect(await screen.findByText(/Да се избрише просторијата\?/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Да, избриши" }));
-      await waitFor(() => expect(roomsLib.deleteRoom).toHaveBeenCalledWith("r1"));
+      await waitFor(() => expect(apiLib.deleteRoomViaApi).toHaveBeenCalledWith("r1", "test-token"));
       await waitFor(() => expect(router.push).toHaveBeenCalledWith("/venue/tables"));
     });
 
-    it("says what a room in use takes with it before it is deleted", async () => {
+    it("a room with upcoming events or reservations can't be deleted until they're moved (0189)", async () => {
       roomsLib.roomUsage.mockResolvedValue({ events: 2, reservations: 1 });
       renderPage();
       fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
-      expect(await screen.findByText(/има 2 настани и 1 идна резервација/)).toBeInTheDocument();
-      expect(roomsLib.deleteRoom).not.toHaveBeenCalled();
+      expect(await screen.findByText(/има 2 закажани настани и 1 идна резервација — прво преместете ги/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Да, избриши" })).not.toBeInTheDocument();
+      expect(apiLib.deleteRoomViaApi).not.toHaveBeenCalled();
+    });
+
+    it("shows the server's refusal when the room got a booking meanwhile", async () => {
+      apiLib.deleteRoomViaApi.mockRejectedValue(new Error("Салата има закажани резервации — прво преместете ги."));
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Да, избриши" }));
+      expect(await screen.findByText("Салата има закажани резервации — прво преместете ги.")).toBeInTheDocument();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it("says a hall with history is archived, not deleted (0190)", async () => {
+      roomsLib.roomUsage.mockResolvedValue({ events: 0, reservations: 0, history: true });
+      apiLib.deleteRoomViaApi.mockResolvedValue("archived");
+      renderPage();
+      fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
+      expect(await screen.findByText(/ќе се архивира: останува на нив/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Да, избриши" }));
+      await waitFor(() => expect(apiLib.deleteRoomViaApi).toHaveBeenCalledWith("r1", "test-token"));
+    });
+
+    it("an archived hall is shown read-only with Врати for a manager (0190)", async () => {
+      apiLib.restoreRoomViaApi.mockResolvedValue(undefined);
+      render(
+        <RoomFloorPlanPage venueId="v1" room={{ ...room, archived_at: "2026-11-01T10:00:00Z" }} rooms={[room, otherRoom]}
+          initialFixedElements={[]} initialLayoutElements={[]} initialTableTypes={[round, rect]} />,
+      );
+      expect(screen.getByText(/Оваа сала е архивирана/)).toBeInTheDocument();
+      expect(screen.queryByText("Додај елемент")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Избриши просторија" })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Врати" }));
+      await waitFor(() => expect(apiLib.restoreRoomViaApi).toHaveBeenCalledWith("r1", "test-token"));
+      await waitFor(() => expect(router.refresh).toHaveBeenCalled());
     });
   });
 
@@ -424,7 +498,7 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       fireEvent.click(screen.getByRole("button", { name: /Округла 10 \(/ }));
       fireEvent.click(screen.getByRole("menuitem", { name: "Избриши" }));
       fireEvent.click(screen.getByRole("menuitem", { name: "Да, избриши" }));
-      await waitFor(() => expect(roomsLib.deleteTableType).toHaveBeenCalledWith("tt1"));
+      await waitFor(() => expect(apiLib.deleteTableTypeViaApi).toHaveBeenCalledWith("r1", "tt1", "test-token"));
     });
 
     it("confirms with the manager before deleting a table type whose tables have seated guests", async () => {
@@ -434,7 +508,7 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       fireEvent.click(screen.getByRole("menuitem", { name: "Избриши" }));
       fireEvent.click(screen.getByRole("menuitem", { name: "Да, избриши" }));
       await waitFor(() => expect(window.confirm).toHaveBeenCalled());
-      expect(roomsLib.deleteTableType).toHaveBeenCalledWith("tt1");
+      expect(apiLib.deleteTableTypeViaApi).toHaveBeenCalledWith("r1", "tt1", "test-token");
     });
   });
 });

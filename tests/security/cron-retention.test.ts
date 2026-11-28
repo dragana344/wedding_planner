@@ -7,6 +7,8 @@ const retention = vi.hoisted(() => ({
   runAuthUserDeletionRetries: vi.fn(async () => ({ auth_users_deleted: 1, auth_users_failed: 0 })),
 }));
 vi.mock("@/lib/privacy/retention", () => retention);
+const completion = vi.hoisted(() => ({ runEventCompletion: vi.fn(async () => ({ events_completed: 3 })) }));
+vi.mock("@/lib/venue/event-completion", () => completion);
 
 import { GET } from "@/app/api/cron/retention/route";
 import vercelConfig from "@/vercel.json";
@@ -27,12 +29,12 @@ describe("retention cron (DATA-007, 0170)", () => {
     expect(retention.runScheduledVenueDeletions).not.toHaveBeenCalled();
   });
 
-  it("runs the purge, the scheduled venue deletions (0172) and the Auth-user retries (0178) and returns their counts", async () => {
+  it("completes ended events (0187), runs the purge, the scheduled venue deletions (0172) and the Auth-user retries (0178) and returns their counts", async () => {
     process.env.CRON_SECRET = "s3cret";
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      events_erased: 2, events_failed: 0, contact_submissions_deleted: 1, support_tickets_deleted: 0, files_removed: 5,
+      events_completed: 3, events_erased: 2, events_failed: 0, contact_submissions_deleted: 1, support_tickets_deleted: 0, files_removed: 5,
       venues_deleted: 1, venues_failed: 0, auth_users_deleted: 1, auth_users_failed: 0,
     });
   });
@@ -65,6 +67,15 @@ describe("retention cron (DATA-007, 0170)", () => {
     expect(res.status).toBe(500);
     expect(retention.runRetentionPurge).toHaveBeenCalledTimes(1);
     expect(retention.runScheduledVenueDeletions).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 500 when completing ended events fails, but still runs the purge", async () => {
+    process.env.CRON_SECRET = "s3cret";
+    retention.runRetentionPurge.mockClear();
+    completion.runEventCompletion.mockRejectedValueOnce(new Error("boom"));
+    const res = await GET(req("Bearer s3cret"));
+    expect(res.status).toBe(500);
+    expect(retention.runRetentionPurge).toHaveBeenCalledTimes(1);
   });
 
   it("is scheduled daily in vercel.json", () => {

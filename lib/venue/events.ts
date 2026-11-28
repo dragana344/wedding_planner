@@ -1,34 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { MAX_LIST_ROWS } from "@/lib/list-bound";
 import { parseCoupleContacts, type CoupleContactsInput } from "@/lib/venue/event-contacts";
 import { credentialsError } from "@/lib/venue/credentials";
-import { todayIn } from "@/lib/date";
+import { hasEventEnded, type EventTimes } from "@/lib/venue/event-end";
+import { eventWindows, type EventCounts } from "@/lib/venue/event-windows";
 import { errorFields, log } from "@/lib/log";
 import { listUnseenSections } from "@/lib/venue/unseen-changes";
 import type { SeenSection } from "@/lib/changes/types";
 import { toMenuSubmission, type MenuSubmission, type MenuSubmissionRow } from "@/lib/menu-numbers";
 import type { SnapshotElement } from "@/lib/venue/room-presets";
 import { normalizeEventTypeLabel } from "@/lib/venue/event-display";
+import { rethrowSpaceConflict, spaceConflictError } from "@/lib/venue/space";
 import { DEFAULT_RSVP_DEADLINE_DAYS, RSVP_DEADLINE_AFTER_EVENT_ERROR, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
-
-export interface EventSummary {
-  id: string;
-  couple_names: string;
-  event_date: string;
-  guest_count_estimate: number | null;
-}
-
-export async function listEvents(venueId: string): Promise<EventSummary[]> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("events")
-    .select("id, couple_names, event_date, guest_count_estimate")
-    .eq("venue_id", venueId)
-    .order("event_date")
-    .limit(MAX_LIST_ROWS);
-  if (error) throw error;
-  return checkListBound(data, "events");
-}
 
 /** Lifecycle of an event as tracked by venue staff. Mirrors the DB check constraint. */
 export type EventStatus =
@@ -94,6 +78,8 @@ export interface EventDetail {
   contact_phone: string | null;
   total_price: number | null;
   deposit_paid: number | null;
+  /** 0187: "Платено вкупно", the deposit included; null = only the deposit so far. Private, like total_price. */
+  amount_paid?: number | null;
   /** 0182: the per-guest price and guest count the total was agreed on (price calculator); null when typed by hand. Private, like total_price. */
   price_per_guest?: number | null;
   contracted_guests?: number | null;
@@ -122,7 +108,7 @@ export interface EventDetail {
  * (migration 0117 withholds these columns from plain staff sessions). Read
  * only server-side with the service-role client, behind an elevation check.
  */
-export const EVENT_PRIVATE_COLUMNS = "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, price_per_guest, contracted_guests";
+export const EVENT_PRIVATE_COLUMNS = "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, amount_paid, price_per_guest, contracted_guests";
 
 export type EventPrivateDetails = Pick<
   EventDetail,
@@ -132,6 +118,7 @@ export type EventPrivateDetails = Pick<
   | "contact_phone"
   | "total_price"
   | "deposit_paid"
+  | "amount_paid"
   | "price_per_guest"
   | "contracted_guests"
   | "confirmed_people"
@@ -139,32 +126,70 @@ export type EventPrivateDetails = Pick<
 >;
 
 /**
- * Every event's private details for a venue (manager/owner routes only).
- * Events priced per guest also get `confirmed_people` (0182): the confirmed
- * guests' party sizes, the "final" count while no menu numbers were sent.
+ * Every page of a query, MAX_LIST_ROWS at a time (the API's own cap), so a
+ * long list is never cut silently. `page(from, to)` runs the query for one
+ * inclusive row range; it must be ordered for the pages to line up. A hard
+ * ceiling stays as a guard, logged when reached.
  */
-export async function listEventPrivateDetails(venueId: string, client: SupabaseClient): Promise<EventPrivateDetails[]> {
-  const { data, error } = await client
-    .from("events")
-    .select(`id, ${EVENT_PRIVATE_COLUMNS}`)
-    .eq("venue_id", venueId)
-    .limit(MAX_LIST_ROWS);
-  if (error) throw error;
-  const rows = (checkListBound(data, "events (private)") as EventPrivateDetails[]).map((r) => ({
+const MAX_PAGES = 20;
+async function selectAllPages<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  list: string,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const { data, error } = await page(i * MAX_LIST_ROWS, (i + 1) * MAX_LIST_ROWS - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < MAX_LIST_ROWS) return rows;
+  }
+  log("warn", "list_bound_reached", { list, max: MAX_PAGES * MAX_LIST_ROWS });
+  return rows;
+}
+
+/**
+ * Private details for a venue's events (manager/owner routes only): the
+ * given ids (the events a screen has open), or every event. Events priced
+ * per guest also get `confirmed_people` (0182): the confirmed guests' party
+ * sizes, the "final" count while no menu numbers were sent.
+ */
+export async function listEventPrivateDetails(venueId: string, client: SupabaseClient, ids?: string[]): Promise<EventPrivateDetails[]> {
+  const data = await selectAllPages(
+    (from, to) => {
+      let query = client.from("events").select(`id, ${EVENT_PRIVATE_COLUMNS}`).eq("venue_id", venueId);
+      if (ids) query = query.in("id", ids);
+      return query.order("id").range(from, to) as unknown as PromiseLike<{ data: EventPrivateDetails[] | null; error: unknown }>;
+    },
+    "events (private)",
+  );
+  const rows = data.map((r) => ({
     ...r,
     price_per_guest: r.price_per_guest === null || r.price_per_guest === undefined ? null : Number(r.price_per_guest),
   }));
   const perGuest = rows.filter((r) => r.price_per_guest !== null).map((r) => r.id);
   if (perGuest.length === 0) return rows;
-  const { data: guests, error: guestsError } = await client
-    .from("event_guests")
-    .select("event_id, party_size, no_meal_count")
-    .in("event_id", perGuest)
-    .eq("rsvp_status", "confirmed");
-  if (guestsError) throw guestsError;
+  // A hundred events per request keeps the URL short; every page of guests is read.
+  type ConfirmedRow = { id: string; event_id: string; party_size: number; no_meal_count: number | null };
+  const guests: ConfirmedRow[] = [];
+  for (let i = 0; i < perGuest.length; i += 100) {
+    const chunk = perGuest.slice(i, i + 100);
+    guests.push(
+      ...(await selectAllPages(
+        (from, to) =>
+          client
+            .from("event_guests")
+            .select("id, event_id, party_size, no_meal_count")
+            .in("event_id", chunk)
+            .eq("rsvp_status", "confirmed")
+            .order("id")
+            .range(from, to) as unknown as PromiseLike<{ data: ConfirmedRow[] | null; error: unknown }>,
+        "event_guests (confirmed people)",
+      )),
+    );
+  }
   const people = new Map<string, number>();
   const noMeal = new Map<string, number>();
-  for (const g of (guests ?? []) as { event_id: string; party_size: number; no_meal_count: number | null }[]) {
+  for (const g of guests) {
     people.set(g.event_id, (people.get(g.event_id) ?? 0) + g.party_size);
     noMeal.set(g.event_id, (noMeal.get(g.event_id) ?? 0) + (g.no_meal_count ?? 0));
   }
@@ -180,6 +205,7 @@ export function withoutPrivateDetails<T extends EventDetail>(event: T): T {
     contact_phone: null,
     total_price: null,
     deposit_paid: null,
+    amount_paid: null,
     price_per_guest: null,
     contracted_guests: null,
     confirmed_people: null,
@@ -215,6 +241,7 @@ type EventDetailRow = {
   contact_phone?: string | null;
   total_price?: number | null;
   deposit_paid?: number | null;
+  amount_paid?: number | null;
 };
 
 type MenuTemplateRow = {
@@ -249,8 +276,49 @@ function toMenuNumbers(rows: MenuSubmissionRow[] | null): EventDetail["menuNumbe
   return { latest: latest ?? null, previous: previous ?? null };
 }
 
+/** Which of a venue's events a details query reads (every filter optional). */
+export interface EventDetailsQuery {
+  /** event_date on or after / on or before / strictly before (ISO dates). */
+  from?: string;
+  to?: string;
+  before?: string;
+  ids?: string[];
+  /** Leave out cancelled events. */
+  activeOnly?: boolean;
+  /** By date (then start time, then id, so pages line up); "desc" is newest first. */
+  order?: "asc" | "desc";
+}
+
+function eventDetailsRange(
+  client: SupabaseClient,
+  venueId: string,
+  query: EventDetailsQuery,
+  includePrivate: boolean,
+  from: number,
+  to: number,
+) {
+  let q = client
+    .from("events")
+    .select(includePrivate ? `${EVENT_DETAIL_COLUMNS}, ${EVENT_PRIVATE_COLUMNS}` : EVENT_DETAIL_COLUMNS)
+    .eq("venue_id", venueId);
+  if (query.from) q = q.gte("event_date", query.from);
+  if (query.to) q = q.lte("event_date", query.to);
+  if (query.before) q = q.lt("event_date", query.before);
+  if (query.ids) q = q.in("id", query.ids);
+  if (query.activeOnly) q = q.neq("status", "cancelled");
+  const ascending = query.order !== "desc";
+  return q
+    .order("event_date", { ascending })
+    .order("start_time", { ascending, nullsFirst: !ascending })
+    .order("id", { ascending })
+    .order("sent_at", { ascending: false, referencedTable: "event_menu_submissions" })
+    .limit(2, { referencedTable: "event_menu_submissions" })
+    .range(from, to) as unknown as PromiseLike<{ data: EventDetailRow[] | null; error: unknown }>;
+}
+
 /**
- * Every event of a venue with its rooms, photos and seats. Without
+ * A venue's events with their rooms, photos and seats — every event the
+ * query matches, read page by page so none is lost. Without
  * `includePrivate` (the default — every page a plain staff member can open)
  * the couple's contacts and the money stay null; only a manager-gated route
  * using the service-role client may pass it.
@@ -258,19 +326,51 @@ function toMenuNumbers(rows: MenuSubmissionRow[] | null): EventDetail["menuNumbe
 export async function listEventsWithDetails(
   venueId: string,
   client: SupabaseClient = resolveSupabaseClient(),
-  options: { includePrivate?: boolean } = {}
+  options: { includePrivate?: boolean } & EventDetailsQuery = {}
 ): Promise<EventDetail[]> {
-  const { data, error } = await client
-    .from("events")
-    .select(options.includePrivate ? `${EVENT_DETAIL_COLUMNS}, ${EVENT_PRIVATE_COLUMNS}` : EVENT_DETAIL_COLUMNS)
-    .eq("venue_id", venueId)
-    .order("event_date")
-    .order("start_time", { nullsFirst: false })
-    .order("sent_at", { ascending: false, referencedTable: "event_menu_submissions" })
-    .limit(2, { referencedTable: "event_menu_submissions" })
-    .limit(MAX_LIST_ROWS);
+  const { includePrivate = false, ...query } = options;
+  const rows = await selectAllPages((from, to) => eventDetailsRange(client, venueId, query, includePrivate, from, to), "events (details)");
+  return toEventDetails(rows, venueId, client);
+}
+
+/** Events on the days from `from` to `to` (inclusive), e.g. the calendar's visible range. */
+export function listEventsInRange(venueId: string, from: string, to: string, client: SupabaseClient = resolveSupabaseClient()) {
+  return listEventsWithDetails(venueId, client, { from, to });
+}
+
+/** One event with its details, or null (not this venue's, or gone). */
+export async function getEventDetail(venueId: string, eventId: string, client: SupabaseClient = resolveSupabaseClient()): Promise<EventDetail | null> {
+  const [event] = await listEventsWithDetails(venueId, client, { ids: [eventId] });
+  return event ?? null;
+}
+
+/**
+ * One page of a list: `limit` events from `offset` on, and whether more
+ * follow (one extra row is read to know).
+ */
+export async function listEventsPage(
+  venueId: string,
+  query: EventDetailsQuery & { offset: number; limit: number },
+  client: SupabaseClient = resolveSupabaseClient(),
+): Promise<{ events: EventDetail[]; hasMore: boolean }> {
+  const { offset, limit, ...filters } = query;
+  const { data, error } = await eventDetailsRange(client, venueId, filters, false, offset, offset + limit);
   if (error) throw error;
-  checkListBound(data, "events (details)");
+  const rows = data ?? [];
+  return { events: await toEventDetails(rows.slice(0, limit), venueId, client), hasMore: rows.length > limit };
+}
+
+/** The counts on Настани's tiles and filter chips, and the dashboard's (0185). */
+export async function getEventCounts(venueId: string, today: string, client: SupabaseClient = resolveSupabaseClient()): Promise<EventCounts> {
+  const { weekEnd, monthEnd } = eventWindows(today);
+  const { data, error } = await client.rpc("venue_event_counts", { p_venue_id: venueId, p_today: today, p_week_end: weekEnd, p_month_end: monthEnd });
+  if (error) throw error;
+  const raw = data as Record<keyof EventCounts, number | string>;
+  return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Number(v)])) as unknown as EventCounts;
+}
+
+async function toEventDetails(rows: EventDetailRow[], venueId: string, client: SupabaseClient): Promise<EventDetail[]> {
+  if (rows.length === 0) return [];
   // 0180: the venue's answer deadline default, shown as a hint next to each
   // event's own; like the marks below, a failing lookup only loses the hint.
   let rsvpDeadlineDays = DEFAULT_RSVP_DEADLINE_DAYS;
@@ -296,7 +396,7 @@ export async function listEventsWithDetails(
     return new Map<string, SeenSection[]>();
   });
 
-  return ((data ?? []) as unknown as EventDetailRow[]).map((event) => {
+  return rows.map((event) => {
     const layoutElements = (event.event_layout_elements ?? []) as unknown as {
       element_type: string;
       table_types: { seats: number } | { seats: number }[] | null;
@@ -332,6 +432,7 @@ export async function listEventsWithDetails(
       contact_phone: event.contact_phone ?? null,
       total_price: event.total_price ?? null,
       deposit_paid: event.deposit_paid ?? null,
+      amount_paid: event.amount_paid ?? null,
       unseenSections: unseenByEvent.get(event.id) ?? [],
       menuNumbers: toMenuNumbers(event.event_menu_submissions),
       menuChoicePending: menuPendingByEvent.get(event.id) ?? 0,
@@ -344,6 +445,9 @@ export interface EventBasic {
   venue_id: string;
   couple_names: string;
   event_date: string;
+  /** For "has it ended" (decision 4). */
+  start_time: string | null;
+  end_time: string | null;
   guest_count_estimate: number | null;
   seating_mode: "full" | "mini";
 }
@@ -354,41 +458,11 @@ export async function getEventById(
 ): Promise<EventBasic | null> {
   const { data, error } = await client
     .from("events")
-    .select("id, venue_id, couple_names, event_date, guest_count_estimate, seating_mode")
+    .select("id, venue_id, couple_names, event_date, start_time, end_time, guest_count_estimate, seating_mode")
     .eq("id", eventId)
     .maybeSingle();
   if (error) throw error;
   return data;
-}
-
-export interface CalendarEvent {
-  id: string;
-  couple_names: string;
-  event_date: string;
-  room_ids: string[];
-}
-
-export async function listEventsForCalendar(
-  venueId: string,
-  monthStart: string,
-  monthEndExclusive: string
-): Promise<CalendarEvent[]> {
-  const { data, error } = await resolveSupabaseClient()
-    .from("events")
-    .select("id, couple_names, event_date, event_rooms(room_id)")
-    .eq("venue_id", venueId)
-    .gte("event_date", monthStart)
-    .lt("event_date", monthEndExclusive)
-    .order("event_date")
-    .limit(MAX_LIST_ROWS);
-  if (error) throw error;
-
-  return (data ?? []).map((event) => ({
-    id: event.id,
-    couple_names: event.couple_names,
-    event_date: event.event_date,
-    room_ids: ((event.event_rooms ?? []) as { room_id: string }[]).map((r) => r.room_id),
-  }));
 }
 
 /** The venue's own shared packages, plus the event's own custom menus — never
@@ -433,7 +507,7 @@ export interface CreateEventInput {
    * creating a deliberately backdated event with its finance figures
    * already known doesn't trip the past-event write lock that call now has
    * (security review finding: past events are read-only, enforced
-   * server-side — see assertEventNotPast/PastEventError below). An insert
+   * server-side — see assertEventNotEnded/PastEventError below). An insert
    * has no "past" state to violate; only *editing* an existing event does. */
   total_price?: number | null;
   deposit_paid?: number | null;
@@ -503,8 +577,9 @@ export async function createEvent(input: CreateEventInput, client: SupabaseClien
     p_room_layouts: input.room_layouts ?? null,
   });
   // The couple's login is created inside create_event_full (0112): a taken
-  // username must still say so, not "the event could not be saved".
-  if (error) throw credentialsError(error);
+  // username must still say so, not "the event could not be saved". No
+  // space in the hall (0186) says what is in the way.
+  if (error) throw spaceConflictError(error) ?? credentialsError(error);
 
   // 0148: a plain column, so a follow-up update rather than another
   // create_event_full parameter (same as updateEvent's self-edit switch).
@@ -545,6 +620,9 @@ export interface UpdateEventInput {
   seating_self_edit_enabled: boolean | null;
   /** 0180: this event's own guest answer deadline (null: the venue's default); left out, it is kept. */
   rsvp_deadline?: string | null;
+  /** 0186: a mini event's tables — required when it moves to another hall
+   * and already had tables there; left out keeps them. */
+  table_ids?: string[] | null;
 }
 
 /** Thrown by the gated-route write helpers below when the eventId/venueId
@@ -556,30 +634,50 @@ export class EventNotFoundError extends Error {
   }
 }
 
-/** Past events are read-only server-side, not just in one UI path (security
- * review finding — this used to be enforced only by a `readOnly` prop
- * threaded through ClientsClient → EventEditForm; Настани and the full-page
- * seating editor had no lock at all, and no write endpoint checked the
- * event's own date). "Past" compares against the venue's local today
- * (lib/date.ts), the same definition the UI already uses. Deleting the
- * whole event and erasing its personal data are deliberately NOT gated by
- * this — both are documented as staff choices that stay available either
- * way, unlike editing the event's content. */
+/** Decision 4: once an event has ENDED (its end time, past midnight when
+ * it runs into the next day — lib/venue/event-end.ts), the couple's
+ * planning is closed for the venue too: the event's own details, halls and
+ * menus (the full edit), seating, seating proposals, menu numbers and the
+ * custom menu. Server-side, not just in the UI (security review finding:
+ * this used to be enforced only by a `readOnly` prop). The venue's own
+ * business stays open after the end: status (updateEventStatus), money
+ * (updateEventFinance) and the couple's contact. Deleting the event and
+ * erasing its personal data are not gated either. */
 export class PastEventError extends Error {
   constructor() {
-    super("Настанот е во минатото и повеќе не може да се уредува.");
+    super("Настанот заврши. Податоците за планирање повеќе не се менуваат; статусот и финансиите остануваат достапни.");
   }
 }
 
-export async function assertEventNotPast(
+export async function assertEventNotEnded(
   eventId: string,
   venueId: string,
-  client: SupabaseClient
+  client: SupabaseClient,
+  now: Date = new Date(),
 ): Promise<void> {
-  const { data, error } = await client.from("events").select("event_date").eq("id", eventId).eq("venue_id", venueId).maybeSingle();
+  const { data, error } = await client
+    .from("events")
+    .select("event_date, start_time, end_time")
+    .eq("id", eventId)
+    .eq("venue_id", venueId)
+    .maybeSingle();
   if (error) throw error;
   if (!data) throw new EventNotFoundError();
-  if (data.event_date < todayIn()) throw new PastEventError();
+  if (hasEventEnded(data as EventTimes, now)) throw new PastEventError();
+}
+
+/** Decision 4: the status alone — open before and after the event (the
+ * full edit closes once it has ended). Reopening a cancelled or completed
+ * event is checked for space by the database (0186). */
+export async function updateEventStatus(
+  eventId: string,
+  venueId: string,
+  status: EventStatus,
+  client: SupabaseClient = resolveSupabaseClient()
+): Promise<void> {
+  const { data, error } = await client.from("events").update({ status }).eq("id", eventId).eq("venue_id", venueId).select("id");
+  if (error) rethrowSpaceConflict(error);
+  if (!data || data.length === 0) throw new EventNotFoundError();
 }
 
 export async function updateEvent(
@@ -589,7 +687,7 @@ export async function updateEvent(
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<{ rsvpDeadlineReset: boolean }> {
   const supabase = client;
-  await assertEventNotPast(eventId, venueId, supabase);
+  await assertEventNotEnded(eventId, venueId, supabase);
   const { data: stored, error: storedError } = await supabase
     .from("events")
     .select("event_date, rsvp_deadline, venues(rsvp_deadline_days)")
@@ -637,8 +735,10 @@ export async function updateEvent(
     p_room_ids: input.room_ids,
     p_added_menu_ids: added,
     p_removed_menu_ids: removed,
+    p_table_ids: input.table_ids ?? null,
   });
-  if (error) throw error;
+  // 0186: no space at the new date/time/hall — the message says what is in the way.
+  if (error) rethrowSpaceConflict(error);
   if (!found) throw new EventNotFoundError();
 
   // 0184: moved later with its own deadline left as it was, and that
@@ -701,7 +801,7 @@ export async function updateEventContactInfo(
   input: EventContactInfo,
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<void> {
-  await assertEventNotPast(eventId, venueId, client);
+  // Decision 4: open after the event too (the venue may still need to reach the couple).
   const contacts = parseCoupleContacts(input);
   if (!contacts.ok) throw new Error(contacts.error);
   const { data, error } = await client.from("events").update(contacts.data).eq("id", eventId).eq("venue_id", venueId).select("id");
@@ -715,6 +815,8 @@ export interface EventFinanceInfo {
   /** 0182: left out = unchanged; null = the total was typed by hand (no per-guest comparison). */
   price_per_guest?: number | null;
   contracted_guests?: number | null;
+  /** 0187: "Платено вкупно", the deposit included; null = only the deposit so far. Left out = unchanged. */
+  amount_paid?: number | null;
 }
 
 export async function updateEventFinance(
@@ -723,11 +825,12 @@ export async function updateEventFinance(
   input: EventFinanceInfo,
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<void> {
-  // Deliberately not reachable during event creation — see CreateEventInput's
-  // total_price/deposit_paid, which go straight into the insert instead so a
-  // deliberately backdated event's finance fields aren't blocked by this.
-  await assertEventNotPast(eventId, venueId, client);
+  // Decision 4: the venue's own money stays editable after the event (the
+  // final payment usually comes after it) and after a cancellation.
   const { data, error } = await client.from("events").update(input).eq("id", eventId).eq("venue_id", venueId).select("id");
+  // 0189: checked on the row too, so a deposit raised without sending the
+  // paid amount can't leave it below what's already stored.
+  if (error?.code === "23514" && error.message.includes("events_paid_covers_deposit")) throw new Error(PAID_BELOW_DEPOSIT_ERROR);
   if (error) throw error;
   if (!data || data.length === 0) throw new EventNotFoundError();
 }
@@ -776,46 +879,19 @@ export function depositExceedsTotal(totalPrice: string, depositPaid: string): bo
   return totalPrice !== "" && depositPaid !== "" && Number(depositPaid) > Number(totalPrice);
 }
 
-export interface SameDayEvent {
-  id: string;
-  couple_names: string;
-  start_time: string | null;
-  end_time: string | null;
-}
+export const PAID_BELOW_DEPOSIT_ERROR = "Платеното вкупно не може да биде помало од капарот.";
 
-/**
- * Other events (not cancelled) on `date` that use any of `roomIds`, so the
- * form can warn before a hall is booked twice for the same day. Advisory
- * only: two events may share a hall on purpose (lunch and dinner).
- */
-/**
- * Project B §5: a plain informational flag for Резервации — never a gate.
- * Whether a `full`-mode event (which claims the whole room) is booked in
- * this room on this date.
- */
-export async function hasFullEventOnDate(
-  roomId: string,
-  date: string,
-  client: SupabaseClient = resolveSupabaseClient()
-): Promise<boolean> {
-  const { data, error } = await client
-    .from("event_rooms")
-    .select("room_id, events!inner(event_date, seating_mode, status)")
-    .eq("room_id", roomId)
-    .eq("events.event_date", date)
-    .eq("events.seating_mode", "full")
-    .neq("events.status", "cancelled")
-    .limit(1);
-  if (error) throw error;
-  return (data ?? []).length > 0;
+/** 0187: "Платено вкупно" includes the deposit, so it can't be less than it. */
+export function paidBelowDeposit(amountPaid: string, depositPaid: string): boolean {
+  return amountPaid !== "" && depositPaid !== "" && Number(amountPaid) < Number(depositPaid);
 }
 
 /**
  * Dates within [fromDate, toDate] where each of `roomIds` already has a
  * `full`-mode event (room already fully claimed that day), grouped by
  * room_id — for the event-wizard's date step to ring each date per the
- * room(s) it's already booked for, same advisory spirit as
- * hasFullEventOnDate/findSameDayRoomEvents: never a gate, just a heads-up.
+ * room(s) it's already booked for: a heads-up on the calendar only (the
+ * time-aware space rule itself is venue_space_check / 0186).
  */
 export async function listFullyBookedDatesByRoom(
   roomIds: string[],
@@ -867,25 +943,4 @@ export async function countEventsByDate(
     counts[date] = (counts[date] ?? 0) + 1;
   }
   return counts;
-}
-
-export async function findSameDayRoomEvents(
-  venueId: string,
-  date: string,
-  roomIds: string[],
-  excludeEventId: string | null = null,
-  client: SupabaseClient = resolveSupabaseClient()
-): Promise<SameDayEvent[]> {
-  if (!date || roomIds.length === 0) return [];
-  const { data, error } = await client
-    .from("events")
-    .select("id, couple_names, start_time, end_time, status, event_rooms(room_id)")
-    .eq("venue_id", venueId)
-    .eq("event_date", date)
-    .neq("status", "cancelled");
-  if (error) throw error;
-  return (data ?? [])
-    .filter((e) => e.id !== excludeEventId)
-    .filter((e) => ((e.event_rooms ?? []) as { room_id: string }[]).some((r) => roomIds.includes(r.room_id)))
-    .map((e) => ({ id: e.id, couple_names: e.couple_names, start_time: e.start_time, end_time: e.end_time }));
 }

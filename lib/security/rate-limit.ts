@@ -30,6 +30,8 @@ export const RATE_LIMITS = {
   invitationPhoto: { bucket: "invitation-photo", limit: 20, windowSeconds: 3600, failClosed: false },
   // A16 "Каде седам?": name lookups per IP per invitation.
   seatLookup: { bucket: "seat-lookup", limit: 600, windowSeconds: 3600, failClosed: false },
+  // Настани/Резервации search-as-you-type, per venue + IP (the box waits for a pause in typing).
+  venueSearch: { bucket: "venue-search", limit: 120, windowSeconds: 60, failClosed: false },
 } satisfies Record<string, RateLimitRule>;
 
 /** Counts one hit for `key` in the current window and returns the window's total. */

@@ -103,9 +103,35 @@ describe("SECURITY DEFINER functions (SEC-006)", () => {
       "public.is_venue_staff_for(uuid)",
       "public.get_event_username(uuid)",
       "public.verify_venue_layout_password(uuid, text)",
-      "public.restore_room_layout(uuid, jsonb, jsonb)",
     ]) {
       const { rows } = await db.query(`select has_function_privilege('authenticated', $1, 'EXECUTE') as ok`, [fn]);
+      expect(rows[0].ok, fn).toBe(true);
+    }
+  });
+
+  it("0189: the floor plan's deletes, undo/redo, plan loading and table replacing are service-role only (manager routes); the space helpers aren't callable by signed-in users", async () => {
+    for (const fn of [
+      "public.restore_room_layout(uuid, jsonb, jsonb)",
+      "public.delete_room_checked(uuid, uuid)",
+      "public.delete_room_element_checked(uuid, uuid)",
+      "public.load_room_preset_checked(uuid, uuid, uuid)",
+      "public.room_elements_in_use(uuid[])",
+      "public.replace_reservation_tables(uuid, uuid, uuid[])",
+      "public.follow_mini_reservation(uuid, uuid, date, time, time, uuid[])",
+      "public.space_tables_message(uuid[])",
+      "public.lock_space_rooms(uuid[])",
+      "public.raise_space_conflict(text)",
+      "public.reservation_tables_set_span()",
+      "public.reservations_sync_table_spans()",
+    ]) {
+      const { rows } = await db.query(
+        `select has_function_privilege('authenticated', $1, 'EXECUTE') as auth, has_function_privilege('anon', $1, 'EXECUTE') as anon`,
+        [fn],
+      );
+      expect(rows[0], fn).toEqual({ auth: false, anon: false });
+    }
+    for (const fn of ["public.restore_room_layout(uuid, jsonb, jsonb)", "public.delete_room_checked(uuid, uuid)", "public.replace_reservation_tables(uuid, uuid, uuid[])"]) {
+      const { rows } = await db.query(`select has_function_privilege('service_role', $1, 'EXECUTE') as ok`, [fn]);
       expect(rows[0].ok, fn).toBe(true);
     }
   });

@@ -26,10 +26,13 @@ export function futureDate(): string {
 }
 
 /** Picks a future date on the event-wizard's date-step calendar (0144 —
- * it dropped the native input for a calendar-only picker): next month, day
- * 1 — a single click of navigation, reliably in the future regardless of
- * what day "today" is. Called while that step is showing. */
+ * it dropped the native input for a calendar-only picker): day 1 two months
+ * ahead — always at least a month away, so the guests' RSVP deadline (0180:
+ * 15 days before the event by default) is still open whatever day "today"
+ * is. Day 1 of NEXT month can be under 15 days away late in a month, which
+ * closed the RSVP form. Called while that step is showing. */
 export async function pickFutureCalendarDate(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Следен месец" }).click();
   await page.getByRole("button", { name: "Следен месец" }).click();
   await page.getByRole("button", { name: "1", exact: true }).click();
 }
@@ -127,6 +130,12 @@ export async function elevateAsOwner(page: Page, account: VenueAccount): Promise
   await page.keyboard.press("Escape");
 }
 
+/** The wizard's date step: an event needs a start and an end time (0191). */
+export async function fillEventTimes(page: Page, start = "18:00", end = "23:00"): Promise<void> {
+  await page.getByLabel("Почеток").fill(start);
+  await page.getByLabel("Крај").fill(end);
+}
+
 export type CoupleAccount = { coupleNames: string; username: string; password: string };
 
 /** Flow 2: from the venue panel's event list, create an event with couple credentials. */
@@ -162,6 +171,7 @@ export async function createEventWithCouple(
   await page.getByLabel("Имиња на младенците").fill(couple.coupleNames);
   await page.getByRole("button", { name: "Понатаму" }).click();
   await pickFutureCalendarDate(page);
+  await fillEventTimes(page);
   await page.getByRole("button", { name: "Понатаму" }).click();
   await page.getByRole("button", { name: "Понатаму" }).click(); // guests: default is fine
   // The venue's only hall is pre-checked; nothing else to pick on this step.

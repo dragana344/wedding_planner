@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, createEventWithCouple, elevateAsOwner, pickFutureCalendarDate, createVenueAndSignIn } from "./helpers";
+import { adminClient, createEventWithCouple, elevateAsOwner, fillEventTimes, pickFutureCalendarDate, createVenueAndSignIn } from "./helpers";
 
 // Flow 2: the venue creates an event together with the couple's login.
 test("venue creates an event with couple credentials", async ({ page }) => {
@@ -48,6 +48,7 @@ test("new event in a two-hall venue offers both halls on the rooms step", async 
   await page.getByLabel("Имиња на младенците").fill("Проверка на сали");
   await page.getByRole("button", { name: "Понатаму" }).click();
   await pickFutureCalendarDate(page);
+  await fillEventTimes(page);
   await page.getByRole("button", { name: "Понатаму" }).click();
   await page.getByRole("button", { name: "Понатаму" }).click(); // guests: default is fine
 

@@ -78,7 +78,7 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
   await expect(anonPage.getByRole("combobox", { name: `Статус за ${guest2}` })).toHaveValue("declined");
   await anonPage.getByRole("button", { name: "Испрати ги бројките до салата" }).click();
   const confirm = anonPage.getByRole("group", { name: "Потврда за испраќање" });
-  await expect(confirm.getByText("Вкупно: 2")).toBeVisible();
+  await expect(confirm.getByText("Вкупно лица: 2")).toBeVisible();
   await confirm.getByRole("button", { name: "Потврди и испрати" }).click();
   await expect(anonPage.getByText(/Испратено на/)).toBeVisible();
 
@@ -92,7 +92,7 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
   const section = page.locator("fieldset", { has: page.getByText("Бројки за мени", { exact: true }) });
   await expect(section.getByText(`${menuA} — 1`)).toBeVisible();
   await expect(section.getByText(`${menuB} — 1`)).toBeVisible();
-  await expect(section.getByText("Вкупно — 2")).toBeVisible();
+  await expect(section.getByText("Вкупно оброци — 2")).toBeVisible();
   await expect(section.getByText("Нови бројки од парот")).toBeVisible();
   await section.getByRole("button", { name: "Видено" }).click();
   await expect(section.getByText("Нови бројки од парот")).toHaveCount(0);

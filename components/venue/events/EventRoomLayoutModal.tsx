@@ -9,10 +9,11 @@ import { listTableTypes, type TableType } from "@/lib/venue/rooms";
 import {
   listRoomPresets,
   getRoomPresetSnapshot,
-  saveRoomPresetFromElements,
   type SnapshotElement,
 } from "@/lib/venue/room-presets";
 import { errorMessage } from "@/lib/venue/user-error";
+import { saveRoomPresetViaApi } from "@/lib/venue/rooms-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 
 const LOAD_ERROR = "Податоците не можеа да се вчитаат.";
 
@@ -68,6 +69,8 @@ export function EventRoomLayoutModal({
   onResolved: (elements: SnapshotElement[]) => void;
   onClose: () => void;
 }) {
+  // 0190: saving a plan is a manager action (server route); the wizard is manager-only.
+  const managerToken = useManagerToken();
   const [phase, setPhase] = useState<"loading" | "preview" | "create" | "save-prompt">("loading");
   const [slides, setSlides] = useState<Slide[]>([]);
   const [index, setIndex] = useState(0);
@@ -168,7 +171,7 @@ export function EventRoomLayoutModal({
     if (!builtElements) return;
     setSaveBusy(true);
     try {
-      await saveRoomPresetFromElements(roomId, name, builtElements);
+      await saveRoomPresetViaApi(roomId, name, managerToken, builtElements);
       onResolved(builtElements);
     } catch (err) {
       setSaveError(errorMessage(err, "Планот не можеше да се зачува."));

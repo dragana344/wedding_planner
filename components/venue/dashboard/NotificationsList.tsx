@@ -49,12 +49,12 @@ function managerHref(params: Record<string, string>, manager?: string): string {
   return text ? `${BASE_PATH}?${text}` : BASE_PATH;
 }
 
-/** "What did manager X do" — only shown when the venue has more than one manager (0133). */
+/** "What did X do" — managers (0133) and staff by their typed name (0188); shown once there are 2+ people. */
 function ManagerFilter({ active, options, params }: { active: string | null; options: string[]; params: Record<string, string> }) {
   return (
-    <nav className="nf-managers" aria-label="Филтер по менаџер">
+    <nav className="nf-managers" aria-label="Филтер по лице">
       <Icon name="user" size="sm" />
-      <Link href={managerHref(params)} aria-current={active === null ? "true" : undefined}>Сите менаџери</Link>
+      <Link href={managerHref(params)} aria-current={active === null ? "true" : undefined}>Сите</Link>
       {options.map((name) => (
         <Link key={name} href={managerHref(params, name)} aria-current={active === name ? "true" : undefined}>
           {name}

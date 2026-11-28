@@ -66,3 +66,28 @@ describe("useEventPrivateDetails — failures", () => {
     expect(result.current.failed).toBe(false);
   });
 });
+
+describe("useEventPrivateDetails — only the open events (decision 1)", () => {
+  it("asks for just the given ids, and nothing while none is open", async () => {
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ events: [details] }) });
+    let ids: string[] = [];
+    const { result, rerender } = renderHook(() => useEventPrivateDetails(ids), { wrapper: wrapperFor("tok") });
+    expect(mockFetch).not.toHaveBeenCalled();
+    ids = ["e1"];
+    rerender();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(mockFetch).toHaveBeenCalledWith("/api/venue/events/private?ids=e1", expect.objectContaining({ headers: { "x-venue-manager-token": "tok" } }));
+    expect(result.current.withPrivate(event).contact_phone).toBe("070 111 222");
+  });
+
+  it("another event opened is 'not loaded' until its own details arrive", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ events: [details] }) });
+    let ids = ["e1"];
+    const { result, rerender } = renderHook(() => useEventPrivateDetails(ids), { wrapper: wrapperFor("tok") });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    mockFetch.mockReturnValueOnce(new Promise(() => {}));
+    ids = ["e2"];
+    rerender();
+    expect(result.current.loaded).toBe(false);
+  });
+});

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { addMenuItem, updateMenuItem, uploadMenuItemPhoto, type MenuItem } from "@/lib/venue/menus";
+import { uploadMenuItemPhoto, type MenuItem } from "@/lib/venue/menus";
+import { addMenuItemViaApi, updateMenuItemViaApi } from "@/lib/venue/menus-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { AllergenTagEditor } from "@/components/venue/dashboard/AllergenTagEditor";
 import { CourseChips } from "@/components/venue/dashboard/CourseChips";
 import { DietToggles } from "@/components/venue/dashboard/DietToggles";
@@ -18,6 +20,8 @@ export function MenuItemForm({
   venueId: string;
   onSaved: () => void;
 }) {
+  // 0190: dishes and prices are a manager action (server routes).
+  const managerToken = useManagerToken();
   const [name, setName] = useState("");
   const [course, setCourse] = useState<MenuItem["course"]>("main");
   const [allergenTags, setAllergenTags] = useState<string[]>([]);
@@ -42,7 +46,6 @@ export function MenuItemForm({
     setError(null);
     setIsSubmitting(true);
     const fields = {
-      tiers: ["special"] as MenuItem["tiers"],
       course,
       name,
       allergen_tags: allergenTags,
@@ -53,17 +56,17 @@ export function MenuItemForm({
     try {
       let item = createdItem;
       if (!item) {
-        item = await addMenuItem({ venue_id: venueId, ...fields });
+        item = await addMenuItemViaApi(fields, managerToken);
         setCreatedItem(item);
       } else if (!photoFile) {
         // Retrying without a photo: keep the dish, with whatever was edited since.
-        item = await updateMenuItem(item.id, { ...fields, photo_path: item.photo_path });
+        item = await updateMenuItemViaApi(item.id, { ...fields, photo_path: item.photo_path }, managerToken);
       }
 
       if (photoFile) {
         try {
           const photoPath = await uploadMenuItemPhoto(venueId, item.id, photoFile);
-          await updateMenuItem(item.id, { ...fields, photo_path: photoPath });
+          await updateMenuItemViaApi(item.id, { ...fields, photo_path: photoPath }, managerToken);
         } catch {
           throw new Error(PHOTO_FAILED);
         }

@@ -7,7 +7,7 @@ import { eventHasFeature } from "@/lib/entitlements/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { saveEventCustomMenu } from "@/lib/venue/event-custom-menu";
 import { requireManagerForEvent } from "@/lib/venue/event-guard";
-import { assertEventNotPast, PastEventError } from "@/lib/venue/events";
+import { assertEventNotEnded, PastEventError } from "@/lib/venue/events";
 import { flagGuestsToRechooseMenus } from "@/lib/couple/guests";
 import { errorFields, log } from "@/lib/log";
 
@@ -34,7 +34,7 @@ export const PUT = withPublic(
     }
     const client = createServiceRoleClient();
     try {
-      await assertEventNotPast(params.eventId, guard.venueId, client);
+      await assertEventNotEnded(params.eventId, guard.venueId, client);
     } catch (err) {
       if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
       throw err;

@@ -4,16 +4,18 @@
 // of writing to Supabase directly, attaching the manager-elevation token so
 // the server can independently verify it (spec D2). No "server-only": this
 // file is imported from "use client" components.
-import type { CreateEventInput, UpdateEventInput, EventContactInfo, EventFinanceInfo } from "@/lib/venue/events";
+import type { CreateEventInput, UpdateEventInput, EventContactInfo, EventFinanceInfo, EventStatus } from "@/lib/venue/events";
 import { reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
+import { STAFF_NAME_HEADER, encodeStaffName } from "@/lib/venue/staff-name";
 
 const MANAGER_TOKEN_HEADER = "x-venue-manager-token";
 
-/** Also used by lib/venue/reservations-client.ts. */
-export async function post<T>(url: string, method: string, body: unknown, managerToken: string | null): Promise<T> {
+/** Also used by lib/venue/reservations-client.ts, which also sends the staff member's typed name (decision 6). */
+export async function post<T>(url: string, method: string, body: unknown, managerToken: string | null, staffName?: string | null): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (managerToken) headers[MANAGER_TOKEN_HEADER] = managerToken;
+  if (staffName) headers[STAFF_NAME_HEADER] = encodeStaffName(staffName);
   const response = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
@@ -54,6 +56,11 @@ export async function fetchNewEventCustomMenuEnabled(managerToken: string | null
 
 export async function updateEventViaApi(eventId: string, input: UpdateEventInput, managerToken: string | null): Promise<void> {
   await post(`/api/venue/events/${eventId}`, "PATCH", input, managerToken);
+}
+
+/** Decision 4: the status alone — what stays open once the event has ended. */
+export async function updateEventStatusViaApi(eventId: string, status: EventStatus, managerToken: string | null): Promise<void> {
+  await post(`/api/venue/events/${eventId}/status`, "PATCH", { status }, managerToken);
 }
 
 export async function deleteEventViaApi(eventId: string, managerToken: string | null): Promise<void> {

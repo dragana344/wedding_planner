@@ -16,7 +16,7 @@ export const VENUE_LEGEND: LegendEntry[] = [
   { color: "yellow", label: "Промени од парот", icon: "send" },
   { color: "green", label: "Бројки за мени", icon: "bookmark" },
   { color: "blue", label: "Настани", icon: "cal" },
-  { color: "grey", label: "Пристап", icon: "login" },
+  { color: "grey", label: "Пристап и поставки", icon: "login" },
   { color: "red", label: "Приватност", icon: "shield" },
 ];
 
@@ -28,6 +28,11 @@ const VENUE_KIND_COLORS: Record<string, NotificationColor> = {
   event_cancelled: "blue",
   reservation_cancelled: "blue",
   reservation_deleted: "blue",
+  reservation_created: "blue",
+  reservation_seated: "blue",
+  reservation_completed: "blue",
+  reservation_restored: "blue",
+  reservation_tables_changed: "blue",
   event_updated: "blue",
   event_contact_updated: "blue",
   event_finance_updated: "blue",
@@ -40,6 +45,8 @@ const VENUE_KIND_COLORS: Record<string, NotificationColor> = {
   seating_rejected: "yellow",
   data_erased: "red",
   data_exported: "red",
+  // Halls, floor plans, table types and menus (0190).
+  venue_setup: "grey",
 };
 
 export function venueKindColor(kind: string): NotificationColor {

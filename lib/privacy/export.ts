@@ -96,7 +96,7 @@ export type ExportActor = { actorId?: string | null; requestId?: string | null; 
 // out (secrets) or that is bulky and not personal (layout JSON).
 const EVENT_COLUMNS =
   "id, venue_id, couple_names, event_date, start_time, end_time, event_type, status, guest_count_estimate, " +
-  "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, created_at, personal_data_erased_at";
+  "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, amount_paid, created_at, personal_data_erased_at";
 const VENUE_COLUMNS = "id, name, address, phone, logo_path, created_at";
 
 /** A guest row minus its personal invite token (the link opens that guest's RSVP). */

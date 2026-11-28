@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { createReservation, updateReservationStatus, type ReservationInput } from "@/lib/venue/reservations";
+import { createReservation, type ReservationInput } from "@/lib/venue/reservations";
+
+// A status written straight on the row (service role) — staff change it
+// only through the audited route since 0189.
+async function updateReservationStatus(id: string, status: string, client: import("@supabase/supabase-js").SupabaseClient): Promise<void> {
+  const { error } = await client.from("reservations").update({ status }).eq("id", id);
+  if (error) throw error;
+}
 
 // DATA-012: the database, not only the app's pre-check, refuses two active
 // reservations holding the same table at overlapping times.
@@ -18,13 +25,17 @@ beforeAll(async () => {
   venueId = venue!.id;
   const { data: room } = await admin.from("rooms").insert({ venue_id: venueId, name: "Hall" }).select("id").single();
   roomId = room!.id;
+  // Distinct created_at: tables are numbered by (created_at, id), and two
+  // rows from one insert share created_at, so "Масата 1" would otherwise
+  // depend on the random uuids (the C2 flake). tableId is table 1.
   const { data: tables } = await admin
     .from("room_layout_elements")
     .insert([
-      { room_id: roomId, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150 },
-      { room_id: roomId, element_type: "table", x_cm: 300, y_cm: 0, width_cm: 150, length_cm: 150 },
+      { room_id: roomId, element_type: "table", x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150, created_at: "2026-01-01T00:00:00Z" },
+      { room_id: roomId, element_type: "table", x_cm: 300, y_cm: 0, width_cm: 150, length_cm: 150, created_at: "2026-01-01T00:00:01Z" },
     ])
-    .select("id");
+    .select("id, created_at")
+    .order("created_at");
   [tableId, otherTableId] = tables!.map((t) => t.id);
 });
 
@@ -67,7 +78,9 @@ describe("reservation overlap constraint (DATA-012)", () => {
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
-    expect(rejected.reason.message).toBe("Една или повеќе од избраните маси се веќе резервирани за тоа време.");
+    // Whichever check sees the other booking first: the pre-check or the
+    // trigger names the table (0186), the constraint itself can't.
+    expect(rejected.reason.message).toMatch(/^(Масата 1 е зафатена во тоа време\.|Една или повеќе од избраните маси се веќе резервирани за тоа време\.)$/);
 
     const { data } = await admin.from("reservations").select("id").eq("room_id", roomId).eq("date", "2027-02-01");
     expect(data).toHaveLength(1);

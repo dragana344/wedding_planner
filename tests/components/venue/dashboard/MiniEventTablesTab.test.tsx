@@ -5,6 +5,11 @@ import * as floorplan from "@/lib/venue/floorplan";
 import * as rooms from "@/lib/venue/rooms";
 import * as reservations from "@/lib/venue/reservations";
 import * as venueProfile from "@/lib/venue/venue-profile";
+import * as reservationsClient from "@/lib/venue/reservations-client";
+
+// Decision 6: plain staff by default; a test switches to a manager login.
+const elevation = vi.hoisted(() => ({ managerName: null as string | null, isOwner: false, token: null as string | null }));
+vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({ useManagerElevation: () => elevation }));
 import type { Reservation } from "@/lib/venue/reservations";
 
 const room = { id: "r1", venue_id: "v1", name: "Hall", width_cm: 2000, height_cm: 1500 };
@@ -70,6 +75,9 @@ function mockAll() {
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  window.localStorage.clear();
+  elevation.managerName = null;
+  elevation.token = null;
 });
 
 describe("MiniEventTablesTab (Project B §3)", () => {
@@ -81,9 +89,10 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     expect(screen.getByText("1 маси · 8 седишта")).toBeInTheDocument();
   });
 
-  it("adding a table updates the count, and saving calls updateReservationTables with every selected table", async () => {
+  it("adding a table updates the count, and saving sends every selected table with the remembered staff name", async () => {
     mockAll();
-    const updateSpy = vi.spyOn(reservations, "updateReservationTables").mockResolvedValue({ ...reservation, table_ids: ["t1", "t2"] });
+    window.localStorage.setItem("venue.staffName", "Марко");
+    const updateSpy = vi.spyOn(reservationsClient, "setReservationTablesViaApi").mockResolvedValue({ ...reservation, table_ids: ["t1", "t2"] });
     render(<MiniEventTablesTab eventId="e1" />);
 
     await screen.findByTestId("floor-plan-element-t1");
@@ -91,14 +100,46 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     fireEvent.pointerUp(window);
     expect(screen.getByText("2 маси · 16 седишта")).toBeInTheDocument();
 
+    expect(screen.getByText("Марко")).toBeInTheDocument(); // "Како: Марко (промени)"
     fireEvent.click(screen.getByRole("button", { name: "Зачувај маси" }));
-    await waitFor(() => expect(updateSpy).toHaveBeenCalledWith("res1", "r1", "2026-12-01", "18:00", null, ["t1", "t2"]));
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledWith("res1", ["t1", "t2"], null, "Марко"));
     expect(await screen.findByText("Зачувано.")).toBeInTheDocument();
+  });
+
+  it("asks a staff member's name first when the device has none, then saves with it and remembers it", async () => {
+    mockAll();
+    const updateSpy = vi.spyOn(reservationsClient, "setReservationTablesViaApi").mockResolvedValue(reservation);
+    render(<MiniEventTablesTab eventId="e1" />);
+    await screen.findByTestId("floor-plan-element-t1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај маси" }));
+    const field = await screen.findByLabelText(/Вашето име/);
+    fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
+    expect(await screen.findByText("Внесете го вашето име.")).toBeInTheDocument();
+    expect(updateSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(field, { target: { value: "  Ана   Петрова " } });
+    fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledWith("res1", ["t1"], null, "Ана Петрова"));
+    expect(window.localStorage.getItem("venue.staffName")).toBe("Ана Петрова");
+  });
+
+  it("under a manager login sends no staff name and shows no name line", async () => {
+    mockAll();
+    elevation.managerName = "Мена";
+    elevation.token = "tok";
+    const updateSpy = vi.spyOn(reservationsClient, "setReservationTablesViaApi").mockResolvedValue(reservation);
+    render(<MiniEventTablesTab eventId="e1" />);
+    await screen.findByTestId("floor-plan-element-t1");
+    expect(screen.queryByText(/Како:/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај маси" }));
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledWith("res1", ["t1"], "tok", null));
   });
 
   it("shows the save error when the server refuses (e.g. a conflicting table)", async () => {
     mockAll();
-    vi.spyOn(reservations, "updateReservationTables").mockRejectedValue(new Error("Една или повеќе од избраните маси се веќе резервирани за тоа време."));
+    window.localStorage.setItem("venue.staffName", "Марко");
+    vi.spyOn(reservationsClient, "setReservationTablesViaApi").mockRejectedValue(new Error("Една или повеќе од избраните маси се веќе резервирани за тоа време."));
     render(<MiniEventTablesTab eventId="e1" />);
 
     await screen.findByTestId("floor-plan-element-t1");

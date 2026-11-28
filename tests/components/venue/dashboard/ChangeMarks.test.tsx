@@ -24,7 +24,7 @@ function ev(overrides: Partial<EventDetail>): EventDetail {
 }
 
 function renderList(events: EventDetail[]) {
-  return render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={events} rooms={[]} menuTemplates={[]} initialFilter="all" /></ManagerElevationProvider>);
+  return render(<ManagerElevationProvider><EventsClient venueId="v1" initialEvents={events} rooms={[]} menuTemplates={[]} initialFilter="upcoming" /></ManagerElevationProvider>);
 }
 
 describe("change marks on events", () => {

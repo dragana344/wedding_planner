@@ -56,26 +56,28 @@ afterAll(async () => {
 const ids = async () => (await listMenuTemplateItems(templateId, admin)).map((i) => i.id).sort();
 
 describe("replace_menu_template_items (0118)", () => {
-  it("replaces a package's dishes as staff", async () => {
-    await setMenuTemplateItems(templateId, [soupId, chickenId], staff);
+  it("replaces a package's dishes (manager routes, service role since 0190); staff can't call it", async () => {
+    await setMenuTemplateItems(templateId, [soupId, chickenId], admin);
     expect(await ids()).toEqual([soupId, chickenId].sort());
-    await setMenuTemplateItems(templateId, [chickenId], staff);
+    await setMenuTemplateItems(templateId, [chickenId], admin);
+    expect(await ids()).toEqual([chickenId]);
+    await expect(setMenuTemplateItems(templateId, [soupId], staff)).rejects.toBeTruthy();
     expect(await ids()).toEqual([chickenId]);
   });
 
   it("keeps the previous dishes when the new set can't be saved (a dish deleted meanwhile)", async () => {
-    await setMenuTemplateItems(templateId, [soupId, chickenId], staff);
-    await expect(setMenuTemplateItems(templateId, [soupId, randomUUID()], staff)).rejects.toBeTruthy();
+    await setMenuTemplateItems(templateId, [soupId, chickenId], admin);
+    await expect(setMenuTemplateItems(templateId, [soupId, randomUUID()], admin)).rejects.toBeTruthy();
     expect(await ids()).toEqual([soupId, chickenId].sort());
   });
 
   it("refuses another venue's dish and leaves the package as it was", async () => {
-    await expect(setMenuTemplateItems(templateId, [soupId, foreignDishId], staff)).rejects.toBeTruthy();
+    await expect(setMenuTemplateItems(templateId, [soupId, foreignDishId], admin)).rejects.toThrow("Едно или повеќе јадења не се од овој локал.");
     expect(await ids()).toEqual([soupId, chickenId].sort());
   });
 
   it("tolerates a dish listed twice", async () => {
-    await setMenuTemplateItems(templateId, [soupId, soupId], staff);
+    await setMenuTemplateItems(templateId, [soupId, soupId], admin);
     expect(await ids()).toEqual([soupId]);
   });
 
@@ -118,7 +120,7 @@ describe("countEventsUsingTemplate (package delete warning)", () => {
       { guest_id: guest, menu_template_id: other, count: 1 },
     ]);
 
-    expect(await deleteMenuTemplate(pkg, staff)).toBe("archived");
+    expect(await deleteMenuTemplate(venueId, pkg, admin)).toBe("archived");
     const row = (await admin.from("menu_templates").select("archived_at").eq("id", pkg).single()).data!;
     expect(row.archived_at).not.toBeNull();
     expect((await admin.from("event_menu_templates").select("event_id").eq("menu_template_id", pkg)).data).toHaveLength(2);
@@ -130,7 +132,10 @@ describe("countEventsUsingTemplate (package delete warning)", () => {
 
   it("a package nobody uses is deleted for good", async () => {
     const pkg = (await admin.from("menu_templates").insert({ venue_id: venueId, name: "Неискористен" }).select("id").single()).data!.id;
-    expect(await deleteMenuTemplate(pkg, staff)).toBe("deleted");
+    // 0189: staff can't delete it from the browser; the manager route (service role) can.
+    await staff.from("menu_templates").delete().eq("id", pkg);
+    expect((await admin.from("menu_templates").select("id").eq("id", pkg)).data).toHaveLength(1);
+    expect(await deleteMenuTemplate(venueId, pkg, admin)).toBe("deleted");
     expect((await admin.from("menu_templates").select("id").eq("id", pkg)).data).toHaveLength(0);
   });
 });

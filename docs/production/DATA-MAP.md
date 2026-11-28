@@ -72,11 +72,13 @@ Created in `0003_events_couples.sql`, then changed by `0010` (dropped `couple_us
 | `guest_count_estimate` | Low | 0003 |
 | `contact_email`, `contact_email_2`, `contact_phone` | **Yes. Direct contact data** | 0013 |
 | `total_price`, `deposit_paid` | **Yes. Financial data about the couple** (manual record, no payments processed) | 0021 |
+| `amount_paid` | **Yes. Financial data about the couple**, like `total_price`: "Платено вкупно", everything the venue recorded as received, the deposit included (null: only the deposit). Private like `total_price` (not in 0117's staff grant; read via `/api/venue/events/private`, written via the manager-gated finance route). Exported; kept on erasure | 0187 |
 | `price_per_guest`, `contracted_guests` | **Yes. Financial data about the couple**, like `total_price`: the per-guest price and guest count the total was agreed on (set by the venue's price calculator; null for a total typed by hand). Private like `total_price` (not in 0117's staff grant; read via `/api/venue/events/private`, written via the manager-gated finance route). Kept on erasure | 0182 |
 | `seating_draft`, `seating_draft_undo`, `seating_confirmed_at`, `layout_undo_snapshot` | Incidental. JSON copies of layout elements including free-text `label` (may hold guest names) | 0020, 0012 |
 | `checklist_seeded_at` | No | 0024 |
 | `personal_data_erased_at` | No. Set by the event erasure (DATA-005) | 0043 |
 | `rsvp_deadline` | Yes, in context (a planning date, like `event_date`). The venue's own answer deadline for this event; null follows `venues.rsvp_deadline_days`. Kept on erasure | 0180 |
+| `auto_completed_at` | No. When the nightly job marked the event "Завршен" (`complete_ended_events`), so it does so only once: an event a manager reopens stays reopened | 0188 |
 | `couple_access_until`, `couple_access_extended_until` | No. Couple-access end dates: set by cancelling the event (status trigger) / by the platform admin. The retention sweep erases the event after `coalesce(extended, until, event_date + 6 months)` | 0170 |
 
 - **Subject:** couple (and, through labels, possibly guests).
@@ -303,14 +305,14 @@ Created in `0016_reservations.sql`. Policies replaced in `0017_reservations_room
 | `date`, `start_time`, `end_time`, `party_size`, `event_type` | Yes, in context |
 | `note` | Free text (may include dietary/health info) |
 | `status` | Low |
-| `server_name` | No — the venue staff member who took the booking, not the customer |
+| `server_name` | No — the venue staff member who took the booking, not the customer. Required (1–40 characters, trimmed) for a booking made by staff from the browser since 0188; it is also the `staff_name` on the booking's `reservation_created` audit row |
 
 `reservation_tables` holds only IDs.
 
 - **Subject:** reservation customer.
 - **Purpose:** table bookings at the venue.
 - **Lawful basis:** pre-contract / contract between venue and customer. The venue is controller, the platform is processor (*to confirm in COMP-001*).
-- **Access:** staff via RLS `"venue staff manage own reservations"` / `"venue staff manage own reservation tables"` (0017), through `lib/venue/reservations.ts` (browser client: read, create, edit tables). Status changes and hard deletes go through `/api/venue/reservations/[id]` (0174 functions, service role); since 0178 staff have no DELETE grant on `reservations` (the booking form's clean-up after a failed table claim uses `discard_unbooked_reservation`), and a trigger keeps a mini event's reservation status in step with its event.
+- **Access:** staff via RLS `"venue staff manage own reservations"` / `"venue staff manage own reservation tables"` (0017), through `lib/venue/reservations.ts` (browser client: read, create, edit tables). Status changes and hard deletes go through `/api/venue/reservations/[id]` (0174 functions, service role), and a mini event's tables through `/api/venue/reservations/[id]/tables` (0188); without a manager login each needs the staff member's typed name; since 0178 staff have no DELETE grant on `reservations` (the booking form's clean-up after a failed table claim uses `discard_unbooked_reservation`), and a trigger keeps a mini event's reservation status in step with its event.
 - **Erasure:** an event erasure (`erase_event_personal_data`) clears a mini event's reservation `email` and, since 0178, `note` on every reason; `guest_name`/`phone` only on request.
 - **Retention:** none defined, see DATA-007. Since 0174 "Откажи" / "Гостите заминаа" keep the row (status `cancelled` / `completed`) instead of deleting it; only "Избриши засекогаш" removes it.
 ### 2.12 `contact_submissions`
@@ -358,8 +360,25 @@ Created in `0089_support_tickets.sql`; threads and statuses in `0150_support_inb
 - **Access:** service role only (`lib/support/tickets.ts`, admin inbox). A venue sees only its own tickets, a couple only its event's.
 - **Retention:** closed tickets (`status = 'done'`) are deleted **6 months after `resolved_at`** with their threads (`purge_closed_support_tickets()`, 0176/0178; audited `support_tickets_purged`). A couple's tickets also go with the event's erasure (0171). Deleted with the venue by cascade. Not in the venue's data export.
 
+### 2.12c `deleted_event_records`
+Created in `0187_event_end_and_reports.sql` (decision 5: deleted events stay in the venue's reports). One row per hard-deleted event, written by the `events_keep_deleted_record` BEFORE DELETE trigger: `event_id` (the gone event's id, no foreign key), `event_date`, `event_type`, `seating_mode`, `status`, `room_ids`, `total_price`, `deposit_paid`, `amount_paid`, `guests` / `guests_source` / `guests_estimated` (the final guest number and where it came from), `deleted_at`.
+
+- **Personal?** In context only, like the same columns on `events`: no names, contacts, notes or the "Друго" type label (free text that could name someone).
+- **Access:** service role only (RLS on, no policies, no `authenticated` grant); read by `/api/venue/reports` behind manager elevation through `venue_report_events()`.
+- **Retention:** kept with the venue; deleted with the venue account by cascade. Not written when the venue account itself is being deleted. Not in the venue's data export (it no longer belongs to any couple's event).
+
+### 2.12d `audit_log` (who did what)
+Created in `0042_audit_log.sql`; `manager_name` added in 0133, `staff_name` and the generated `actor_name` in 0188. Append-only (SEC-018).
+
+- **Never holds a guest's, client's or couple's name or contact** (0177): ids, dates, times, statuses, money, counts, and since 0188 `details.changes` — the changed fields before → after (halls and standard menus by name; contacts, the couple's names and the "Друго" label only as `changed: true`; see `lib/venue/audit-changes.ts`).
+- `manager_name` / `staff_name`: the venue's own people. `staff_name` is the name a staff member types ("Вашето име") for an action on the shared login without a manager login (decision 6); `actor_name` is whichever is set, for the Известувања person filter (`venue_audit_people()`).
+- **Access:** staff read their own venue's rows (RLS); written only by server code (service role) and SECURITY DEFINER functions/triggers.
+- **0189 actions** (manager routes; ids and counts only): `room_deleted` (the hall's own name plus how many past events/bookings went with it), `room_element_deleted` (element type, role, floor-plan number), `table_type_deleted`, `room_layout_undone`/`room_layout_redone`, `room_preset_loaded`, `menu_template_deleted`/`menu_template_archived`, `menu_item_deleted`; and `reservation_discarded` (a booking the form removed after its tables were taken — Известувања hides it and its `reservation_created` row).
+- **0190 actions** (manager routes; the hall's, dish's or package's own name, numbers and `changes` — never a person's name): `room_created`, `room_updated` (name, address, map link, size before → after), `room_archived` (a hall with history "deleted": it is kept, with counts of its past events/bookings), `room_restored`, `room_element_archived` (a table with booking history left the plan), `room_layout_edited` (an element added, moved, resized or rotated: type, floor-plan number, positions/sizes before → after), `room_preset_saved`, `table_type_created`/`table_type_updated`, `menu_item_created`/`menu_item_updated` (name, price, course, diet flags, allergen tags before → after; a photo only as "changed"), `menu_template_created`/`menu_template_updated` (name, description, dish names before → after), `menu_template_restored`. The 0189 rows now also carry the hall's/dish's/package's name.
+- **Retention:** kept with the venue (append-only, not nulled by event erasure, same accepted exception as `actor_id`); deleted with the venue account.
+
 ### 2.13 Tables with no personal data (checked)
-`rooms`, `table_types` (0001), `menu_templates` (`archived_at`, 0181: a package taken off the venue's list but kept on the events that use it), `menu_items` (0002, 0007, 0019, 0030; `photo_path` points to dish photos), `menu_template_items` (0019), `event_rooms` (0003, 0026), `event_menu_templates` (0115; which menus an event offers; `menu_templates.event_id` (0119) marks an event's own custom menu), `room_fixed_elements` and `room_layout_elements` apart from free-text `label` (0012).
+`rooms`, `table_types` (0001), `menu_templates` (`archived_at`, 0181: a package taken off the venue's list but kept on the events that use it), `menu_items` (0002, 0007, 0019, 0030; `photo_path` points to dish photos), `menu_template_items` (0019), `event_rooms` (0003, 0026), `event_menu_templates` (0115; which menus an event offers; `menu_templates.event_id` (0119) marks an event's own custom menu), `room_fixed_elements` and `room_layout_elements` apart from free-text `label` (0012). **0190:** `rooms.archived_at` and `room_layout_elements.archived_at` (a hall or table with history taken out of use but kept for its past events and bookings) are classified *none*.
 
 ### 2.14 Entitlements: `plans`, `plan_features`, `venue_feature_overrides`, `event_feature_overrides`, `platform_settings`, and `venues.plan_id`/`blocked_at`/`blocked_reason`
 `plans`/`plan_features`/`venue_feature_overrides`/`event_feature_overrides`/`venues.plan_id`/`blocked_at`/`blocked_reason` created in `0048_plans_and_entitlements.sql`; `plans.is_public` added in `0052_plans_is_public.sql`; `platform_settings` created in `0050_contact_status_and_settings.sql` (admin dashboard task 4.1 — the DB half of the maintenance-mode flag, `lib/platform-settings.ts`; `updated_by` is an `auth.users.id`, no direct personal-data column). See [ADMIN.md](ADMIN.md) for the resolution order and the plans/overrides model in full.
@@ -422,7 +441,8 @@ Observations for SEC/DATA tasks:
 | `couple_session` | `app/api/couple/login/route.ts` | 32-byte random token (maps to `couple_sessions.token`) | HttpOnly, Secure, SameSite=Lax, Path=/, expires in 30 days, sliding (renewed by `proxy.ts`) | Couple login. Strictly necessary |
 | `sb-<project-ref>-auth-token` (may be chunked `.0`, `.1`) | `@supabase/ssr` (`lib/supabase/client.ts`, `lib/supabase/server.ts`) | Supabase access JWT (contains user id and email) + refresh token | Written by the browser client, so **not HttpOnly**. SameSite=Lax. Long-lived (refresh-token based) | Venue staff login. Strictly necessary |
 
-- No analytics, advertising or third-party cookies. No `localStorage`/`sessionStorage` use found in `app/`, `components/` or `lib/`.
+- No analytics, advertising or third-party cookies.
+- `localStorage` `venue.staffName` (venue panel, `components/venue/shell/useStaffName.ts`, 0188): the staff member's own name, remembered on that device so it isn't asked for every change. Cleared only by the browser. Convenience; the panel asks again when it is missing.
 - Hint for COMP-001: all cookies look strictly necessary, so there is no consent banner (*to confirm*).
 
 ---

@@ -5,7 +5,7 @@ vi.mock("@/lib/log", async (orig) => ({ ...(await orig<object>()), log: vi.fn() 
 
 function chain(result: unknown) {
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "order", "limit"]) q[m] = () => q;
+  for (const m of ["select", "eq", "order", "limit", "range"]) q[m] = () => q;
   q.then = (res: (v: unknown) => unknown) => res(result);
   return q;
 }

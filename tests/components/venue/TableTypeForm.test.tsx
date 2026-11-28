@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 const lib = vi.hoisted(() => ({ updateTableType: vi.fn(), upsertTableType: vi.fn(), seatsAffectedByTableType: vi.fn() }));
-vi.mock("@/lib/venue/rooms", async (importOriginal) => ({ ...(await importOriginal<object>()), ...lib }));
+vi.mock("@/lib/venue/rooms", async (importOriginal) => ({ ...(await importOriginal<object>()), seatsAffectedByTableType: lib.seatsAffectedByTableType }));
+// 0190: table types are saved through the manager routes.
+vi.mock("@/lib/venue/rooms-client", () => ({ updateTableTypeViaApi: lib.updateTableType, createTableTypeViaApi: lib.upsertTableType }));
 
 import { TableTypeForm } from "@/components/venue/TableTypeForm";
 

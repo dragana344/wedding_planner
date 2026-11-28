@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { createRoom } from "@/lib/venue/rooms";
+import { createRoomViaApi } from "@/lib/venue/rooms-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { errorMessage } from "@/lib/venue/user-error";
 
-export function AddRoomForm({ venueId, onSaved }: { venueId: string; onSaved: () => void }) {
+export function AddRoomForm({ onSaved }: { venueId?: string; onSaved: () => void }) {
+  // 0190: a new hall is a manager action (server route).
+  const managerToken = useManagerToken();
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [mapUrl, setMapUrl] = useState("");
@@ -16,7 +19,7 @@ export function AddRoomForm({ venueId, onSaved }: { venueId: string; onSaved: ()
     setError(null);
     setIsSubmitting(true);
     try {
-      await createRoom(venueId, name, { address, map_url: mapUrl });
+      await createRoomViaApi(name, { address, map_url: mapUrl }, managerToken);
       onSaved();
       setName("");
       setAddress("");

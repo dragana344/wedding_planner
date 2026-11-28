@@ -1,6 +1,7 @@
 // tests/lib/couple/checklist.test.ts
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
+import { todayIn } from "@/lib/date";
 import { createClient } from "@supabase/supabase-js";
 import {
   listChecklistItems,
@@ -87,7 +88,8 @@ describe("lib/couple/checklist", () => {
   });
 
   it("computeChecklistStats is a pure function over an already-fetched item list", () => {
-    const today = new Date().toISOString().slice(0, 10);
+    // The Skopje day, as computeChecklistStats uses — not the UTC one, which is a day behind just after midnight.
+    const today = todayIn();
     const items = [
       { id: "1", event_id: "e", title: "a", due_date: "2020-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", subtasks: [] },
       { id: "2", event_id: "e", title: "b", due_date: "2099-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", subtasks: [] },

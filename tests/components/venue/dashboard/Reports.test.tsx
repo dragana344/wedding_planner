@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const report: ReportData = {
   byMonth: [
-    { month: "2026-12", events: 1, guests: 200, revenue: 100000, deposits: 20000 },
-    { month: "2027-01", events: 3, guests: 500, revenue: 130000, deposits: 20000 },
+    { month: "2026-12", events: 1, guests: 200, contracted: 100000, paid: 20000, owed: 80000 },
+    { month: "2027-01", events: 2, guests: 500, contracted: 130000, paid: 30000, owed: 110000 },
   ],
   byType: [{ type: "wedding", count: 3 }, { type: "birthday", count: 1 }],
   byStatus: [{ status: "confirmed", count: 3 }, { status: "cancelled", count: 1 }],
@@ -19,7 +19,11 @@ const report: ReportData = {
     { roomId: "big", roomName: "Голема сала", events: 3, seatCapacity: 400, avgFill: 0.7 },
     { roomId: "small", roomName: "Мала сала", events: 0, seatCapacity: 100, avgFill: null },
   ],
-  totals: { events: 4, guests: 700, revenue: 230000, deposits: 40000 },
+  totals: {
+    events: 3, guests: 700, guestsEstimated: 30, guestSources: { numbers: 1, confirmed: 1, estimate: 1 }, deleted: 1,
+    contracted: 230000, paid: 50000, owed: 190000,
+  },
+  cancelled: { count: 1, keptDeposits: 10000 },
 };
 const rooms = [{ id: "big", name: "Голема сала" }, { id: "small", name: "Мала сала" }];
 
@@ -35,9 +39,20 @@ describe("ReportsClient (B9)", () => {
       </ManagerElevationProvider>
     );
     const kpis = screen.getByRole("region", { name: "Вкупно" });
-    expect(within(kpis).getByText("4")).toBeInTheDocument();
+    expect(within(kpis).getByText("3")).toBeInTheDocument();
+    expect(within(kpis).getByText("без откажани, од кои 1 избришани")).toBeInTheDocument();
     expect(within(kpis).getByText("700")).toBeInTheDocument();
+    expect(within(kpis).getByText("конечни бројки, од кои проценка: 30")).toBeInTheDocument();
     expect(within(kpis).getByText(/230\.000 ден/)).toBeInTheDocument();
+    expect(within(kpis).getByText("Договорено")).toBeInTheDocument();
+    expect(within(kpis).getByText(/50\.000 ден/)).toBeInTheDocument();
+    expect(within(kpis).getByText("Останува да се плати")).toBeInTheDocument();
+    expect(within(kpis).getByText(/190\.000 ден/)).toBeInTheDocument();
+    expect(within(kpis).getByText("задржани капари: 10.000 ден")).toBeInTheDocument();
+    expect(screen.getByTestId("guest-sources")).toHaveTextContent(
+      "Гости по настани: 1 по испратени бројки за мени, 1 по потврдени гости, 1 по проценка на локалот.",
+    );
+    expect(screen.getByText(/Настан во повеќе сали се брои во секоја/)).toBeInTheDocument();
     const months = screen.getByRole("table", { name: "По месец" });
     expect(within(months).getAllByRole("row")).toHaveLength(3);
     expect(within(months).getByText("јануари 2027")).toBeInTheDocument();
@@ -68,7 +83,14 @@ describe("ReportsClient (B9)", () => {
   });
 
   it("says so when the period has no events", () => {
-    const empty = { ...report, byMonth: [], byType: [], byStatus: [], totals: { events: 0, guests: 0, revenue: 0, deposits: 0 } };
+    const empty: ReportData = {
+      ...report,
+      byMonth: [],
+      byType: [],
+      byStatus: [],
+      totals: { events: 0, guests: 0, guestsEstimated: 0, guestSources: { numbers: 0, confirmed: 0, estimate: 0 }, deleted: 0, contracted: 0, paid: 0, owed: 0 },
+      cancelled: { count: 0, keptDeposits: 0 },
+    };
     render(
       <ManagerElevationProvider>
         <ReportsClient initialReport={empty} rooms={rooms} filters={{ from: "2027-01-01", to: "2027-12-31" }} />

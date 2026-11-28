@@ -44,9 +44,9 @@ test("change marks both ways, Видено, and the automatic menu send", async 
   await expect(anonPage.getByRole("region", { name: "Датум и време" })).toHaveCount(0);
 
   // The couple changes the guest count.
-  await anonPage.getByRole("button", { name: "Промени број на гости" }).click();
-  await anonPage.getByRole("spinbutton", { name: "Број на гости" }).fill("123");
-  await anonPage.getByRole("spinbutton", { name: "Број на гости" }).press("Enter");
+  await anonPage.getByRole("button", { name: "Промени проценка на гости" }).click();
+  await anonPage.getByRole("spinbutton", { name: "Проценка на бројот на гости" }).fill("123");
+  await anonPage.getByRole("spinbutton", { name: "Проценка на бројот на гости" }).press("Enter");
   await expect(anonPage.getByText("Зачувано")).toBeVisible();
 
   // The venue sees the marker, the nav badge, and the box in the event window.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { STATUS_META, TYPE_META } from "@/lib/venue/event-display";
 import type { ReportData, ReportFilters } from "@/lib/venue/reports";
+import { estimateNote } from "@/lib/menu-numbers";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 
 // Spelled out rather than Intl: browsers without Macedonian month data
@@ -42,7 +43,8 @@ function Bars({ rows }: { rows: { label: string; count: number }[] }) {
   );
 }
 
-/** Извештаи (B9): period and hall filter (plain GET form), totals, months, types, statuses, fill per hall. */
+/** Извештаи (B9; decision 5): period and hall filter, the venue's own money (contracted, paid, still owed),
+ * final guest numbers with their source, cancelled apart, months, types, statuses, fill per hall. */
 export function ReportsClient({
   initialReport,
   rooms,
@@ -108,6 +110,14 @@ export function ReportsClient({
   }
 
   const { totals } = report;
+  // Where the guest numbers came from, so an estimate is never read as final.
+  const sourceLine = [
+    totals.guestSources.numbers > 0 ? `${totals.guestSources.numbers} по испратени бројки за мени` : null,
+    totals.guestSources.confirmed > 0 ? `${totals.guestSources.confirmed} по потврдени гости` : null,
+    totals.guestSources.estimate > 0 ? `${totals.guestSources.estimate} по проценка на локалот` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   // A plain <form method="get"> submit is a full browser navigation, which
   // remounts PanelShell's ManagerElevationProvider and drops the manager's
@@ -164,30 +174,53 @@ export function ReportsClient({
         <div className="tile">
           <div>
             <div className="num">{totals.events}</div>
-            <div className="lab">Настани<span>во периодот</span></div>
+            <div className="lab">
+              Настани
+              <span>{totals.deleted > 0 ? `без откажани, од кои ${totals.deleted} избришани` : "без откажани"}</span>
+            </div>
           </div>
         </div>
         <div className="tile">
           <div>
             <div className="num">{NUMBER.format(totals.guests)}</div>
-            <div className="lab">Гости<span>по проценка, без откажани</span></div>
+            <div className="lab">
+              Гости
+              <span>{totals.guestsEstimated > 0 ? `конечни бројки, ${estimateNote(totals.guestsEstimated)}` : "конечни бројки"}</span>
+            </div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num">{money(totals.revenue)}</div>
-            <div className="lab">Приход<span>договорена цена</span></div>
+            <div className="num">{money(totals.contracted)}</div>
+            <div className="lab">Договорено<span>вкупна цена, без откажани</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num">{money(totals.deposits)}</div>
-            <div className="lab">Капари<span>платено</span></div>
+            <div className="num">{money(totals.paid)}</div>
+            <div className="lab">Платено<span>со задржаните капари</span></div>
+          </div>
+        </div>
+        <div className="tile">
+          <div>
+            <div className="num">{money(totals.owed)}</div>
+            <div className="lab">Останува да се плати<span>договорено − платено</span></div>
+          </div>
+        </div>
+        <div className="tile">
+          <div>
+            <div className="num">{report.cancelled.count}</div>
+            <div className="lab">Откажани<span>{`задржани капари: ${money(report.cancelled.keptDeposits)}`}</span></div>
           </div>
         </div>
       </section>
+      {sourceLine ? (
+        <p className="ev-hint" data-testid="guest-sources" style={{ margin: "0 4px 12px" }}>
+          {`Гости по настани: ${sourceLine}.`}
+        </p>
+      ) : null}
 
-      {totals.events === 0 ? (
+      {totals.events === 0 && report.cancelled.count === 0 ? (
         <section className="panel">
           <p className="ev-hint" style={{ padding: 20 }}>Нема настани во избраниот период.</p>
         </section>
@@ -197,28 +230,32 @@ export function ReportsClient({
             <div className="panel-h">
               <h2 className="panel-t">По месец</h2>
             </div>
-            <table className="s3-report-table" aria-label="По месец">
-              <thead>
-                <tr>
-                  <th>Месец</th>
-                  <th>Настани</th>
-                  <th>Гости</th>
-                  <th>Приход</th>
-                  <th>Капари</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.byMonth.map((m) => (
-                  <tr key={m.month}>
-                    <td>{monthLabel(m.month)}</td>
-                    <td>{m.events}</td>
-                    <td>{NUMBER.format(m.guests)}</td>
-                    <td>{money(m.revenue)}</td>
-                    <td>{money(m.deposits)}</td>
+            <div style={{ overflowX: "auto" }}>
+              <table className="s3-report-table" aria-label="По месец">
+                <thead>
+                  <tr>
+                    <th>Месец</th>
+                    <th>Настани</th>
+                    <th>Гости</th>
+                    <th>Договорено</th>
+                    <th>Платено</th>
+                    <th>Останува</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.byMonth.map((m) => (
+                    <tr key={m.month}>
+                      <td>{monthLabel(m.month)}</td>
+                      <td>{m.events}</td>
+                      <td>{NUMBER.format(m.guests)}</td>
+                      <td>{money(m.contracted)}</td>
+                      <td>{money(m.paid)}</td>
+                      <td>{money(m.owed)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className="panel">
@@ -245,6 +282,9 @@ export function ReportsClient({
                 ))}
               </tbody>
             </table>
+            <p className="ev-hint" style={{ margin: "8px 20px 16px" }}>
+              Настан во повеќе сали се брои во секоја, па збирот по сали не е вкупниот број настани.
+            </p>
           </section>
 
           <section className="panel">

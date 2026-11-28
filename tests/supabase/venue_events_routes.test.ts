@@ -40,7 +40,7 @@ function ctx(eventId: string) {
 }
 
 const validCreateBody = {
-  couple_names: "Тест Пар", event_date: "2027-01-01", room_ids: [], menu_template_ids: [],
+  couple_names: "Тест Пар", event_date: "2027-01-01", start_time: "18:00", end_time: "23:00", room_ids: [], menu_template_ids: [],
   contacts: { contact_email: "test@example.com", contact_phone: "070123456" },
   credentials: { username: `test-par-${Date.now()}`, password: "a-strong-password-1" },
 };
@@ -104,11 +104,41 @@ describe("POST /api/venue/events", () => {
   });
 });
 
+describe("event times through the routes (0191)", () => {
+  it("POST refuses an event without an end or a start time, in plain words", async () => {
+    for (const [field, message] of [["end_time", "Внесете крај на настанот."], ["start_time", "Внесете почеток на настанот."]] as const) {
+      for (const value of [null, undefined, ""]) {
+        const res = await createRoute(req("/api/venue/events", "POST", { ...validCreateBody, [field]: value }, managerToken), { params: Promise.resolve({}) });
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toBe(message);
+      }
+    }
+  });
+
+  it("PATCH: an older event without an end time saves other fields, but a new date asks for the end", async () => {
+    const old = (await admin.from("events").insert({ venue_id: venueId, couple_names: "Стар Настан", event_date: "2027-04-01", start_time: "18:00" }).select("id").single()).data!.id;
+    const body = {
+      couple_names: "Стар Настан 2", event_date: "2027-04-01", start_time: "18:00", end_time: null,
+      status: "confirmed", event_type: "wedding", guest_count_estimate: 70, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
+    };
+    expect((await updateRoute(req(`/api/venue/events/${old}`, "PATCH", body, managerToken), ctx(old))).status).toBe(200);
+    expect((await admin.from("events").select("couple_names, guest_count_estimate").eq("id", old).single()).data).toEqual({ couple_names: "Стар Настан 2", guest_count_estimate: 70 });
+
+    const moved = await updateRoute(req(`/api/venue/events/${old}`, "PATCH", { ...body, event_date: "2027-04-02" }, managerToken), ctx(old));
+    expect(moved.status).toBeGreaterThanOrEqual(400);
+    expect((await moved.json()).error).toBe("Внесете крај на настанот.");
+    expect((await admin.from("events").select("event_date").eq("id", old).single()).data!.event_date).toBe("2027-04-01");
+
+    expect((await updateRoute(req(`/api/venue/events/${old}`, "PATCH", { ...body, event_date: "2027-04-02", end_time: "23:00" }, managerToken), ctx(old))).status).toBe(200);
+    expect((await admin.from("events").select("event_date, end_time").eq("id", old).single()).data).toEqual({ event_date: "2027-04-02", end_time: "23:00:00" });
+  });
+});
+
 describe("PATCH/DELETE /api/venue/events/[eventId]", () => {
   it("updates an event for an elevated manager, attributing it to them (0133)", async () => {
     const res = await updateRoute(
       req(`/api/venue/events/${eventId}`, "PATCH", {
-        couple_names: "Изменет Пар", event_date: "2027-02-02", start_time: null, end_time: null,
+        couple_names: "Изменет Пар", event_date: "2027-02-02", start_time: "18:00", end_time: "23:00",
         status: "confirmed", event_type: "wedding", guest_count_estimate: 50, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
       }, managerToken),
       ctx(eventId),
@@ -121,7 +151,7 @@ describe("PATCH/DELETE /api/venue/events/[eventId]", () => {
   it("saves the per-event self-editing override (Project A §4)", async () => {
     const res = await updateRoute(
       req(`/api/venue/events/${eventId}`, "PATCH", {
-        couple_names: "Изменет Пар", event_date: "2027-02-02", start_time: null, end_time: null,
+        couple_names: "Изменет Пар", event_date: "2027-02-02", start_time: "18:00", end_time: "23:00",
         status: "confirmed", event_type: "wedding", guest_count_estimate: 50, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: false,
       }, managerToken),
       ctx(eventId),
@@ -141,7 +171,7 @@ describe("PATCH/DELETE /api/venue/events/[eventId]", () => {
   it("refuses an update with no manager token", async () => {
     const res = await updateRoute(
       req(`/api/venue/events/${eventId}`, "PATCH", {
-        couple_names: "X", event_date: "2027-02-02", start_time: null, end_time: null,
+        couple_names: "X", event_date: "2027-02-02", start_time: "18:00", end_time: "23:00",
         status: "confirmed", event_type: "wedding", guest_count_estimate: null, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
       }),
       ctx(eventId),
@@ -213,7 +243,7 @@ describe("GET /api/venue/events/[eventId]/menu-usage", () => {
   });
 });
 
-describe("Past events are read-only server-side (security review fix)", () => {
+describe("Past events: planning is read-only server-side (security review fix); the venue's business stays open (decision 4)", () => {
   let pastEventId: string;
   beforeAll(async () => {
     pastEventId = (await admin.from("events").insert({ venue_id: venueId, couple_names: "Минат Пар", event_date: "2000-01-01" }).select("id").single()).data!.id;
@@ -239,19 +269,19 @@ describe("Past events are read-only server-side (security review fix)", () => {
     expect(res.status).toBe(200);
   });
 
-  it("refuses PATCH /events/[eventId]/contact with 409", async () => {
+  it("allows PATCH /events/[eventId]/contact after the event", async () => {
     const res = await contactRoute(
       req(`/api/venue/events/${pastEventId}/contact`, "PATCH", { contact_email: "x@example.com", contact_phone: "070000000", contact_email_2: null }, managerToken),
       ctx(pastEventId),
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
   });
 
-  it("refuses PATCH /events/[eventId]/finance with 409", async () => {
+  it("allows PATCH /events/[eventId]/finance after the event (the final payment comes after it)", async () => {
     const res = await financeRoute(
       req(`/api/venue/events/${pastEventId}/finance`, "PATCH", { total_price: 1000, deposit_paid: 200 }, managerToken),
       ctx(pastEventId),
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(200);
   });
 });

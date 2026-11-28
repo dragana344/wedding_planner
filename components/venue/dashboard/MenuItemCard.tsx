@@ -10,14 +10,13 @@ import { DishPreviewRow } from "./DishPreviewRow";
 import { PhotoDropzone } from "./PhotoDropzone";
 import { Icon } from "@/components/venue/shell/Icon";
 import {
-  deleteMenuItem,
   getMenuItemPhotoUrl,
-  updateMenuItem,
   uploadMenuItemPhoto,
   type MenuItem,
-  type MenuItemUpdateInput,
 } from "@/lib/venue/menus";
 import { COURSE_META, formatPrice } from "@/lib/venue/menu-display";
+import { deleteMenuItemViaApi, updateMenuItemViaApi, type MenuItemFields } from "@/lib/venue/menus-client";
+import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { errorMessage } from "@/lib/venue/user-error";
 
 export function DietTags({ item }: { item: Pick<MenuItem, "is_vegetarian" | "is_vegan"> }) {
@@ -53,16 +52,19 @@ export function MenuItemCard({
   const [isOpen, setIsOpen] = useState(false);
   const [isPhotoOpen, setIsPhotoOpen] = useState(false);
   const photoUrl = getMenuItemPhotoUrl(item.photo_path);
+  // 0190: only a manager changes dishes and prices; staff just see them.
+  const canEdit = useManagerToken() !== null;
 
   return (
     <>
       <div
-        role="button"
-        tabIndex={0}
+        role={canEdit ? "button" : undefined}
+        tabIndex={canEdit ? 0 : undefined}
         draggable={draggable}
         onDragStart={onDragStart}
-        onClick={() => setIsOpen(true)}
+        onClick={canEdit ? () => setIsOpen(true) : undefined}
         onKeyDown={(e) => {
+          if (!canEdit) return;
           // Only the row's own keys: Enter on the photo button inside must
           // open the photo, not also the edit window. Space would otherwise
           // scroll the page, as it does for any non-<button> element.
@@ -115,6 +117,8 @@ function MenuItemDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  // 0189/0190: changing or removing a dish is a manager action (server routes).
+  const managerToken = useManagerToken();
   const [name, setName] = useState(item.name);
   const [course, setCourse] = useState<MenuItem["course"]>(item.course);
   const [allergenTags, setAllergenTags] = useState<string[]>(item.allergen_tags);
@@ -147,8 +151,7 @@ function MenuItemDetailModal({
     setError(null);
     setIsSubmitting(true);
     try {
-      const input: MenuItemUpdateInput = {
-        tiers: item.tiers,
+      const input: MenuItemFields = {
         course,
         name,
         allergen_tags: allergenTags,
@@ -157,7 +160,7 @@ function MenuItemDetailModal({
         price: price === "" ? null : Number(price),
         photo_path: photoPath,
       };
-      await updateMenuItem(item.id, input);
+      await updateMenuItemViaApi(item.id, input, managerToken);
       onChanged();
       onClose();
     } catch (err) {
@@ -171,7 +174,7 @@ function MenuItemDetailModal({
     setError(null);
     setIsDeleting(true);
     try {
-      await deleteMenuItem(item.id);
+      await deleteMenuItemViaApi(item.id, managerToken);
       onChanged();
       onClose();
     } catch (err) {

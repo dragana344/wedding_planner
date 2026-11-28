@@ -15,6 +15,7 @@ import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
 import { todayIn } from "@/lib/date";
 import { deleteEventViaApi } from "@/lib/venue/events-client";
 import { errorMessage } from "@/lib/venue/user-error";
+import { hasEventEnded } from "@/lib/venue/event-end";
 
 type ClientsData = { venueId: string; events: EventDetail[]; rooms: Room[]; menuTemplates: (MenuTemplate & { items: MenuItem[] })[] };
 
@@ -158,7 +159,8 @@ export function ClientsClient() {
   }
 
   const openEvent = events.find((e) => e.id === openEventId) ?? null;
-  const isOpenEventPast = openEvent ? openEvent.event_date < today : false;
+  // Decision 4: closed for planning once the event has ended (its end time).
+  const isOpenEventPast = openEvent ? today >= openEvent.event_date && hasEventEnded(openEvent) : false;
 
   if (!managerName) {
     return (

@@ -7,12 +7,16 @@ import { POST as seenRoute } from "@/app/api/couple/changes/seen/route";
 import { listGuestReplies } from "@/lib/couple/guest-replies";
 import { listCoupleNotifications } from "@/lib/couple/notifications";
 import { getSeen } from "@/lib/changes/server";
+import { addDaysToIso, todayIn } from "@/lib/date";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 let venueId: string;
 
 const DAY = 86_400_000;
-const isoDate = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
+// Counted from the Skopje day, as the app does: a UTC "today" is a day behind
+// between 00:00 and 01:00 (02:00 in summer) Skopje time, which shifted every
+// "N days before the event" by one.
+const isoDate = (offsetDays: number) => addDaysToIso(todayIn(), offsetDays);
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 async function newEvent(name: string, opts: { daysAhead?: number; firstLogin?: string | null; createdDaysAgo?: number } = {}): Promise<string> {

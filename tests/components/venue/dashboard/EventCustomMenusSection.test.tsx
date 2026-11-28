@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
   useManagerElevation: () => mocks.elevation,
+  useManagerToken: () => mocks.elevation.token ?? null,
   reportElevationRejected: vi.fn(),
 }));
 vi.mock("@/lib/venue/custom-menu-client", () => ({

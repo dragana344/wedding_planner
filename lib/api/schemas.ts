@@ -19,7 +19,8 @@
 //   party size 1..50, quantities 1..100 000, money 0..1e12.
 
 import { z } from "zod";
-import { DEPOSIT_OVER_TOTAL_ERROR } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/events";
+import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "@/lib/venue/event-end";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
 
 // ---------------------------------------------------------------------------
@@ -459,6 +460,10 @@ const roomLayoutElementShape = z.object({
   table_role: z.enum(["guest", "couple", "head"]),
 });
 
+// 0191: a new event has both times ("HH:MM", seconds allowed).
+const requiredEventTime = (message: string) =>
+  z.string({ error: message }).regex(/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/, { error: message });
+
 // An "Друго" event's own type name (0148); the server keeps it only for type "other".
 const eventTypeLabel = z.string().trim().max(60).nullable().optional();
 
@@ -467,8 +472,8 @@ export const createEventBody = z
     {
       couple_names: z.string({ error: EVENT_INPUT_REQUIRED_ERROR }).min(1).max(NAME_MAX),
       event_date: eventDate,
-      start_time: z.string().nullable().optional(),
-      end_time: z.string().nullable().optional(),
+      start_time: requiredEventTime(EVENT_START_REQUIRED_ERROR),
+      end_time: requiredEventTime(EVENT_END_REQUIRED_ERROR),
       event_type: eventType.optional(),
       event_type_label: eventTypeLabel,
       status: eventStatus.optional(),
@@ -504,6 +509,8 @@ export const updateEventBody = z.object(
   {
     couple_names: z.string({ error: EVENT_INPUT_REQUIRED_ERROR }).min(1).max(NAME_MAX),
     event_date: eventDate,
+    // Nullable for older events without times: the database (0191) asks
+    // for both only when the date, hours or halls change.
     start_time: z.string().nullable(),
     end_time: z.string().nullable(),
     status: eventStatus,
@@ -517,9 +524,14 @@ export const updateEventBody = z.object(
     seating_self_edit_enabled: z.boolean().nullable(),
     // 0180: this event's own guest answer deadline; null follows the venue's default, left out keeps it.
     rsvp_deadline: eventDate.nullable().optional(),
+    // 0186: a mini event's tables, chosen when it moves to another hall; left out keeps them.
+    table_ids: z.array(uuid).max(200).nullable().optional(),
   },
   { error: EVENT_INPUT_REQUIRED_ERROR },
 );
+
+// Decision 4: the status alone, open after the event too.
+export const updateEventStatusBody = z.object({ status: eventStatus }, { error: EVENT_INPUT_REQUIRED_ERROR });
 
 export const updateEventContactBody = z.object(
   {
@@ -538,9 +550,15 @@ export const updateEventFinanceBody = z
       // 0182: from the per-guest calculator; null when the total was typed by hand.
       price_per_guest: z.number().min(0).max(1e9).nullable().optional(),
       contracted_guests: z.number().int().min(0).max(100_000).nullable().optional(),
+      // 0187: "Платено вкупно", the deposit included; left out keeps it.
+      amount_paid: z.number().min(0).max(1e12).nullable().optional(),
     },
     { error: EVENT_INPUT_REQUIRED_ERROR },
   )
+  .refine((v) => v.amount_paid == null || v.deposit_paid === null || v.amount_paid >= v.deposit_paid, {
+    error: PAID_BELOW_DEPOSIT_ERROR,
+    path: ["amount_paid"],
+  })
   // Final review finding: the form already blocks this, but the route
   // itself accepted any deposit regardless of the total price — a direct
   // API call could still save one, same class of gap client-only checks
@@ -745,6 +763,117 @@ export const regenerateEventPasswordBody = z.object(
 // Venue reservations (0174: cancel keeps the record, hard delete is separate)
 
 export const reservationStatusBody = z.object({ status: z.enum(["reserved", "seated", "completed", "cancelled"]) });
+
+/** PUT /api/venue/reservations/[id]/tables: a mini event's tables, replaced outright (decision 6: audited). */
+export const reservationTablesBody = z.object({ table_ids: z.array(uuid).max(200) });
+
+/** POST /api/venue/rooms/[id]/layout-history: one step of the floor plan's undo/redo (0189). */
+export const roomLayoutStepBody = z.object({ step: z.enum(["undo", "redo"]) });
+
+// ---------------------------------------------------------------------------
+// Halls, floor plans, table types and menus: manager routes only (0190)
+
+const cmPositive = z.number().finite().positive().max(CM_MAX);
+const shortText = (max: number) => z.string().max(max);
+
+/** POST /api/venue/rooms and PATCH /api/venue/rooms/[id] (name, place and/or size). */
+export const roomCreateBody = z.object({
+  name: shortText(NAME_MAX),
+  address: shortText(1000).nullish(),
+  map_url: shortText(2048).nullish(),
+});
+export const roomPatchBody = z.object({
+  name: shortText(NAME_MAX).optional(),
+  address: shortText(1000).nullish(),
+  map_url: shortText(2048).nullish(),
+  width_cm: cmPositive.optional(),
+  height_cm: cmPositive.optional(),
+});
+
+/** A table type of a hall (POST .../table-types, PATCH .../table-types/[id]). */
+export const tableTypeBody = z.object({
+  name: shortText(NAME_MAX).min(1),
+  shape: z.enum(["round", "rectangular"]),
+  seats: z.number().int().positive().max(1000),
+  width_cm: cmPositive,
+  length_cm: cmPositive,
+  quantity: z.number().int().min(0).max(QUANTITY_MAX),
+});
+
+const fixedType = z.enum(["wall", "pillar", "door", "bar_fixed", "entrance", "wc", "other"]);
+const movableType = z.enum(["table", "stage", "dance_floor", "bar_movable", "music", "photo_stage", "other"]);
+
+/** POST /api/venue/rooms/[id]/elements: one new floor-plan element. */
+export const roomElementCreateBody = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("fixed"),
+    element_type: fixedType,
+    x_cm: cm,
+    y_cm: cm,
+    width_cm: cmPositive,
+    height_cm: cmPositive,
+    label: shortText(NAME_MAX).nullish(),
+  }),
+  z.object({
+    kind: z.literal("movable"),
+    element_type: movableType,
+    table_type_id: uuid.nullish(),
+    x_cm: cm,
+    y_cm: cm,
+    width_cm: cmPositive,
+    length_cm: cmPositive,
+    label: shortText(NAME_MAX).nullish(),
+    table_role: z.enum(["guest", "couple", "head", "crew"]).optional(),
+    shape: z.enum(["round", "rectangular"]).nullish(),
+  }),
+]);
+
+/** PATCH /api/venue/rooms/[id]/elements/[elementId]: moved, resized or rotated. */
+export const roomElementPatchBody = z.object({
+  kind: z.enum(["fixed", "movable"]),
+  x_cm: cm.optional(),
+  y_cm: cm.optional(),
+  width_cm: cmPositive.optional(),
+  length_cm: cmPositive.optional(),
+  height_cm: cmPositive.optional(),
+  rotation_deg: z.number().finite().min(-3600).max(3600).optional(),
+});
+
+/** POST /api/venue/rooms/[id]/presets: save the plan under a name (the hall's current one, or the wizard's `elements`). */
+export const roomPresetSaveBody = z.object({
+  name: shortText(60),
+  elements: z.array(z.record(z.string(), z.unknown())).max(2000).optional(),
+});
+
+/** POST /api/venue/menus/items and PATCH /api/venue/menus/items/[id]. */
+export const menuItemBody = z.object({
+  course: z.enum(["starter", "main", "dessert", "other"]),
+  name: shortText(NAME_MAX).min(1),
+  allergen_tags: z.array(shortText(60)).max(50),
+  is_vegetarian: z.boolean(),
+  is_vegan: z.boolean(),
+  price: z.number().finite().min(0).max(MONEY_MAX).nullable(),
+  photo_path: shortText(500).nullish(),
+});
+
+/** POST /api/venue/menus/templates and PATCH /api/venue/menus/templates/[id]: a package with its dishes. */
+export const menuTemplateBody = z.object({
+  name: shortText(NAME_MAX).min(1),
+  description: shortText(TEXT_MAX).nullish(),
+  item_ids: z.array(uuid).max(ID_LIST_MAX),
+});
+
+/** POST /api/venue/space-check: the space rule (0186) asked before saving. */
+export const spaceCheckBody = z.object({
+  kind: z.enum(["full", "mini", "reservation"]),
+  room_ids: z.array(uuid).max(50),
+  date: eventDate,
+  start_time: timeOfDay.nullable(),
+  end_time: timeOfDay.nullable(),
+  table_ids: z.array(uuid).max(200).nullable().optional(),
+  exclude_event_id: uuid.nullable().optional(),
+  exclude_reservation_id: uuid.nullable().optional(),
+});
 
 // ---------------------------------------------------------------------------
 // Parsing helper

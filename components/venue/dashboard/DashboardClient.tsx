@@ -65,6 +65,7 @@ export function DashboardClient({
   roomLayouts,
   menuTemplates,
   todayEvents,
+  continuedEvents = [],
   todayReservations,
   upcomingEvents,
   weekCounts,
@@ -79,6 +80,8 @@ export function DashboardClient({
   roomLayouts: Record<string, RoomLayout>;
   menuTemplates: MenuTemplateWithItemCount[];
   todayEvents: EventDetail[];
+  /** Yesterday's events that run past midnight into today ("продолжува од вчера"). */
+  continuedEvents?: EventDetail[];
   todayReservations: Reservation[];
   upcomingEvents: EventDetail[];
   weekCounts: { iso: string; count: number }[];
@@ -103,6 +106,7 @@ export function DashboardClient({
   const inRoom = <T extends { room_ids?: string[]; room_id?: string | null }>(item: T) =>
     !roomFilter || (item.room_ids ? item.room_ids.includes(roomFilter) : item.room_id === roomFilter);
   const shownTodayEvents = todayEvents.filter(inRoom);
+  const shownContinued = continuedEvents.filter(inRoom);
   const shownUpcomingEvents = upcomingEvents.filter(inRoom);
   // Cancelled bookings are kept as history (0174) but aren't part of today;
   // completed ones did happen, so they stay listed and counted.
@@ -494,15 +498,34 @@ export function DashboardClient({
             <h2 className="panel-t">
               <Icon name="note" size="sm" /> Дневен план
             </h2>
-            <span className="count">{shownTodayEvents.length} закажани</span>
+            <span className="count">{shownTodayEvents.length + shownContinued.length} закажани</span>
           </div>
-          {shownTodayEvents.length === 0 ? (
+          {shownTodayEvents.length + shownContinued.length === 0 ? (
             <EmptyNote>
               <b>Нема настани денес</b>
               Слободен ден — нема закажани настани за {formatDateLong(today)}.
             </EmptyNote>
           ) : (
             <div style={{ padding: "6px 8px" }}>
+              {shownContinued.map((ev) => {
+                const type = { ...TYPE_META[ev.event_type], label: eventTypeLabel(ev) };
+                const status = STATUS_META[ev.status];
+                const roomNames = ev.room_ids
+                  .map((id) => rooms.find((r) => r.id === id)?.name)
+                  .filter(Boolean)
+                  .join(", ");
+                return (
+                  <div className="plan-row is-continued" key={`c-${ev.id}`}>
+                    <span className="plan-dot" style={{ background: type.color }} />
+                    <span className="plan-time">до {ev.end_time?.slice(0, 5)}</span>
+                    <span className="plan-name">
+                      <b>{ev.couple_names}</b>
+                      <span>{[type.label, roomNames || null, "продолжува од вчера"].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <span className={`pill ${status.pill}`}>{status.label}</span>
+                  </div>
+                );
+              })}
               {shownTodayEvents.map((ev) => {
                 const type = { ...TYPE_META[ev.event_type], label: eventTypeLabel(ev) };
                 const status = STATUS_META[ev.status];

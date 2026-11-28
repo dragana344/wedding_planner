@@ -1,6 +1,6 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { listVenueNotifications } from "@/lib/venue/notifications";
+import { listAuditPeople, listVenueNotifications } from "@/lib/venue/notifications";
 import { listManagers } from "@/lib/venue/managers";
 import { startOfDaySkopjeIso, endOfDaySkopjeIso } from "@/lib/admin/audit-filters";
 import { parseNotificationsFilters, type NotificationsSearchParams } from "@/lib/venue/notifications-filters";
@@ -31,7 +31,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   if (manager) keepForColor.manager = manager;
   if (color) keepForManager.color = color;
 
-  const [items, unfiltered, ranged, managers] = await Promise.all([
+  const [items, unfiltered, ranged, managers, people] = await Promise.all([
     listVenueNotifications(supabase, venueId, 50, undefined, color ?? undefined, manager ?? undefined),
     // The pills' counts ignore the colour filter, so every pill keeps its number.
     color ? listVenueNotifications(supabase, venueId, 50, undefined, undefined, manager ?? undefined) : null,
@@ -43,9 +43,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         )
       : Promise.resolve(null),
     listManagers(venueId),
+    listAuditPeople(supabase, venueId),
   ]);
   const today = todayIn();
-  const managerNames = managers.map((m) => m.name);
+  // ?manager= filters by one person: a manager, or a staff member by the
+  // name they typed (0188). The venue's managers are listed even before
+  // they have done anything.
+  const managerNames = Array.from(new Set([...managers.map((m) => m.name), ...people])).sort((a, b) => a.localeCompare(b, "mk"));
 
   const counts = countByColor((unfiltered ?? items).map((n) => n.color));
 

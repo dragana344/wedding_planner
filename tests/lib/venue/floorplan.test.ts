@@ -2,19 +2,20 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import {
-  addFixedElement,
+  addRoomElementForVenue,
+  updateRoomElementForVenue,
+  deleteFixedElementForVenue,
   listFixedElements,
-  updateFixedElementPosition,
-  updateFixedElementSize,
-  deleteFixedElement,
   verifyLayoutLockPassword,
   setLayoutLockPassword,
-  updateRoomDimensions,
-  addRoomLayoutElement,
   listRoomLayoutElements,
-  updateRoomLayoutElementPosition,
-  updateRoomLayoutElementSize,
-  deleteRoomLayoutElement,
+  deleteRoomElementChecked,
+  type FixedElement,
+  type FixedElementInput,
+  type RoomElementKind,
+  type RoomElementPatch,
+  type RoomLayoutElement,
+  type RoomLayoutElementInput,
   listEventLayoutElements,
   addEventLayoutElement,
   updateEventLayoutElementPosition,
@@ -31,8 +32,34 @@ const admin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+// 0190: the floor plan is written by the manager routes (service role,
+// scoped to the venue); these call the same lib functions the routes do.
+async function venueOfRoom(id: string): Promise<string> {
+  return (await admin.from("rooms").select("venue_id").eq("id", id).single()).data!.venue_id;
+}
+async function addFixedElement(input: FixedElementInput): Promise<FixedElement> {
+  return (await addRoomElementForVenue(await venueOfRoom(input.room_id), "fixed", input, admin)) as FixedElement;
+}
+async function addRoomLayoutElement(input: RoomLayoutElementInput): Promise<RoomLayoutElement> {
+  return (await addRoomElementForVenue(await venueOfRoom(input.room_id), "movable", input, admin)) as RoomLayoutElement;
+}
+async function patchElement<T>(id: string, kind: RoomElementKind, patch: RoomElementPatch): Promise<T> {
+  const table = kind === "fixed" ? "room_fixed_elements" : "room_layout_elements";
+  const room = (await admin.from(table).select("room_id").eq("id", id).single()).data!.room_id;
+  return (await updateRoomElementForVenue(await venueOfRoom(room), room, id, kind, patch, admin))!.after as T;
+}
+const updateFixedElementPosition = (id: string, x: number, y: number) => patchElement<FixedElement>(id, "fixed", { x_cm: x, y_cm: y });
+const updateFixedElementSize = (id: string, w: number, h: number) => patchElement<FixedElement>(id, "fixed", { width_cm: w, height_cm: h });
+const updateRoomLayoutElementPosition = (id: string, x: number, y: number) => patchElement<RoomLayoutElement>(id, "movable", { x_cm: x, y_cm: y });
+const updateRoomLayoutElementSize = (id: string, w: number, l: number) => patchElement<RoomLayoutElement>(id, "movable", { width_cm: w, length_cm: l });
+async function deleteFixedElement(id: string): Promise<void> {
+  const room = (await admin.from("room_fixed_elements").select("room_id").eq("id", id).single()).data!.room_id;
+  await deleteFixedElementForVenue(await venueOfRoom(room), room, id, admin);
+}
+
 let venueId: string;
 let roomId: string;
+let layoutVenueId: string;
 const staffEmail = "floorplan-staff@test.local";
 const staffPassword = "test-password-123";
 let staffUserId: string;
@@ -122,11 +149,16 @@ describe("floorplan data layer: fixed elements + lock password", () => {
     expect(await verifyLayoutLockPassword(venueId, "5678", staffClient)).toBe(true);
   });
 
-  it("updates room dimensions", async () => {
-    await updateRoomDimensions(roomId, 2500, 1800);
-    const { data: room } = await admin.from("rooms").select("width_cm, height_cm").eq("id", roomId).single();
-    expect(room!.width_cm).toBe(2500);
-    expect(room!.height_cm).toBe(1800);
+  it("scopes floor-plan writes to the venue's own hall (0190)", async () => {
+    const other = "00000000-0000-0000-0000-000000000000";
+    expect(await addRoomElementForVenue(other, "fixed", { room_id: roomId, element_type: "wall", x_cm: 0, y_cm: 0, width_cm: 10, height_cm: 10 }, admin)).toBeNull();
+    const wall = await addFixedElement({ room_id: roomId, element_type: "wall", x_cm: 0, y_cm: 0, width_cm: 10, height_cm: 10 });
+    expect(await updateRoomElementForVenue(other, roomId, wall.id, "fixed", { x_cm: 5 }, admin)).toBeNull();
+    expect(await deleteFixedElementForVenue(other, roomId, wall.id, admin)).toBeNull();
+    const moved = await updateRoomElementForVenue(await venueOfRoom(roomId), roomId, wall.id, "fixed", { x_cm: 5 }, admin);
+    expect(moved?.before.x_cm).toBe(0);
+    expect(moved?.after.x_cm).toBe(5);
+    await deleteFixedElement(wall.id);
   });
 
   it("rejects non-staff user access to password functions", async () => {
@@ -158,6 +190,7 @@ describe("floorplan data layer: room standard layout elements", () => {
 
   beforeAll(async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Layout Elements Venue" }).select().single();
+    layoutVenueId = venue!.id;
     const { data: room } = await admin.from("rooms").insert({ venue_id: venue!.id, name: "Test Room" }).select().single();
     roomId = room!.id;
   });
@@ -185,7 +218,7 @@ describe("floorplan data layer: room standard layout elements", () => {
     expect(moved.x_cm).toBe(400);
     expect(moved.y_cm).toBe(400);
 
-    await deleteRoomLayoutElement(created.id);
+    expect(await deleteRoomElementChecked(layoutVenueId, created.id, admin)).toMatchObject({ room_id: roomId, element_type: created.element_type });
     const afterDelete = await listRoomLayoutElements(roomId);
     expect(afterDelete.some((e) => e.id === created.id)).toBe(false);
   });
@@ -202,7 +235,7 @@ describe("floorplan data layer: room standard layout elements", () => {
     const resized = await updateRoomLayoutElementSize(created.id, 400, 250);
     expect(resized.width_cm).toBe(400);
     expect(resized.length_cm).toBe(250);
-    await deleteRoomLayoutElement(created.id);
+    await deleteRoomElementChecked(layoutVenueId, created.id, admin);
   });
 });
 

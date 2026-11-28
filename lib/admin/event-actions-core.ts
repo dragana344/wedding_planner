@@ -106,6 +106,17 @@ export const eventActionCore = {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async update(i: z.infer<typeof eventSchemas.update>, _ctx: AdminContext) {
     const venueId = await venueOfOrThrow(i.eventId);
+    // 0191: an event needs its start and end to hold its hall correctly. As
+    // in the venue's own form, old events without them stay editable as long
+    // as the date and hours are left alone.
+    if (!i.startTime || !i.endTime) {
+      const { data: current, error } = await db().from("events").select("event_date, start_time, end_time").eq("id", i.eventId).maybeSingle();
+      if (error) throw error;
+      const hhmm = (t: string | null | undefined) => t?.slice(0, 5) ?? null;
+      if (current && (current.event_date !== i.date || hhmm(current.start_time) !== hhmm(i.startTime) || hhmm(current.end_time) !== hhmm(i.endTime))) {
+        throw new Error("Внесете почеток и крај на настанот.");
+      }
+    }
     // .select("id") reads back what the update actually touched: besides the
     // not-found guard above, the row could in principle be deleted between
     // that lookup and this write, and this still surfaces a clear refusal

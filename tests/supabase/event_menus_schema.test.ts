@@ -67,21 +67,21 @@ describe("event-only menus (0119)", () => {
     const ins = await staff.from("menu_templates").insert({ venue_id: venueA, name: "Крадено", event_id: eventA });
     expect(ins.error).toBeTruthy();
 
+    // 0190: no menu inserts or updates from the browser at all (manager routes).
     const upd = await staff.from("menu_templates").update({ name: "Преименувано" }).eq("id", customId).select("id");
-    expect(upd.error).toBeNull();
-    expect(upd.data).toEqual([]);
+    expect(upd.error?.code).toBe("42501");
     expect((await admin.from("menu_templates").select("name").eq("id", customId).single()).data!.name).toBe("Само за настанот");
 
+    // 0189: no menu deletes from the browser at all (manager routes).
     const del = await staff.from("menu_templates").delete().eq("id", customId).select("id");
-    expect(del.data).toEqual([]);
+    expect(del.error?.code).toBe("42501");
     expect((await admin.from("menu_templates").select("id").eq("id", customId)).data).toHaveLength(1);
 
-    // standard templates behave as before
+    // 0190: standard packages too — the manager routes write them.
     const ok = await staff.from("menu_templates").insert({ venue_id: venueA, name: "Нов стандарден" }).select("id").single();
-    expect(ok.error).toBeNull();
+    expect(ok.error?.code).toBe("42501");
     const upd2 = await staff.from("menu_templates").update({ name: "Стандарден 2" }).eq("id", standardId).select("id");
-    expect(upd2.data).toHaveLength(1);
-    await admin.from("menu_templates").delete().eq("id", ok.data!.id);
+    expect(upd2.error?.code).toBe("42501");
   });
 
   it("staff can still read their venue's event-only menu", async () => {
@@ -89,11 +89,13 @@ describe("event-only menus (0119)", () => {
     expect(data).toHaveLength(1);
   });
 
-  it("staff cannot change dishes of an event-only menu", async () => {
+  it("staff cannot change dishes of any menu from the browser (0190: manager routes)", async () => {
     await expect(setMenuTemplateItems(customId, [dishId], staff)).rejects.toBeTruthy();
     expect((await admin.from("menu_template_items").select("menu_item_id").eq("menu_template_id", customId)).data).toEqual([]);
-    await expect(setMenuTemplateItems(standardId, [dishId], staff)).resolves.not.toThrow();
-    expect((await admin.from("menu_template_items").select("menu_item_id").eq("menu_template_id", standardId)).data).toHaveLength(1);
+    await expect(setMenuTemplateItems(standardId, [dishId], staff)).rejects.toBeTruthy();
+    expect((await admin.from("menu_template_items").select("menu_item_id").eq("menu_template_id", standardId)).data).toHaveLength(0);
+    const direct = await staff.from("menu_template_items").insert({ menu_template_id: standardId, menu_item_id: dishId });
+    expect(direct.error?.code).toBe("42501");
   });
 
   it("event-only menu is deleted with its event", async () => {

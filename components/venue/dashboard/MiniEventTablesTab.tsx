@@ -11,7 +11,10 @@ import {
   type RoomLayoutElement,
 } from "@/lib/venue/floorplan";
 import { getRoomById, listTableTypes, type Room, type TableType } from "@/lib/venue/rooms";
-import { getTableAvailability, getReservationForEvent, updateReservationTables, type Reservation } from "@/lib/venue/reservations";
+import { getTableAvailability, getReservationForEvent, type Reservation } from "@/lib/venue/reservations";
+import { setReservationTablesViaApi } from "@/lib/venue/reservations-client";
+import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
+import { useStaffNameGate } from "@/components/venue/shell/StaffNamePrompt";
 import { errorMessage } from "@/lib/venue/user-error";
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
 
@@ -25,6 +28,9 @@ const LOAD_ERROR = "Податоците не можеа да се вчитаа�
  * assisted, matching the standing decision this never becomes self-service.
  */
 export function MiniEventTablesTab({ eventId }: { eventId: string }) {
+  // Decision 6: saved through the server, with the manager's or the staff member's own name.
+  const { token: managerToken } = useManagerElevation();
+  const staff = useStaffNameGate();
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
@@ -142,20 +148,16 @@ export function MiniEventTablesTab({ eventId }: { eventId: string }) {
     return sum + (tableType?.seats ?? 0);
   }, 0);
 
-  async function handleSave() {
+  function handleSave() {
+    staff.withName((staffName) => void save(staffName));
+  }
+  async function save(staffName: string | null) {
     if (!reservation) return;
     setSaveError(null);
     setSaveStatus(null);
     setIsSaving(true);
     try {
-      const updated = await updateReservationTables(
-        reservation.id,
-        reservation.room_id,
-        reservation.date,
-        reservation.start_time,
-        reservation.end_time,
-        selectedTableIds,
-      );
+      const updated = await setReservationTablesViaApi(reservation.id, selectedTableIds, managerToken, staffName);
       setReservation(updated);
       setSaveStatus("Зачувано.");
     } catch (err) {
@@ -199,9 +201,13 @@ export function MiniEventTablesTab({ eventId }: { eventId: string }) {
       </div>
       {saveError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{saveError}</p> : null}
       {saveStatus ? <p className="muted" style={{ margin: "8px 0 0" }}>{saveStatus}</p> : null}
-      <button type="button" className="btn btn-gold" style={{ marginTop: 10 }} onClick={handleSave} disabled={isSaving}>
-        {isSaving ? "Се зачувува..." : "Зачувај маси"}
-      </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
+        <button type="button" className="btn btn-gold" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? "Се зачувува..." : "Зачувај маси"}
+        </button>
+        {staff.line}
+      </div>
+      {staff.dialog}
     </div>
   );
 }

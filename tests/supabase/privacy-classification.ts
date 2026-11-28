@@ -33,7 +33,12 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   // 0178: staff Auth users still to delete after their venue was deleted. Only ids (the Auth row holds the email, and is
   // what the retry removes); service role only.
   auth_user_deletion_retries: { user_id: N, venue_id: N, attempts: N, last_error: N, created_at: N, last_attempt_at: N },
-  audit_log: { id: N, occurred_at: N, actor_type: N, actor_id: C, action: N, venue_id: N, event_id: N, target_id: N, request_id: N, details: N, manager_name: P },
+  // 0188: staff_name is the venue's own staff member's typed name (like manager_name); actor_name = whichever is set.
+  // details.changes holds dates, times, halls, statuses, money and counts only — names/contacts as "changed" (lib/venue/audit-changes.ts).
+  audit_log: {
+    id: N, occurred_at: N, actor_type: N, actor_id: C, action: N, venue_id: N, event_id: N, target_id: N, request_id: N, details: N,
+    manager_name: P, staff_name: P, actor_name: P,
+  },
   contact_submissions: { id: N, name: P, email: P, message: P, created_at: C, status: N, handled_at: N, kind: N },
   couple_sessions: { token: S, event_id: N, created_at: N, expires_at: N, organizer_id: N },
   event_albums: { event_id: N, public_token: S, retention_notice_sent_at: N, created_at: N },
@@ -122,12 +127,22 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     id: N, event_id: N, room_id: N, proposed_by: N, snapshot: P, status: N, note: C,
     created_by: P, created_at: N, responded_at: N, responded_by: P,
   },
+  // 0187: what stays of a hard-deleted event for the venue's reports — date, type, halls, status, money and
+  // a guest number, no names or contacts. Context like the same columns on events; gone with the venue account.
+  deleted_event_records: {
+    id: N, venue_id: N, event_id: N, event_date: C, event_type: C, seating_mode: N, status: C, room_ids: N,
+    total_price: C, deposit_paid: C, amount_paid: C, guests: C, guests_source: N, guests_estimated: C, deleted_at: N,
+  },
   events: {
     id: N, venue_id: N, couple_names: P, event_date: C, guest_count_estimate: C, created_at: N,
     layout_undo_snapshot: P, contact_email: P, contact_email_2: P, contact_phone: P, start_time: C, end_time: C,
     // 0182: the per-guest price and contracted guests behind total_price — finance, like it.
     price_per_guest: C, contracted_guests: C,
     status: C, event_type: C, seating_draft: P, seating_draft_undo: P, seating_confirmed_at: N, total_price: C,
+    // 0187: "Платено вкупно" — finance, like total_price/deposit_paid.
+    amount_paid: C,
+    // 0188: when the nightly job completed it (so it does so only once).
+    auto_completed_at: N,
     deposit_paid: C, checklist_seeded_at: N, agenda_seeded_at: N, personal_data_erased_at: N, seating_history: P, layout_history: P, seating_rev: N,
     // Project A (0136/0137): seating_mode/self_edit are plain venue config; seating_baseline is a frozen
     // copy of the room's own standard layout at creation, same N classification as room_layout_elements.label.
@@ -170,11 +185,11 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   },
   room_layout_elements: {
     id: N, room_id: N, element_type: N, table_type_id: N, x_cm: N, y_cm: N, width_cm: N, length_cm: N, rotation_deg: N,
-    label: N, created_at: N, group_id: N, table_role: N, shape: N,
+    label: N, created_at: N, group_id: N, table_role: N, shape: N, archived_at: N,
   },
   // snapshot holds the same shape as room_fixed_elements/room_layout_elements, both N — no guest data, room presets are venue-owned.
   room_layout_presets: { id: N, room_id: N, name: N, snapshot: N, created_at: N, updated_at: N },
-  rooms: { id: N, venue_id: N, name: N, layout_scale_px_per_meter: N, layout_zones: N, created_at: N, width_cm: N, height_cm: N, layout_history: N, address: N, map_url: N },
+  rooms: { id: N, venue_id: N, name: N, layout_scale_px_per_meter: N, layout_zones: N, created_at: N, width_cm: N, height_cm: N, layout_history: N, address: N, map_url: N, archived_at: N },
   storage_cleanup_queue: { id: N, bucket: N, path: N, queued_at: N },
   support_tickets: {
     id: N, venue_id: N, event_id: N, submitted_by: N, name: P, problem: P, description: P, status: N,

@@ -5,7 +5,10 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: vi.fn(asyn
 vi.mock("@/lib/venue/current-venue", () => ({ getCurrentVenueId: vi.fn(async () => "v1") }));
 
 const listVenueNotifications = vi.fn();
-vi.mock("@/lib/venue/notifications", () => ({ listVenueNotifications: (...args: unknown[]) => listVenueNotifications(...args) }));
+vi.mock("@/lib/venue/notifications", () => ({
+  listVenueNotifications: (...args: unknown[]) => listVenueNotifications(...args),
+  listAuditPeople: vi.fn(async () => []),
+}));
 // Only shown once there are 2+ managers (see the page); empty here keeps these tests focused on the notification list itself.
 vi.mock("@/lib/venue/managers", () => ({ listManagers: vi.fn(async () => []) }));
 

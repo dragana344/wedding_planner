@@ -31,6 +31,7 @@ export function MenuNumbersSection({
   menuChoicePending = 0,
   numbersChanges = [],
   onChangesSeen,
+  ended,
 }: {
   eventId: string;
   menuNumbers: EventDetail["menuNumbers"];
@@ -48,6 +49,8 @@ export function MenuNumbersSection({
   /** 0182: the couple's numbers moved after the last sending ("Промена по испратените бројки"), unseen. */
   numbersChanges?: EventChange[];
   onChangesSeen?: () => void;
+  /** Decision 4: the event has ended (its end time); left out, its day has passed. */
+  ended?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +61,7 @@ export function MenuNumbersSection({
   const diff = unseen && latest && previous ? diffMenuNumbers(previous.numbers, latest.numbers) : [];
 
   const today = todayIn(VENUE_TIME_ZONE);
-  const isPast = eventDate < today;
+  const isPast = ended ?? eventDate < today;
   const stage = timelineStage({ eventDate, createdDate: todayIn(VENUE_TIME_ZONE, new Date(createdAt)), today, sent: latest !== null });
   const showWarning = latest === null && (stage === "venue_can_remind" || stage === "auto_send" || stage === "too_late_for_auto");
   const reminder = remindedAt ?? lastReminderAt;
