@@ -124,6 +124,23 @@ describe("PATCH /api/venue/reservations/[id]", () => {
     expect((await admin.from("reservations").select("status").eq("id", taken).single()).data!.status).toBe("cancelled");
   });
 
+  it("does not restore a booking for today that has already ended", async () => {
+    const { todayIn } = await import("@/lib/date");
+    const { data, error } = await admin
+      .from("reservations")
+      .insert({
+        venue_id: venueId, room_id: roomId, guest_name: "Рано утро", phone: "070111222",
+        date: todayIn(), start_time: "00:00", end_time: "00:01", party_size: 2, status: "cancelled",
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const res = await PATCH(req(data.id, "PATCH", { status: "reserved" }), ctx(data.id));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Помината резервација не може да се врати.");
+    expect((await admin.from("reservations").select("status").eq("id", data.id).single()).data!.status).toBe("cancelled");
+  });
+
   it("refuses transitions the day list doesn't offer, and another venue's reservation", async () => {
     const completed = await booking({ status: "completed" });
     expect((await PATCH(req(completed, "PATCH", { status: "reserved" }), ctx(completed))).status).toBe(400);
