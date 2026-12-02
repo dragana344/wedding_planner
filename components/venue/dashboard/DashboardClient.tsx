@@ -313,7 +313,7 @@ export function DashboardClient({
 
       <div className="day-head">
         <span className="day-dot" />
-        ДЕНЕС — {formatDateLong(today).toUpperCase()}
+        Денес, {formatDateLong(today)}
       </div>
 
       <section className="tiles tiles-compact" aria-label="Преглед за денес">
@@ -503,7 +503,7 @@ export function DashboardClient({
           {shownTodayEvents.length + shownContinued.length === 0 ? (
             <EmptyNote>
               <b>Нема настани денес</b>
-              Слободен ден — нема закажани настани за {formatDateLong(today)}.
+              Нема закажани настани за {formatDateLong(today)}.
             </EmptyNote>
           ) : (
             <div style={{ padding: "6px 8px" }}>

@@ -88,7 +88,7 @@ export function PanelShell({
   const moreDot = [...Object.entries(badges ?? {}), ...Object.entries(dots ?? {})].some(([href, v]) => !inTabs(href) && Boolean(v));
 
   return (
-    <div className={`vp app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
+    <div className={`vp vp-venue app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
       <IconSprite />
 
       <ManagerElevationProvider>

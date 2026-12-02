@@ -827,7 +827,7 @@ export function RoomFloorPlanPage({
               ) : null}
             </p>
           ) : !isManager ? (
-            <p className="rp-presets-note" role="status">
+            <p className="mgr-note rp-presets-note" role="status">
               Распоредот на салата го менува само менаџер. Најавете се како менаџер од менито горе десно.
             </p>
           ) : null}

@@ -165,7 +165,7 @@ export function ClientsClient() {
   if (!managerName) {
     return (
       <div className="wrap">
-        <p className="muted" style={{ padding: 24 }}>
+        <p className="mgr-note muted">
           Само менаџер или сопственик може да пристапи до клиентите. Најавете се како менаџер од менито горе десно.
         </p>
       </div>

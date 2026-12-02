@@ -68,11 +68,7 @@ export default function NewEventPage() {
       </Link>
 
       {!managerName ? (
-        <section className="panel">
-          <div style={{ padding: 20 }}>
-            <p className="muted">Само менаџер или сопственик може да креира настан. Најавете се како менаџер од менито горе десно.</p>
-          </div>
-        </section>
+        <p className="mgr-note muted">Само менаџер или сопственик може да креира настан. Најавете се како менаџер од менито горе десно.</p>
       ) : loadError ? (
         <section className="panel">
           <div style={{ padding: 20 }}>

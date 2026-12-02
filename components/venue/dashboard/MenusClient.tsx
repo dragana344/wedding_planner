@@ -156,7 +156,7 @@ export function MenusClient({
           )}
         </div>
         {canEdit ? null : (
-          <p className="ev-hint" style={{ margin: "0 16px 8px" }}>
+          <p className="mgr-note ev-hint">
             Јадења, цени и пакети менува само менаџер. Најавете се како менаџер од менито горе десно.
           </p>
         )}

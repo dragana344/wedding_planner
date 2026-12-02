@@ -129,7 +129,7 @@ export function TablesClient({
           </div>
         </>
       ) : (
-        <p className="ev-hint" style={{ margin: "0 0 12px" }}>
+        <p className="mgr-note ev-hint">
           Простории, маси и планови менува само менаџер. Најавете се како менаџер од менито горе десно.
         </p>
       )}
