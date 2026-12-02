@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { listGuests } from "@/lib/couple/guests";
 import { currentMenuNumbers } from "@/lib/couple/menu-submissions";
 import { submitRsvpBySlug } from "@/lib/couple/rsvp";
+import { getRoomSeating } from "@/lib/seating/seats";
 
 // The API returns at most 1000 rows per request. The guest list, the menu
 // numbers built on it and the shared link's name match read every guest,
@@ -41,6 +42,13 @@ describe("guest lists past 1000 guests", () => {
 
   it("the menu numbers count every confirmed guest", async () => {
     expect((await currentMenuNumbers(eventId)).numbers.total).toBe(GUESTS);
+  });
+
+  it("the seating guest list has every guest", async () => {
+    const roomId = (await admin.from("rooms").insert({ venue_id: venueId, name: "Голема сала" }).select("id").single()).data!.id;
+    const { error } = await admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId });
+    if (error) throw error;
+    expect((await getRoomSeating(eventId, roomId)).guests.length).toBe(GUESTS);
   });
 
   it("the shared link finds a guest past the first 1000 instead of adding a new one", async () => {
