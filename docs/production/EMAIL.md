@@ -6,7 +6,7 @@ Provider: **Resend**, on a verified sending subdomain, e.g. `mail.<domain>`. Two
 2. **The app** via Resend's HTTP API (`lib/email.ts`):
    - contact-form notifications to the team (OBS-005);
    - guest invitations sent by the couple, each with the guest's personal link (A9, `lib/couple/invitation-sending.ts`);
-   - the guests' reminder, by default 15 days before at 10:00 Skopje, sent by the hourly cron `/api/cron/reminders` (A10, `lib/couple/reminders.ts`);
+   - the guests' reminder, by default 15 days before at 10:00 Skopje, sent by the daily cron `/api/cron/reminders` (09:07 UTC, Hobby plan; a reminder goes out at the first run at or after its time) (A10, `lib/couple/reminders.ts`);
    - a note to the couple when a guest changes an earlier answer (A11, `lib/couple/rsvp.ts`).
 
    Guest emails use Reply-To = the couple's contact email, and links point at `NEXT_PUBLIC_SITE_URL` (see SECRETS.md).
