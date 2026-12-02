@@ -5,6 +5,7 @@ import { log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { selectAllPages } from "@/lib/list-bound";
 
 // A10: one reminder email per event to guests who said yes or "later".
 // Default: 15 days before at 10:00 Skopje (0062 default_reminder_at); the
@@ -150,14 +151,20 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
     .eq("event_id", eventId);
   if (menusError) throw menusError;
 
-  const { data: guests, error } = await client
-    .from("event_guests")
-    .select("id, full_name, email, invite_token")
-    .eq("event_id", eventId)
-    .in("rsvp_status", REMIND_STATUSES)
-    .not("email", "is", null)
-    .is("reminder_sent_at", null);
-  if (error) throw error;
+  // Every guest to remind, page by page (the API returns at most 1000 rows).
+  const guests = await selectAllPages(
+    (from, to) =>
+      client
+        .from("event_guests")
+        .select("id, full_name, email, invite_token")
+        .eq("event_id", eventId)
+        .in("rsvp_status", REMIND_STATUSES)
+        .not("email", "is", null)
+        .is("reminder_sent_at", null)
+        .order("id")
+        .range(from, to),
+    "event_guests (reminder)",
+  );
 
   let sent = 0;
   let failed = 0;

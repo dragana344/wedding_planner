@@ -11,6 +11,7 @@ import { readRoom } from "./read";
 import { qrSvg, tableQrTarget } from "./qr";
 import { tableTitle, type SeatTable } from "./types";
 import type { QrCard } from "@/components/seating/print/TableQrCards";
+import { selectAllPages } from "@/lib/list-bound";
 
 // What the print pages (B7) show. The venue prints the confirmed layout staff
 // see; the couple prints their own draft.
@@ -41,14 +42,18 @@ type Loader = (roomId: string) => Promise<{ layout: EventLayoutElement[]; tables
  * per table it actually sits at, never once per seat it holds there.
  */
 async function tableMenuNotes(service: SupabaseClient, eventId: string, roomId: string): Promise<Map<string, string>> {
-  const { data: seats, error } = await service
-    .from("event_seat_assignments")
-    .select("layout_element_id, guest_id")
-    .eq("event_id", eventId)
-    .eq("room_id", roomId)
-    .not("guest_id", "is", null);
-  if (error) throw error;
-  const rows = (seats ?? []) as { layout_element_id: string; guest_id: string }[];
+  const rows = (await selectAllPages(
+    (from, to) =>
+      service
+        .from("event_seat_assignments")
+        .select("layout_element_id, guest_id")
+        .eq("event_id", eventId)
+        .eq("room_id", roomId)
+        .not("guest_id", "is", null)
+        .order("id")
+        .range(from, to),
+    "event_seat_assignments (print)",
+  )) as { layout_element_id: string; guest_id: string }[];
   if (rows.length === 0) return new Map();
 
   const tableGuests = new Map<string, Set<string>>();
@@ -60,12 +65,18 @@ async function tableMenuNotes(service: SupabaseClient, eventId: string, roomId: 
 
   const guestIds = [...new Set(rows.map((s) => s.guest_id))];
   // Only confirmed guests eat: a choice kept from before a "no" (0181) doesn't count.
-  const { data: counts, error: countsError } = await service
-    .from("event_guest_menu_counts")
-    .select("guest_id, count, menu_templates(name), event_guests!inner(rsvp_status)")
-    .in("guest_id", guestIds)
-    .eq("event_guests.rsvp_status", "confirmed");
-  if (countsError) throw countsError;
+  const counts = await selectAllPages(
+    (from, to) =>
+      service
+        .from("event_guest_menu_counts")
+        .select("guest_id, count, menu_templates(name), event_guests!inner(rsvp_status)")
+        .in("guest_id", guestIds)
+        .eq("event_guests.rsvp_status", "confirmed")
+        .order("guest_id")
+        .order("menu_template_id")
+        .range(from, to),
+    "event_guest_menu_counts (print)",
+  );
 
   const byGuest = new Map<string, { name: string; count: number }[]>();
   for (const row of counts ?? []) {

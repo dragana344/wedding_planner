@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { requireManagerForEvent } from "@/lib/venue/event-guard";
 import { errorResponse, withRequestLog } from "@/lib/api/handler";
 import { uuid } from "@/lib/api/schemas";
+import { selectAllPages } from "@/lib/list-bound";
 
 const paramsSchema = z.object({ eventId: uuid });
 
@@ -30,12 +31,18 @@ export async function GET(request: Request, context: { params: Promise<{ eventId
       const usage: Record<string, number> = {};
       for (const link of links ?? []) usage[link.menu_template_id] = 0;
 
-      const { data: counts, error: countsError } = await client
-        .from("event_guest_menu_counts")
-        .select("guest_id, menu_template_id, event_guests!inner(event_id)")
-        .eq("event_guests.event_id", eventId)
-        .limit(50000);
-      if (countsError) throw countsError;
+      // Every row, page by page: a .limit above the API's 1000-row cap is cut to 1000.
+      const counts = await selectAllPages(
+        (from, to) =>
+          client
+            .from("event_guest_menu_counts")
+            .select("guest_id, menu_template_id, event_guests!inner(event_id)")
+            .eq("event_guests.event_id", eventId)
+            .order("guest_id")
+            .order("menu_template_id")
+            .range(from, to),
+        "event_guest_menu_counts (menu usage)",
+      );
       const guestsPerMenu = new Map<string, Set<string>>();
       for (const row of counts ?? []) {
         const set = guestsPerMenu.get(row.menu_template_id) ?? new Set<string>();

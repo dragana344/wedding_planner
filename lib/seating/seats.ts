@@ -14,6 +14,7 @@ export { getRoomSeatingForStaff } from "./read";
 import { readRoom } from "./read";
 import { seatFlags } from "./flags";
 import { captureCoupleSnapshot, pushCoupleHistory } from "@/lib/couple/seating";
+import { selectAllPages } from "@/lib/list-bound";
 
 async function assertRoomBelongsToEvent(client: SupabaseClient, eventId: string, roomId: string): Promise<void> {
   const { data, error } = await client
@@ -35,14 +36,20 @@ export async function getRoomSeating(eventId: string, roomId: string): Promise<R
     // Same order the organizer's own Guests page uses (lib/couple/guests.ts)
     // — they enter guests group by group (one family, then the next), and
     // the seating rail should read the same way, not alphabetically.
-    client.from("event_guests").select("id, full_name, party_size, side, rsvp_status").eq("event_id", eventId).order("created_at"),
-    client.from("event_seat_assignments").select("guest_id").eq("event_id", eventId).not("guest_id", "is", null),
+    // Every guest and every taken seat, page by page (at most 1000 rows per request).
+    selectAllPages(
+      (from, to) =>
+        client.from("event_guests").select("id, full_name, party_size, side, rsvp_status").eq("event_id", eventId).order("created_at").order("id").range(from, to),
+      "event_guests (seating)",
+    ),
+    selectAllPages(
+      (from, to) => client.from("event_seat_assignments").select("guest_id").eq("event_id", eventId).not("guest_id", "is", null).order("id").range(from, to),
+      "event_seat_assignments (seating)",
+    ),
   ]);
-  if (guests.error) throw guests.error;
-  if (taken.error) throw taken.error;
   const counts = new Map<string, number>();
-  for (const row of taken.data) counts.set(row.guest_id as string, (counts.get(row.guest_id as string) ?? 0) + 1);
-  const seatGuests: SeatGuest[] = guests.data.map((g) => ({
+  for (const row of taken) counts.set(row.guest_id as string, (counts.get(row.guest_id as string) ?? 0) + 1);
+  const seatGuests: SeatGuest[] = guests.map((g) => ({
     id: g.id,
     fullName: g.full_name,
     partySize: g.party_size,
