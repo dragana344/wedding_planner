@@ -17,7 +17,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { INVALID_ID_ERROR, INVALID_INPUT_ERROR, parseInput } from "@/lib/api/schemas";
 import { LOCKED_MESSAGE, type FeatureKey } from "@/lib/entitlements/features";
-import { COUPLE_ACCESS_PHASE_HEADER, READ_ONLY_MESSAGE } from "@/lib/couple/access";
+import { COUPLE_ACCESS_PHASE_HEADER, EVENT_DATA_ERASED_MESSAGE, READ_ONLY_MESSAGE } from "@/lib/couple/access";
 import { REQUEST_ID_HEADER, errorFields, log } from "@/lib/log";
 
 export const COUPLE_EVENT_HEADER = "x-couple-event-id";
@@ -114,6 +114,8 @@ export type CoupleEventHandlerContext<P, B = JsonBody> = PublicHandlerContext<P,
  * against the same constant the trigger's SQL literal was written from
  * (`lib/entitlements/features.ts`), or a limit refusal, matched by the
  * prefix common to all three (only the number and noun after it vary).
+ * Also passed through: the refusal to reopen an event whose personal data is
+ * erased (0205, `EVENT_DATA_ERASED_MESSAGE` in lib/couple/access.ts).
  */
 const ENTITLEMENT_LIMIT_MESSAGE_PREFIX = "Достигнат е лимитот од ";
 
@@ -132,7 +134,7 @@ export function isUserFacingError(err: unknown): err is Error {
   const code = (err as { code?: unknown }).code;
   const message = (err as { message?: unknown }).message;
   if (code !== "P0001" || typeof message !== "string") return false;
-  return message === LOCKED_MESSAGE || message.startsWith(ENTITLEMENT_LIMIT_MESSAGE_PREFIX);
+  return message === LOCKED_MESSAGE || message === EVENT_DATA_ERASED_MESSAGE || message.startsWith(ENTITLEMENT_LIMIT_MESSAGE_PREFIX);
 }
 
 /** The route's standard error response: `{ error }` with status 400. */
