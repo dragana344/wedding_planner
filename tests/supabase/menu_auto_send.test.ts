@@ -166,3 +166,34 @@ describe("runMenuAutoSend", () => {
     expect(sent).toContain(today);
   });
 });
+
+describe("runMenuAutoSend waits for the RSVP deadline", () => {
+  async function withDeadline(name: string, daysAway: number, deadlineDaysAway: number): Promise<string> {
+    const e = await newEvent(name, daysAway);
+    const { error } = await admin.from("events").update({ rsvp_deadline: inDays(deadlineDaysAway) }).eq("id", e);
+    if (error) throw error;
+    await guest(e, `${name} гостин`, "confirmed", { [menuA]: 2 });
+    return e;
+  }
+
+  it("does not send while the guests can still answer (deadline later than 15 days out)", async () => {
+    const e = await withDeadline("Рок за 3 дена", 10, 3);
+    expect((await runMenuAutoSend(new Date())).sent).not.toContain(e);
+    expect(await listMenuSubmissions(e)).toEqual([]);
+  });
+
+  it("does not send on the deadline day itself (the form is open all that day)", async () => {
+    const e = await withDeadline("Рок денес", 10, 0);
+    expect((await runMenuAutoSend(new Date())).sent).not.toContain(e);
+  });
+
+  it("sends the first run after the deadline day", async () => {
+    const e = await withDeadline("Рок вчера", 10, -1);
+    expect((await runMenuAutoSend(new Date())).sent).toContain(e);
+  });
+
+  it("sends on the event day when the deadline is the event day (last chance)", async () => {
+    const e = await withDeadline("Рок на денот", 0, 0);
+    expect((await runMenuAutoSend(new Date())).sent).toContain(e);
+  });
+});
