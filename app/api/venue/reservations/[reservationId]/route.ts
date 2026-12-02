@@ -14,7 +14,7 @@ import {
 } from "@/lib/venue/reservations";
 import { reservationCaller as caller, staffNameMissing } from "@/lib/venue/reservation-caller";
 import { checkSpace } from "@/lib/venue/space";
-import { todayIn } from "@/lib/date";
+import { hasEventEnded } from "@/lib/venue/event-end";
 import { NOT_AUTHENTICATED_ERROR, errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, reservationStatusBody, uuid } from "@/lib/api/schemas";
 
@@ -69,7 +69,9 @@ export const PATCH = withPublic(
         // Restoring: only a booking still ahead, and only when its hall
         // (no full event, 0186) and tables are still free. The database
         // refuses either anyway; this gives the booking form's message.
-        if (reservation.date < todayIn()) {
+        // Over once it has ended (Skopje time, an end at or before the start
+        // is the next day's), like an event (lib/venue/event-end.ts).
+        if (hasEventEnded({ event_date: reservation.date, start_time: reservation.start_time, end_time: reservation.end_time })) {
           return NextResponse.json({ error: "Помината резервација не може да се врати." }, { status: 400 });
         }
         const blocked = await checkSpace(
