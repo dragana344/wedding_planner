@@ -42,6 +42,20 @@ describe("access extension when the event date moves (0206)", () => {
     await admin.from("events").update({ event_date: "2028-03-01" }).eq("id", id);
     expect(await extendedUntil(id)).toBeNull();
     expect(await accessEnd(id)).toBe("2028-09-01");
+    const { data: rows } = await admin
+      .from("audit_log")
+      .select("actor_type, action, venue_id, target_id, details")
+      .eq("event_id", id)
+      .eq("action", "couple_access_extension_dropped");
+    expect(rows).toEqual([
+      {
+        actor_type: "system",
+        action: "couple_access_extension_dropped",
+        venue_id: venueId,
+        target_id: id,
+        details: { extended_until: "2027-12-31", old_event_date: "2027-05-01", new_event_date: "2028-03-01" },
+      },
+    ]);
   });
 
   it("the admin's date change does the same", async () => {
@@ -55,6 +69,7 @@ describe("access extension when the event date moves (0206)", () => {
     const id = await extendedEvent("2027-05-03", "2028-12-31");
     await admin.from("events").update({ event_date: "2028-03-03" }).eq("id", id);
     expect(await extendedUntil(id)).toBe("2028-12-31");
+    expect((await admin.from("audit_log").select("id").eq("event_id", id).eq("action", "couple_access_extension_dropped")).data).toEqual([]);
     const sameDay = await extendedEvent("2027-05-04", "2028-03-04");
     await admin.from("events").update({ event_date: "2028-03-04" }).eq("id", sameDay);
     expect(await extendedUntil(sameDay)).toBe("2028-03-04");
