@@ -1,9 +1,8 @@
 import "server-only";
+import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { randomBytes } from "crypto";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { passwordResetRedirectTo } from "@/lib/admin/reset-redirect";
 import { deleteVenueAccount } from "@/lib/privacy/erase";
 import { FEATURE_KEYS, featureDef, type FeatureKey } from "@/lib/entitlements/features";
@@ -21,26 +20,7 @@ const uuid = z.string().uuid();
 /** 0172: "delete venue" schedules the deletion this many days later — the export window the terms/DPA state. */
 export const VENUE_DELETION_DELAY_DAYS = RETENTION_FACTS.exportWindowAfterEndDays;
 const featureKey = z.enum(FEATURE_KEYS as unknown as [string, ...string[]]);
-const db = () => createServiceRoleClient();
-// revalidatePath throws outside a request (e.g. this module's own DB test
-// calls venueActionCore directly, with no Next.js render/request under it).
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 
-// `data?: T | null` (not just `T`) because a Postgrest/Auth response's data
-// field is typed as `T | null` even on success (e.g. `.maybeSingle()` when
-// nothing matches) and is always `null` on the failure branch — narrowing to
-// non-nullable `T` here would make TS reject the real client return types.
-async function check<T>(p: PromiseLike<{ error: unknown; data?: T | null }>): Promise<T> {
-  const { error, data } = await p;
-  if (error) throw error;
-  return data as T;
-}
 
 /**
  * Refuses a staff action (password reset, sign-out) unless the
