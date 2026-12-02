@@ -56,7 +56,7 @@ import { errorMessage } from "@/lib/venue/user-error";
 import { fetchEventChanges, type EventChangesData } from "@/lib/venue/changes-client";
 import { groupBySection, unseenChanges } from "@/lib/changes/rules";
 import { todayIn } from "@/lib/date";
-import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/event-finance";
 import { TimeInput } from "@/components/shared/TimeInput";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR, endsNextDay } from "@/lib/venue/event-end";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline, formatDeadline, rsvpDeadlineResets } from "@/lib/rsvp-deadline";

@@ -45,7 +45,8 @@ import { createReservation, updateReservationTables } from "@/lib/venue/reservat
 import { addRoomLayoutElementAs, moveRoomLayoutElementAs } from "../lib/room-writes";
 import { recordAroundRoom } from "@/lib/venue/room-layout-history";
 import { saveRoomPreset } from "@/lib/venue/room-presets";
-import { updateEvent, PAID_BELOW_DEPOSIT_ERROR, type UpdateEventInput } from "@/lib/venue/events";
+import { updateEvent, type UpdateEventInput } from "@/lib/venue/events";
+import { PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
 import { listVenueNotifications } from "@/lib/venue/notifications";
 
 function req(url: string, method: string, body?: unknown, token?: string) {

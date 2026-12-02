@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { formatMkDate, formatVenueDateTime } from "@/lib/date";
 import { formatDen } from "@/lib/money";
-import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/event-finance";
 import { isPhoneNumber } from "@/lib/venue/venue-profile";
 
 describe("formatMkDate", () => {
