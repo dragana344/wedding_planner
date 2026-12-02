@@ -232,7 +232,7 @@ export async function getBudgetSummary(eventId: string): Promise<BudgetSummary> 
   const client = createServiceRoleClient();
   const { data: event, error: eventError } = await client
     .from("events")
-    .select("total_price, deposit_paid")
+    .select("total_price, deposit_paid, amount_paid")
     .eq("id", eventId)
     .single();
   if (eventError) throw eventError;
@@ -241,7 +241,9 @@ export async function getBudgetSummary(eventId: string): Promise<BudgetSummary> 
 
   const venue: VenueBudgetLine = {
     estimated_amount: event.total_price,
-    paid_amount: event.deposit_paid,
+    // 0187: amount_paid is everything the venue received, the deposit
+    // included; null means only the deposit was recorded.
+    paid_amount: event.amount_paid ?? event.deposit_paid,
   };
 
   const totalEstimated =
