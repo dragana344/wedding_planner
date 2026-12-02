@@ -1,27 +1,15 @@
 import "server-only";
+import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 // Core logic for the inbox's venue/couple ticket Server Actions (0089,
 // 0150), kept apart from app/admin/(panel)/messages/actions.ts so it can be
 // exercised directly from a DB test — same convention as
 // lib/admin/message-actions-core.ts.
 
-const db = () => createServiceRoleClient();
 // The layout, not just the page: the sidebar's inbox count changes too.
-const revalidate = () => {
-  try {
-    revalidatePath("/admin", "layout");
-  } catch {
-    /* outside a request (tests) */
-  }
-};
-async function check(p: PromiseLike<{ error: unknown }>): Promise<void> {
-  const { error } = await p;
-  if (error) throw error;
-}
+const revalidate = () => revalidatePathSafe("/admin", "layout");
 
 const status = z.enum(["new", "in_progress", "done"]);
 

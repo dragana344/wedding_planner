@@ -1,18 +1,9 @@
 import "server-only";
+import { db, revalidatePathSafe } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { VENDOR_PARTNER_CATEGORIES } from "@/lib/vendor-partners/categories";
 
-const db = () => createServiceRoleClient();
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 const revalidateAll = () => {
   revalidatePathSafe("/admin/vendors");
   revalidatePathSafe("/couple/partners");

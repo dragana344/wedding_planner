@@ -1,8 +1,7 @@
 import "server-only";
+import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS_ERROR, removeTaskAttachments, uploadTaskAttachment } from "@/lib/admin/task-attachments";
 
 // Core logic for the internal admin-task Server Actions (0150), kept apart
@@ -17,19 +16,8 @@ import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS_ERROR, removeTaskAttachments, upl
 //   - delete: any admin (the sender, the receiver, or anyone else on the team —
 //     a task sent from another admin's account must be removable too).
 
-const db = () => createServiceRoleClient();
 // The layout, not just the page: the sidebar's task count changes too.
-const revalidate = () => {
-  try {
-    revalidatePath("/admin", "layout");
-  } catch {
-    /* outside a request (tests) */
-  }
-};
-async function check(p: PromiseLike<{ error: unknown }>): Promise<void> {
-  const { error } = await p;
-  if (error) throw error;
-}
+const revalidate = () => revalidatePathSafe("/admin", "layout");
 
 const taskId = z.string().uuid();
 const NOT_FOUND = "Задачата не е пронајдена.";
