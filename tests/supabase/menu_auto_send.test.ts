@@ -16,6 +16,7 @@ vi.mock("@/lib/couple/menu-submissions", async (importOriginal) => {
 
 import { runMenuAutoSend } from "@/lib/couple/menu-auto-send";
 import { listMenuSubmissions } from "@/lib/couple/menu-submissions";
+import { recordCoupleAnswer } from "@/lib/couple/rsvp-answers";
 import { todayIn } from "@/lib/date";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -164,5 +165,52 @@ describe("runMenuAutoSend", () => {
     const { sent } = await runMenuAutoSend(new Date());
     expect(sent).toContain(fifteen);
     expect(sent).toContain(today);
+  });
+});
+
+// Moved here from tests/lib/couple/menu-choices.test.ts: runMenuAutoSend is
+// one global job, so only this file runs it (files run in parallel).
+describe("runMenuAutoSend and children without a meal", () => {
+  it("the automatic send carries the children without a meal too", async () => {
+    const e = await newEvent("Деца без оброк", 10, 100, false);
+    const { error } = await admin.from("event_menu_templates").insert({ event_id: e, menu_template_id: menuA });
+    if (error) throw error;
+    const id = await guest(e, "Ана", "confirmed");
+    await recordCoupleAnswer(e, id, { status: "confirmed", partySize: 2, childrenCount: 1, noMealCount: 1 }, "couple");
+    const { sent } = await runMenuAutoSend(new Date());
+    expect(sent).toContain(e);
+    expect((await listMenuSubmissions(e))[0].numbers).toMatchObject({ total: 1, noMeal: 1 });
+  });
+});
+
+describe("runMenuAutoSend waits for the RSVP deadline", () => {
+  // One run for all four events (other test files run the same global job in
+  // parallel), checked on each event's own submissions.
+  // The deadline is set in the same insert, so no parallel run can see the
+  // event due without it.
+  async function withDeadline(name: string, daysAway: number, deadlineDaysAway: number): Promise<string> {
+    const created = new Date(Date.now() - 100 * 86_400_000).toISOString();
+    const { data, error } = await admin
+      .from("events")
+      .insert({ venue_id: venueId, couple_names: name, event_date: inDays(daysAway), created_at: created, rsvp_deadline: inDays(deadlineDaysAway) })
+      .select("id")
+      .single();
+    if (error) throw error;
+    const { error: e2 } = await admin.from("event_menu_templates").insert([menuA, menuB].map((m) => ({ event_id: data.id, menu_template_id: m })));
+    if (e2) throw e2;
+    await guest(data.id, `${name} гостин`, "confirmed", { [menuA]: 2 });
+    return data.id;
+  }
+
+  it("holds while guests can still answer, then sends; the event day is the last chance", async () => {
+    const open = await withDeadline("Рок за 3 дена", 10, 3);
+    const deadlineToday = await withDeadline("Рок денес", 10, 0);
+    const deadlinePassed = await withDeadline("Рок вчера", 10, -1);
+    const eventDay = await withDeadline("Рок на денот", 0, 0);
+    await runMenuAutoSend(new Date());
+    expect(await listMenuSubmissions(open)).toEqual([]);
+    expect(await listMenuSubmissions(deadlineToday)).toEqual([]);
+    expect(await listMenuSubmissions(deadlinePassed)).toHaveLength(1);
+    expect(await listMenuSubmissions(eventDay)).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { coupleReminderApplies, coupleReminderDue, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { autoSendWaitsForDeadline, coupleReminderApplies, coupleReminderDue, daysUntil, timelineStage } from "@/lib/menu-timeline";
 
 const today = "2030-06-01";
 function inDays(n: number): string {
@@ -66,5 +66,24 @@ describe("couple reminder for late events", () => {
   });
   it("leaves the venue's stages alone for late events", () => {
     expect(stage(20, { createdDate: inDays(-4) })).toBe("venue_can_remind");
+  });
+});
+
+describe("autoSendWaitsForDeadline", () => {
+  const eventDate = "2027-06-20";
+  it("waits up to and including a deadline later than 15 days out", () => {
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-13", today: "2027-06-10" })).toBe(true);
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-13", today: "2027-06-13" })).toBe(true);
+  });
+  it("sends the day after that deadline", () => {
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-13", today: "2027-06-14" })).toBe(false);
+  });
+  it("never waits past the event day itself", () => {
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-20", today: "2027-06-19" })).toBe(true);
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-20", today: "2027-06-20" })).toBe(false);
+  });
+  it("changes nothing for a deadline 15 days out or earlier (the default)", () => {
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-05", today: "2027-06-05" })).toBe(false);
+    expect(autoSendWaitsForDeadline({ eventDate, deadline: "2027-06-01", today: "2027-06-05" })).toBe(false);
   });
 });

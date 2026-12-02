@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { allergyKey, currentMenuNumbers } from "@/lib/couple/menu-submissions";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { errorFields, log } from "@/lib/log";
-import { daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { autoSendWaitsForDeadline, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-deadline";
 
 /**
  * Sends the final menu numbers for events 15 days out (or less) that the
@@ -12,6 +13,8 @@ import { daysUntil, timelineStage } from "@/lib/menu-timeline";
  * shown as "проценка" — with their count. Safe to run twice: the insert itself refuses an event
  * that already has a submission. Cancelled events are skipped; one event
  * failing is logged and does not stop the rest.
+ *
+ * A later RSVP deadline moves the send (autoSendWaitsForDeadline).
  */
 export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
   const client = createServiceRoleClient();
@@ -21,7 +24,7 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
 
   const { data, error } = await client
     .from("events")
-    .select("id, event_date, created_at, event_menu_submissions(id)")
+    .select("id, event_date, created_at, rsvp_deadline, venues(rsvp_deadline_days), event_menu_submissions(id)")
     .is("personal_data_erased_at", null)
     .neq("status", "cancelled")
     .gte("event_date", today)
@@ -39,6 +42,9 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
       sent: (submissions ?? []).length > 0,
     });
     if (stage !== "auto_send" || daysUntil(event.event_date, today) < 0) continue;
+    const venue = event.venues as unknown as { rsvp_deadline_days: number | null } | null;
+    const deadline = effectiveRsvpDeadline(event.event_date, event.rsvp_deadline, venue?.rsvp_deadline_days ?? DEFAULT_RSVP_DEADLINE_DAYS);
+    if (autoSendWaitsForDeadline({ eventDate: event.event_date, deadline, today })) continue;
 
     try {
       const { numbers, notDone, allergyNotes, prefill, answers } = await currentMenuNumbers(event.id);
