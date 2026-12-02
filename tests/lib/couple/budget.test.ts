@@ -103,6 +103,23 @@ describe("lib/couple/budget", () => {
     expect(summary.totalPaid).toBe(0);
   });
 
+  it("counts everything the venue recorded as paid (0187 amount_paid, deposit included) on the venue line", async () => {
+    const eventId = await newEvent("AmountPaid", "2027-09-03", { total_price: 100000, deposit_paid: 20000, amount_paid: 80000 });
+
+    const summary = await getBudgetSummary(eventId);
+    expect(summary.venue).toEqual({ estimated_amount: 100000, paid_amount: 80000 });
+    expect(summary.totalPaid).toBe(80000);
+    expect(summary.remaining).toBe(20000);
+  });
+
+  it("falls back to the deposit when the venue recorded only the deposit (amount_paid null)", async () => {
+    const eventId = await newEvent("DepositOnly", "2027-09-04", { total_price: 100000, deposit_paid: 20000 });
+
+    const summary = await getBudgetSummary(eventId);
+    expect(summary.venue).toEqual({ estimated_amount: 100000, paid_amount: 20000 });
+    expect(summary.totalPaid).toBe(20000);
+  });
+
   it("lists items in fixed category order (catalog order, not alphabetical), with 'other' last", async () => {
     const eventId = await newEvent("Category Order", "2027-09-05");
 
