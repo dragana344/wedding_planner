@@ -11,6 +11,8 @@
 -- Now, whenever the event date changes and the extension falls before the new
 -- date, the extension is dropped and the normal end (event date + 6 months)
 -- applies again. An extension on or after the new date is kept as it is.
+-- The drop is written to audit_log as a system action
+-- (couple_access_extension_dropped), so the admin can see why it went.
 
 create or replace function public.events_access_extension_follows_date()
 returns trigger
@@ -20,6 +22,15 @@ as $$
 begin
   if new.couple_access_extended_until is not null
      and new.couple_access_extended_until < new.event_date then
+    insert into audit_log (actor_type, action, venue_id, event_id, target_id, details)
+    values (
+      'system', 'couple_access_extension_dropped', new.venue_id, new.id, new.id,
+      jsonb_build_object(
+        'extended_until', new.couple_access_extended_until,
+        'old_event_date', old.event_date,
+        'new_event_date', new.event_date
+      )
+    );
     new.couple_access_extended_until := null;
   end if;
   return new;
