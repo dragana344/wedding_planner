@@ -44,3 +44,14 @@ export function coupleReminderDue(input: { eventDate: string; createdDate: strin
   const stage = timelineStage(input);
   return (stage === "couple_reminder" || stage === "venue_can_remind") && coupleReminderApplies(input.eventDate, input.createdDate);
 }
+
+/**
+ * The automatic send waits for a later RSVP deadline. When the deadline is
+ * later than 15 days before the event, nothing goes while the guests can
+ * still answer (up to and including the deadline day); the first run after
+ * it sends, on the event day at the latest. A deadline 15 days out or
+ * earlier changes nothing.
+ */
+export function autoSendWaitsForDeadline(input: { eventDate: string; deadline: string; today: string }): boolean {
+  return daysUntil(input.eventDate, input.deadline) < 15 && input.today <= input.deadline && input.today < input.eventDate.slice(0, 10);
+}
