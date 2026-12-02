@@ -60,6 +60,7 @@ import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal
 import { TimeInput } from "@/components/shared/TimeInput";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR, endsNextDay } from "@/lib/venue/event-end";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline, formatDeadline, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
+import { RETENTION_FACTS } from "@/lib/legal/facts";
 
 function PrivateLoading({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
   if (!failed) return <p className="ev-hint">Се вчитува...</p>;
@@ -452,6 +453,13 @@ export function EventEditForm({
   // so an event already sharing its hall stays editable for anything else.
   // The database refuses the save anyway when there is no space.
   const inactive = (s: EventStatus) => s === "cancelled" || s === "completed";
+  // 0205: said before saving a cancellation, since an erased event cannot be reopened.
+  const cancelWarning =
+    status === "cancelled" && event.status !== "cancelled" ? (
+      <p className="ev-hint" role="note" style={{ margin: "6px 0 0" }}>
+        {`По откажувањето, пристапот на младенците се затвора најдоцна за ${RETENTION_FACTS.cancelledEventAccessDays} дена, а потоа нивните податоци и гостите се бришат. Избришан настан не може повторно да се отвори.`}
+      </p>
+    ) : null;
   const sameRooms =
     selectedRoomIds.length === event.room_ids.length && selectedRoomIds.every((id) => event.room_ids.includes(id));
   // 0191: a new date, new hours or other halls need both times; an older
@@ -713,6 +721,7 @@ export function EventEditForm({
                   </option>
                 ))}
               </select>
+              {cancelWarning}
             </div>
           </div>
           {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{statusError}</p> : null}
@@ -869,6 +878,7 @@ export function EventEditForm({
                 </option>
               ))}
             </select>
+            {cancelWarning}
           </div>
           )}
 
