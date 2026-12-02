@@ -5,6 +5,7 @@ import { log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { skopjeLocalToIso } from "@/lib/skopje-time";
 
 // A10: one reminder email per event to guests who said yes or "later".
 // Default: 15 days before at 10:00 Skopje (0062 default_reminder_at); the
@@ -89,10 +90,9 @@ export async function setReminder(eventId: string, input: { sendAt: string; enab
   if (Number.isNaN(sendAt.getTime()) || sendAt <= now) throw new Error("Изберете време во иднина.");
   const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).single();
   if (eventError) throw eventError;
-  const { data: dayStart, error: dayError } = await client.rpc("default_reminder_at", { p_event_date: event.event_date });
-  if (dayError) throw dayError;
-  // default_reminder_at(d) is d-15 at 10:00; the event day starts 15 days and 10 hours later.
-  const eventDayStart = new Date(new Date(dayStart as string).getTime() + (15 * 24 - 10) * 3600_000);
+  // The event day starts at midnight on the Skopje wall clock (a clock change
+  // in the days before it moves that instant, not the wall time).
+  const eventDayStart = new Date(skopjeLocalToIso(`${event.event_date}T00:00`));
   if (sendAt >= eventDayStart) throw new Error("Потсетникот мора да е пред денот на настанот.");
 
   const { error } = await client.from("event_reminders").upsert({
