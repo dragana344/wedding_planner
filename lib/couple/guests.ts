@@ -1,6 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { MAX_LIST_ROWS, selectAllPages } from "@/lib/list-bound";
 import { guestMenuMeals, isGuestDone, menuSplitFits, NO_MEAL_OVER_CHILDREN_ERROR, validateMenuCounts, type MenuCounts } from "@/lib/couple/guest-menus";
 import { CHILDREN_OVER_PARTY_ERROR } from "@/lib/couple/rsvp-answer-view";
 import { StaleError, isStale } from "@/lib/api/stale";
@@ -119,14 +119,12 @@ export function toGuest(row: GuestRow): Guest {
 
 export async function listGuests(eventId: string): Promise<Guest[]> {
   const client = createServiceRoleClient();
-  const { data, error } = await client
-    .from("event_guests")
-    .select(GUEST_COLUMNS)
-    .eq("event_id", eventId)
-    .order("created_at")
-    .limit(MAX_LIST_ROWS);
-  if (error) throw error;
-  return checkListBound(data as unknown as GuestRow[], "event_guests").map(toGuest);
+  // Every guest, page by page: the menu numbers (getGuestStats) count them all.
+  const rows = await selectAllPages(
+    (from, to) => client.from("event_guests").select(GUEST_COLUMNS).eq("event_id", eventId).order("created_at").order("id").range(from, to),
+    "event_guests",
+  );
+  return (rows as unknown as GuestRow[]).map(toGuest);
 }
 
 export async function addGuest(eventId: string, input: GuestInput): Promise<Guest> {

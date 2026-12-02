@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
-import { MAX_LIST_ROWS } from "@/lib/list-bound";
+import { selectAllPages } from "@/lib/list-bound";
 import { parseCoupleContacts, type CoupleContactsInput } from "@/lib/venue/event-contacts";
 import { credentialsError } from "@/lib/venue/credentials";
 import { hasEventEnded, type EventTimes } from "@/lib/venue/event-end";
@@ -126,27 +126,6 @@ export type EventPrivateDetails = Pick<
   | "confirmed_no_meal"
 >;
 
-/**
- * Every page of a query, MAX_LIST_ROWS at a time (the API's own cap), so a
- * long list is never cut silently. `page(from, to)` runs the query for one
- * inclusive row range; it must be ordered for the pages to line up. A hard
- * ceiling stays as a guard, logged when reached.
- */
-const MAX_PAGES = 20;
-async function selectAllPages<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-  list: string,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const { data, error } = await page(i * MAX_LIST_ROWS, (i + 1) * MAX_LIST_ROWS - 1);
-    if (error) throw error;
-    rows.push(...(data ?? []));
-    if ((data ?? []).length < MAX_LIST_ROWS) return rows;
-  }
-  log("warn", "list_bound_reached", { list, max: MAX_PAGES * MAX_LIST_ROWS });
-  return rows;
-}
 
 /**
  * Private details for a venue's events (manager/owner routes only): the

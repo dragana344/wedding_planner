@@ -1,6 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { MAX_LIST_ROWS, checkListBound, selectAllPages } from "@/lib/list-bound";
 import { matchGuestByName } from "@/lib/couple/rsvp-match";
 import { getGuestSeat, type GuestSeat } from "@/lib/couple/guests";
 import { eventHasFeature } from "@/lib/entitlements/server";
@@ -46,9 +46,11 @@ export async function findSeatByName(slug: string, name: string): Promise<SeatLo
   const eventId = await eventIdForSlug(slug);
   if (!eventId) return NOT_FOUND;
   const client = createServiceRoleClient();
-  const { data, error } = await client.from("event_guests").select("id, full_name, rsvp_status").eq("event_id", eventId).limit(MAX_LIST_ROWS);
-  if (error) throw error;
-  const guest = matchGuestByName(checkListBound(data, "event_guests (seat lookup)"), name);
+  const guests = await selectAllPages(
+    (from, to) => client.from("event_guests").select("id, full_name, rsvp_status").eq("event_id", eventId).order("id").range(from, to),
+    "event_guests (seat lookup)",
+  );
+  const guest = matchGuestByName(guests, name);
   if (guest) {
     // A guest who declined is not coming: no table, even if the couple has
     // not yet taken them off the plan.

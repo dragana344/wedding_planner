@@ -16,7 +16,7 @@ import {
   type ReviewReason,
   type ReviewState,
 } from "@/lib/couple/rsvp-answer-view";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { MAX_LIST_ROWS, checkListBound, selectAllPages } from "@/lib/list-bound";
 import { errorFields, log } from "@/lib/log";
 import { StaleError } from "@/lib/api/stale";
 
@@ -358,17 +358,22 @@ export async function countPendingAnswers(eventId: string): Promise<number> {
 export async function listAnswers(eventId: string): Promise<InboxAnswer[]> {
   const client = createServiceRoleClient();
   const answersQuery = () => client.from("event_rsvp_answers").select(ANSWER_COLUMNS).eq("event_id", eventId);
-  const [pending, resolved, guests] = await Promise.all([
-    answersQuery().eq("review_state", "pending").order("created_at", { ascending: false }).order("id"),
+  // Pending answers and the guests they are matched against: every row, page
+  // by page (the API returns at most MAX_LIST_ROWS per request).
+  const [pending, resolved, guestRows] = await Promise.all([
+    selectAllPages(
+      (from, to) => answersQuery().eq("review_state", "pending").order("created_at", { ascending: false }).order("id").range(from, to),
+      "event_rsvp_answers (pending)",
+    ),
     answersQuery().neq("review_state", "pending").neq("source", "couple").order("created_at", { ascending: false }).order("id").limit(MAX_LIST_ROWS),
-    client.from("event_guests").select("id, full_name, phone, invited_party_size").eq("event_id", eventId).limit(MAX_LIST_ROWS),
+    selectAllPages(
+      (from, to) => client.from("event_guests").select("id, full_name, phone, invited_party_size").eq("event_id", eventId).order("id").range(from, to),
+      "event_guests (answers)",
+    ),
   ]);
-  if (pending.error) throw pending.error;
   if (resolved.error) throw resolved.error;
-  if (guests.error) throw guests.error;
-  const guestRows = checkListBound(guests.data, "event_guests (answers)");
   const byId = new Map(guestRows.map((g) => [g.id, g]));
-  const rows = [...(pending.data as unknown as AnswerRow[]), ...checkListBound(resolved.data as unknown as AnswerRow[], "event_rsvp_answers")].sort(
+  const rows = [...(pending as unknown as AnswerRow[]), ...checkListBound(resolved.data as unknown as AnswerRow[], "event_rsvp_answers")].sort(
     (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),
   );
   return rows.map((a) => {
