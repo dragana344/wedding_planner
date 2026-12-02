@@ -16,7 +16,7 @@ import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
 import { getGuestStats } from "@/lib/couple/guests";
 import { getEventFeatures } from "@/lib/entitlements/server";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
-import { getHomeCounts } from "@/lib/couple/home-counts";
+import { getHomeCounts, EMPTY_HOME_COUNTS } from "@/lib/couple/home-counts";
 import { buildHomeSteps } from "@/lib/couple/home-steps";
 import "./home.css";
 import { menusChangedText } from "@/lib/couple/guest-menus";
@@ -45,7 +45,7 @@ export default async function CoupleDashboardPage() {
     getEventFeatures(eventId),
     getHomeCounts(eventId).catch((e) => {
       console.error("Could not load the home counts", e);
-      return { photoCount: 0, greetingCount: 0, confirmedRoomIds: [] as string[] };
+      return EMPTY_HOME_COUNTS;
     }),
   ]);
   // Project B §3: a mini-event never gets a seating editor — this read-only
@@ -71,13 +71,16 @@ export default async function CoupleDashboardPage() {
   const confirmedPeople = guestStats?.totalAttending ?? summary.guestStats.totalAttending;
   const home = buildHomeSteps({
     agendaCount: summary.agendaCount,
-    hasMenu: summary.menus.length > 0,
     hasInvitation: summary.hasInvitation,
+    isWedding: summary.event_type === "wedding",
+    coOrganizerCount: counts.coOrganizerCount,
     guestTotal: summary.guestStats.total,
+    invitationsSent: summary.guestStats.invitationsSent,
     confirmedPeople,
+    pendingGuests: Math.max(0, summary.guestStats.total - summary.guestStats.confirmed - summary.guestStats.declined),
     rooms: isMini ? [] : summary.rooms,
     confirmedRoomIds: counts.confirmedRoomIds,
-    budgetEstimated: summary.budgetTotalEstimated,
+    reminderSet: counts.reminderSet,
     checklist: summary.checklistStats,
     photoCount: counts.photoCount,
     greetingCount: counts.greetingCount,

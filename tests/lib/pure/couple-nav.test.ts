@@ -44,19 +44,31 @@ describe("couple navigation: account", () => {
 });
 
 describe("couple navigation: numbered steps", () => {
-  it("numbers the steps in order, one seating step per room", () => {
+  it("lists the ten steps of the design, one seating entry per room (both step 4)", () => {
     const items = buildCoupleNavItems([{ id: "r1", name: "Сала" }, { id: "r2", name: "Тераса" }]);
     expect(items.filter((i) => i.step).map((i) => [i.step, i.label])).toEqual([
-      [1, "Агенда"], [2, "Мени"], [3, "Покана"], [4, "Гости"],
-      [5, "Распоред — Сала"], [6, "Распоред — Тераса"],
-      [7, "Буџет"], [8, "Чеклиста"], [9, "Албум"], [10, "Честитки"], [11, "Преземи сè"],
+      [1, "Агенда"], [2, "Покана"], [3, "Ко-организатори"],
+      [4, "Маси и покани — Сала"], [4, "Маси и покани — Тераса"],
+      [5, "Потсетник"], [6, "Гости и потврди"], [7, "Видео-честитки"], [8, "Фотографии"],
+      [9, "Планер"], [10, "Пакети"],
     ]);
   });
 
-  it("has no seating step without rooms (mini-event)", () => {
+  it("gives a mini-event a step 4 without a seating editor", () => {
     const items = buildCoupleNavItems([]);
     expect(items.some((i) => i.href.startsWith("/couple/seating"))).toBe(false);
-    expect(items.filter((i) => i.step).length).toBe(9);
+    expect(items.filter((i) => i.step).map((i) => i.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it("keeps Мени outside the steps, ungrouped at the top", () => {
+    const menu = buildCoupleNavItems([]).find((i) => i.href === "/couple/menu");
+    expect(menu?.group).toBeUndefined();
+    expect(menu?.step).toBeUndefined();
+  });
+
+  it("has unique hrefs (they are the React keys)", () => {
+    const hrefs = buildCoupleNavItems([{ id: "r1", name: "Сала" }]).map((i) => i.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });
 
@@ -66,9 +78,10 @@ describe("matchCoupleNavItem", () => {
   it("matches the exact and prefixed routes", () => {
     expect(matchCoupleNavItem("/couple", items)?.href).toBe("/couple");
     expect(matchCoupleNavItem("/couple/budget", items)?.href).toBe("/couple/budget");
+    expect(matchCoupleNavItem("/couple/guests", items)?.href).toBe("/couple/guests");
   });
 
-  it("returns undefined for a route with no nav entry (e.g. /couple/packages), instead of falling back to the first item", () => {
-    expect(matchCoupleNavItem("/couple/packages", items)).toBeUndefined();
+  it("returns undefined for a route with no nav entry (e.g. /couple/messages), instead of falling back to the first item", () => {
+    expect(matchCoupleNavItem("/couple/messages", items)).toBeUndefined();
   });
 });
