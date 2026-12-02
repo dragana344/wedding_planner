@@ -19,7 +19,7 @@
 //   party size 1..50, quantities 1..100 000, money 0..1e12.
 
 import { z } from "zod";
-import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "@/lib/venue/event-end";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
 

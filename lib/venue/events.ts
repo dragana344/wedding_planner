@@ -12,6 +12,7 @@ import { toMenuSubmission, type MenuSubmission, type MenuSubmissionRow } from "@
 import type { SnapshotElement } from "@/lib/venue/room-presets";
 import { normalizeEventTypeLabel } from "@/lib/venue/event-display";
 import { rethrowSpaceConflict, spaceConflictError } from "@/lib/venue/space";
+import { PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
 import { DEFAULT_RSVP_DEADLINE_DAYS, RSVP_DEADLINE_AFTER_EVENT_ERROR, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
 
 /** Lifecycle of an event as tracked by venue staff. Mirrors the DB check constraint. */
@@ -870,20 +871,6 @@ export async function isVenueStaffForEvent(
   if (!event) return false;
 
   return event.venue_id === staff.venue_id;
-}
-
-export const DEPOSIT_OVER_TOTAL_ERROR = "Капарот не може да биде поголем од вкупната цена.";
-
-/** The form's check before saving finance: a deposit above the agreed price is a typing mistake. */
-export function depositExceedsTotal(totalPrice: string, depositPaid: string): boolean {
-  return totalPrice !== "" && depositPaid !== "" && Number(depositPaid) > Number(totalPrice);
-}
-
-export const PAID_BELOW_DEPOSIT_ERROR = "Платеното вкупно не може да биде помало од капарот.";
-
-/** 0187: "Платено вкупно" includes the deposit, so it can't be less than it. */
-export function paidBelowDeposit(amountPaid: string, depositPaid: string): boolean {
-  return amountPaid !== "" && depositPaid !== "" && Number(amountPaid) < Number(depositPaid);
 }
 
 /**

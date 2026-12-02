@@ -1,5 +1,5 @@
 import type { EventType, EventStatus } from "./events";
-import { depositExceedsTotal, DEPOSIT_OVER_TOTAL_ERROR } from "./events";
+import { depositExceedsTotal, DEPOSIT_OVER_TOTAL_ERROR } from "./event-finance";
 import { parseCoupleContacts } from "./event-contacts";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "./event-end";
 import { transliterateToSlug } from "./transliterate";

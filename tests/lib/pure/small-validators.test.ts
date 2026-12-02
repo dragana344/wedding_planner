@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { formatMkDate, formatVenueDateTime } from "@/lib/date";
 import { formatDen } from "@/lib/money";
-import { depositExceedsTotal } from "@/lib/venue/events";
+import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/event-finance";
 import { isPhoneNumber } from "@/lib/venue/venue-profile";
 
 describe("formatMkDate", () => {
@@ -24,6 +24,25 @@ describe("depositExceedsTotal", () => {
     expect(depositExceedsTotal("120000", "20000")).toBe(false);
     expect(depositExceedsTotal("", "20000")).toBe(false);
     expect(depositExceedsTotal("120000", "")).toBe(false);
+  });
+});
+
+describe("paidBelowDeposit", () => {
+  it("flags a total paid below the deposit", () => {
+    expect(paidBelowDeposit("10000", "20000")).toBe(true);
+  });
+  it("accepts a total paid equal to or above the deposit, and blank fields", () => {
+    expect(paidBelowDeposit("20000", "20000")).toBe(false);
+    expect(paidBelowDeposit("50000", "20000")).toBe(false);
+    expect(paidBelowDeposit("", "20000")).toBe(false);
+    expect(paidBelowDeposit("10000", "")).toBe(false);
+  });
+});
+
+describe("event finance messages", () => {
+  it("keep the exact wording the venue sees", () => {
+    expect(DEPOSIT_OVER_TOTAL_ERROR).toBe("Капарот не може да биде поголем од вкупната цена.");
+    expect(PAID_BELOW_DEPOSIT_ERROR).toBe("Платеното вкупно не може да биде помало од капарот.");
   });
 });
 
