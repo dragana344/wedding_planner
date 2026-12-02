@@ -81,6 +81,21 @@ describe("getReminder / setReminder (A10)", () => {
 // Far-off years: the cron handles every due event in the (shared) test
 // database, so these dates keep it to this file's events.
 describe("runDueReminders (A10)", () => {
+  it("reaches every guest of an event past 1000 guests", async () => {
+    const sent = mockResend();
+    const id = await newEvent("2095-09-20");
+    await upsertInvitation(id, { template_id: "elegant-gold", message: null });
+    await admin.from("event_feature_overrides").insert({ event_id: id, feature_key: "max_guests", enabled: true, limit_value: null });
+    const rows = Array.from({ length: 1205 }, (_, i) => ({ event_id: id, full_name: `Гостин ${i}`, email: `g${i}@big.example.mk`, rsvp_status: "confirmed" }));
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await admin.from("event_guests").insert(rows.slice(i, i + 500));
+      if (error) throw error;
+    }
+    const result = await runDueReminders(new Date("2095-09-05T08:00:00Z"), "https://kadesum.mk");
+    expect(result.find((r) => r.eventId === id)).toEqual({ eventId: id, sent: 1205, failed: 0 });
+    expect(sent.filter((m) => m.to[0].endsWith("@big.example.mk"))).toHaveLength(1205);
+  }, 120_000);
+
   it("emails confirmed and 'later' guests once, with their personal link, and marks the reminder sent", async () => {
     const sent = mockResend();
     const id = await newEvent("2091-09-20");
