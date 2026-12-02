@@ -37,6 +37,7 @@ import type { SeatingProposalView } from "@/lib/seating/types";
 import type { RoomPreset } from "@/lib/venue/room-presets";
 import type { ProposalSnapshotElement } from "@/lib/seating/proposals";
 import { diffProposalElements } from "@/lib/seating/proposal-diff";
+import { guestSeatCapacity } from "@/lib/seating/capacity";
 
 const PALETTE_BUTTON_CLASS =
   "rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-lilac-dark hover:text-lilac-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700";
@@ -451,12 +452,13 @@ export function EventSeatingPage({
     return layoutElements.filter((el) => el.element_type === "table" && el.table_type_id === tableTypeId).length;
   }
 
-  const seatedCount = layoutElements
-    .filter((el) => el.element_type === "table")
-    .reduce((sum, el) => {
-      const tableType = el.table_type_id ? tableTypes.find((tt) => tt.id === el.table_type_id) : null;
-      return sum + (tableType?.seats ?? 0);
-    }, 0);
+  const seatedCount = guestSeatCapacity(
+    layoutElements.map((el) => ({
+      element_type: el.element_type,
+      table_role: el.table_role,
+      seats: el.table_type_id ? tableTypes.find((tt) => tt.id === el.table_type_id)?.seats : undefined,
+    })),
+  );
 
   async function handleAddMovable(type: LayoutElementType) {
     setError(null);
