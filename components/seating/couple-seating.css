@@ -6,10 +6,12 @@
 
 .cs-page {
   --cs-gold: #c9a24a;
-  --cs-gold-dark: #a8822f;
+  /* Text colours darkened to meet WCAG AA (4.5:1) on the ivory card and
+     tint — #a8822f / #8a7d64 measured 3.5 / 4.0 (axe, strict a11y pages). */
+  --cs-gold-dark: #86671f;
   --cs-gold-tint: #faf3e2;
   --cs-ink: #2e2617;
-  --cs-muted: #8a7d64;
+  --cs-muted: #756a54;
   --cs-line: #eaddbf;
   --cs-card: #fffdf8;
   padding: 18px 22px 28px;

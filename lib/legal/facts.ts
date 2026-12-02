@@ -41,6 +41,8 @@ export const RETENTION_FACTS = {
   coupleSessionDays: 30,
   /** Live: lib/couple/rsvp-remember.ts REMEMBER_SECONDS — the shared-link "remember me" token a guest's browser keeps (localStorage, 0179). */
   rsvpRememberDays: 180,
+  /** Live: lib/media/device.ts ALBUM_DEVICE_COOKIE_DAYS — the album page's device cookie (group D, 0200). */
+  albumDeviceCookieDays: 365,
   /** Live: pg_cron job in migration 0037. */
   rateLimitCounterDays: 1,
   /** Supabase managed backups (BACKUPS.md). */

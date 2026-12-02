@@ -34,14 +34,14 @@ export function StorageMeter({ usage }: { usage: StorageUsage }) {
       </ul>
       {b.full && (
         <p className="s4-meter-full" role="alert">
-          Просторот е полн — гостите не можат да прикачуваат нови фотографии.
+          Просторот е полн.
         </p>
       )}
       {/* A plain link, not next/link: /couple/packages is Session 1's page, and until
           it exists the router's prefetch of it never settles (seen in e2e). */}
       {!unlimited && (
         <a className="s4-meter-cta" href="/couple/packages">
-          Активирајте дополнителен пакет за повеќе простор
+          Повеќе простор →
         </a>
       )}
     </section>

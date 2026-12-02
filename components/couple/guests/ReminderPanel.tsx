@@ -16,10 +16,18 @@ export interface ReminderView {
   isDefault: boolean;
   sentAt: string | null;
   sentCount: number;
+  /** The event's date changed and took the reminder with it (0203), or switched it off: too close to send on time (0204). Optional for older callers. */
+  dateChange?: "moved" | "reset" | "too_close" | null;
 }
 
 function formatSkopje(iso: string): string {
   return formatVenueDateTime(iso, { time: true });
+}
+
+/** "05.07.2027 10:00" on the Skopje clock, for the date-change note. */
+function formatSkopjePadded(iso: string): string {
+  const local = isoToSkopjeLocal(iso);
+  return `${local.slice(8, 10)}.${local.slice(5, 7)}.${local.slice(0, 4)} ${local.slice(11, 16)}`;
 }
 
 /**
@@ -68,7 +76,8 @@ export function ReminderPanel({
   const toRemind = guests.filter(
     (g) =>
       (g.rsvp_status === "confirmed" || g.rsvp_status === "later") &&
-      (!share.emailEnabled || !g.email) &&
+      // Switched off by the date change: nobody gets the email, so everyone is offered here.
+      (!share.emailEnabled || !g.email || reminder.dateChange === "too_close") &&
       (!organizerSide || g.side === organizerSide),
   );
 
@@ -78,9 +87,18 @@ export function ReminderPanel({
         Потсетник до гостите
       </h2>
       <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
-        Email до гостите што потврдиле или ќе одговорат подоцна
-        {reminder.isDefault ? " — стандардно 15 дена пред настанот во 10:00." : "."}
+        Email до гостите што потврдиле или ќе одговорат подоцна.
       </p>
+
+      {reminder.dateChange && !done ? (
+        <p role="status" style={{ margin: 0, padding: "8px 12px", borderRadius: 9, background: "var(--gold-tint)", fontSize: 13.5 }}>
+          {reminder.dateChange === "too_close"
+            ? "Потсетникот не е испратен автоматски — датумот е преблиску. Испратете го рачно ако сакате."
+            : reminder.dateChange === "reset"
+              ? `Датумот на настанот е променет — потсетникот е вратен на стандардното време: ${formatSkopjePadded(reminder.sendAt)}.`
+              : `Датумот на настанот е променет — потсетникот е поместен на ${formatSkopjePadded(reminder.sendAt)}.`}
+        </p>
+      ) : null}
 
       {done ? (
         <p style={{ margin: 0, fontSize: 14 }}>
@@ -90,20 +108,18 @@ export function ReminderPanel({
         </p>
       ) : (
         <form onSubmit={save} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-          <span role="group" aria-label="Кога да се прати потсетникот" style={{ display: "flex", gap: 6 }}>
+          <span role="group" aria-label="Кога да се прати потсетникот" className="cg-remind-when">
             <input
               type="date"
               aria-label="Датум на потсетникот"
               className="fld"
-              style={{ width: "auto" }}
               value={when.slice(0, 10)}
               onChange={(e) => setWhen(`${e.target.value}T${when.slice(11, 16)}`)}
               required
             />
             <TimeInput
               aria-label="Време на потсетникот"
-              className="fld"
-              style={{ width: "6.5em" }}
+              className="fld cg-remind-time"
               value={when.slice(11, 16)}
               onChange={(time) => setWhen(`${when.slice(0, 10)}T${time}`)}
               required
@@ -113,9 +129,6 @@ export function ReminderPanel({
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             Прати потсетник по email
           </label>
-          <p className="ev-hint" style={{ flexBasis: "100%", margin: 0 }}>
-            Потсетниците се праќаат еднаш дневно, претпладне. Ако изберете подоцнежен час, пораката оди следното утро.
-          </p>
           <button type="submit" className="btn btn-ghost">
             Зачувај потсетник
           </button>
@@ -123,7 +136,7 @@ export function ReminderPanel({
       )}
       {!share.emailEnabled ? (
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--warn)" }}>
-          Праќањето email не е вклучено: потсетникот ќе замине кога ќе се вклучи. Дотогаш потсетете ги гостите рачно.
+          Email не е вклучен — потсетете ги гостите рачно.
         </p>
       ) : null}
       {notice ? <p style={{ margin: 0, fontSize: 13.5, color: "var(--ok)" }}>{notice}</p> : null}

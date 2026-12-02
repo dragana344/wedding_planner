@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { Fragment, useState } from "react";
+import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { BUDGET_CATEGORIES, getBudgetCategoryLabel } from "@/lib/couple/budget-categories";
 import { BUDGET_SUGGESTIONS, type BudgetSuggestion } from "@/lib/couple/budget-suggestions";
-import type { BudgetItem, BudgetSummary } from "@/lib/couple/budget";
+import type { BudgetItem, BudgetPayment, BudgetSummary } from "@/lib/couple/budget";
 import { Icon } from "@/components/venue/shell/Icon";
 import { SprigIcon } from "@/components/seating/couple-icons";
 import { formatDen } from "@/lib/money";
+import { todayIn } from "@/lib/date";
 import "@/components/seating/couple-seating.css";
 import "./BudgetClient.css";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { confirmDelete } from "@/components/shared/ConfirmDelete";
 
 interface ItemFormState {
   category: string;
@@ -66,6 +68,45 @@ function toInput(form: ItemFormState) {
   };
 }
 
+/**
+ * What "Измени" saves: the line's own fields and the version the form was
+ * opened with (a save over someone else's newer change is refused). What is
+ * paid is not part of it — that is the line's payments.
+ */
+function toEditInput(form: ItemFormState, updatedAt: string | null) {
+  return {
+    category: form.category,
+    custom_label: form.category === "other" ? form.custom_label || null : null,
+    name: form.name,
+    estimated_amount: form.estimated_amount ? Number(form.estimated_amount) : null,
+    notes: form.notes || null,
+    ...(updatedAt ? { updated_at: updatedAt } : {}),
+  };
+}
+
+/** One payment being added (paymentId null) or changed, under its line. */
+interface PaymentFormState {
+  itemId: string;
+  paymentId: string | null;
+  amount: string;
+  paid_on: string;
+  paid_by: string;
+  note: string;
+}
+
+/** "2027-06-12" → "12.06.2027". */
+function dayText(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : iso;
+}
+
+/** The totals follow the lines: the venue's own line plus every item. */
+function withItems(prev: BudgetSummary, items: BudgetItem[]): BudgetSummary {
+  const totalEstimated = items.reduce((sum, i) => sum + (i.estimated_amount ?? 0), 0) + (prev.venue.estimated_amount ?? 0);
+  const totalPaid = items.reduce((sum, i) => sum + i.paid_amount, 0) + (prev.venue.paid_amount ?? 0);
+  return { ...prev, items, totalEstimated, totalPaid, remaining: totalEstimated - totalPaid };
+}
+
 /** paid/estimated as a 0-100 fill percentage for a row's mini bar. No
  * estimate recorded yet: full when anything was paid, otherwise empty —
  * there's no "percent of nothing" to show. */
@@ -117,6 +158,19 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addingSuggestionId, setAddingSuggestionId] = useState<string | null>(null);
+  // The `updated_at` the open "Измени" form started from (group D decision 3).
+  const [editVersion, setEditVersion] = useState<string | null>(null);
+  // Someone else saved the line being edited: their version, shown above the form.
+  const [conflict, setConflict] = useState<{ item: BudgetItem; message: string } | null>(null);
+  // Shown under the line it is about (the add form has its own `error`).
+  const [itemError, setItemError] = useState<{ itemId: string; message: string } | null>(null);
+  const [paymentsOpen, setPaymentsOpen] = useState<Set<string>>(new Set());
+  const [paymentForm, setPaymentForm] = useState<PaymentFormState | null>(null);
+  const [savingPayment, setSavingPayment] = useState(false);
+
+  function replaceItem(updated: BudgetItem) {
+    setSummary((prev) => withItems(prev, sortBudgetItems(prev.items.map((i) => (i.id === updated.id ? updated : i)))));
+  }
 
   function applyCreated(created: BudgetItem) {
     setSummary((prev) => ({
@@ -181,56 +235,132 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
 
   function startEdit(item: BudgetItem) {
     setEditingId(item.id);
+    setEditVersion(item.updated_at ?? null);
+    setConflict(null);
+    setItemError(null);
     setEditForm({
+      ...EMPTY_FORM,
       category: item.category,
       custom_label: item.custom_label ?? "",
       name: item.name,
       estimated_amount: item.estimated_amount?.toString() ?? "",
-      paid_amount: item.paid_amount.toString(),
-      paid_by: item.paid_by ?? "",
-      payment_date: item.payment_date ?? "",
       notes: item.notes ?? "",
     });
   }
 
   function cancelEdit() {
     setEditingId(null);
+    setConflict(null);
+    setItemError(null);
   }
 
   async function handleSaveEdit(itemId: string) {
-    setError(null);
+    setItemError(null);
     try {
       const updated: BudgetItem = await jsonOrThrow(
         await fetch(`/api/couple/budget/${itemId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(toInput(editForm)),
+          body: JSON.stringify(toEditInput(editForm, editVersion)),
         })
       );
-      setSummary((prev) => {
-        const items = sortBudgetItems(prev.items.map((i) => (i.id === itemId ? updated : i)));
-        const totalEstimated = items.reduce((sum, i) => sum + (i.estimated_amount ?? 0), 0) + (prev.venue.estimated_amount ?? 0);
-        const totalPaid = items.reduce((sum, i) => sum + i.paid_amount, 0) + (prev.venue.paid_amount ?? 0);
-        return { ...prev, items, totalEstimated, totalPaid, remaining: totalEstimated - totalPaid };
-      });
+      replaceItem(updated);
+      setConflict(null);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не успеа ажурирањето на ставката.");
+      if (err instanceof StaleSaveError) {
+        // Someone else saved this line meanwhile. Their version goes into the
+        // list and above the form; what was typed stays in the form, and the
+        // next "Зачувај" applies it on top of the new version.
+        const current = err.current as BudgetItem;
+        replaceItem(current);
+        setConflict({ item: current, message: err.message });
+        setEditVersion(current.updated_at ?? null);
+        return;
+      }
+      setItemError({ itemId, message: err instanceof Error ? err.message : "Не успеа ажурирањето на ставката." });
     }
   }
 
   async function handleDelete(itemId: string) {
-    setError(null);
+    // One stray tap must not lose the line and everything paid for it.
+    const item = summary.items.find((i) => i.id === itemId);
+    if (!confirmDelete(item?.name, "ставката", "Плаќањата за неа исто така се бришат.")) return;
+    setItemError(null);
     try {
       await jsonOrThrow(await fetch(`/api/couple/budget/${itemId}`, { method: "DELETE" }));
-      setSummary((prev) => {
-        const items = prev.items.filter((i) => i.id !== itemId);
-        const totalEstimated = items.reduce((sum, i) => sum + (i.estimated_amount ?? 0), 0) + (prev.venue.estimated_amount ?? 0);
-        const totalPaid = items.reduce((sum, i) => sum + i.paid_amount, 0) + (prev.venue.paid_amount ?? 0);
-        return { ...prev, items, totalEstimated, totalPaid, remaining: totalEstimated - totalPaid };
-      });
+      setSummary((prev) => withItems(prev, prev.items.filter((i) => i.id !== itemId)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не успеа бришењето на ставката.");
+      setItemError({ itemId, message: err instanceof Error ? err.message : "Не успеа бришењето на ставката." });
+    }
+  }
+
+  function togglePayments(itemId: string) {
+    setPaymentsOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }
+
+  function startAddPayment(itemId: string) {
+    setItemError(null);
+    setPaymentForm({ itemId, paymentId: null, amount: "", paid_on: todayIn(), paid_by: "", note: "" });
+  }
+
+  function startEditPayment(payment: BudgetPayment) {
+    setItemError(null);
+    setPaymentForm({
+      itemId: payment.item_id,
+      paymentId: payment.id,
+      amount: payment.amount.toString(),
+      paid_on: payment.paid_on ?? "",
+      paid_by: payment.paid_by ?? "",
+      note: payment.note ?? "",
+    });
+  }
+
+  async function handleSavePayment(e: React.FormEvent) {
+    e.preventDefault();
+    if (!paymentForm) return;
+    const { itemId, paymentId } = paymentForm;
+    setItemError(null);
+    setSavingPayment(true);
+    try {
+      // The answer is the whole line: its payments in order and the new total.
+      const updated: BudgetItem = await jsonOrThrow(
+        await fetch(`/api/couple/budget/${itemId}/payments${paymentId ? `/${paymentId}` : ""}`, {
+          method: paymentId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            amount: Number(paymentForm.amount),
+            paid_on: paymentForm.paid_on || null,
+            paid_by: paymentForm.paid_by || null,
+            note: paymentForm.note || null,
+          }),
+        })
+      );
+      replaceItem(updated);
+      setPaymentForm(null);
+    } catch (err) {
+      setItemError({ itemId, message: err instanceof Error ? err.message : "Не успеа зачувувањето на плаќањето." });
+    } finally {
+      setSavingPayment(false);
+    }
+  }
+
+  async function handleDeletePayment(payment: BudgetPayment) {
+    if (!confirmDelete(null, `плаќањето од ${formatDen(payment.amount)}`)) return;
+    setItemError(null);
+    try {
+      const updated: BudgetItem = await jsonOrThrow(
+        await fetch(`/api/couple/budget/${payment.item_id}/payments/${payment.id}`, { method: "DELETE" })
+      );
+      replaceItem(updated);
+      if (paymentForm?.paymentId === payment.id) setPaymentForm(null);
+    } catch (err) {
+      setItemError({ itemId: payment.item_id, message: err instanceof Error ? err.message : "Не успеа бришењето на плаќањето." });
     }
   }
 
@@ -255,11 +385,119 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
     setExpandedCategories(allExpanded ? new Set() : new Set(groups.map((g) => g.id)));
   }
 
+  function renderPaymentForm(form: PaymentFormState) {
+    const setField = (patch: Partial<PaymentFormState>) => setPaymentForm({ ...form, ...patch });
+    return (
+      <form onSubmit={handleSavePayment} className="bg-payment-form">
+        <input
+          className="fld"
+          type="number"
+          min="1"
+          step="any"
+          required
+          placeholder="Износ"
+          aria-label="Износ на плаќањето"
+          value={form.amount}
+          onChange={(e) => setField({ amount: e.target.value })}
+        />
+        <input
+          className="fld"
+          type="date"
+          aria-label="Датум на плаќањето"
+          value={form.paid_on}
+          onChange={(e) => setField({ paid_on: e.target.value })}
+        />
+        <input
+          className="fld"
+          placeholder="Кој платил"
+          aria-label="Кој платил"
+          maxLength={60}
+          value={form.paid_by}
+          onChange={(e) => setField({ paid_by: e.target.value })}
+        />
+        <input
+          className="fld"
+          placeholder="Белешка (опционално)"
+          aria-label="Белешка за плаќањето"
+          maxLength={200}
+          value={form.note}
+          onChange={(e) => setField({ note: e.target.value })}
+        />
+        <div className="bg-edit-actions">
+          <button type="submit" disabled={savingPayment} className="cs-btn cs-btn-primary">
+            {form.paymentId ? "Зачувај плаќање" : "Додади плаќање"}
+          </button>
+          <button type="button" onClick={() => setPaymentForm(null)} className="cs-btn">
+            Откажи
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  // The line's payments (0201): date, amount, who. Read-only after the event.
+  function renderPayments(item: BudgetItem) {
+    const form = paymentForm?.itemId === item.id ? paymentForm : null;
+    return (
+      <div className="bg-payments" role="group" aria-label={`Плаќања за ${item.name}`}>
+        <p className="bg-payments-title">Плаќања</p>
+        {item.payments.length === 0 ? <p className="bg-payments-empty">Сè уште нема плаќања.</p> : null}
+        {item.payments.map((p) => {
+          if (form?.paymentId === p.id) return <Fragment key={p.id}>{renderPaymentForm(form)}</Fragment>;
+          const day = p.paid_on ? dayText(p.paid_on) : "без датум";
+          return (
+            <div key={p.id} className="bg-payment">
+              <span className="bg-payment-day">{day}</span>
+              <span className="bg-payment-amount">{formatDen(p.amount)}</span>
+              <span className="bg-payment-who">{[p.paid_by, p.note].filter(Boolean).join(" · ")}</span>
+              {readOnly ? null : (
+                <span className="bg-item-actions">
+                  <button type="button" onClick={() => startEditPayment(p)} aria-label={`Измени плаќање од ${day}, ${formatDen(p.amount)}`} className="bg-action">
+                    <Icon name="edit" size="sm" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePayment(p)}
+                    aria-label={`Избриши плаќање од ${day}, ${formatDen(p.amount)}`}
+                    className="bg-action bg-action-danger"
+                  >
+                    <Icon name="trash" size="sm" />
+                  </button>
+                </span>
+              )}
+            </div>
+          );
+        })}
+        {readOnly ? null : form && form.paymentId === null ? (
+          renderPaymentForm(form)
+        ) : (
+          <button type="button" onClick={() => startAddPayment(item.id)} className="bg-action bg-payment-add">
+            <Icon name="plus" size="sm" />
+            Додади плаќање
+          </button>
+        )}
+      </div>
+    );
+  }
+
   function renderItemRow(item: BudgetItem) {
+    const rowError = itemError?.itemId === item.id ? <p className="cs-error">{itemError.message}</p> : null;
     if (editingId === item.id) {
       return (
         <div key={item.id} className="bg-edit-row">
-          <input className="fld" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+          {conflict?.item.id === item.id ? (
+            // Their version, so the two can be compared; the form below still holds what was typed here.
+            <div className="bg-conflict" role="alert">
+              <p className="bg-conflict-title">{conflict.message}</p>
+              <p>
+                Сега е: „{conflict.item.name}“ · проценето {conflict.item.estimated_amount !== null ? formatDen(conflict.item.estimated_amount) : "—"}
+                {conflict.item.notes ? ` · ${conflict.item.notes}` : ""}
+              </p>
+              <p>Вашиот текст е подолу. „Зачувај“ го запишува врз новата верзија, „Откажи“ ја остава неа.</p>
+            </div>
+          ) : null}
+          {rowError}
+          <input className="fld" aria-label="Назив на ставката" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
           <input
             className="fld"
             placeholder="Проценет износ"
@@ -267,28 +505,6 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
             type="number"
             value={editForm.estimated_amount}
             onChange={(e) => setEditForm({ ...editForm, estimated_amount: e.target.value })}
-          />
-          <input
-            className="fld"
-            placeholder="Платено досега"
-            aria-label="Платено досега"
-            type="number"
-            value={editForm.paid_amount}
-            onChange={(e) => setEditForm({ ...editForm, paid_amount: e.target.value })}
-          />
-          <input
-            className="fld"
-            placeholder="Платено од"
-            aria-label="Платено од"
-            value={editForm.paid_by}
-            onChange={(e) => setEditForm({ ...editForm, paid_by: e.target.value })}
-          />
-          <input
-            className="fld"
-            type="date"
-            aria-label="Датум на плаќање"
-            value={editForm.payment_date}
-            onChange={(e) => setEditForm({ ...editForm, payment_date: e.target.value })}
           />
           <textarea
             className="fld"
@@ -309,29 +525,46 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
       );
     }
     const pct = fillPercent(item.paid_amount, item.estimated_amount);
+    const rest = item.estimated_amount !== null ? item.estimated_amount - item.paid_amount : null;
+    const showPayments = paymentsOpen.has(item.id);
     return (
-      <div key={item.id} className="bg-item">
-        <div className="bg-item-main">
-          <p className="bg-item-name">{item.category === "other" && item.custom_label ? item.custom_label : item.name}</p>
-          <div className="bg-row-track">
-            <span style={{ width: `${pct}%` }} />
+      <Fragment key={item.id}>
+        <div className="bg-item">
+          <div className="bg-item-main">
+            <p className="bg-item-name">{item.category === "other" && item.custom_label ? item.custom_label : item.name}</p>
+            <div className="bg-row-track">
+              <span style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+          <span className="bg-item-amount">
+            Платено {formatDen(item.paid_amount)} од {item.estimated_amount !== null ? formatDen(item.estimated_amount) : "—"}
+            {rest !== null ? (
+              <span className="bg-item-rest">{rest >= 0 ? `Преостанато ${formatDen(rest)}` : `Преплатено ${formatDen(-rest)}`}</span>
+            ) : null}
+          </span>
+          <div className="bg-item-actions">
+            <button type="button" onClick={() => togglePayments(item.id)} aria-expanded={showPayments} aria-label={`Плаќања за ${item.name}`} className="bg-action">
+              Плаќања ({item.payments.length})
+            </button>
+            {readOnly ? null : (
+              <>
+                <span className="bg-action-div" aria-hidden />
+                <button type="button" onClick={() => startEdit(item)} aria-label={`Измени ${item.name}`} className="bg-action">
+                  <Icon name="edit" size="sm" />
+                  Измени
+                </button>
+                <span className="bg-action-div" aria-hidden />
+                <button type="button" onClick={() => handleDelete(item.id)} aria-label={`Избриши ${item.name}`} className="bg-action bg-action-danger">
+                  <Icon name="trash" size="sm" />
+                  Избриши
+                </button>
+              </>
+            )}
           </div>
         </div>
-        <span className="bg-item-amount">
-          {formatDen(item.paid_amount)} од {item.estimated_amount !== null ? formatDen(item.estimated_amount) : "—"}
-        </span>
-        <div className="bg-item-actions">
-          <button type="button" onClick={() => startEdit(item)} aria-label={`Измени ${item.name}`} className="bg-action">
-            <Icon name="edit" size="sm" />
-            Измени
-          </button>
-          <span className="bg-action-div" aria-hidden />
-          <button type="button" onClick={() => handleDelete(item.id)} aria-label={`Избриши ${item.name}`} className="bg-action bg-action-danger">
-            <Icon name="trash" size="sm" />
-            Избриши
-          </button>
-        </div>
-      </div>
+        {rowError}
+        {showPayments ? renderPayments(item) : null}
+      </Fragment>
     );
   }
 
@@ -488,6 +721,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
                     id="budget-paid-by"
                     className="fld"
                     placeholder="пр. Вашето име / компанија"
+                    maxLength={60}
                     value={form.paid_by}
                     onChange={(e) => setForm({ ...form, paid_by: e.target.value })}
                   />

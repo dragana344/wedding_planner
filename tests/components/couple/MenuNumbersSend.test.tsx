@@ -24,11 +24,11 @@ describe("MenuNumbersSend", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<MenuNumbersSend />);
-    fireEvent.click(await screen.findByRole("button", { name: "Испрати ги бројките до салата" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
     fireEvent.click(screen.getByRole("button", { name: "Потврди и испрати" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Уште 1 гостин нема конечен одговор.");
     await waitFor(() => expect(gets).toBe(2));
-    expect(await screen.findByText(/Без одговор: Ана Петрова/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ана Петрова/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
     // Bug fix: the confirm dialog stays open on a failed send. A guest going
     // "not done" while it's open now needs an estimate (0182): the empty
@@ -43,8 +43,8 @@ describe("MenuNumbersSend", () => {
   ])("coupleReminder %s: reminder banner shown = %s when nothing was sent", async (coupleReminder, shown) => {
     vi.stubGlobal("fetch", vi.fn(() => json({ ...stateWith([]), stage: "couple_reminder", coupleReminder })));
     render(<MenuNumbersSend />);
-    await screen.findByRole("button", { name: "Испрати ги бројките до салата" });
-    const banner = screen.queryByText("Испратете ги конечните бројки до салата");
+    await screen.findByRole("button", { name: "Испрати бројки до салата" });
+    const banner = screen.queryByText("Испратете ги бројките до салата");
     expect(Boolean(banner)).toBe(shown);
   });
 
@@ -52,7 +52,7 @@ describe("MenuNumbersSend", () => {
     const latest = { id: "s1", sentAt: "2026-10-05T09:05:00Z", sentBy: "x", numbers, seenAt: null, seenBy: null, source: "couple", unanswered: null };
     vi.stubGlobal("fetch", vi.fn(() => json({ ...stateWith([]), latest, stage: "couple_reminder", coupleReminder: true })));
     render(<MenuNumbersSend />);
-    await screen.findByText(/Испратено на/);
-    expect(screen.queryByText("Испратете ги конечните бројки до салата")).toBeNull();
+    await screen.findByText(/Испратено /);
+    expect(screen.queryByText("Испратете ги бројките до салата")).toBeNull();
   });
 });

@@ -29,7 +29,7 @@ describe("InvitationClient", () => {
     render(<InvitationClient initialInvitation={null} coupleNames="Ана & Марко" eventDate="2027-06-15" allTemplates={false} />);
     const premium = screen.getByRole("button", { name: /Кралско писмо/ });
     expect(premium).toBeDisabled();
-    expect(premium).toHaveTextContent("не е во вашиот пакет");
+    expect(premium).toHaveTextContent("заклучено");
     expect(screen.getByRole("button", { name: /Класичен минималист/ })).toBeEnabled();
   });
 
@@ -200,5 +200,33 @@ describe("InvitationClient", () => {
         expect.objectContaining({ method: "POST" })
       )
     );
+  });
+
+  it("keeps the chosen design and message and shows the new version when someone else saved meanwhile (409)", async () => {
+    const loaded = { event_id: "e1", template_id: "romantic-floral", message: "Стара порака", photo_path: null, public_slug: "existing-slug", updated_at: "2026-11-01T10:00:00.000000+00:00" };
+    const theirs = { ...loaded, message: "Нивна порака", updated_at: "2026-11-01T10:05:00.000000+00:00" };
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...theirs, message: "Моја порака", updated_at: "2026-11-01T10:06:00.000000+00:00" }) });
+    render(<InvitationClient initialInvitation={loaded} coupleNames="Ана & Марко" eventDate="2027-06-15" />);
+
+    fireEvent.change(screen.getByLabelText("Порака (опционално)"), { target: { value: "Моја порака" } });
+    fireEvent.click(screen.getByRole("button", { name: /зачувај промени/i }));
+
+    expect(await screen.findByText("Некој друг го измени ова во меѓувреме.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("порака: „Нивна порака“");
+    expect(screen.getByLabelText("Порака (опционално)")).toHaveValue("Моја порака");
+    expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)).toEqual({
+      template_id: "romantic-floral",
+      message: "Моја порака",
+      updated_at: loaded.updated_at,
+    });
+
+    // Saving again goes on top of the new version.
+    fireEvent.click(screen.getByRole("button", { name: /зачувај промени/i }));
+    expect(await screen.findByText("Поканата е зачувана.")).toBeInTheDocument();
+    expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[1][1].body).updated_at).toBe(theirs.updated_at);
+    expect(screen.queryByText("Некој друг го измени ова во меѓувреме.")).not.toBeInTheDocument();
   });
 });

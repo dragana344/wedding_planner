@@ -44,6 +44,20 @@ function matchesMenuFilter(guest: Guest, filter: string, menuIds: string[]): boo
   return (guest.menu_counts[filter] ?? 0) > 0;
 }
 
+/**
+ * The import result (group D decision 5e): how many were added and, by name,
+ * who was skipped for already being on the list — the server sends the first
+ * 30 names, the rest are "и уште N".
+ */
+function importResultText(result: { imported: number; skipped: number; skippedNames?: string[] }): string {
+  const added = `Додадени: ${result.imported}.`;
+  if (result.skipped === 0) return added;
+  const names = result.skippedNames ?? [];
+  if (names.length === 0) return `${added} Прескокнати (веќе постојат): ${result.skipped}.`;
+  const more = result.skipped - names.length;
+  return `${added} Прескокнати (веќе постојат): ${names.join(", ")}${more > 0 ? ` и уште ${more}` : ""}.`;
+}
+
 type SentFilter = "" | "sent" | "unsent";
 
 const COLUMN_STYLE: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
@@ -318,7 +332,7 @@ export function GuestsClient({
         }),
       );
       await reload();
-      setNotice(`Додадени: ${result.imported}. Прескокнати (веќе на листата): ${result.skipped}.`);
+      setNotice(importResultText(result));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не успеа увозот на гостите.");
     } finally {
@@ -441,8 +455,7 @@ export function GuestsClient({
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {organizerSide ? (
         <p className="ev" style={{ margin: 0, fontSize: 14 }}>
-          Најавени сте како ко-организатор за страната на {organizerSide === "bride" ? "невестата" : "младоженецот"}: ги гледате сите гости, а праќате
-          покани на гостите од вашата страна.
+          Ко-организатор, страна на {organizerSide === "bride" ? "невестата" : "младоженецот"}: покани праќате само за вашата страна.
         </p>
       ) : null}
       <GuestsSummary stats={stats} canSendNumbers={!organizerSide} />
@@ -609,7 +622,11 @@ export function GuestsClient({
             />
           </label>
         </div>
-        {notice ? <p style={{ color: "var(--ok)", fontSize: 13.5, margin: 0 }}>{notice}</p> : null}
+        {notice ? (
+          <p role="status" style={{ color: "var(--ok)", fontSize: 13.5, margin: 0, overflowWrap: "anywhere" }}>
+            {notice}
+          </p>
+        ) : null}
 
         {isWedding ? (
           <>

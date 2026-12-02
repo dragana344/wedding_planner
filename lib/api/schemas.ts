@@ -88,7 +88,6 @@ const optionalText = (max: number) => z.string().max(max).nullable().optional();
 const finite = z.number().finite();
 const cm = finite.min(-CM_MAX).max(CM_MAX);
 const positiveCm = finite.positive().max(CM_MAX);
-const money = finite.min(0).max(MONEY_MAX);
 /** `<input type="time">` value ("HH:MM", optionally with seconds) or "". */
 const timeOfDay = z.string().regex(/^(?:(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?)?$/);
 /** `<input type="date">` value ("YYYY-MM-DD") or "". */
@@ -100,6 +99,17 @@ const dateOnly = z.string().regex(/^(?:\d{4}-\d{2}-\d{2})?$/);
  * full_name: "..." }`) is rejected instead of falling through to a full edit.
  */
 const noType = { type: z.undefined().optional() };
+
+/**
+ * Group D decision 3: the `updated_at` the form loaded the row with. A save
+ * made from an older version is refused with a 409 (lib/api/stale.ts); left
+ * out, nothing is checked.
+ */
+export const loadedUpdatedAt = z
+  .string()
+  .max(64)
+  .refine((v) => !Number.isNaN(Date.parse(v)))
+  .optional();
 
 // ---------------------------------------------------------------------------
 // Params
@@ -138,7 +148,7 @@ const agendaFields = z.object({
 export const agendaCreateBody = agendaFields;
 export const agendaUpdateBody = z.union([
   z.object({ type: z.literal("move"), direction: z.enum(["up", "down"]) }),
-  agendaFields,
+  agendaFields.extend({ updated_at: loadedUpdatedAt }),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -156,15 +166,34 @@ export const BUDGET_CATEGORY_IDS = [
   "other",
 ] as const;
 
+export const BUDGET_PAID_BY_MAX = 60;
+export const BUDGET_PAYMENT_NOTE_MAX = 200;
+// The database takes amounts below MONEY_MAX (0201 and the items' own checks), not MONEY_MAX itself.
+const budgetMoney = finite.min(0).lt(MONEY_MAX);
+
 export const budgetItemBody = z.object({
   category: z.enum(BUDGET_CATEGORY_IDS),
   custom_label: optionalText(NAME_MAX),
   name,
-  estimated_amount: money.nullable().optional(),
-  paid_amount: money.nullable().optional(),
-  paid_by: optionalText(NAME_MAX),
+  estimated_amount: budgetMoney.nullable().optional(),
+  // "Платено досега" becomes the line's first payment: the same limits as a payment's.
+  paid_amount: budgetMoney.nullable().optional(),
+  paid_by: optionalText(BUDGET_PAID_BY_MAX),
   payment_date: dateOnly.nullable().optional(),
   notes: optionalText(TEXT_MAX),
+});
+// 0201: what is paid lives in the line's payments, so an edit carries only
+// the line's own fields (z.object drops the rest) and the version it loaded.
+export const budgetItemUpdateBody = budgetItemBody
+  .omit({ paid_amount: true, paid_by: true, payment_date: true })
+  .extend({ updated_at: loadedUpdatedAt });
+
+export const budgetPaymentParams = z.object({ id: uuid, paymentId: uuid });
+export const budgetPaymentBody = z.object({
+  amount: finite.positive({ error: "Внесете износ поголем од 0." }).lt(MONEY_MAX),
+  paid_on: dateOnly.nullable().optional(),
+  paid_by: optionalText(BUDGET_PAID_BY_MAX),
+  note: optionalText(BUDGET_PAYMENT_NOTE_MAX),
 });
 
 // ---------------------------------------------------------------------------
@@ -240,7 +269,7 @@ export const guestUpdateBody = z.union([
   }),
   // 0179: "Поканети лица" (null clears it).
   z.object({ type: z.literal("invited"), invited_party_size: partySize.nullable() }),
-  guestFields,
+  guestFields.extend({ updated_at: loadedUpdatedAt }),
 ]);
 
 export const INVITATION_CHANNELS = ["whatsapp", "viber", "sms", "email", "link"] as const;
@@ -293,6 +322,7 @@ export const invitationBody = z.object({
   // so only its shape and length are bounded.
   template_id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   message: optionalText(INVITATION_MESSAGE_MAX),
+  updated_at: loadedUpdatedAt,
 });
 
 // ---------------------------------------------------------------------------
@@ -311,6 +341,7 @@ export const noteBody = z.object({
   title: optionalText(NAME_MAX),
   content: z.string().max(NOTE_CONTENT_MAX).nullable().optional(),
 });
+export const noteUpdateBody = noteBody.extend({ updated_at: loadedUpdatedAt });
 
 // ---------------------------------------------------------------------------
 // Couple: seating
@@ -626,6 +657,8 @@ export const coupleAnswerBody = z.object(
     allergies: z.string().max(300, { error: "Алергиите се предолги (најмногу 300 знаци)." }).nullable().optional(),
     comment: z.string().max(500, { error: "Коментарот е предолг (најмногу 500 знаци)." }).nullable().optional(),
     household_names: householdNames.optional(),
+    // Group D decision 3: the guest's `updated_at` when "Внеси одговор" opened.
+    updated_at: loadedUpdatedAt,
   },
   { error: RSVP_INVALID_ERROR },
 );
@@ -753,6 +786,12 @@ export const changeManagerPasswordBody = z.object(
   },
   { error: PASSWORD_LENGTH_ERROR },
 );
+
+/** Group D 4b: the couple (or a co-organizer) changes their own password on "Сметка". */
+export const couplePasswordChangeBody = z.object({
+  current_password: z.string({ error: CURRENT_PASSWORD_REQUIRED_ERROR }).min(1, { error: CURRENT_PASSWORD_REQUIRED_ERROR }).max(1000),
+  new_password: newPassword,
+});
 
 export const regenerateEventPasswordBody = z.object(
   { password: newPassword },

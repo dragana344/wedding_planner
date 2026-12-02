@@ -5,6 +5,8 @@ import { setUpCouple } from "./helpers";
 // Session 4 acceptance: a guest on a phone opens the album link and uploads
 // ten photos; the couple sees them, hides one and downloads the album as a
 // ZIP. (0151: greetings moved to the invitation — see invitation-rsvp.spec.)
+// Group D: the guest sees their own uploads on the same phone and can delete
+// any of them; the couple's moderation is not shown to the guest.
 
 test("guest uploads photos; the couple moderates and downloads", async ({ page, anonPage }) => {
   await setUpCouple(page);
@@ -31,8 +33,20 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   await anonPage.getByLabel("Изберете фотографии и видеа").setInputFiles(
     Array.from({ length: 10 }, (_, i) => ({ name: `IMG_${i}.jpg`, mimeType: "image/jpeg", buffer: JPEG })),
   );
-  await expect(anonPage.getByText("10 / 10 прикачени")).toBeVisible({ timeout: 60_000 });
-  await expect(anonPage.locator(".ga-error")).toHaveCount(0); // not role=alert: Next's route announcer has it too
+  await expect(anonPage.getByText("10 прикачени", { exact: true })).toBeVisible({ timeout: 60_000 });
+  // Nothing failed, waited or was skipped (not role=alert: Next's route announcer has it too).
+  await expect(anonPage.locator(".ga-error, .ga-problems, .ga-notice")).toHaveCount(0);
+  await expect(anonPage.getByRole("button", { name: "Обиди се повторно" })).toHaveCount(0);
+
+  // "Вашите прикачени": the guest's own ten, on this phone; one is deleted again.
+  const mine = anonPage.getByRole("region", { name: "Вашите прикачени" });
+  await expect(mine.getByRole("img", { name: "Фотографија" })).toHaveCount(10);
+  anonPage.once("dialog", (dialog) => void dialog.accept());
+  await mine.getByRole("button", { name: "Избриши" }).first().click();
+  await expect(mine.getByRole("img", { name: "Фотографија" })).toHaveCount(9);
+  // Still there after a reload: the cookie remembers the phone.
+  await anonPage.reload();
+  await expect(anonPage.getByRole("region", { name: "Вашите прикачени" }).getByRole("img", { name: "Фотографија" })).toHaveCount(9);
 
   // Greetings are no longer sent from here.
   await expect(anonPage.getByRole("button", { name: "Испрати честитка" })).toHaveCount(0);
@@ -40,10 +54,13 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   // The couple.
   await page.reload();
   const photos = page.getByRole("img", { name: "Фотографија од Тетка Роса" });
-  await expect(photos).toHaveCount(10);
+  await expect(photos).toHaveCount(9);
   const first = page.locator("[data-testid^='photo-']").first();
   await first.getByRole("button", { name: "Скриј" }).click();
   await expect(first.getByText("Скриена")).toBeVisible();
+  // The guest isn't told: the hidden photo is still among their own.
+  await anonPage.reload();
+  await expect(anonPage.getByRole("region", { name: "Вашите прикачени" }).getByRole("img", { name: "Фотографија" })).toHaveCount(9);
 
   // Through the link, like the couple would (the session cookie is Secure, so
   // Playwright's API client wouldn't send it over http to 127.0.0.1).

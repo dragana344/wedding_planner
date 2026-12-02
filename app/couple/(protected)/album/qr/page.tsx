@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { getOrCreateAlbumToken } from "@/lib/media/album";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { parsePrintDesign } from "@/lib/media/print-designs";
@@ -13,13 +14,16 @@ export default async function AlbumQrPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const [token, summary] = await Promise.all([getOrCreateAlbumToken(eventId), getEventSummary(eventId)]);
   return (
-    <main style={{ padding: "18px 22px 28px" }}>
+    <main>
+      <div className="cs-page">
+        <CoupleHeader coupleNames={summary.couple_names} title="QR картички" subtitle="За масите или како постер" />
       <AlbumQrPrint
         guestPath={`/e/${token}`}
         options={parsePrintOptions(params)}
         eventType={summary.event_type}
         design={parsePrintDesign(params, summary.event_type)}
       />
+      </div>
     </main>
   );
 }

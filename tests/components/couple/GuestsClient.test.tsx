@@ -285,7 +285,7 @@ describe("GuestsClient CSV (A20)", () => {
   it("uploads a CSV, then reloads the list and says how many were added", async () => {
     const imported = makeGuest({ id: "g5", full_name: "Увезен Гостин" });
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ imported: 1, skipped: 1 }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ imported: 1, skipped: 1, skippedNames: ["Ана Петровска"] }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ guests: [...guests, imported], stats: makeStats({ total: 2 }) }) });
     render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
 
@@ -293,10 +293,34 @@ describe("GuestsClient CSV (A20)", () => {
     fireEvent.change(screen.getByLabelText("Увези CSV"), { target: { files: [file] } });
 
     expect(await screen.findByText("Увезен Гостин")).toBeInTheDocument();
-    expect(screen.getByText("Додадени: 1. Прескокнати (веќе на листата): 1.")).toBeInTheDocument();
+    expect(screen.getByText("Додадени: 1. Прескокнати (веќе постојат): Ана Петровска.")).toBeInTheDocument();
     const [url, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(url).toBe("/api/couple/guests/import");
     expect(JSON.parse(init.body)).toEqual({ csv: "Име и презиме\nУвезен Гостин\nАна Петровска\n" });
+  });
+
+  it("names the skipped guests, the first 30 and then 'и уште N' (decision 5e)", async () => {
+    const names = Array.from({ length: 30 }, (_, i) => `Гостин ${i + 1}`);
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ imported: 0, skipped: 34, skippedNames: names }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ guests, stats }) });
+    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
+
+    fireEvent.change(screen.getByLabelText("Увези CSV"), { target: { files: [new File(["Име и презиме\n"], "gosti.csv", { type: "text/csv" })] } });
+
+    const result = await screen.findByText(/Прескокнати \(веќе постојат\)/);
+    expect(result).toHaveTextContent(`Додадени: 0. Прескокнати (веќе постојат): ${names.join(", ")} и уште 4.`);
+  });
+
+  it("says only how many were added when nobody was skipped", async () => {
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ imported: 2, skipped: 0, skippedNames: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ guests, stats }) });
+    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
+
+    fireEvent.change(screen.getByLabelText("Увези CSV"), { target: { files: [new File(["Име и презиме\n"], "gosti.csv", { type: "text/csv" })] } });
+
+    expect(await screen.findByText("Додадени: 2.")).toBeInTheDocument();
   });
 });
 
@@ -402,7 +426,7 @@ describe("GuestsClient for a co-organizer (A12)", () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ seat: null }) });
     render(<GuestsClient initialGuests={[mine, theirs]} initialStats={stats} eventType="wedding" share={share} organizerSide="groom" />);
 
-    expect(screen.getByText(/Најавени сте како ко-организатор за страната на младоженецот/)).toBeInTheDocument();
+    expect(screen.getByText(/Ко-организатор, страна на младоженецот/)).toBeInTheDocument();
     expect(screen.getByText("Невестин Гостин")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Прати покана на Младоженецов Гостин" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Прати покана на Невестин Гостин" })).not.toBeInTheDocument();
@@ -427,7 +451,7 @@ describe("GuestsClient without personal invite links in the package", () => {
     expect(screen.queryByRole("button", { name: "Масовно праќање" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Детали за Ана Петровска" }));
     const dialog = await screen.findByRole("dialog", { name: "Ана Петровска" });
-    expect(within(dialog).getByText("Праќањето персонални покани не е вклучено во вашиот пакет.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Не е вклучено во вашиот пакет.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
   });
 });
@@ -515,7 +539,7 @@ describe("GuestsClient menu counts", () => {
 
   it("0181: the venue changed the menus — a warning with the count, one tap filters to those guests", () => {
     render(<GuestsClient initialGuests={[done, incomplete, declined]} initialStats={{ ...statsTwo, menuRechoose: 1 }} eventType="birthday" />);
-    expect(screen.getByText("Менијата се променети — 1 гостин треба повторно да избере мени")).toBeInTheDocument();
+    expect(screen.getByText("Променето мени — 1 гостин да избере повторно")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Прикажи ги" }));
     expect(screen.getByLabelText("Филтер по мени")).toHaveValue("none");
     expect(names()).toEqual(["Борис"]);
@@ -540,10 +564,10 @@ describe("GuestsClient menu counts", () => {
     expect(screen.getByText("Гостите можат да одговорат до 28.05.2027.")).toBeInTheDocument();
   });
 
-  it("summary shows totals and \"Уште N гости немаат конечен одговор\"", () => {
+  it("summary shows totals and how many have answered", () => {
     render(<GuestsClient initialGuests={[done, incomplete, declined]} initialStats={statsTwo} eventType="birthday" />);
     expect(screen.getByText(/Класично 4 · Посно 1/)).toBeInTheDocument();
-    expect(screen.getByText("Уште 1 гостин нема конечен одговор")).toBeInTheDocument();
+    expect(screen.getByText(/^Одговориле \d+ \/ \d+$/)).toBeInTheDocument();
   });
 
   it("GuestDetail edits counts only when 2+ menus", async () => {

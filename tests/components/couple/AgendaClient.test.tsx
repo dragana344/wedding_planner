@@ -81,13 +81,57 @@ describe("AgendaClient", () => {
     expect(sent.map_url).toBe("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Ресторан Панорама, Водно бб, Скопје"));
   });
 
-  it("deletes an item", async () => {
+  it("deletes an item after the couple confirms", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     renderAgenda();
 
     fireEvent.click(screen.getAllByRole("button", { name: /избриши/i })[0]);
 
     await waitFor(() => expect(screen.queryByText("Собирање гости")).not.toBeInTheDocument());
+    expect(confirm).toHaveBeenCalledWith("Да се избрише „Собирање гости“?");
+    expect(global.fetch).toHaveBeenCalledWith("/api/couple/agenda/a1", { method: "DELETE" });
+    confirm.mockRestore();
+  });
+
+  it("deletes nothing when the confirmation is cancelled", () => {
+    global.fetch = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderAgenda();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /избриши/i })[0]);
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.getByText("Собирање гости")).toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it("keeps the typed text and shows the new version when someone else changed the item meanwhile (409)", async () => {
+    const loaded = { ...items[0], updated_at: "2026-10-01T10:00:00.000000+00:00" };
+    const theirs = { ...loaded, title: "Дочек на гости", time: "16:30", updated_at: "2026-10-01T10:05:00.000000+00:00" };
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...theirs, title: "Мој наслов", updated_at: "2026-10-01T10:06:00.000000+00:00" }) });
+    renderAgenda([loaded, items[1]]);
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^измени$/i })[0]);
+    fireEvent.change(screen.getByLabelText("Измени наслов"), { target: { value: "Мој наслов" } });
+    fireEvent.click(screen.getByRole("button", { name: /^зачувај$/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Некој друг го измени ова во меѓувреме.");
+    expect(alert).toHaveTextContent("16:30 · Дочек на гости");
+    // The form is still open with what was typed.
+    expect(screen.getByLabelText("Измени наслов")).toHaveValue("Мој наслов");
+    expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body).updated_at).toBe(loaded.updated_at);
+
+    // Saving again goes on top of the new version.
+    fireEvent.click(screen.getByRole("button", { name: /^зачувај$/i }));
+    await waitFor(() => expect(screen.getByText("Мој наслов")).toBeInTheDocument());
+    expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[1][1].body).updated_at).toBe(theirs.updated_at);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("edits an item's title and saves via PATCH, keeping its place", async () => {

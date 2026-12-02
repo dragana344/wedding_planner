@@ -164,12 +164,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Editor */
-.nt .nt-editor {
+/* Editor: a fold-out card like Чеклиста's "+ Додај задача". */
+.nt .nt-editor-head {
+  padding: 0;
+}
+.nt .nt-add-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  background: none;
+  color: var(--cs-gold-dark);
+  font: inherit;
+  cursor: pointer;
+}
+.nt .nt-caret {
+  margin-left: auto;
+  transform: rotate(180deg);
+  transition: transform 0.15s;
+}
+.nt .nt-add-toggle[aria-expanded="false"] .nt-caret {
+  transform: none;
+}
+.nt .nt-add-toggle[aria-expanded="false"] {
+  border-bottom: 0;
+}
+.nt .nt-editor-head:has(.nt-add-toggle[aria-expanded="false"]) {
+  border-bottom: 0;
+}
+.nt .nt-editor-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
+  padding: 16px 20px 20px;
 }
 .nt .nt-field {
   display: flex;
@@ -209,26 +238,13 @@
   gap: 8px;
 }
 
-.nt .nt-back {
-  display: none;
-}
 @media (max-width: 1100px) {
+  /* One column: the editor card first, then the list, like Буџет and Чеклиста. */
   .nt .nt-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* One at a time: the list, or the note being written. */
   .nt .nt-editor {
-    display: none;
-  }
-  .nt .nt-grid.is-editing .nt-editor {
-    display: flex;
-  }
-  .nt .nt-grid.is-editing .nt-list {
-    display: none;
-  }
-  .nt .nt-back {
-    display: inline-flex;
-    align-self: flex-start;
+    order: -1;
   }
 }
 @media (max-width: 640px) {
@@ -249,4 +265,63 @@
   .nt .nt-actions {
     flex-wrap: wrap;
   }
+}
+
+/* Someone else saved this note meanwhile (group D): their version, above the
+ * editor that still holds what the person typed. */
+.nt .nt-conflict {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--cs-gold);
+  border-radius: 10px;
+  background: var(--cs-gold-tint);
+  color: var(--cs-ink);
+}
+.nt .nt-conflict-msg {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+}
+.nt .nt-conflict-theirs {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--cs-line);
+  border-radius: 8px;
+  background: var(--cs-card);
+}
+.nt .nt-conflict-title {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.nt .nt-conflict-text {
+  margin: 0;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nt .nt-conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Text left unsent on an earlier visit, offered back (group D). */
+.nt .nt-unsent {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--cs-line);
+  border-radius: 10px;
+  background: var(--cs-gold-tint);
+  color: var(--cs-ink);
+}
+.nt .nt-unsent-msg {
+  margin: 0;
+  font-size: 13.5px;
+}
+/* An emptied note stays in the list until it is deleted. */
+.nt .nt-row-title.is-empty {
+  font-style: italic;
+  color: var(--cs-muted);
 }

@@ -31,6 +31,8 @@ import * as agendaRoute from "@/app/api/couple/agenda/route";
 import * as agendaIdRoute from "@/app/api/couple/agenda/[id]/route";
 import * as budgetRoute from "@/app/api/couple/budget/route";
 import * as budgetIdRoute from "@/app/api/couple/budget/[id]/route";
+import * as budgetPaymentsRoute from "@/app/api/couple/budget/[id]/payments/route";
+import * as budgetPaymentIdRoute from "@/app/api/couple/budget/[id]/payments/[paymentId]/route";
 import * as checklistRoute from "@/app/api/couple/checklist/route";
 import * as checklistIdRoute from "@/app/api/couple/checklist/[id]/route";
 import * as subtasksRoute from "@/app/api/couple/checklist/[id]/subtasks/route";
@@ -48,6 +50,8 @@ import * as guestsExportRoute from "@/app/api/couple/guests/export/route";
 import * as guestsImportRoute from "@/app/api/couple/guests/import/route";
 import * as guestsSentRoute from "@/app/api/couple/guests/sent/route";
 import * as guestsEmailRoute from "@/app/api/couple/guests/email/route";
+import * as accountPasswordRoute from "@/app/api/couple/account/password/route";
+import { hashSessionToken } from "@/lib/couple/session-hash";
 import * as coOrganizersRoute from "@/app/api/couple/co-organizers/route";
 import * as coOrganizerIdRoute from "@/app/api/couple/co-organizers/[id]/route";
 import * as reminderRoute from "@/app/api/couple/reminder/route";
@@ -98,6 +102,7 @@ interface EventFixture {
   roomId: string;
   guestId: string;
   budgetId: string;
+  budgetPaymentId: string;
   checklistId: string;
   subtaskId: string;
   agendaIds: [string, string];
@@ -211,6 +216,14 @@ async function createEventFixture(tag: "A" | "B"): Promise<EventFixture> {
     estimated_amount: 1000,
     paid_amount: 100,
   });
+  // 0201: a payment of its own on the item (the paid_amount above became another one).
+  const [budgetPayment] = await insert<{ id: string }>("event_budget_payments", {
+    item_id: budget.id,
+    event_id: event.id,
+    amount: 50,
+    paid_by: tag === "B" ? "B payer" : "A payer",
+    note: text("payment"),
+  });
   const [checklist] = await insert<{ id: string }>("event_checklist_items", {
     event_id: event.id,
     title: text("task"),
@@ -295,6 +308,7 @@ async function createEventFixture(tag: "A" | "B"): Promise<EventFixture> {
     answerId: answer.id,
     guestId: guest.id,
     budgetId: budget.id,
+    budgetPaymentId: budgetPayment.id,
     checklistId: checklist.id,
     subtaskId: subtask.id,
     agendaIds: [agenda[0].id, agenda[1].id],
@@ -327,6 +341,7 @@ async function snapshotEvent(f: EventFixture): Promise<Record<string, Row[]>> {
     event_seat_assignments: await byEvent("event_seat_assignments"),
     event_guests: await byEvent("event_guests"),
     event_budget_items: await byEvent("event_budget_items"),
+    event_budget_payments: await byEvent("event_budget_payments"),
     event_checklist_items: await byEvent("event_checklist_items"),
     event_checklist_subtasks: subtasks as Row[],
     event_agenda_items: await byEvent("event_agenda_items"),
@@ -354,6 +369,7 @@ function bSecrets(): string[] {
     B.eventId,
     B.guestId,
     B.budgetId,
+    B.budgetPaymentId,
     B.checklistId,
     B.subtaskId,
     ...B.agendaIds,
@@ -523,6 +539,38 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       DELETE: async () => {
         await call(budgetIdRoute.DELETE, { id: B.budgetId }, "DELETE");
         expect(await adminRow("event_budget_items", B.budgetId)).not.toBeNull();
+      },
+    },
+  },
+  "budget/[id]/payments/route.ts": {
+    module: budgetPaymentsRoute,
+    methods: {
+      POST: async () => {
+        expect((await call(budgetPaymentsRoute.POST, { id: B.budgetId }, "POST", { body: { amount: 5, paid_by: "planted" } })).status).toBe(400);
+        const own = await call(budgetPaymentsRoute.POST, { id: A.budgetId }, "POST", { body: { amount: 5, paid_by: "A new" } });
+        expect(own.status).toBe(200);
+        expect((own.json as Row).id).toBe(A.budgetId);
+      },
+    },
+  },
+  "budget/[id]/payments/[paymentId]/route.ts": {
+    module: budgetPaymentIdRoute,
+    methods: {
+      // B's payment named under B's item, and under A's own item: neither reaches it.
+      PATCH: async () => {
+        const body = { amount: 7, paid_by: "hijacked" };
+        expect((await call(budgetPaymentIdRoute.PATCH, { id: B.budgetId, paymentId: B.budgetPaymentId }, "PATCH", { body })).status).toBe(400);
+        expect((await call(budgetPaymentIdRoute.PATCH, { id: A.budgetId, paymentId: B.budgetPaymentId }, "PATCH", { body })).status).toBe(400);
+        const own = await call(budgetPaymentIdRoute.PATCH, { id: A.budgetId, paymentId: A.budgetPaymentId }, "PATCH", { body: { ...body, paid_by: "A edited" } });
+        expect(own.status).toBe(200);
+        expect((await adminRow("event_budget_payments", A.budgetPaymentId))!.paid_by).toBe("A edited");
+      },
+      DELETE: async () => {
+        await call(budgetPaymentIdRoute.DELETE, { id: B.budgetId, paymentId: B.budgetPaymentId }, "DELETE");
+        await call(budgetPaymentIdRoute.DELETE, { id: A.budgetId, paymentId: B.budgetPaymentId }, "DELETE");
+        expect(await adminRow("event_budget_payments", B.budgetPaymentId)).not.toBeNull();
+        expect((await call(budgetPaymentIdRoute.DELETE, { id: A.budgetId, paymentId: A.budgetPaymentId }, "DELETE")).status).toBe(200);
+        expect(await adminRow("event_budget_payments", A.budgetPaymentId)).toBeNull();
       },
     },
   },
@@ -728,7 +776,7 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       POST: async () => {
         const csv = `Име и презиме\n${RUN} imported guest\n`;
         const res = await call(guestsImportRoute.POST, NONE, "POST", { body: { csv, event_id: B.eventId } });
-        expect(res.json).toEqual({ imported: 1, skipped: 0 });
+        expect(res.json).toEqual({ imported: 1, skipped: 0, skippedNames: [] });
         const { data } = await admin.from("event_guests").select("event_id").eq("full_name", `${RUN} imported guest`);
         expect(data).toEqual([{ event_id: A.eventId }]);
       },
@@ -750,6 +798,36 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         expect(res.status).toBe(200);
         const { data } = await admin.from("event_co_organizers").select("event_id").eq("username", `${RUN}-a-co`).single();
         expect(data!.event_id).toBe(A.eventId);
+      },
+    },
+  },
+  "account/password/route.ts": {
+    module: accountPasswordRoute,
+    methods: {
+      // Group D 4b: the password that changes is the one of the session's own
+      // login. Event B's session cookie under event A's id changes nothing.
+      POST: async () => {
+        const id = await bCoOrganizer();
+        const cookie = `${RUN}-b-co-session`;
+        await admin.from("couple_sessions").upsert({
+          token: await hashSessionToken(cookie),
+          event_id: B.eventId,
+          organizer_id: id,
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        });
+        const before = await adminRow("event_co_organizers", id);
+        const res = await accountPasswordRoute.POST(
+          new NextRequest("http://localhost/api/couple/account/password", {
+            method: "POST",
+            headers: { [COUPLE_EVENT_HEADER]: A.eventId, "content-type": "application/json", cookie: `couple_session=${cookie}` },
+            body: JSON.stringify({ current_password: "b-co-password-1", new_password: "hijacked-password" }),
+          }),
+          { params: NONE },
+        );
+        expect(res.status).toBe(401);
+        expect((await adminRow("event_co_organizers", id))!.password_hash).toBe(before!.password_hash);
+        const { data: sessions } = await admin.from("couple_sessions").select("token").eq("event_id", B.eventId);
+        expect(sessions).toHaveLength(1);
       },
     },
   },

@@ -11,6 +11,7 @@ import { SprigIcon } from "@/components/seating/couple-icons";
 import "@/components/seating/couple-seating.css";
 import "./ChecklistClient.css";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { confirmDelete } from "@/components/shared/ConfirmDelete";
 
 function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onChanged: () => void; autoFocus: boolean }) {
   const [newTitle, setNewTitle] = useState("");
@@ -60,6 +61,7 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
   }
 
   async function handleDelete(subtaskId: string) {
+    if (!confirmDelete(item.subtasks.find((st) => st.id === subtaskId)?.title, "подзадачата")) return;
     setError(null);
     try {
       await jsonOrThrow(await fetch(`/api/couple/checklist/${item.id}/subtasks/${subtaskId}`, { method: "DELETE" }));
@@ -222,6 +224,7 @@ export function ChecklistClient({
   }
 
   async function handleDelete(itemId: string) {
+    if (!confirmDelete(items.find((i) => i.id === itemId)?.title, "задачата")) return;
     setError(null);
     try {
       await jsonOrThrow(await fetch(`/api/couple/checklist/${itemId}`, { method: "DELETE" }));

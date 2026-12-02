@@ -58,7 +58,16 @@ export type KeepsakeData = {
   greetings: { name: string; message: string; hasVideo: boolean; createdAt: string }[];
   budget: {
     venue: { estimated: number | null; paid: number | null };
-    items: { category: string; name: string; estimated: number | null; paid: number; paidBy: string | null; paymentDate: string | null; notes: string | null }[];
+    items: {
+      category: string;
+      name: string;
+      estimated: number | null;
+      /** The sum of `payments` (0201). */
+      paid: number;
+      notes: string | null;
+      /** Oldest first. */
+      payments: { amount: number; paidOn: string | null; paidBy: string | null; note: string | null }[];
+    }[];
     totalEstimated: number;
     totalPaid: number;
   };
@@ -86,6 +95,12 @@ export function guestMenuText(
   return parts.join(", ");
 }
 
+/** "2027-06-12" → "12.06.2027" (a payment's day in the book and the spreadsheet); null stays null. */
+export function dayText(iso: string | null): string | null {
+  const match = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
+  return match ? `${match[3]}.${match[2]}.${match[1]}` : null;
+}
+
 /** The couple's budget as the book and the spreadsheet show it (category labels, custom ones kept). */
 export function toKeepsakeBudget(summary: BudgetSummary): KeepsakeData["budget"] {
   return {
@@ -95,9 +110,8 @@ export function toKeepsakeBudget(summary: BudgetSummary): KeepsakeData["budget"]
       name: i.name,
       estimated: i.estimated_amount,
       paid: i.paid_amount,
-      paidBy: i.paid_by,
-      paymentDate: i.payment_date,
       notes: i.notes,
+      payments: i.payments.map((p) => ({ amount: p.amount, paidOn: p.paid_on, paidBy: p.paid_by, note: p.note })),
     })),
     totalEstimated: summary.totalEstimated,
     totalPaid: summary.totalPaid,

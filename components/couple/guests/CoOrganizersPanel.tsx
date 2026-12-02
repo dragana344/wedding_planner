@@ -102,7 +102,7 @@ export function CoOrganizersPanel({ initial }: { initial: CoOrganizerRow[] }) {
         Ко-организатори
       </h2>
       <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
-        Посебна најава за секоја страна: ги гледа сите гости, а праќа покани само на гостите од својата страна.
+        Посебна најава за секоја страна на семејството.
       </p>
 
       {rows.map((row) => (
@@ -124,7 +124,7 @@ export function CoOrganizersPanel({ initial }: { initial: CoOrganizerRow[] }) {
 
       {shown ? (
         <div role="status" style={{ background: "var(--gold-tint)", borderRadius: 9, padding: "10px 12px", fontSize: 13.5 }}>
-          Испратете ги овие податоци (лозинката не се прикажува повторно):
+          Зачувајте ја лозинката — не се прикажува повторно.
           <br />
           Најава: {origin}/couple/login · Корисничко име: <strong>{shown.username}</strong> · Лозинка: <strong>{shown.password}</strong>
         </div>

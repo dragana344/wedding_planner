@@ -79,6 +79,10 @@ export default function CoupleLoginPage({ searchParams }: { searchParams: Promis
         <button type="submit" disabled={isSubmitting} className="btn btn-gold" style={{ width: "100%", justifyContent: "center" }}>
           {isSubmitting ? "Се најавува..." : "Најави се"}
         </button>
+        {/* Group D 4a: there is no self-service reset — the venue issues a new password. */}
+        <p className="auth-status" style={{ margin: "16px 0 0", textAlign: "center" }}>
+          Ја заборавивте лозинката? Јавете се во локалот — тие можат да ви дадат нова.
+        </p>
       </form>
     </AuthScreen>
   );

@@ -106,6 +106,16 @@ describe("plan actions (spec §5, task 3.4)", () => {
   it("moves the default flag atomically and restores the previous default", async () => {
     const { data: before } = await admin.from("plans").select("id").eq("is_default", true).single();
     const previousDefaultId = before!.id;
+    // Every venue without its own plan follows the default one, and the DB
+    // test files run in parallel against one database: while this plan is the
+    // default, it must allow exactly what the real default does. Left as the
+    // test above set it (most limits off = 0), other files' event and guest
+    // inserts failed at random during this window.
+    const { data: realFeatures } = await admin.from("plan_features").select("feature_key, enabled, limit_value").eq("plan_id", previousDefaultId);
+    const { error: copyError } = await admin
+      .from("plan_features")
+      .upsert(realFeatures!.map((f) => ({ ...f, plan_id: created[0] })), { onConflict: "plan_id,feature_key" });
+    expect(copyError).toBeNull();
     try {
       await planActionCore.makeDefault({ planId: created[0] }, ctx);
       const { data } = await admin.from("plans").select("id").eq("is_default", true);

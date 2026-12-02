@@ -6,7 +6,9 @@ import { getAlbumByToken, type PublicAlbum } from "@/lib/media/album";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { LOCKED_MESSAGE, type FeatureKey } from "@/lib/entitlements/features";
 import { MAX_PHOTO_BYTES } from "@/lib/media/limits";
-import type { RateLimitRule } from "@/lib/security/rate-limit";
+import { albumDevice, withDeviceCookie, type AlbumDevice } from "@/lib/media/device";
+import { uuid } from "@/lib/api/schemas";
+import { checkRateLimit, type RateLimitRule, type RateLimitStore } from "@/lib/security/rate-limit";
 
 // Shared plumbing for the guests' album routes (/api/e/<token>/…). Kept here,
 // not in lib/api/schemas.ts and RATE_LIMITS, so parallel sessions editing
@@ -15,31 +17,84 @@ import type { RateLimitRule } from "@/lib/security/rate-limit";
 export const ALBUM_NOT_FOUND_ERROR = "Албумот не постои.";
 export const CONSENT_REQUIRED_ERROR = "Потребна е согласност за прикажување во албумот.";
 export const ALBUM_UPLOAD_ERROR = "Не успеа прикачувањето. Обидете се повторно.";
+export const OWN_UPLOAD_NOT_FOUND_ERROR = "Ова веќе не е во албумот.";
 export const GREETING_ERROR = "Не успеа испраќањето на честитката. Обидете се повторно.";
 
-/** SEC-002 budgets for the public album: generous for a wedding, tight for abuse. */
+/**
+ * SEC-002 budgets for the public album: generous for a wedding, tight for
+ * abuse. Uploads are counted per device (the album_device cookie,
+ * lib/media/device.ts), not per IP: a hall full of guests shares the venue's
+ * one Wi-Fi address. A request without the cookie (a device's very first
+ * upload, which is what sets it) is counted on its IP instead. A script can mint cookies, so two backstops stay behind the
+ * per-device budget: a high ceiling per IP and a cap per event.
+ */
 export const ALBUM_RATE_LIMITS = {
-  /** Photo uploads per guest (IP) per album. */
+  /** Photo uploads per device per album. */
   upload: { bucket: "album-upload", limit: 120, windowSeconds: 3600, failClosed: false },
+  /** Photo uploads from one IP to one album, whatever the cookies say. */
+  uploadPerIp: { bucket: "album-upload-ip", limit: 3000, windowSeconds: 3600, failClosed: false },
   /** All photo uploads to one album, whoever sends them. */
   uploadPerEvent: { bucket: "album-upload-event", limit: 3000, windowSeconds: 3600, failClosed: false },
   /**
-   * Videos (album videos on the QR page, greeting videos on the invitation)
-   * wait unconfirmed in a 500 MB-per-file bucket, so their
-   * starts are budgeted tighter than photos' (15 MB, own bucket); the
-   * per-event cap below is what bounds the storage, the per-IP one only has
-   * to survive a hall full of guests behind one Wi-Fi address.
+   * Album videos per device per album. Videos wait unconfirmed in a 500
+   * MB-per-file bucket, so their starts are budgeted tighter than photos'
+   * (15 MB, own bucket); the per-event cap is what bounds the storage.
    */
-  videoUpload: { bucket: "album-video", limit: 5, windowSeconds: 3600, failClosed: false },
-  videoUploadPerEvent: { bucket: "album-video-event", limit: 100, windowSeconds: 3600, failClosed: false },
+  videoUpload: { bucket: "album-video", limit: 30, windowSeconds: 3600, failClosed: false },
+  /** Below the event's cap, or it could never be reached first: one address minting cookies leaves half the event's budget to everyone else. */
+  videoUploadPerIp: { bucket: "album-video-ip", limit: 150, windowSeconds: 3600, failClosed: false },
+  videoUploadPerEvent: { bucket: "album-video-event", limit: 300, windowSeconds: 3600, failClosed: false },
+  /** "Вашите прикачени": listing and deleting, per IP per album (a backstop only). */
+  mine: { bucket: "album-mine", limit: 6000, windowSeconds: 3600, failClosed: false },
+  /** The video of a greeting sent from the invitation, per IP per invitation. */
+  greetingVideo: { bucket: "greeting-video", limit: 5, windowSeconds: 3600, failClosed: false },
   /** Greetings per IP per album. Guests on the venue's Wi-Fi share one IP. */
   greeting: { bucket: "greeting", limit: 10, windowSeconds: 3600, failClosed: false },
   /** Typing a name to unlock the greeting box before answering (0152), shared-link only. */
   greetingIdentify: { bucket: "greeting-identify", limit: 20, windowSeconds: 3600, failClosed: false },
 } satisfies Record<string, RateLimitRule>;
 
+export type AlbumUploadKind = "photo" | "video";
+
+/** What a guest reads when a budget is used up: a calm "later", never an error (the page shows it as a notice). */
+export const ALBUM_LIMIT_MESSAGES: Record<AlbumUploadKind, string> = {
+  photo: "Прикачивте многу фотографии — обидете се повторно за неколку минути.",
+  video: "Прикачивте многу видеа — обидете се повторно за неколку минути.",
+};
+
+type AlbumUploader = { token: string; eventId: string; device: AlbumDevice; ip: string };
+
+/**
+ * The budgets one upload start counts against, in the order they are checked:
+ * the device's own (the IP's when the request brought no valid cookie), the
+ * IP ceiling, then the event's. The first one used up answers, so a device
+ * over its own budget doesn't eat into the hall's or the event's.
+ */
+export function albumUploadLimits(kind: AlbumUploadKind, who: AlbumUploader): readonly (readonly [RateLimitRule, string])[] {
+  const L = ALBUM_RATE_LIMITS;
+  const [perDevice, perIp, perEvent] =
+    kind === "video" ? [L.videoUpload, L.videoUploadPerIp, L.videoUploadPerEvent] : [L.upload, L.uploadPerIp, L.uploadPerEvent];
+  const byIp = `${who.token}:${who.ip}`;
+  return [
+    [perDevice, who.device.fresh ? byIp : `${who.token}:device:${who.device.id}`],
+    [perIp, byIp],
+    [perEvent, who.eventId],
+  ];
+}
+
+/** Counts one upload start; a 429 with the calm message when a budget is used up, else null. */
+export async function checkAlbumUploadLimits(kind: AlbumUploadKind, who: AlbumUploader, store?: RateLimitStore): Promise<NextResponse | null> {
+  for (const [rule, subject] of albumUploadLimits(kind, who)) {
+    const limit = await checkRateLimit(rule, subject, store);
+    if (!limit.ok) return NextResponse.json({ error: ALBUM_LIMIT_MESSAGES[kind] }, { status: 429, headers: { "Retry-After": "300" } });
+  }
+  return null;
+}
+
 export const albumParams = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{22,64}$/) });
 type AlbumParams = z.infer<typeof albumParams>;
+/** One of the guest's own uploads: /api/e/<token>/mine/<id>. */
+export const ownUploadParams = albumParams.extend({ id: uuid });
 
 export const photoUploadBody = z.object({ bytes: z.number().int().min(1).max(MAX_PHOTO_BYTES + 1) });
 export const videoUploadBody = z.object({
@@ -93,26 +148,38 @@ export function lockedResponse(): NextResponse {
 /**
  * A public route under /api/e/<token>: the token must name an album (else
  * 404), and the album's event must have every one of the route's plan
- * `feature`s (else 403
- * with the locked message); then the handler gets the album alongside the
- * usual context. Every route here writes, so the gate always applies.
+ * `feature`s (else 403 with the locked message); then the handler gets the
+ * album and the caller's device alongside the usual context. Uploads name
+ * their features; listing and deleting one's own uploads name none, so they
+ * keep working after a downgrade. Only a route with `issueDevice` (the two
+ * upload starts) hands a device seen for the first time its cookie: opening
+ * the album page, or listing and deleting, never sets one.
  */
-export function withGuestAlbum<B>(
-  handler: (ctx: PublicHandlerContext<AlbumParams, B> & { album: PublicAlbum }) => Promise<Response>,
-  options: { body: ZodType<B>; fallbackError: string; feature: FeatureKey | readonly FeatureKey[] },
-): RouteHandler<AlbumParams> {
+export function withGuestAlbum<B = undefined, P extends AlbumParams = AlbumParams>(
+  handler: (ctx: PublicHandlerContext<P, B> & { album: PublicAlbum; device: AlbumDevice }) => Promise<Response>,
+  options: {
+    body?: ZodType<B>;
+    params?: ZodType<P>;
+    fallbackError: string;
+    feature?: FeatureKey | readonly FeatureKey[];
+    /** Set the device cookie with the response when the request brought none. */
+    issueDevice?: boolean;
+  },
+): RouteHandler<P> {
   const notFound = () => NextResponse.json({ error: ALBUM_NOT_FOUND_ERROR }, { status: 404 });
-  const { feature, ...rest } = options;
+  const { feature = [], issueDevice = false, params = albumParams as unknown as ZodType<P>, ...rest } = options;
   const features: readonly FeatureKey[] = typeof feature === "string" ? [feature] : feature;
-  return withPublic<AlbumParams, B>(
+  return withPublic<P, B>(
     async (ctx) => {
       const album = await getAlbumByToken(ctx.params.token);
       if (!album) return notFound();
       for (const key of features) {
         if (!(await eventHasFeature(album.eventId, key))) return lockedResponse();
       }
-      return handler({ ...ctx, album });
+      const device = albumDevice(ctx.request);
+      const response = await handler({ ...ctx, album, device });
+      return issueDevice ? withDeviceCookie(response, device) : response;
     },
-    { params: albumParams, invalidParamsError: ALBUM_NOT_FOUND_ERROR, ...rest },
+    { params, invalidParamsError: ALBUM_NOT_FOUND_ERROR, ...rest },
   );
 }

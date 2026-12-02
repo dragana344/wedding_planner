@@ -5,7 +5,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { inflateSync } from "zlib";
-import { bookTitle, renderWeddingBook } from "@/lib/couple/keepsake/book";
+import { bookTitle, paymentLines, renderWeddingBook } from "@/lib/couple/keepsake/book";
 import { emptyKeepsake, keepsakeFixture } from "./keepsake-fixture";
 
 // Group A task 7: the wedding book PDF. Text is checked with pdftotext when
@@ -77,6 +77,9 @@ describe("wedding book", () => {
       "Јагнешко печено",
       "Фотограф Марија",
       "340.000 ден",
+      // 0201: the item's payments, one line each.
+      "01.03.2027 · 15.000 ден · Ана · Капаро",
+      "20.05.2027 · 5.000 ден · Марко",
       "Нарачај торта",
       "Perfect — Ed Sheeran",
       "Ти си мојата љубов",
@@ -101,6 +104,21 @@ describe("wedding book", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect((pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(15);
   }, 60_000);
+
+  it("0201: a budget item's payments as lines; a lone payment with only an amount adds nothing", () => {
+    const [photographer, bouquet, band] = keepsakeFixture().budget.items;
+    expect(paymentLines(photographer.payments)).toEqual(["01.03.2027 · 15.000 ден · Ана · Капаро", "20.05.2027 · 5.000 ден · Марко"]);
+    expect(paymentLines(bouquet.payments)).toEqual([]);
+    expect(paymentLines(band.payments)).toEqual([]);
+    expect(paymentLines([{ amount: 3000, paidOn: null, paidBy: "Ана", note: null }])).toEqual(["3.000 ден · Ана"]);
+  });
+
+  it("0201: an item with many payments still renders (they run on over pages)", async () => {
+    const base = keepsakeFixture();
+    const payments = Array.from({ length: 150 }, (_, i) => ({ amount: 100, paidOn: "2027-03-01", paidBy: `Платил ${i + 1}`, note: null }));
+    const pdf = await renderWeddingBook({ ...base, budget: { ...base.budget, items: [{ ...base.budget.items[0], paid: 15000, payments }] } });
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  }, 30_000);
 
   it("names the book by event type", () => {
     expect(bookTitle({ isWedding: true })).toBe("Свадбена книга");

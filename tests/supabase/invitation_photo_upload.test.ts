@@ -72,7 +72,8 @@ describe("invitation photo upload (SEC-005)", () => {
     expect(uploadError).toBeNull();
 
     const { status, body } = await confirm(eventId, path);
-    expect(status).toBe(200);
+    // The route's own message in the failure, should this ever fail again on CI.
+    expect(status, JSON.stringify(body)).toBe(200);
     expect(body.photo_path).toMatch(new RegExp(`^${eventId}-\\d+\\.jpg$`));
     expect(await exists(path)).toBe(false); // moved out of the staging area
 

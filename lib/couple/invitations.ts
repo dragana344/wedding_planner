@@ -8,6 +8,7 @@ import { placesOf, type ProgramDish, type ProgramItem, type ProgramLocation } fr
 import { getEventMenus } from "@/lib/couple/menu";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { getVenueBranding } from "@/lib/venue/branding";
+import { StaleError } from "@/lib/api/stale";
 
 export interface Invitation {
   event_id: string;
@@ -15,6 +16,8 @@ export interface Invitation {
   message: string | null;
   photo_path: string | null;
   public_slug: string;
+  /** 0202: the version of the design and message — sent back with a save, so a stale one is refused. The photo does not move it. */
+  updated_at?: string;
 }
 
 export interface InvitationInput {
@@ -22,7 +25,7 @@ export interface InvitationInput {
   message: string | null;
 }
 
-const COLUMNS = "event_id, template_id, message, photo_path, public_slug";
+const COLUMNS = "event_id, template_id, message, photo_path, public_slug, updated_at";
 export const INVITATION_PHOTO_BUCKET = "invitation-photos";
 const BUCKET = INVITATION_PHOTO_BUCKET;
 
@@ -37,18 +40,24 @@ export async function getInvitation(eventId: string): Promise<Invitation | null>
   return data;
 }
 
-export async function upsertInvitation(eventId: string, input: InvitationInput): Promise<Invitation> {
+/**
+ * Saves the design and the message (creating the invitation the first time).
+ * `loadedUpdatedAt` is the `updated_at` the editor loaded: the save lands
+ * only on that version (checked in the same statement), otherwise a
+ * StaleError carries the invitation as it is now.
+ */
+export async function upsertInvitation(eventId: string, input: InvitationInput, loadedUpdatedAt?: string | null): Promise<Invitation> {
   const client = createServiceRoleClient();
   const existing = await getInvitation(eventId);
   if (existing) {
-    const { data, error } = await client
-      .from("event_invitations")
-      .update(input)
-      .eq("event_id", eventId)
-      .select(COLUMNS)
-      .single();
+    let query = client.from("event_invitations").update(input).eq("event_id", eventId);
+    if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+    const { data, error } = await query.select(COLUMNS).maybeSingle();
     if (error) throw error;
-    return data;
+    if (data) return data;
+    const current = await getInvitation(eventId);
+    if (current) throw new StaleError(current);
+    throw new Error("Поканата повеќе не постои.");
   }
   const { data, error } = await client
     .from("event_invitations")
@@ -83,12 +92,28 @@ export async function createInvitationPhotoUpload(eventId: string): Promise<{ pa
   return { path: data.path, token: data.token };
 }
 
-/** First bytes of a stored object, without downloading the whole photo. */
+/** Pauses before each retry of the read below. */
+const HEAD_READ_RETRY_MS = [300, 1000];
+
+/**
+ * First bytes of a stored object, without downloading the whole photo. A
+ * storage server under load sometimes answers this read with an error just
+ * after a large upload (seen on CI with a 20 MB photo); retried twice before
+ * the upload is called invalid, so a couple isn't told their photo failed.
+ */
 async function readObjectHead(path: string): Promise<Uint8Array | null> {
+  for (let attempt = 0; ; attempt++) {
+    const head = await readObjectHeadOnce(path);
+    if (head || attempt >= HEAD_READ_RETRY_MS.length) return head;
+    await new Promise((resolve) => setTimeout(resolve, HEAD_READ_RETRY_MS[attempt]));
+  }
+}
+
+async function readObjectHeadOnce(path: string): Promise<Uint8Array | null> {
   const { data, error } = await createServiceRoleClient().storage.from(BUCKET).createSignedUrl(path, 60);
   if (error) return null;
-  const response = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${IMAGE_SNIFF_BYTES - 1}` }, cache: "no-store" });
-  if (!response.ok || !response.body) return null;
+  const response = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${IMAGE_SNIFF_BYTES - 1}` }, cache: "no-store" }).catch(() => null);
+  if (!response || !response.ok || !response.body) return null;
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let length = 0;

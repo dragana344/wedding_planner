@@ -99,20 +99,50 @@ export const UPLOAD_REFUSED_TOO_BIG = "Серверот го одби фајло
 export const UPLOAD_EXPIRED = "Времето за прикачување истече. Обидете се повторно.";
 const UPLOAD_MESSAGES = new Set([UPLOAD_CONNECTION_LOST, UPLOAD_REFUSED_TOO_BIG, UPLOAD_EXPIRED]);
 
+/** A refusal from our API: the server's message with its HTTP status (429 = a limit, shown as a calm notice). */
+export class RequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "RequestError";
+    this.status = status;
+  }
+}
+
 /** POST JSON; returns the body or throws the server's message. */
 export async function postJson<T>(url: string, body: unknown, fallback = UPLOAD_FAILED): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : fallback);
+  if (!res.ok) throw new RequestError(typeof data.error === "string" ? data.error : fallback, res.status);
   return data as T;
 }
+
+/**
+ * What to tell the guest about a failed upload: the server's own words, one
+ * of the messages above, or the generic one — never a browser's raw error.
+ */
+export function uploadErrorMessage(err: unknown): string {
+  // fetch() rejects with a TypeError when our API gave no answer at all.
+  if (err instanceof TypeError) return UPLOAD_CONNECTION_LOST;
+  if (err instanceof RequestError && err.message) return err.message;
+  if (err instanceof Error && UPLOAD_MESSAGES.has(err.message)) return err.message;
+  return UPLOAD_FAILED;
+}
+
+/** Runs an upload start; the album page passes one that orders the first starts (see GuestAlbum's start gate). */
+export type UploadStart = <T>(run: () => Promise<T>) => Promise<T>;
 
 /**
  * Uploads a blob through a signed URL from `startUrl`, which gets `{ bytes,
  * ...extra }`; returns the pending path to confirm.
  */
-export async function signedUpload(startUrl: string, blob: Blob, extra: Record<string, unknown> = {}): Promise<string> {
-  const { path, token, bucket } = await postJson<{ path: string; token: string; bucket: string }>(startUrl, { ...extra, bytes: blob.size });
+export async function signedUpload(
+  startUrl: string,
+  blob: Blob,
+  extra: Record<string, unknown> = {},
+  start: UploadStart = (run) => run(),
+): Promise<string> {
+  const { path, token, bucket } = await start(() => postJson<{ path: string; token: string; bucket: string }>(startUrl, { ...extra, bytes: blob.size }));
   try {
     await putSignedUpload(bucket, path, token, blob);
   } catch (err) {
@@ -120,4 +150,3 @@ export async function signedUpload(startUrl: string, blob: Blob, extra: Record<s
   }
   return path;
 }
-

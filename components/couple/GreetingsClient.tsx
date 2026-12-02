@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { Greeting } from "@/lib/media/greetings";
 import { formatDay } from "@/lib/media/format";
 
@@ -32,7 +31,7 @@ export function GreetingsClient({ initialGreetings }: { initialGreetings: Greeti
   if (greetings.length === 0) {
     return (
       <p className="s4-empty">
-        Сè уште нема честитки. Гостите ги испраќаат од <Link href="/couple/invitation">поканата</Link>, откако ќе одговорат дали доаѓаат.
+        Сè уште нема честитки.
       </p>
     );
   }

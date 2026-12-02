@@ -292,7 +292,7 @@ export function GuestDetail({
         ) : null}
         <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
         {!sendingEnabled ? (
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Праќањето персонални покани не е вклучено во вашиот пакет.</p>
+          <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
         ) : sendBlockedBy ? (
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
             {`Поканата ја праќа страната на ${sendBlockedBy === "bride" ? "невестата" : "младоженецот"}.`}

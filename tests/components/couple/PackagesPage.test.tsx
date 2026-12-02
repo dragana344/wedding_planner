@@ -7,6 +7,10 @@ function fullMap(overrides: Partial<FeatureMap>): FeatureMap {
   return { ...base, ...overrides };
 }
 
+// The page reads the event id from the request and the couple's names for its header.
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-couple-event-id": "e1" }) }));
+vi.mock("@/lib/couple/couple-names", () => ({ getCoupleNames: vi.fn(async () => "Ана и Марко") }));
+
 vi.mock("@/lib/entitlements/packages", () => ({
   listPackagesForDisplay: vi.fn(async () => [
     {

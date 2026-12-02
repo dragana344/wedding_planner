@@ -204,7 +204,7 @@ export function AlbumClient({
       )}
 
       {photos.length === 0 ? (
-        <p className="s4-empty">Сè уште нема фотографии ни видеа. Споделете го QR кодот со гостите.</p>
+        <p className="s4-empty">Сè уште нема фотографии ни видеа.</p>
       ) : (
         <ul className="s4-grid">
           {visible.map((p) => (

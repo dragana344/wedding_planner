@@ -57,7 +57,9 @@ async function seedEvent(tag: string, eventDate = "2027-06-01"): Promise<Seeded>
   await must(admin.from("event_notes").insert({ event_id: eventId, title: `Note ${tag}`, content: `Content ${tag}` }));
   await must(admin.from("event_agenda_items").insert({ event_id: eventId, title: `Agenda ${tag}`, sort_order: 0 }));
   await must(admin.from("event_locations").insert({ event_id: eventId, label: `Home ${tag}`, address: `Street ${tag}` }));
-  await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "other", name: `Vendor ${tag}`, paid_amount: 10 }));
+  const budget = await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "other", name: `Vendor ${tag}`, paid_amount: 10 }).select("id").single());
+  // 0201: the item's payments (the paid_amount above already became the first one).
+  await must(admin.from("event_budget_payments").insert({ item_id: budget.id, event_id: eventId, amount: 5, paid_on: "2027-03-01", paid_by: `Payer ${tag}`, note: `Receipt ${tag}` }));
   const checklist = await must(admin.from("event_checklist_items").insert({ event_id: eventId, title: `Task ${tag}` }).select("id").single());
   await must(admin.from("event_checklist_subtasks").insert({ checklist_item_id: checklist.id, title: `Subtask ${tag}` }));
   const menu = await must(admin.from("menu_templates").insert({ venue_id: venueId, name: `Menu ${tag}` }).select("id").single());
@@ -184,7 +186,7 @@ describe("erase coverage (0170)", () => {
       couple_names: `Couple ${s.tag}`, contact_email: `${s.tag}@couple.test`, contact_email_2: `${s.tag}-2@couple.test`, contact_phone: `070-${s.tag}`,
       event_date: "2027-06-01", total_price: 1000, deposit_paid: 200, guest_count_estimate: 80, seating_draft: {},
     });
-    for (const table of ["event_guests", "event_rsvp_answers", "event_greetings", "event_photos", "event_albums", "event_budget_items", "event_notes", "event_invitations", "event_co_organizers"]) {
+    for (const table of ["event_guests", "event_rsvp_answers", "event_greetings", "event_photos", "event_albums", "event_budget_items", "event_budget_payments", "event_notes", "event_invitations", "event_co_organizers"]) {
       expect((await admin.from(table).select("event_id").eq("event_id", s.eventId)).data, table).toEqual([]);
     }
     // Business data the venue keeps: rooms, tables (unlabelled), menu counts.

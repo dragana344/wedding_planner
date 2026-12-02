@@ -1,4 +1,6 @@
 import { headers } from "next/headers";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
+import { getCoupleNames } from "@/lib/couple/couple-names";
 import { listCoupleSupportTickets } from "@/lib/couple/support";
 import { SupportTicketPanel } from "@/components/support/SupportTicketPanel";
 
@@ -6,10 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SupportPage() {
   const eventId = (await headers()).get("x-couple-event-id")!;
-  const tickets = await listCoupleSupportTickets(eventId);
+  const [tickets, coupleNames] = await Promise.all([listCoupleSupportTickets(eventId), getCoupleNames(eventId)]);
   return (
-    <main style={{ padding: "18px 22px 28px" }}>
+    <main>
+      <div className="cs-page">
+        <CoupleHeader coupleNames={coupleNames} title="Поддршка" subtitle="Пријавете проблем или прашање" />
       <SupportTicketPanel endpoint="/api/couple/support" initialTickets={tickets} />
+      </div>
     </main>
   );
 }

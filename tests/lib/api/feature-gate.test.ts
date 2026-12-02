@@ -70,6 +70,7 @@ describe("feature gate (spec §4.4)", () => {
 const UNGATED: Record<string, string> = {
   "app/api/couple/login/route.ts": "signing in is needed to reach any feature",
   "app/api/couple/logout/route.ts": "signing out must always work",
+  "app/api/couple/account/password/route.ts": "changing the login's own password is account safety, never gated by plan",
   "app/api/couple/guests/route.ts": "the guest list is core; its size is limited by max_guests (0049 trigger)",
   "app/api/couple/guests/[id]/route.ts": "editing a guest is core guest-list management",
   "app/api/couple/guests/[id]/answers/route.ts": "typing in a guest's answer is core guest-list management, like setting their status",

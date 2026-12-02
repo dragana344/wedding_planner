@@ -53,6 +53,7 @@ test("couple panel and guest album fit a phone", async ({ page, anonPage }) => {
   for (const path of [
     "/couple", "/couple/guests", "/couple/menu", "/couple/agenda", "/couple/budget",
     "/couple/checklist", "/couple/notes", "/couple/invitation", "/couple/album", "/couple/greetings", "/couple/album/qr",
+    "/couple/account",
   ]) {
     await expectNoHorizontalScroll(page, path);
   }

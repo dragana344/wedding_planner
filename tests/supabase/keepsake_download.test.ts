@@ -105,7 +105,15 @@ beforeAll(async () => {
   await confirmPhotoUpload(eventId, { path: upload.path, uploaderName: "Тетка Роса" });
 
   await must(admin.from("event_agenda_items").insert({ event_id: eventId, time: "18:00", title: "Пречек на гостите", sort_order: 1 }));
-  await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "photography", name: "Фотограф", estimated_amount: 40000, paid_amount: 20000 }));
+  // 0201: two payments — the first made from the amount already paid, the second added later.
+  const photographer = await must(
+    admin
+      .from("event_budget_items")
+      .insert({ event_id: eventId, category: "photography", name: "Фотограф", estimated_amount: 40000, paid_amount: 15000, payment_date: "2027-03-01", paid_by: "Ана" })
+      .select("id")
+      .single(),
+  );
+  await must(admin.from("event_budget_payments").insert({ item_id: photographer.id, event_id: eventId, amount: 5000, paid_on: "2027-05-20", paid_by: "Марко", note: "Доплата" }));
   await must(admin.from("event_checklist_items").insert({ event_id: eventId, title: "Нарачај торта", is_done: true }));
   await must(admin.from("event_notes").insert({ event_id: eventId, title: null, content: "Прв танц\nPerfect" }));
 }, 60_000);
@@ -137,7 +145,13 @@ describe("keepsake download", () => {
     // toContainEqual: the shared local DB may also seed a restaurant agenda row (another checkout's 0155–0158).
     expect(data.agenda).toContainEqual({ time: "18:00", title: "Пречек на гостите", location: null, notes: null });
     expect(data.budget).toMatchObject({ venue: { estimated: 300000, paid: 50000 }, totalEstimated: 340000, totalPaid: 70000 });
-    expect(data.budget.items[0]).toMatchObject({ category: "Фотографија", name: "Фотограф" });
+    expect(data.budget.items[0]).toMatchObject({
+      category: "Фотографија", name: "Фотограф", paid: 20000,
+      payments: [
+        { amount: 15000, paidOn: "2027-03-01", paidBy: "Ана", note: null },
+        { amount: 5000, paidOn: "2027-05-20", paidBy: "Марко", note: "Доплата" },
+      ],
+    });
     expect(data.checklist).toEqual([{ title: "Нарачај торта", dueDate: null, done: true, subtasks: [] }]);
     expect(data.notes).toEqual([{ title: "Прв танц", content: "Perfect", updatedAt: expect.any(String) }]);
   });
@@ -158,7 +172,11 @@ describe("keepsake download", () => {
     const guests = zipEntry(file, "Гости.csv").toString("utf8");
     expect(guests.startsWith("﻿")).toBe(true);
     expect(guests).toContain("Ана Петрова");
-    expect(zipEntry(file, "Буџет.csv").toString("utf8")).toContain("Фотографија;Фотограф;40000;20000");
+    // One row per payment (0201); the planned amount only on the first.
+    const budget = zipEntry(file, "Буџет.csv").toString("utf8");
+    expect(budget).toContain("Фотографија;Фотограф;40000;15000;Ана;01.03.2027;;\r\n");
+    expect(budget).toContain("Фотографија;Фотограф;;5000;Марко;20.05.2027;Доплата;\r\n");
+    expect(budget).toContain("Вкупно;;340000;70000;;;;\r\n");
     expect(zipEntry(file, "Распоред на маси.csv").toString("utf8")).toContain("Голема сала;Маса 1;3;Чичко Јован");
   });
 

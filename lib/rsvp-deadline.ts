@@ -69,8 +69,8 @@ export function needsReconfirm(status: string, answeredAt: string | null, postpo
 export function coupleDeadlineText(input: { deadline: string; eventDate: string; status: string; today: string }): string | null {
   const phase = invitationPhase(input);
   if (phase === "after" || phase === "cancelled") return null;
-  if (phase === "open") return `Гостите можат да одговорат до ${formatDeadline(input.deadline)}.`;
-  return `Рокот за одговор на гостите помина (${formatDeadline(input.deadline)}). Одговорите што ќе ги добиете сега внесете ги сами.`;
+  if (phase === "open") return `Рок за одговор: ${formatDeadline(input.deadline)}`;
+  return `Рокот за одговор помина (${formatDeadline(input.deadline)})`;
 }
 
 /**

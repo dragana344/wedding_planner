@@ -10,7 +10,7 @@ import { formatDen } from "@/lib/money";
 import { COURSE_LABELS, COURSE_ORDER } from "@/lib/couple/invitation-program";
 import { getInvitationTemplate } from "@/lib/couple/invitation-templates";
 import { SIDE_LABELS, STATUS_LABELS } from "@/lib/couple/guest-labels";
-import type { KeepsakeData } from "./types";
+import { dayText, type KeepsakeData } from "./types";
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 const SERIF = "Cormorant Garamond";
@@ -384,6 +384,16 @@ function money(amount: number | null): string {
   return amount === null ? "—" : formatDen(amount);
 }
 
+/**
+ * "01.03.2027 · 20.000 ден · Ана · Капаро" for each payment. A single payment
+ * with nothing but its amount says no more than the "Платено" column, so it
+ * is left out.
+ */
+export function paymentLines(payments: KeepsakeData["budget"]["items"][number]["payments"]): string[] {
+  if (payments.length === 1 && !payments[0].paidOn && !payments[0].paidBy && !payments[0].note) return [];
+  return payments.map((p) => [dayText(p.paidOn), formatDen(p.amount), p.paidBy, p.note].filter(Boolean).join(" · "));
+}
+
 function BudgetSection({ data }: { data: KeepsakeData }) {
   const { budget } = data;
   const hasVenue = budget.venue.estimated !== null || budget.venue.paid !== null;
@@ -395,38 +405,40 @@ function BudgetSection({ data }: { data: KeepsakeData }) {
         <Stat value={formatDen(budget.totalEstimated - budget.totalPaid)} label="преостанато" />
       </View>
       <View style={[s.tr, { borderBottomColor: C.gold }]}>
-        <Text style={[s.th, { width: "42%" }]}>Ставка</Text>
-        <Text style={[s.th, { width: "17%", textAlign: "right" }]}>Планирано</Text>
-        <Text style={[s.th, { width: "17%", textAlign: "right" }]}>Платено</Text>
-        <Text style={[s.th, { width: "24%", paddingLeft: 12 }]}>Плаќање</Text>
+        <Text style={[s.th, { width: "56%" }]}>Ставка</Text>
+        <Text style={[s.th, { width: "22%", textAlign: "right" }]}>Планирано</Text>
+        <Text style={[s.th, { width: "22%", textAlign: "right" }]}>Платено</Text>
       </View>
       {hasVenue ? (
         <View style={s.tr} wrap={false}>
-          <Text style={{ width: "42%", fontWeight: 500 }}>Локал</Text>
-          <Text style={{ width: "17%", textAlign: "right" }}>{money(budget.venue.estimated)}</Text>
-          <Text style={{ width: "17%", textAlign: "right" }}>{money(budget.venue.paid)}</Text>
-          <Text style={{ width: "24%", paddingLeft: 12 }} />
+          <Text style={{ width: "56%", fontWeight: 500 }}>Локал</Text>
+          <Text style={{ width: "22%", textAlign: "right" }}>{money(budget.venue.estimated)}</Text>
+          <Text style={{ width: "22%", textAlign: "right" }}>{money(budget.venue.paid)}</Text>
         </View>
       ) : null}
       {budget.items.map((item, i) => (
-        <View key={i} style={s.tr} wrap={false}>
-          <View style={{ width: "42%" }}>
-            <Text style={{ fontWeight: 500 }}>{item.name}</Text>
-            <Text style={s.small}>{item.category}</Text>
-            {item.notes ? <Text style={s.small}>{item.notes}</Text> : null}
+        <View key={i} style={{ borderBottomWidth: 0.5, borderBottomColor: C.line }}>
+          <View style={[s.row, { paddingVertical: 5 }]} wrap={false}>
+            <View style={{ width: "56%" }}>
+              <Text style={{ fontWeight: 500 }}>{item.name}</Text>
+              <Text style={s.small}>{item.category}</Text>
+              {item.notes ? <Text style={s.small}>{item.notes}</Text> : null}
+            </View>
+            <Text style={{ width: "22%", textAlign: "right" }}>{money(item.estimated)}</Text>
+            <Text style={{ width: "22%", textAlign: "right" }}>{formatDen(item.paid)}</Text>
           </View>
-          <Text style={{ width: "17%", textAlign: "right" }}>{money(item.estimated)}</Text>
-          <Text style={{ width: "17%", textAlign: "right" }}>{formatDen(item.paid)}</Text>
-          <Text style={[s.muted, { width: "24%", paddingLeft: 12, fontSize: 8.5 }]}>
-            {[item.paidBy, item.paymentDate ? formatMkDate(item.paymentDate) : null].filter(Boolean).join(" · ")}
-          </Text>
+          {/* The item's payments (0201), one line each, so a long list can run onto the next page. */}
+          {paymentLines(item.payments).map((line, j) => (
+            <Text key={j} style={[s.small, { paddingLeft: 10, paddingBottom: 3 }]} wrap={false}>
+              {line}
+            </Text>
+          ))}
         </View>
       ))}
       <View style={[s.row, { paddingVertical: 6 }]}>
-        <Text style={{ width: "42%", fontFamily: SERIF, fontSize: 14 }}>Вкупно</Text>
-        <Text style={{ width: "17%", textAlign: "right", fontWeight: 600 }}>{formatDen(budget.totalEstimated)}</Text>
-        <Text style={{ width: "17%", textAlign: "right", fontWeight: 600 }}>{formatDen(budget.totalPaid)}</Text>
-        <Text style={{ width: "24%" }} />
+        <Text style={{ width: "56%", fontFamily: SERIF, fontSize: 14 }}>Вкупно</Text>
+        <Text style={{ width: "22%", textAlign: "right", fontWeight: 600 }}>{formatDen(budget.totalEstimated)}</Text>
+        <Text style={{ width: "22%", textAlign: "right", fontWeight: 600 }}>{formatDen(budget.totalPaid)}</Text>
       </View>
     </Section>
   );

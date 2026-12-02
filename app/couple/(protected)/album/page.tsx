@@ -1,4 +1,6 @@
 import { headers } from "next/headers";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
+import { getCoupleNames } from "@/lib/couple/couple-names";
 import { getOrCreateAlbumToken, getStorageUsage } from "@/lib/media/album";
 import { listPhotoFiles, listPhotos } from "@/lib/media/photos";
 import { planZipParts } from "@/lib/media/zip";
@@ -13,15 +15,18 @@ export default async function AlbumPage() {
   const eventId = (await headers()).get("x-couple-event-id")!;
   // The ZIP part links carry this moment, so each part is planned from the same photos.
   const before = downloadPin();
-  const [token, photos, usage, files] = await Promise.all([
+  const [token, photos, usage, files, coupleNames] = await Promise.all([
     getOrCreateAlbumToken(eventId),
     listPhotos(eventId, { includeHidden: true, limit: PAGE + 1 }),
     getStorageUsage(eventId),
     listPhotoFiles(eventId, before),
+    getCoupleNames(eventId),
   ]);
 
   return (
-    <main style={{ padding: "18px 22px 28px" }}>
+    <main>
+      <div className="cs-page">
+        <CoupleHeader coupleNames={coupleNames} title="Албум" subtitle="Фотографии и видеа од вашите гости" />
       <AlbumClient
         initialPhotos={photos.slice(0, PAGE)}
         hasMore={photos.length > PAGE}
@@ -30,6 +35,7 @@ export default async function AlbumPage() {
         zipBefore={before}
         guestPath={`/e/${token}`}
       />
+      </div>
     </main>
   );
 }

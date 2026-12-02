@@ -5,7 +5,7 @@ import { sniffVideoType } from "@/lib/media/sniff";
 import { MAX_VIDEO_BYTES } from "@/lib/media/limits";
 import { assertQuotaFor } from "@/lib/media/album";
 import { MEDIA_BUCKET, PENDING_PREFIX, readObjectHead, removeObject } from "@/lib/media/storage";
-import { INVALID_MEDIA_UPLOAD_ERROR } from "@/lib/media/photos";
+import { INVALID_MEDIA_UPLOAD_ERROR, albumUploadConfirmed, pendingUploadId } from "@/lib/media/photos";
 
 // Guests' videos: a video greeting (C7) or a video in the shared album (0151).
 // Both go browser → Storage through a signed URL, then a confirm step checks
@@ -54,10 +54,25 @@ export async function acceptVideo(eventId: string, pendingPath: string): Promise
   return { path: finalPath, bytes: object.size, mime: VIDEO_MIME[extension] };
 }
 
-/** A guest's video joins the shared album, next to the photos (event_photos, 0151). */
-export async function confirmAlbumVideo(eventId: string, input: { path: string; uploaderName?: string | null }): Promise<{ id: string }> {
-  const video = await acceptVideo(eventId, input.path);
-  const id = randomUUID();
+/**
+ * A guest's video joins the shared album, next to the photos (event_photos,
+ * 0151). The row takes the pending upload's id, so confirming the same upload
+ * again (the first answer was lost) answers with that row and adds nothing.
+ */
+export async function confirmAlbumVideo(
+  eventId: string,
+  input: { path: string; uploaderName?: string | null; uploaderDevice?: string | null },
+): Promise<{ id: string }> {
+  const id = pendingUploadId(eventId, input.path);
+  if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  let video: Awaited<ReturnType<typeof acceptVideo>>;
+  try {
+    video = await acceptVideo(eventId, input.path);
+  } catch (err) {
+    // Confirmed before: the pending file has already moved on.
+    if (await albumUploadConfirmed(eventId, id)) return { id };
+    throw err;
+  }
   const { error } = await createServiceRoleClient()
     .from("event_photos")
     .insert({
@@ -67,10 +82,13 @@ export async function confirmAlbumVideo(eventId: string, input: { path: string; 
       bytes: video.bytes,
       mime: video.mime,
       uploader_name: input.uploaderName?.trim().slice(0, 120) || null,
+      uploader_device: input.uploaderDevice ?? null,
       consent_at: new Date().toISOString(),
     });
   if (error) {
     await removeObject(video.path);
+    // 23505: the row is already there with its own file; this copy was a second upload to the same pending name.
+    if (error.code === "23505") return { id };
     throw error;
   }
   return { id };

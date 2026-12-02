@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { listGuests, getGuestStats } from "@/lib/couple/guests";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { getInvitation } from "@/lib/couple/invitations";
@@ -63,7 +64,10 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
   const coOrganizers =
     !organizerSide && coOrganizersEnabled && summary.event_type === "wedding" ? await listCoOrganizers(eventId) : null;
   return (
-    <main style={{ padding: "18px 22px 28px", display: "flex", flexDirection: "column", gap: 20 }}>
+    <main>
+      <div className="cs-page">
+        <CoupleHeader coupleNames={summary.couple_names} title="Гости" subtitle="Список на гости и потврди" />
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <GuestsClient
         initialGuests={guests}
         initialStats={stats}
@@ -81,6 +85,8 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
       />
       {remindersEnabled ? <ReminderPanel initial={reminder} guests={guests} share={share} organizerSide={organizerSide} /> : null}
       {coOrganizers ? <CoOrganizersPanel initial={coOrganizers} /> : null}
+        </div>
+      </div>
     </main>
   );
 }

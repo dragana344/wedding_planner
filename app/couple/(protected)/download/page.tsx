@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
 import { planKeepsakeMedia } from "@/lib/couple/keepsake/media";
@@ -17,7 +18,9 @@ export default async function DownloadPage() {
   const [summary, parts] = await Promise.all([getEventSummary(eventId), planKeepsakeMedia(eventId, before)]);
   const files = parts.flat();
   return (
-    <main style={{ padding: "18px 22px 28px" }}>
+    <main>
+      <div className="cs-page">
+        <CoupleHeader coupleNames={summary.couple_names} title="Преземи сè" subtitle="Книга, табели и фотографии за вашиот компјутер" />
       <DownloadsView
         isWedding={summary.event_type === "wedding"}
         accessEnd={memories ? summary.access_end : null}
@@ -29,6 +32,7 @@ export default async function DownloadPage() {
           hasInvitationPhoto: files.some((f) => f.kind === "invitation"),
         }}
       />
+      </div>
     </main>
   );
 }

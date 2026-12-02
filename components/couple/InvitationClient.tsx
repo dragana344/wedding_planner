@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
 import type { Invitation } from "@/lib/couple/invitations";
-import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { formatMkDate } from "@/lib/date";
 
@@ -30,6 +30,10 @@ export function InvitationClient({
   const [justSaved, setJustSaved] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  // Group D decision 3: after a save refused as stale, the invitation as
+  // someone else left it. The design and message chosen here stay as they
+  // are; saving again goes on top of that new version.
+  const [stale, setStale] = useState<Invitation | null>(null);
   // Set only after mount — window.location.origin doesn't exist during SSR,
   // so computing it inline would render "" server-side and the real origin
   // client-side, tripping a hydration mismatch on this link's text.
@@ -57,12 +61,24 @@ export function InvitationClient({
         await fetch("/api/couple/invitation", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ template_id: templateId, message: message || null }),
+          body: JSON.stringify({
+            template_id: templateId,
+            message: message || null,
+            ...(invitation?.updated_at ? { updated_at: invitation.updated_at } : {}),
+          }),
         })
       );
       setInvitation(saved);
+      setStale(null);
       setJustSaved(true);
     } catch (err) {
+      if (err instanceof StaleSaveError) {
+        // Their version becomes the one the next save goes on top of; the
+        // design and message picked here are left alone.
+        const current = err.current as Invitation;
+        setInvitation(current);
+        setStale(current);
+      }
       setError(err instanceof Error ? err.message : "Не успеа генерирањето на поканата.");
     } finally {
       setIsSaving(false);
@@ -126,7 +142,8 @@ export function InvitationClient({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div className="inv-grid">
+     <div className="inv-main">
       <div>
         <p className="lab-s" style={{ marginBottom: 8 }}>Изберете дизајн</p>
         {/* Inline grid, not the `grid` class: panel.css gives `.vp .grid` a 1010px min-width. */}
@@ -149,21 +166,12 @@ export function InvitationClient({
               <p style={{ fontWeight: 700, margin: 0 }}>{template.name}</p>
               {template.premium ? (
                 <p style={{ margin: "2px 0 0", fontSize: 12.5, color: "var(--gold-lo)" }}>
-                  {allTemplates ? "Премиум" : "Премиум · не е во вашиот пакет"}
+                  {allTemplates ? "Премиум" : "Премиум · заклучено"}
                 </p>
               ) : null}
             </button>
           ))}
         </div>
-      </div>
-
-      <div className="panel" style={{ padding: 16 }}>
-        <p className="lab-s" style={{ marginBottom: 4 }}>Преглед</p>
-        <p className="font-display text-2xl" style={{ color: (INVITATION_TEMPLATES.find((t) => t.id === templateId) ?? INVITATION_TEMPLATES[0]).accentColor, margin: 0 }}>
-          {coupleNames}
-        </p>
-        <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>{formatMkDate(eventDate)}</p>
-        {message ? <p style={{ marginTop: 8, color: "var(--ink-2)", fontSize: 13.5 }}>{message}</p> : null}
       </div>
 
       <textarea className="fld" placeholder="Порака (опционално)" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={3} />
@@ -178,17 +186,40 @@ export function InvitationClient({
       </div>
 
       {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+      {stale ? (
+        <p role="status" className="change-box" style={{ margin: 0, fontSize: 13.5 }}>
+          Сега е зачувано: дизајн <b>{(INVITATION_TEMPLATES.find((t) => t.id === stale.template_id) ?? INVITATION_TEMPLATES[0]).name}</b>
+          {stale.message ? (
+            <>
+              , порака: <b>„{stale.message}“</b>
+            </>
+          ) : (
+            ", без порака"
+          )}
+          . Вашиот избор и порака останаа тука — проверете ги и зачувајте повторно.
+        </p>
+      ) : null}
       {justSaved && !error ? (
         <p role="status" style={{ color: "var(--ok)", fontSize: 13.5, margin: 0 }}>
           Поканата е зачувана.
         </p>
       ) : null}
-      <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold" style={{ alignSelf: "flex-start" }}>
+      <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold inv-save" style={{ alignSelf: "flex-start" }}>
         {isSaving ? "Се зачувува..." : invitation ? "Зачувај промени" : "Генерирај линк"}
       </button>
 
+     </div>
+     <div className="inv-side">
+      <div className="panel" style={{ padding: 16 }}>
+        <p className="lab-s" style={{ marginBottom: 4 }}>Преглед</p>
+        <p className="font-display text-2xl" style={{ color: (INVITATION_TEMPLATES.find((t) => t.id === templateId) ?? INVITATION_TEMPLATES[0]).accentColor, margin: 0 }}>
+          {coupleNames}
+        </p>
+        <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>{formatMkDate(eventDate)}</p>
+        {message ? <p style={{ marginTop: 8, color: "var(--ink-2)", fontSize: 13.5 }}>{message}</p> : null}
+      </div>
       {invitation ? (
-        <div className="ev">
+        <div className="ev inv-share">
           <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Споделете го овој линк:</p>
           <p style={{ wordBreak: "break-all", fontFamily: "var(--data)", fontSize: 13.5 }}>{inviteUrl}</p>
           <button type="button" onClick={handleCopyLink} className="btn btn-ghost">
@@ -200,6 +231,7 @@ export function InvitationClient({
           ) : null}
         </div>
       ) : null}
+     </div>
     </div>
   );
 }

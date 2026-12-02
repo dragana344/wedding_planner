@@ -77,8 +77,15 @@ export function keepsakeFixture(overrides: Partial<KeepsakeData> = {}): Keepsake
     budget: {
       venue: { estimated: 300000, paid: 50000 },
       items: [
-        { category: "Фотографија", name: "Фотограф Марија", estimated: 40000, paid: 20000, paidBy: "Ана", paymentDate: "2027-03-01", notes: "Капаро" },
-        { category: "Цвеќиња и декор", name: "Букет", estimated: null, paid: 3000, paidBy: null, paymentDate: null, notes: null },
+        {
+          category: "Фотографија", name: "Фотограф Марија", estimated: 40000, paid: 20000, notes: "Договор потпишан",
+          payments: [
+            { amount: 15000, paidOn: "2027-03-01", paidBy: "Ана", note: "Капаро" },
+            { amount: 5000, paidOn: "2027-05-20", paidBy: "Марко", note: null },
+          ],
+        },
+        { category: "Цвеќиња и декор", name: "Букет", estimated: null, paid: 3000, notes: null, payments: [{ amount: 3000, paidOn: null, paidBy: null, note: null }] },
+        { category: "Музика и забава", name: "Бенд", estimated: null, paid: 0, notes: null, payments: [] },
       ],
       totalEstimated: 340000,
       totalPaid: 73000,

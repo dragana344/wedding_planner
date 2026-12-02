@@ -18,6 +18,7 @@ import {
 } from "@/lib/couple/rsvp-answer-view";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
 import { errorFields, log } from "@/lib/log";
+import { StaleError } from "@/lib/api/stale";
 
 // Every RSVP answer, kept on its own (group B task 1, migration 0179): from
 // a guest's personal link, from the shared link, or typed by the couple for a
@@ -136,6 +137,20 @@ export type ApplyOptions = {
 
 export type ApplyResult = { guestId: string; answerId: string | null; guestName: string; before: AnswerSnapshot | null; after: AnswerSnapshot };
 
+/** An answer as apply_rsvp_answer's `p_answer` (0184). */
+function answerPayload(answer: PreparedAnswer) {
+  return {
+    status: answer.status,
+    party_size: answer.partySize,
+    children_count: answer.childrenCount,
+    no_meal_count: answer.noMealCount,
+    menu_counts: answer.menuCounts,
+    allergies: answer.allergies,
+    comment: answer.comment,
+    household_names: answer.householdNames,
+  };
+}
+
 /**
  * Applies an answer to a guest — the one write path for the guest's answer
  * fields, in one transaction (0184 `apply_rsvp_answer`): a new guest when
@@ -152,16 +167,7 @@ export async function applyAnswer(eventId: string, target: ApplyTarget, answer: 
     p_event_id: eventId,
     p_guest_id: "guestId" in target ? target.guestId : null,
     p_new_name: "newGuestName" in target ? target.newGuestName : null,
-    p_answer: {
-      status: answer.status,
-      party_size: answer.partySize,
-      children_count: answer.childrenCount,
-      no_meal_count: answer.noMealCount,
-      menu_counts: answer.menuCounts,
-      allergies: answer.allergies,
-      comment: answer.comment,
-      household_names: answer.householdNames,
-    },
+    p_answer: answerPayload(answer),
     p_via_link: opts.viaLink,
     p_phone: cleanText(opts.phone),
     p_rechoose: opts.rechoose ?? false,
@@ -179,6 +185,34 @@ export async function applyAnswer(eventId: string, target: ApplyTarget, answer: 
   }
   const r = data as { guest_id: string; answer_id: string | null; guest_name: string; before: AnswerSnapshot | null; after: AnswerSnapshot };
   return { guestId: r.guest_id, answerId: r.answer_id, guestName: r.guest_name, before: r.before, after: r.after };
+}
+
+/**
+ * The couple's "Внеси одговор" from a form that loaded the guest at
+ * `loadedUpdatedAt` (group D decision 3): the version check and the answer
+ * are one transaction (0204 `apply_couple_rsvp_answer`), so nobody's change
+ * can land between them. A guest who changed since is not touched — a
+ * StaleError carries them as they are now.
+ */
+async function applyCoupleAnswer(
+  eventId: string,
+  guestId: string,
+  answer: PreparedAnswer,
+  record: NonNullable<ApplyOptions["record"]>,
+  loadedUpdatedAt: string,
+): Promise<void> {
+  const { error } = await createServiceRoleClient().rpc("apply_couple_rsvp_answer", {
+    p_event_id: eventId,
+    p_guest_id: guestId,
+    p_answer: answerPayload(answer),
+    p_record: { source: record.source, full_name: record.fullName, phone: cleanText(record.phone), match: record.match },
+    p_expected_updated_at: loadedUpdatedAt,
+  });
+  if (!error) return;
+  if (error.code === "RA003") throw new StaleError(await getGuest(eventId, guestId));
+  const message = APPLY_ERRORS[error.code];
+  if (message) throw new Error(message);
+  throw error;
 }
 
 export interface AnswerRecord {
@@ -465,12 +499,21 @@ export async function resolveAnswer(eventId: string, answerId: string, resolutio
  * checks and the same apply path as the guest's own form; kept in the
  * history as the couple's.
  */
-export async function recordCoupleAnswer(eventId: string, guestId: string, input: AnswerInput, by: Resolver): Promise<Guest> {
+export async function recordCoupleAnswer(
+  eventId: string,
+  guestId: string,
+  input: AnswerInput,
+  by: Resolver,
+  /** Group D decision 3: the guest's `updated_at` when "Внеси одговор" opened; a stale form is refused (StaleError). */
+  loadedUpdatedAt?: string | null,
+): Promise<Guest> {
   const answer = await prepareAnswer(eventId, input);
-  await applyAnswer(eventId, { guestId }, answer, {
-    viaLink: false,
-    record: { source: "couple", fullName: null, phone: null, match: "couple" },
-  });
+  // The version is checked by apply_couple_rsvp_answer, not inside
+  // apply_rsvp_answer: the guest's own answer through the invitation uses
+  // that one and must never be refused as stale.
+  const record = { source: "couple", fullName: null, phone: null, match: "couple" } as const;
+  if (loadedUpdatedAt) await applyCoupleAnswer(eventId, guestId, answer, record, loadedUpdatedAt);
+  else await applyAnswer(eventId, { guestId }, answer, { viaLink: false, record });
   await recordAudit({ action: "couple_rsvp_recorded", actorType: "couple", eventId, targetId: guestId, details: { new_status: answer.status, by } });
   return getGuest(eventId, guestId);
 }

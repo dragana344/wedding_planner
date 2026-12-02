@@ -5,6 +5,7 @@ import { listGuestAnswerHistory, recordCoupleAnswer } from "@/lib/couple/rsvp-an
 import { organizerSide } from "@/lib/couple/organizer-side";
 import { coupleChangerName } from "@/lib/changes/server";
 import { noteNumbersChange } from "@/lib/couple/numbers-changes";
+import { refuseStale } from "@/lib/api/stale";
 
 // 0179: a guest's answer history (before → after), and the couple typing in
 // an answer the guest gave them by phone (decision 7) — open to
@@ -15,24 +16,27 @@ export const GET = withCoupleEvent(
 );
 
 export const POST = withCoupleEvent(
-  async ({ request, eventId, params, body }) => {
-    const guest = await recordCoupleAnswer(
-      eventId,
-      params.id,
-      {
-        status: body.status,
-        partySize: body.party_size ?? 1,
-        childrenCount: body.children_count,
-        menuCounts: body.menu_counts,
-        noMealCount: body.no_meal_count,
-        allergies: body.allergies,
-        comment: body.comment,
-        householdNames: body.household_names,
-      },
-      organizerSide(request) ?? "couple",
-    );
-    await noteNumbersChange(eventId, coupleChangerName(organizerSide(request)));
-    return NextResponse.json(guest);
-  },
+  ({ request, eventId, params, body }) =>
+    // Group D decision 3: "Внеси одговор" opened on an older version of the guest gets a 409.
+    refuseStale(async () => {
+      const guest = await recordCoupleAnswer(
+        eventId,
+        params.id,
+        {
+          status: body.status,
+          partySize: body.party_size ?? 1,
+          childrenCount: body.children_count,
+          menuCounts: body.menu_counts,
+          noMealCount: body.no_meal_count,
+          allergies: body.allergies,
+          comment: body.comment,
+          householdNames: body.household_names,
+        },
+        organizerSide(request) ?? "couple",
+        body.updated_at,
+      );
+      await noteNumbersChange(eventId, coupleChangerName(organizerSide(request)));
+      return NextResponse.json(guest);
+    }),
   { params: idParams, body: coupleAnswerBody, fallbackError: "Не успеа зачувувањето на одговорот." },
 );

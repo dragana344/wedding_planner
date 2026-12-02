@@ -11,7 +11,7 @@ import { checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/security/ra
 // greeting itself is posted to ../ with the returned path.
 export const POST = withPublic(
   async ({ request, params, body }) => {
-    const limit = await checkRateLimit(ALBUM_RATE_LIMITS.videoUpload, `invite:${params.slug}:${clientIp(request)}`);
+    const limit = await checkRateLimit(ALBUM_RATE_LIMITS.greetingVideo, `invite:${params.slug}:${clientIp(request)}`);
     if (!limit.ok) return rateLimitedResponse(limit);
     try {
       const sender = body.guest_token ? { guestToken: body.guest_token } : { ticket: body.ticket };

@@ -115,6 +115,26 @@ describe("stated facts match the system", () => {
     for (const d of [dpa.mk, dpa.en]) expect(numbers(fullText(d))).toContain(String(RETENTION_FACTS.rsvpRememberDays));
   });
 
+  it("the album page's device cookie lasts the days the texts state, and both texts say uploads are linked to the device (0200)", () => {
+    const device = read("lib/media/device.ts");
+    expect(device).toContain(`ALBUM_DEVICE_COOKIE_DAYS = ${RETENTION_FACTS.albumDeviceCookieDays};`);
+    expect(device).toContain('ALBUM_DEVICE_COOKIE = "album_device"');
+    for (const d of [privacy.mk, privacy.en]) {
+      const cookies = sectionText(d.sections.find((s) => s.id === "cookies")!);
+      expect(cookies).toContain("album_device");
+      expect(numbers(cookies)).toContain(String(RETENTION_FACTS.albumDeviceCookieDays));
+      expect(sectionText(d.sections.find((s) => s.id === "album")!)).toContain("album_device");
+    }
+    expect(sectionText(privacy.mk.sections.find((s) => s.id === "album")!)).toMatch(/се поврзува со уредот/);
+    expect(sectionText(privacy.en.sections.find((s) => s.id === "album")!)).toMatch(/linked to the device/);
+    for (const d of [dpa.mk, dpa.en]) expect(numbers(fullText(d))).toContain(String(RETENTION_FACTS.albumDeviceCookieDays));
+    // The database holds a keyed hash, never the cookie's id.
+    expect(read("supabase/migrations/0200_album_uploader_device.sql")).toContain("uploader_device ~ '^[0-9a-f]{64}$'");
+    const cookieDoc = read("docs/production/COOKIES.md");
+    expect(cookieDoc).toContain("`album_device`");
+    expect(cookieDoc).toContain(`${RETENTION_FACTS.albumDeviceCookieDays} days`);
+  });
+
   it("rate-limit windows are purged after 1 day and subjects are hashed", () => {
     expect(RETENTION_FACTS.rateLimitCounterDays).toBe(1);
     expect(read("supabase/migrations/0037_rate_limits.sql")).toContain("window_start < now() - interval '1 day'");

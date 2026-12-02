@@ -1,15 +1,18 @@
 // app/api/couple/notes/[id]/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
-import { idParams, noteBody } from "@/lib/api/schemas";
+import { idParams, noteUpdateBody } from "@/lib/api/schemas";
+import { refuseStale } from "@/lib/api/stale";
 import { updateNote, deleteNote } from "@/lib/couple/notes";
 
 export const PATCH = withCoupleEvent(
-  async ({ eventId, params, body }) => {
-    const updated = await updateNote(eventId, params.id, { title: body.title || null, content: body.content ?? "" });
-    return NextResponse.json(updated);
-  },
-  { feature: "notes", params: idParams, body: noteBody, fallbackError: "Не успеа зачувувањето на белешката." },
+  ({ eventId, params, body }) =>
+    // Group D decision 3: a save made from an older version gets a 409 with the note as it is now.
+    refuseStale(async () => {
+      const updated = await updateNote(eventId, params.id, { title: body.title || null, content: body.content ?? "" }, body.updated_at);
+      return NextResponse.json(updated);
+    }),
+  { feature: "notes", params: idParams, body: noteUpdateBody, fallbackError: "Не успеа зачувувањето на белешката." },
 );
 
 export const DELETE = withCoupleEvent(

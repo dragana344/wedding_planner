@@ -11,7 +11,9 @@ import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 // album videos too (lib/media/videos), so listing, hiding, deleting and the
 // download serve both. Uploads go browser → Storage through a
 // signed URL (Vercel's 4.5 MB body limit), then confirm checks the bytes, the
-// real size and the quota before the photo joins the album.
+// real size and the quota before the photo joins the album. Each row remembers
+// the device that added it (uploader_device, 0200: a hash, lib/media/device),
+// so that guest can list and delete their own.
 
 export type EventPhoto = {
   id: string;
@@ -26,6 +28,9 @@ export type EventPhoto = {
   bytes: number;
 };
 
+/** One of a guest's own uploads, as their album page shows it: no name, and nothing about the couple's moderation. */
+export type OwnUpload = Pick<EventPhoto, "id" | "kind" | "url" | "createdAt">;
+
 export type PhotoFile = { id: string; path: string; bytes: number; createdAt: string; mime: string; uploaderName: string | null };
 
 export const PHOTO_TOO_LARGE_ERROR = "Фотографијата е преголема (најмногу 15 MB).";
@@ -36,8 +41,22 @@ const ALBUM_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const SIGNED_VIEW_SECONDS = 60 * 60;
 
-function pendingPattern(eventId: string): RegExp {
-  return new RegExp(`^${PENDING_PREFIX}/${eventId}/${UUID}$`);
+/**
+ * The id in a pending upload's path (`pending/<event>/<id>`), or null when the
+ * path is not one of this event's. It becomes the album row's id, which is
+ * what makes confirming idempotent: a second confirm of the same upload (the
+ * first one's answer was lost on the way) finds that row instead of failing
+ * or adding the file twice.
+ */
+export function pendingUploadId(eventId: string, path: string): string | null {
+  return new RegExp(`^${PENDING_PREFIX}/${eventId}/(${UUID})$`).exec(path)?.[1] ?? null;
+}
+
+/** True when this pending upload already joined the album (see `pendingUploadId`). */
+export async function albumUploadConfirmed(eventId: string, id: string): Promise<boolean> {
+  const { data, error } = await createServiceRoleClient().from("event_photos").select("id").eq("event_id", eventId).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data !== null;
 }
 
 /** Step 1: a signed upload for a server-chosen path, if the album has room. */
@@ -55,14 +74,20 @@ export async function createPhotoUpload(eventId: string, declaredBytes: number):
  * Step 2: the uploaded bytes must be a JPEG, PNG or WebP of at most 15 MB
  * that still fits the album; then the file moves to its final name (extension
  * from the sniffed type) and gets its row. Anything refused is deleted.
+ * Confirming the same upload again answers with the same id.
  */
 export async function confirmPhotoUpload(
   eventId: string,
-  input: { path: string; uploaderName?: string | null; width?: number; height?: number },
+  input: { path: string; uploaderName?: string | null; uploaderDevice?: string | null; width?: number; height?: number },
 ): Promise<{ id: string }> {
-  if (!pendingPattern(eventId).test(input.path)) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  const id = pendingUploadId(eventId, input.path);
+  if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
   const object = await readObjectHead(input.path, PHOTO_UPLOAD_BUCKET);
-  if (!object) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  if (!object) {
+    // Confirmed before (the file has moved on): the same answer again.
+    if (await albumUploadConfirmed(eventId, id)) return { id };
+    throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  }
 
   const refuse = async (message: string): Promise<never> => {
     await removeObject(input.path, PHOTO_UPLOAD_BUCKET);
@@ -78,10 +103,13 @@ export async function confirmPhotoUpload(
   }
 
   const client = createServiceRoleClient();
-  const id = randomUUID();
   const finalPath = `${eventId}/photos/${id}.${extension}`;
   const { error: moveError } = await client.storage.from(PHOTO_UPLOAD_BUCKET).move(input.path, finalPath, { destinationBucket: MEDIA_BUCKET });
-  if (moveError) throw moveError;
+  if (moveError) {
+    // Two confirms of the same upload at once: the other one moved the file.
+    if (await albumUploadConfirmed(eventId, id)) return { id };
+    throw moveError;
+  }
 
   const uploaderName = input.uploaderName?.trim().slice(0, 120) || null;
   const { error } = await client.from("event_photos").insert({
@@ -93,9 +121,12 @@ export async function confirmPhotoUpload(
     width: input.width ?? null,
     height: input.height ?? null,
     uploader_name: uploaderName,
+    uploader_device: input.uploaderDevice ?? null,
     consent_at: new Date().toISOString(),
   });
   if (error) {
+    // 23505: the row is already there, and this file is its file — it stays.
+    if (error.code === "23505") return { id };
     await removeObject(finalPath);
     throw error;
   }
@@ -117,7 +148,7 @@ type PhotoRow = {
 /** The couple's album, newest first, with signed links valid for an hour. */
 export async function listPhotos(
   eventId: string,
-  opts: { includeHidden?: boolean; limit?: number; before?: string } = {},
+  opts: { includeHidden?: boolean; limit?: number; before?: string; uploaderDevice?: string } = {},
 ): Promise<EventPhoto[]> {
   const client = createServiceRoleClient();
   let query = client
@@ -129,6 +160,7 @@ export async function listPhotos(
     .limit(opts.limit ?? 60);
   if (!opts.includeHidden) query = query.is("hidden_at", null);
   if (opts.before) query = query.lt("created_at", opts.before);
+  if (opts.uploaderDevice !== undefined) query = query.eq("uploader_device", opts.uploaderDevice);
   const { data, error } = await query;
   if (error) throw error;
   const rows = (data ?? []) as PhotoRow[];
@@ -167,6 +199,42 @@ export async function deletePhoto(eventId: string, photoId: string): Promise<voi
   const { error } = await createServiceRoleClient().from("event_photos").delete().eq("event_id", eventId).eq("id", photoId);
   if (error) throw error;
   await drainStorageCleanupQueue().catch(() => {}); // the hourly cron retries
+}
+
+/**
+ * "Вашите прикачени" (0200): what the device behind `uploaderDevice` (its
+ * hash for this event) added to the album, newest first. Ones the couple hid
+ * are listed like the rest — the guest isn't told about the moderation — and
+ * ones the couple deleted are simply gone.
+ */
+export async function listOwnUploads(
+  eventId: string,
+  uploaderDevice: string,
+  opts: { limit?: number; before?: string } = {},
+): Promise<OwnUpload[]> {
+  if (!uploaderDevice) return [];
+  const photos = await listPhotos(eventId, { ...opts, includeHidden: true, uploaderDevice });
+  return photos.map(({ id, kind, url, createdAt }) => ({ id, kind, url, createdAt }));
+}
+
+/**
+ * A guest deletes one of their own uploads: only a row of this event that
+ * this device added. Returns false when nothing matched. The file follows
+ * the row the same way as when the couple deletes it.
+ */
+export async function deleteOwnUpload(eventId: string, uploaderDevice: string, photoId: string): Promise<boolean> {
+  if (!uploaderDevice) return false;
+  const { data, error } = await createServiceRoleClient()
+    .from("event_photos")
+    .delete()
+    .eq("event_id", eventId)
+    .eq("id", photoId)
+    .eq("uploader_device", uploaderDevice)
+    .select("id");
+  if (error) throw error;
+  if ((data ?? []).length === 0) return false;
+  await drainStorageCleanupQueue().catch(() => {}); // the hourly cron retries
+  return true;
 }
 
 /**

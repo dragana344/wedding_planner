@@ -21,6 +21,8 @@ export type RateLimitRule = {
 
 export const RATE_LIMITS = {
   coupleLogin: { bucket: "couple-login", limit: 10, windowSeconds: 60, failClosed: true },
+  // Group D 4b: the couple's own password change, per event + IP (the login's lockout counts wrong passwords too).
+  couplePasswordChange: { bucket: "couple-password-change", limit: 10, windowSeconds: 600, failClosed: true },
   managerElevation: { bucket: "manager-elevation", limit: 10, windowSeconds: 60, failClosed: true },
   contactForm: { bucket: "contact-form", limit: 5, windowSeconds: 3600, failClosed: true },
   demoRequest: { bucket: "demo-request", limit: 5, windowSeconds: 3600, failClosed: true },

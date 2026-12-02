@@ -96,10 +96,14 @@ const budgetItem = (id: string, category: string, name: string, estimated_amount
   name,
   estimated_amount,
   paid_amount,
-  paid_by: null,
-  payment_date: null,
   notes: null,
   created_at: "2026-09-01T10:00:00Z",
+  updated_at: "2026-09-01T10:00:00Z",
+  // 0201: what was paid, as one payment.
+  payments:
+    paid_amount > 0
+      ? [{ id: `${id}-p1`, item_id: id, amount: paid_amount, paid_on: "2026-09-05", paid_by: "Ана", note: null, created_at: "2026-09-05T10:00:00Z" }]
+      : [],
 });
 
 export const Budget: Story = {

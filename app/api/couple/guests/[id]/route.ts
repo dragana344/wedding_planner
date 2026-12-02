@@ -6,6 +6,7 @@ import { organizerSide } from "@/lib/couple/organizer-side";
 import { coupleChangerName } from "@/lib/changes/server";
 import { noteNumbersChange } from "@/lib/couple/numbers-changes";
 import { trackCoupleEdit } from "@/lib/couple/rsvp-answers";
+import { refuseStale } from "@/lib/api/stale";
 
 // After a write that can move the menu numbers: flag it to the venue if they were already sent (0182).
 async function numbersMoved(request: Request, eventId: string) {
@@ -34,19 +35,28 @@ export const PATCH = withCoupleEvent(
     if (body.type === "invited") {
       return NextResponse.json(await updateGuestInvited(eventId, params.id, body.invited_party_size));
     }
-    const updated = await trackCoupleEdit(eventId, params.id, () =>
-      updateGuest(eventId, params.id, {
-        full_name: body.full_name,
-        phone: body.phone || null,
-        email: body.email || null,
-        party_size: body.party_size ?? 1,
-        notes: body.notes || null,
-        side: body.side || null,
-        invited_party_size: body.invited_party_size,
-      }),
-    );
-    await numbersMoved(request, eventId);
-    return NextResponse.json(updated);
+    // Group D decision 3: the plain edit made from an older version of the
+    // guest gets a 409 with the guest as they are now (the quick toggles above don't check).
+    return refuseStale(async () => {
+      const updated = await trackCoupleEdit(eventId, params.id, () =>
+        updateGuest(
+          eventId,
+          params.id,
+          {
+            full_name: body.full_name,
+            phone: body.phone || null,
+            email: body.email || null,
+            party_size: body.party_size ?? 1,
+            notes: body.notes || null,
+            side: body.side || null,
+            invited_party_size: body.invited_party_size,
+          },
+          body.updated_at,
+        ),
+      );
+      await numbersMoved(request, eventId);
+      return NextResponse.json(updated);
+    });
   },
   { params: idParams, body: guestUpdateBody, fallbackError: "Не успеа ажурирањето на гостинот." },
 );

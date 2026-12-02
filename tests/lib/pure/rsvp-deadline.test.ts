@@ -46,8 +46,8 @@ describe("invitationPhase", () => {
 describe("couple's deadline line", () => {
   const base = { eventDate: "2027-06-12", deadline: "2027-05-28", status: "preparation" };
   it("says until when, then that it passed, then nothing", () => {
-    expect(coupleDeadlineText({ ...base, today: "2027-05-01" })).toBe("Гостите можат да одговорат до 28.05.2027.");
-    expect(coupleDeadlineText({ ...base, today: "2027-05-30" })).toMatch(/^Рокот за одговор на гостите помина \(28\.05\.2027\)/);
+    expect(coupleDeadlineText({ ...base, today: "2027-05-01" })).toBe("Рок за одговор: 28.05.2027");
+    expect(coupleDeadlineText({ ...base, today: "2027-05-30" })).toMatch(/^Рокот за одговор помина \(28\.05\.2027\)/);
     expect(coupleDeadlineText({ ...base, today: "2027-06-13" })).toBeNull();
     expect(coupleDeadlineText({ ...base, status: "cancelled", today: "2027-05-01" })).toBeNull();
   });

@@ -13,7 +13,7 @@ export function SupportTicketPanel({ endpoint, initialTickets }: { endpoint: str
   const [tickets, setTickets] = useState(initialTickets);
 
   return (
-    <>
+    <div className="sp-split">
       <AddPanel title="Пријавете проблем" defaultOpen={initialTickets.length === 0} ignoreReadOnly>
         <SupportTicketForm endpoint={endpoint} onSubmitted={(ticket) => setTickets((t) => [ticket, ...t])} />
       </AddPanel>
@@ -28,6 +28,6 @@ export function SupportTicketPanel({ endpoint, initialTickets }: { endpoint: str
           onTicketChange={(ticket) => setTickets((list) => list.map((t) => (t.id === ticket.id ? ticket : t)))}
         />
       </section>
-    </>
+    </div>
   );
 }

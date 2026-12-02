@@ -2,6 +2,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { StaleError } from "@/lib/api/stale";
 
 export interface Note {
   id: string;
@@ -42,17 +43,25 @@ export async function createNote(eventId: string, input: NoteInput): Promise<Not
   return data;
 }
 
-export async function updateNote(eventId: string, noteId: string, input: NoteInput): Promise<Note> {
+export const NOTE_GONE_ERROR = "Белешката повеќе не постои.";
+
+/**
+ * Saves the note. The database moves `updated_at` itself (0202).
+ * `loadedUpdatedAt` is the `updated_at` the editor loaded: the save lands
+ * only on that version (checked in the same statement), otherwise a
+ * StaleError carries the note as it is now.
+ */
+export async function updateNote(eventId: string, noteId: string, input: NoteInput, loadedUpdatedAt?: string | null): Promise<Note> {
   const client = createServiceRoleClient();
-  const { data, error } = await client
-    .from("event_notes")
-    .update({ ...input, updated_at: new Date().toISOString() })
-    .eq("id", noteId)
-    .eq("event_id", eventId)
-    .select(COLUMNS)
-    .single();
+  let query = client.from("event_notes").update(input).eq("id", noteId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw error;
-  return data;
+  if (data) return data;
+  const { data: current, error: currentError } = await client.from("event_notes").select(COLUMNS).eq("id", noteId).eq("event_id", eventId).maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) throw new Error(NOTE_GONE_ERROR);
+  throw new StaleError(current);
 }
 
 export async function deleteNote(eventId: string, noteId: string): Promise<void> {

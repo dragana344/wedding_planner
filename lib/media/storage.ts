@@ -22,10 +22,24 @@ const HEAD_BYTES = 32;
  * the browser declared.
  */
 export async function readObjectHead(path: string, bucket = MEDIA_BUCKET): Promise<{ head: Uint8Array; size: number } | null> {
+  // A storage server under load sometimes answers this read with an error
+  // just after a large upload (seen on CI): retried twice before the upload
+  // is called invalid, so a guest isn't told their photo failed.
+  for (let attempt = 0; ; attempt++) {
+    const result = await readObjectHeadOnce(path, bucket);
+    if (result || attempt >= HEAD_READ_RETRY_MS.length) return result;
+    await new Promise((resolve) => setTimeout(resolve, HEAD_READ_RETRY_MS[attempt]));
+  }
+}
+
+/** Pauses before each retry of readObjectHead. */
+const HEAD_READ_RETRY_MS = [300, 1000];
+
+async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head: Uint8Array; size: number } | null> {
   const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, 60);
   if (error || !data) return null;
-  const response = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "no-store" });
-  if (!response.ok || !response.body) return null;
+  const response = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "no-store" }).catch(() => null);
+  if (!response || !response.ok || !response.body) return null;
 
   const range = response.headers.get("content-range")?.match(/\/(\d+)$/);
   const size = range ? Number(range[1]) : Number(response.headers.get("content-length") ?? NaN);

@@ -54,6 +54,8 @@ export function buildCoupleNavItems(rooms: { id: string; name: string }[], dots:
     { href: "/couple/greetings", icon: "gift", label: "Честитки", title: "ЧЕСТИТКИ", subtitle: "Честитки од вашите гости", ready: true, feature: "guest_greetings" as const, group: "guests" as const },
     // Group A task 7: never locked — downloads outlive a downgrade.
     { href: "/couple/download", icon: "book", label: "Преземи сè", title: "ПРЕЗЕМИ СÈ", subtitle: "Книга, табели и фотографии за вашиот компјутер", ready: true },
+    // Group D 4b: the login's username and "Смени лозинка"; never locked.
+    { href: "/couple/account", icon: "key", label: "Сметка", title: "СМЕТКА", subtitle: "Корисничко име и лозинка", ready: true },
     { href: "/couple/support", icon: "life", label: "Поддршка", title: "ПОДДРШКА", subtitle: "Пријавете проблем или прашање", ready: true },
   ];
 }

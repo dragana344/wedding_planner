@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Guest } from "@/lib/couple/guests";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
-import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { formatVenueDateTime } from "@/lib/date";
 import { SOURCE_LABELS, checkPartyNumbers, describeChanges, type GuestAnswerHistoryItem } from "@/lib/couple/rsvp-answer-view";
 import { NO_MEAL_OVER_CHILDREN_ERROR } from "@/lib/couple/guest-menus";
@@ -20,6 +20,20 @@ const ANSWERS: { value: Answer; label: string }[] = [
   { value: "declined", label: STATUS_LABELS.declined },
   { value: "later", label: STATUS_LABELS.later },
 ];
+
+/** A guest's answer in one line ("Доаѓа · 3 лица, 1 дете · Класично 2, Посно 1"), for the new version shown after a stale save. */
+function answerSummary(guest: Guest, menus: Menu[]): string {
+  const parts = [STATUS_LABELS[guest.rsvp_status] ?? guest.rsvp_status];
+  if (guest.rsvp_status === "confirmed") {
+    parts.push(`${guest.party_size} ${guest.party_size === 1 ? "лице" : "лица"}${guest.children_count > 0 ? `, деца: ${guest.children_count}` : ""}`);
+    const split = menus.filter((m) => (guest.menu_counts[m.id] ?? 0) > 0).map((m) => `${m.name} ${guest.menu_counts[m.id]}`);
+    if (menus.length >= 2 && split.length > 0) parts.push(split.join(", "));
+    if ((guest.no_meal_count ?? 0) > 0) parts.push(`без оброк: ${guest.no_meal_count}`);
+    if (guest.allergies) parts.push(`алергии: ${guest.allergies}`);
+    if ((guest.household_names ?? []).length > 0) parts.push(`со: ${guest.household_names!.join(", ")}`);
+  }
+  return parts.join(" · ");
+}
 
 const rowStyle: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 };
 
@@ -96,6 +110,15 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
   const [household, setHousehold] = useState((guest.household_names ?? []).join(", "));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Group D decision 3: someone else changed the guest while this form was
+  // open. The new version is shown here and what was typed stays in the
+  // form; saving again goes on top of that new version. It is kept together
+  // with the `guest.updated_at` it came against: once the page hands this form
+  // a guest that moved on since (a quick toggle, another save), that one is
+  // the newest and the remembered version is dropped — sending it would make
+  // the next save stale for nothing.
+  const [refused, setRefused] = useState<{ current: Guest; against: string | undefined } | null>(null);
+  const fresh = refused && refused.against === guest.updated_at ? refused.current : null;
   const chooseMenu = menus.length >= 2;
   const offerNoMeal = menus.length >= 1 && (Number(children) || 0) > 0;
   const noMeal = offerNoMeal ? Math.max(0, Math.floor(Number(noMealInput) || 0)) : 0;
@@ -167,18 +190,21 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
               household_names: names,
             }
           : { status, comment: comment.trim() || null };
+      const loaded = (fresh ?? guest).updated_at;
       const saved = (await jsonOrThrow(
         await fetch(`/api/couple/guests/${guest.id}/answers`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify({ ...body, ...(loaded ? { updated_at: loaded } : {}) }),
         }),
       )) as Guest;
       setOpen(false);
       setStatus(null);
       setComment("");
+      setRefused(null);
       onSaved(saved);
     } catch (err) {
+      if (err instanceof StaleSaveError) setRefused({ current: err.current as Guest, against: guest.updated_at });
       setError(err instanceof Error ? err.message : "Не успеа зачувувањето на одговорот.");
     } finally {
       setSaving(false);
@@ -256,6 +282,11 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
       {error ? (
         <p role="alert" style={{ margin: 0, fontSize: 13.5, color: "var(--bad)" }}>
           {error}
+        </p>
+      ) : null}
+      {fresh ? (
+        <p role="status" className="change-box" style={{ margin: 0, fontSize: 13.5 }}>
+          Сега е запишано: <b>{answerSummary(fresh, menus)}</b>. Вашиот одговор остана во формата — проверете го и зачувајте повторно.
         </p>
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>

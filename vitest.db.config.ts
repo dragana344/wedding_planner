@@ -18,6 +18,13 @@ export default defineConfig({
     globals: true,
     include: ["tests/supabase/**/*.test.ts", "tests/lib/**/*.test.ts"],
     exclude: unitTestFiles,
+    // CI: every file shares one local Supabase on a small runner. With a
+    // worker per core the gateway and storage sometimes answer a request
+    // with an error under the load ("invalid response from the upstream
+    // server", a 20 MB upload read failing), failing a random test on most
+    // pushes. Two files at a time, and one retry for what still slips: a
+    // real bug fails both attempts and still fails CI.
+    ...(process.env.CI ? { maxWorkers: 2, retry: 1 } : {}),
     coverage: {
       provider: "v8",
       include: ["lib/**", "app/api/**", "proxy.ts"],

@@ -43,9 +43,9 @@ describe("GuestsSummary send numbers", () => {
       changedSinceLatest: false,
     });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    const btn = await screen.findByRole("button", { name: "Испрати ги бројките до салата" });
+    const btn = await screen.findByRole("button", { name: "Испрати бројки до салата" });
     expect(btn).toBeEnabled();
-    expect(screen.getByText("Одговориле: 3 гости (4 лица) · Без одговор: 2 гости")).toBeInTheDocument();
+    expect(screen.getByText("Без одговор: 2")).toBeInTheDocument();
     expect(screen.getByText(/Борис, Васил/)).toBeInTheDocument();
     fireEvent.click(btn);
     expect(screen.getByLabelText("Проценка: Класично")).toHaveValue(3);
@@ -61,7 +61,7 @@ describe("GuestsSummary send numbers", () => {
     });
     global.fetch = fetchMock;
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    fireEvent.click(await screen.findByRole("button", { name: "Испрати ги бројките до салата" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
     fireEvent.change(screen.getByLabelText("Проценка: Посно"), { target: { value: "" } });
     expect(screen.getByRole("button", { name: "Потврди и испрати" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Проценка: Посно"), { target: { value: "1" } });
@@ -78,7 +78,7 @@ describe("GuestsSummary send numbers", () => {
   it("enabled when everyone is done, confirm shows numbers", async () => {
     mockGet({ current, notDone: [], allergyNotes: [], latest: null, changedSinceLatest: false });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    fireEvent.click(await screen.findByRole("button", { name: "Испрати ги бројките до салата" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
     expect(screen.getByText("Класично: 3")).toBeInTheDocument();
     expect(screen.getByText("Посно: 1")).toBeInTheDocument();
     expect(screen.getByText("Вкупно оброци: 4")).toBeInTheDocument();
@@ -93,9 +93,9 @@ describe("GuestsSummary send numbers", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ current, notDone: [], allergyNotes: [], latest: latestOf(), changedSinceLatest: false }) });
     global.fetch = fetchMock;
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    fireEvent.click(await screen.findByRole("button", { name: "Испрати ги бројките до салата" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
     fireEvent.click(screen.getByRole("button", { name: "Потврди и испрати" }));
-    expect(await screen.findByText("Испратено на 05.10.2026 09:05: 4 лица")).toBeInTheDocument();
+    expect(await screen.findByText("Испратено 05.10.2026 09:05: 4 лица")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/couple/menu-numbers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -107,7 +107,7 @@ describe("GuestsSummary send numbers", () => {
     const old = { menus: [{ id: "m1", name: "Класично", count: 3 }, { id: "m2", name: "Посно", count: 0 }], total: 3 };
     mockGet({ current, notDone: [], allergyNotes: [], latest: latestOf(old), changedSinceLatest: true });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    expect(await screen.findByText("Бројките се променети по испраќањето — испратете ги повторно")).toBeInTheDocument();
+    expect(await screen.findByText("Променети по испраќањето — испратете повторно")).toBeInTheDocument();
     expect(screen.getByText(/\(Посно \+1\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Испрати повторно" })).toBeEnabled();
   });
@@ -115,7 +115,7 @@ describe("GuestsSummary send numbers", () => {
   it("changed but no per-menu difference: says so without a dangling list", async () => {
     mockGet({ current, notDone: [], allergyNotes: [], latest: latestOf(current), changedSinceLatest: true });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    expect(await screen.findByText("Бројките се променети по испраќањето — испратете ги повторно")).toBeInTheDocument();
+    expect(await screen.findByText("Променети по испраќањето — испратете повторно")).toBeInTheDocument();
     expect(screen.queryByText(/\(.*[+−]\d+\)/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Испрати повторно" })).toBeEnabled();
   });

@@ -39,6 +39,8 @@ const SERVICE_ROLE_ONLY_TABLES = [
   "event_invitations",
   "event_agenda_items",
   "event_budget_items",
+  // 0201: a budget item's payments, read and written only by the couple's budget routes.
+  "event_budget_payments",
   "event_checklist_items",
   "event_checklist_subtasks",
   "event_locations",

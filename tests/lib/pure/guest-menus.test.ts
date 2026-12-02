@@ -74,7 +74,7 @@ describe("0181: children without a meal, kept choices", () => {
   });
 
   it("words the warning after the venue changed the menus", () => {
-    expect(menusChangedText(1)).toBe("Менијата се променети — 1 гостин треба повторно да избере мени");
-    expect(menusChangedText(3)).toBe("Менијата се променети — 3 гости треба повторно да изберат мени");
+    expect(menusChangedText(1)).toBe("Променето мени — 1 гостин да избере повторно");
+    expect(menusChangedText(3)).toBe("Променето мени — 3 гости да изберат повторно");
   });
 });

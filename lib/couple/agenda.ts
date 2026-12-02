@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { StaleError } from "@/lib/api/stale";
 
 export interface AgendaItem {
   id: string;
@@ -13,6 +14,8 @@ export interface AgendaItem {
   map_url: string | null;
   notes: string | null;
   sort_order: number;
+  /** 0202: the item's version — sent back with an edit, so a stale save is refused. Reordering does not move it. */
+  updated_at?: string;
 }
 
 export interface AgendaItemInput {
@@ -24,7 +27,9 @@ export interface AgendaItemInput {
   notes: string | null;
 }
 
-const COLUMNS = "id, event_id, time, title, location, address, map_url, notes, sort_order";
+const COLUMNS = "id, event_id, time, title, location, address, map_url, notes, sort_order, updated_at";
+
+export const AGENDA_ITEM_GONE_ERROR = "Ставката повеќе не постои.";
 
 export async function listAgendaItems(eventId: string): Promise<AgendaItem[]> {
   const client = createServiceRoleClient();
@@ -70,21 +75,27 @@ export async function addAgendaItem(eventId: string, input: AgendaItemInput): Pr
   return data;
 }
 
+/**
+ * Saves the item's own fields. `loadedUpdatedAt` is the `updated_at` the
+ * edit form loaded: the save lands only on that version (checked in the same
+ * statement), otherwise a StaleError carries the item as it is now.
+ */
 export async function updateAgendaItem(
   eventId: string,
   itemId: string,
-  input: AgendaItemInput
+  input: AgendaItemInput,
+  loadedUpdatedAt?: string | null
 ): Promise<AgendaItem> {
   const client = createServiceRoleClient();
-  const { data, error } = await client
-    .from("event_agenda_items")
-    .update(input)
-    .eq("id", itemId)
-    .eq("event_id", eventId)
-    .select(COLUMNS)
-    .single();
+  let query = client.from("event_agenda_items").update(input).eq("id", itemId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw error;
-  return data;
+  if (data) return data;
+  const { data: current, error: currentError } = await client.from("event_agenda_items").select(COLUMNS).eq("id", itemId).eq("event_id", eventId).maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) throw new Error(AGENDA_ITEM_GONE_ERROR);
+  throw new StaleError(current);
 }
 
 export async function deleteAgendaItem(eventId: string, itemId: string): Promise<void> {

@@ -119,7 +119,9 @@ async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promi
   await must(admin.from("event_notes").insert({ event_id: eventId, title: `Note ${tag}`, content: `Content ${tag}` }));
   await must(admin.from("event_agenda_items").insert({ event_id: eventId, title: `Agenda ${tag}`, sort_order: 0 }));
   await must(admin.from("event_locations").insert({ event_id: eventId, label: `Home ${tag}`, address: `Street ${tag}` }));
-  await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "other", name: `Vendor ${tag}`, paid_amount: 10 }));
+  const budget = await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "other", name: `Vendor ${tag}`, paid_amount: 10 }).select("id").single());
+  // 0201: a second payment on the item (the paid_amount above already became its first).
+  await must(admin.from("event_budget_payments").insert({ item_id: budget.id, event_id: eventId, amount: 5, paid_by: `Payer ${tag}`, note: `Receipt ${tag}` }));
   const checklist = await must(admin.from("event_checklist_items").insert({ event_id: eventId, title: `Task ${tag}` }).select("id").single());
   await must(admin.from("event_checklist_subtasks").insert({ checklist_item_id: checklist.id, title: `Subtask ${tag}` }));
   const menu = await must(admin.from("menu_templates").insert({ venue_id: v.venueId, name: `Menu ${tag}` }).select("id").single());
@@ -256,12 +258,16 @@ describe("export (DATA-005)", () => {
       `Content ${eventA.tag}`, `Agenda ${eventA.tag}`, `Street ${eventA.tag}`, `Vendor ${eventA.tag}`, `Subtask ${eventA.tag}`,
       `Welcome ${eventA.tag}`, `Menu ${eventA.tag}`, `Manager ${eventA.tag}`, `Table ${eventA.tag}`, `Seated ${eventA.tag}`, eventA.invitationPath, eventA.showcasePath,
       `Booker ${stamp}`, staff.email, a.name, `co-${eventA.tag}`,
-      eventA.albumPath, `Uploader ${eventA.tag}`, `Greeting ${eventA.tag}`,
+      eventA.albumPath, `Uploader ${eventA.tag}`, `Greeting ${eventA.tag}`, `Payer ${eventA.tag}`, `Receipt ${eventA.tag}`,
     ]) {
       expect(json, text).toContain(text);
     }
     expect(data!.events[0].invitation?.photo_url).toContain(`/invitation-photos/${eventA.invitationPath}`);
     expect(data!.events[0].album_photos[0].photo_url).toContain(`/event-media/${eventA.albumPath}`);
+    // 0201: a budget item comes with its payments.
+    expect(data!.events[0].budget).toEqual([
+      expect.objectContaining({ name: `Vendor ${eventA.tag}`, paid_amount: 15, payments: [expect.objectContaining({ amount: 10 }), expect.objectContaining({ amount: 5, note: `Receipt ${eventA.tag}` })] }),
+    ]);
     expect(data!.events[0].guest_menu_counts).toEqual([
       expect.objectContaining({ event_id: eventA.eventId, count: 1, menu_templates: { name: `Menu ${eventA.tag}` } }),
     ]);

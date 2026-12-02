@@ -405,11 +405,13 @@
   }
 }
 
-/* Couple pages set their own inline padding (22px sides); phones need the room. */
+/* The one page without a .cs-page frame (Услуги за настанот, on .wrap)
+   gets the same 15px sides. Every other page's padding comes from its
+   .cs-page, so <main> itself must stay unpadded. */
 @media (max-width: 900px) {
-  .vp .main > main {
-    padding-left: 14px !important;
-    padding-right: 14px !important;
+  .vp .main > .wrap {
+    padding-left: 15px !important;
+    padding-right: 15px !important;
   }
 }
 
@@ -485,6 +487,6 @@
 }
 @media (max-width: 900px) {
   .vp .shell-notices {
-    padding: 14px 14px 0;
+    padding: 14px 15px 0;
   }
 }

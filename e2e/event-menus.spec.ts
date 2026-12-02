@@ -76,11 +76,11 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
   await anonPage.goto("/couple/guests");
   await anonPage.getByRole("combobox", { name: `Статус за ${guest2}` }).selectOption("declined");
   await expect(anonPage.getByRole("combobox", { name: `Статус за ${guest2}` })).toHaveValue("declined");
-  await anonPage.getByRole("button", { name: "Испрати ги бројките до салата" }).click();
+  await anonPage.getByRole("button", { name: "Испрати бројки до салата" }).click();
   const confirm = anonPage.getByRole("group", { name: "Потврда за испраќање" });
   await expect(confirm.getByText("Вкупно лица: 2")).toBeVisible();
   await confirm.getByRole("button", { name: "Потврди и испрати" }).click();
-  await expect(anonPage.getByText(/Испратено на/)).toBeVisible();
+  await expect(anonPage.getByText(/^Испратено \d/)).toBeVisible();
 
   // The venue (elevation lives in React state, so elevate on the list and open the event client-side).
   await page.goto("/venue/events");

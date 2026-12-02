@@ -131,8 +131,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Гости што испраќаат честитка или споделуваат фотографии", "Guests who send a greeting or share photos"),
               bi(
-                "Честитка: име и презиме, текст и, по избор, видео. Албум: фотографии и видеа од настанот (на нив може да се препознаат луѓе), име на испраќачот (по избор) и време на согласноста за прикажување во албумот.",
-                "Greeting: full name, text and, optionally, a video. Album: photos and videos of the event (people may be recognisable in them), the sender's name (optional) and the time of consent to showing them in the album.",
+                "Честитка: име и презиме, текст и, по избор, видео. Албум: фотографии и видеа од настанот (на нив може да се препознаат луѓе), име на испраќачот (по избор), време на согласноста за прикажување во албумот и ознака за уредот од кој се прикачени (хаш од случаен број што се чува во колаче; не содржи податоци за самиот уред).",
+                "Greeting: full name, text and, optionally, a video. Album: photos and videos of the event (people may be recognisable in them), the sender's name (optional), the time of consent to showing them in the album and a marker of the device they were uploaded from (a hash of a random number kept in a cookie; it holds no data about the device itself).",
               ),
               bi(
                 "Самиот гостин, преку поканата (честитка) или преку линкот или QR-кодот на албумот.",
@@ -339,6 +339,14 @@ const privacyDocument: BiDocument = {
               "Guests can upload photos and videos of the event through the album's link or QR code. The name is optional. Before uploading, the guest must agree that the files are shown in the album.",
             ),
             bi(
+              "Кога ќе прикачите нешто, страницата на албумот го запомнува вашиот уред со колаче (album_device) што содржи само случаен број; самото отворање на страницата не поставува колаче. Со него се ограничува колку може да се прикачи од еден уред, и секоја фотографија или видео се поврзува со уредот од кој е прикачена. Кај нас се чува само хаш од тој број, посебен за секој настан.",
+              "When you upload something, the album page remembers your device with a cookie (album_device) that holds only a random number; just opening the page sets no cookie. It is used to limit how much can be uploaded from one device, and every photo or video is linked to the device it was uploaded from. We store only a hash of that number, a separate one for every event.",
+            ),
+            bi(
+              "Благодарение на тоа, на истиот уред ги гледате „Вашите прикачени“ и можете во секое време сами да избришете која било од нив, додека линкот на албумот работи.",
+              "Thanks to that, on the same device you see \"Вашите прикачени\" (\"Your uploads\") and can delete any of them yourself at any time, for as long as the album link works.",
+            ),
+            bi(
               "Гостите можат преку поканата да испратат честитка: име и презиме, текст и, по избор, видео.",
               "Guests can send a greeting through the invitation: full name, text and, optionally, a video.",
             ),
@@ -347,8 +355,8 @@ const privacyDocument: BiDocument = {
               "The album and greetings are seen only by the couple or organizer in their dashboard; they can hide, delete or download them. Guests do not see other people's photos. The venue's staff do not see them in their panel, but the venue can export or erase them. The files are kept in private storage and open only through the platform.",
             ),
             bi(
-              "Албумот и честитките се бришат заедно со другите лични податоци на настанот (види „Колку долго ги чуваме податоците“). Ако сакате да се отстрани ваша фотографија или честитка порано, обратете се до младенците или до локалот.",
-              "The album and greetings are erased together with the event's other personal data (see \"How long we keep data\"). If you want a photo or greeting of yours removed earlier, contact the couple or the venue.",
+              "Албумот и честитките се бришат заедно со другите лични податоци на настанот (види „Колку долго ги чуваме податоците“). Она што сте го прикачиле во албумот можете порано да го избришете сами, на истиот уред. За честитка, или за фотографија што не можете да ја избришете сами (на пример прикачена од друг уред), обратете се до младенците или до локалот.",
+              "The album and greetings are erased together with the event's other personal data (see \"How long we keep data\"). What you uploaded to the album you can delete earlier yourself, on the same device. For a greeting, or a photo you cannot delete yourself (for example one uploaded from another device), contact the couple or the venue.",
             ),
           ],
         },
@@ -582,7 +590,14 @@ const privacyDocument: BiDocument = {
               ),
             ],
             [
-              bi("Бројачи за ограничување на барањата (хаш од IP-адреса)", "Rate-limit counters (hash of the IP address)"),
+              bi("Колаче за уредот на гостинот на страницата на албумот", "The guest's device cookie on the album page"),
+              bi(
+                `${R.albumDeviceCookieDays} дена; гостинот може да го отстрани со бришење на колачињата на прелистувачот. Врската меѓу прикаченото и уредот се брише заедно со албумот.`,
+                `${R.albumDeviceCookieDays} days; the guest can remove it by clearing the browser's cookies. The link between an upload and the device is erased together with the album.`,
+              ),
+            ],
+            [
+              bi("Бројачи за ограничување на барањата (хаш од IP-адреса или од ознаката на уредот)", "Rate-limit counters (hash of the IP address or of the device marker)"),
               bi(`${R.rateLimitCounterDays} ден.`, `${R.rateLimitCounterDays} day.`),
             ],
             [
@@ -646,8 +661,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Користиме само колачиња што се неопходни за најава и за работата на платформата, и еден запис во локалното складиште на прелистувачот на гостинот, за поканата да го памети неговиот одговор. Немаме колачиња за аналитика, рекламирање или од трети страни. Затоа не бараме согласност за колачиња.",
-            "We use only cookies that are necessary for signing in and for running the platform, and one entry in the guest's browser local storage, so the invitation remembers the guest's answer. We have no analytics, advertising or third-party cookies. That is why we do not ask for cookie consent.",
+            "Користиме само колачиња што се неопходни за најава и за работата на платформата (меѓу нив и колачето со кое страницата на албумот го препознава уредот на гостинот), и еден запис во локалното складиште на прелистувачот на гостинот, за поканата да го памети неговиот одговор. Немаме колачиња за аналитика, рекламирање или од трети страни. Затоа не бараме согласност за колачиња.",
+            "We use only cookies that are necessary for signing in and for running the platform (among them the cookie with which the album page recognises the guest's device), and one entry in the guest's browser local storage, so the invitation remembers the guest's answer. We have no analytics, advertising or third-party cookies. That is why we do not ask for cookie consent.",
           ),
         },
         {
@@ -676,6 +691,14 @@ const privacyDocument: BiDocument = {
                 "Lets our team open the platform during maintenance. Set only for our team.",
               ),
               bi("До 12 часа.", "Up to 12 hours."),
+            ],
+            [
+              bi("album_device", "album_device"),
+              bi(
+                "Го препознава уредот на гостинот на страницата на албумот: за да се ограничи бројот на прикачувања од еден уред и за гостинот да ги види и избрише своите прикачени. Содржи само случаен број со потпис, се поставува при првото прикачување и се испраќа само при работа со албумот.",
+                "Recognises the guest's device on the album page: to limit the number of uploads from one device and so the guest can see and delete their own uploads. It holds only a signed random number, is set with your first upload and is sent only with requests to the album.",
+              ),
+              bi(`${R.albumDeviceCookieDays} дена.`, `${R.albumDeviceCookieDays} days.`),
             ],
             [
               bi("rsvp-remember:… (локално складиште)", "rsvp-remember:… (local storage)"),

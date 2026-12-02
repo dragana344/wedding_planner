@@ -19,7 +19,7 @@ describe("ReminderPanel (A10)", () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...reminder, sendAt: "2027-07-10T14:30:00.000Z", isDefault: false }) });
     render(<ReminderPanel initial={reminder} guests={[]} share={share} organizerSide={null} />);
 
-    expect(screen.getByText(/15 дена пред настанот/)).toBeInTheDocument();
+    expect(screen.getByText(/Email до гостите/)).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Кога да се прати потсетникот" })).toBeInTheDocument();
     expect(screen.getByLabelText("Датум на потсетникот")).toHaveValue("2027-07-05");
     expect(screen.getByLabelText("Време на потсетникот")).toHaveValue("10:00");
@@ -42,6 +42,48 @@ describe("ReminderPanel (A10)", () => {
     fireEvent.click(screen.getByLabelText("Прати потсетник по email"));
     fireEvent.click(screen.getByRole("button", { name: "Зачувај потсетник" }));
     await waitFor(() => expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body).enabled).toBe(false));
+  });
+
+  it("says the reminder moved with the event date, until the couple saves it (group D 5a)", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...reminder, sendAt: "2027-07-12T14:30:00.000Z", isDefault: false, dateChange: null }) });
+    render(
+      <ReminderPanel initial={{ ...reminder, sendAt: "2027-07-12T14:30:00.000Z", isDefault: false, dateChange: "moved" }} guests={[]} share={share} organizerSide={null} />,
+    );
+    const note = "Датумот на настанот е променет — потсетникот е поместен на 12.07.2027 16:30.";
+    expect(screen.getByRole("status")).toHaveTextContent(note);
+    expect(screen.getByLabelText("Датум на потсетникот")).toHaveValue("2027-07-12");
+
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај потсетник" }));
+    expect(await screen.findByText("Потсетникот е зачуван.")).toBeInTheDocument();
+    expect(screen.queryByText(note)).not.toBeInTheDocument();
+  });
+
+  it("says the reminder is back on the default time when the moved time had passed", () => {
+    render(<ReminderPanel initial={{ ...reminder, dateChange: "reset" }} guests={[]} share={share} organizerSide={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Датумот на настанот е променет — потсетникот е вратен на стандардното време: 05.07.2027 10:00.",
+    );
+  });
+
+  it("says the reminder was not sent by itself when the new date is too close, and offers everyone for a manual reminder", () => {
+    const withEmail = guest({ id: "g1", full_name: "Ана Со Мејл", email: "ana@example.com" });
+    render(
+      <ReminderPanel initial={{ ...reminder, status: "cancelled", isDefault: false, dateChange: "too_close" }} guests={[withEmail]} share={share} organizerSide={null} />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот не е испратен автоматски — датумот е преблиску. Испратете го рачно ако сакате.");
+    expect(screen.queryByText(/Датумот на настанот е променет/)).not.toBeInTheDocument();
+    // Switched off: the box is unticked, and the couple can still tick it and pick a new time.
+    expect(screen.getByLabelText("Прати потсетник по email")).not.toBeChecked();
+    // A guest with an email would normally get the email; now they are in the manual list too.
+    expect(within(screen.getByRole("list", { name: "Прати рачно" })).getByText("Ана Со Мејл")).toBeInTheDocument();
+  });
+
+  it("shows no date-change note normally, nor once the reminder was sent", () => {
+    const { unmount } = render(<ReminderPanel initial={reminder} guests={[]} share={share} organizerSide={null} />);
+    expect(screen.queryByText(/Датумот на настанот е променет/)).not.toBeInTheDocument();
+    unmount();
+    render(<ReminderPanel initial={{ ...reminder, status: "sent", sentAt: "2027-07-05T08:07:00.000Z", sentCount: 3, dateChange: "moved" }} guests={[]} share={share} organizerSide={null} />);
+    expect(screen.queryByText(/Датумот на настанот е променет/)).not.toBeInTheDocument();
   });
 
   it("reports a sent reminder and no longer offers to change it", () => {
@@ -70,7 +112,7 @@ describe("ReminderPanel (A10)", () => {
       guest({ id: "b", full_name: "Младоженецов", side: "groom" }),
     ];
     render(<ReminderPanel initial={reminder} guests={guests} share={{ ...share, emailEnabled: false }} organizerSide="groom" />);
-    expect(screen.getByText(/Праќањето email не е вклучено/)).toBeInTheDocument();
+    expect(screen.getByText(/Email не е вклучен/)).toBeInTheDocument();
     const names = within(screen.getByRole("list", { name: "Прати рачно" })).getAllByRole("listitem").map((li) => li.querySelector("strong")!.textContent);
     expect(names).toEqual(["Младоженецов"]);
   });

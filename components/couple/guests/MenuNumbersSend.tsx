@@ -100,7 +100,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
 
   const needsEstimate = (state?.notDone.length ?? 0) > 0;
   if (!state || state.current.menus.length === 0) return null;
-  const { current, notDone, allergyNotes, latest, changedSinceLatest, answers } = state;
+  const { current, notDone, allergyNotes, latest, changedSinceLatest } = state;
   const estimateBad = needsEstimate && current.menus.some((m) => !/^\d+$/.test((estimate[m.id] ?? "").trim()));
   const estimated = (id: string) => (needsEstimate ? Number(estimate[id]) || 0 : 0);
   // What would go out: real counts plus the typed estimate, marked.
@@ -112,24 +112,23 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
 
   return (
     <div className="guests-summary-send">
-      {remind ? <p role="status" className="guests-summary-menu"><b>Испратете ги конечните бројки до салата</b></p> : null}
-      {answers ? <p className="guests-summary-menu">{answersLine(answers)}</p> : null}
+      {remind ? <p role="status" className="guests-summary-menu"><b>Испратете ги бројките до салата</b></p> : null}
       {latest ? (
         <p className="guests-summary-menu">
-          {`Испратено на ${sentAtLabel(latest.sentAt)}: ${sentHeadcount(latest)} лица`}
+          {`Испратено ${sentAtLabel(latest.sentAt)}: ${sentHeadcount(latest)} лица`}
           {latest.estimate ? ` (${estimateNote(latest.estimate.total)})` : ""}
         </p>
       ) : null}
       {changedSinceLatest ? (
         <p role="status" className="guests-summary-menu">
-          <b>Бројките се променети по испраќањето — испратете ги повторно</b>
+          <b>Променети по испраќањето — испратете повторно</b>
           {changes.length > 0 ? ` (${changes.map((c) => `${c.name} ${signed(c.to - c.from)}`).join(", ")})` : ""}
         </p>
       ) : null}
       {needsEstimate ? (
         <details className="guests-summary-wait">
-          <summary>{`Чекаме одговор од ${notDone.length} ${guestsWord(notDone.length)} — можете да ги испратите бројките со проценка за нив`}</summary>
-          <p className="guests-summary-menu">{`Без одговор: ${notDone.map((g) => g.full_name).join(", ")}`}</p>
+          <summary>{`Без одговор: ${notDone.length}`}</summary>
+          <p className="guests-summary-menu">{notDone.map((g) => g.full_name).join(", ")}</p>
         </details>
       ) : null}
 
@@ -138,7 +137,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
           {needsEstimate ? (
             <fieldset style={{ border: 0, padding: 0, margin: "0 0 10px" }}>
               <legend className="guests-summary-menu">
-                <b>{`Проценка за ${notDone.length} ${guestsWord(notDone.length)} без одговор (околу ${answers?.unansweredPeople ?? notDone.length} лица)`}</b>
+                <b>{`Проценка за ${notDone.length} без одговор`}</b>
               </legend>
               {current.menus.map((m) => (
                 <label key={m.id} style={{ display: "flex", gap: 8, alignItems: "center", margin: "4px 0" }}>
@@ -155,7 +154,6 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
                   />
                 </label>
               ))}
-              <p className="guests-summary-menu">Салата ќе ја види проценката посебно означена.</p>
             </fieldset>
           ) : null}
           <ul>
@@ -179,7 +177,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
                 ))}
               </ul>
               <label htmlFor="menu-numbers-allergy-summary" className="guests-summary-menu" style={{ display: "block", marginTop: 6 }}>
-                Резиме за салата (пр. „3 класично без кашкавал, 2 посно без риба“) — незадолжително
+                Белешка за салата (незадолжително)
               </label>
               <textarea
                 id="menu-numbers-allergy-summary"
@@ -189,11 +187,6 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
                 maxLength={2000}
                 style={{ width: "100%" }}
               />
-              <p className="guests-summary-menu">
-                {allergySummary.trim()
-                  ? "Салата ќе го добие ова резиме."
-                  : "Ако го оставите празно, салата ќе ги добие белешките на гостите погоре, онака како што се внесени."}
-              </p>
             </div>
           ) : null}
           <button type="button" className="btn btn-primary" disabled={busy || estimateBad} onClick={() => void send()}>
@@ -205,7 +198,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
         </div>
       ) : !latest || changedSinceLatest ? (
         <button type="button" className="btn btn-primary" onClick={openConfirm}>
-          {latest ? "Испрати повторно" : "Испрати ги бројките до салата"}
+          {latest ? "Испрати повторно" : "Испрати бројки до салата"}
         </button>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}

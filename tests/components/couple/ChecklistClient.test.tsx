@@ -87,11 +87,32 @@ describe("ChecklistClient", () => {
         json: async () => ({ items: [], stats: { total: 0, open: 0, done: 0, overdue: 0 } }),
       };
     });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /избриши book photographer/i }));
 
     await waitFor(() => expect(screen.queryByText("Book photographer")).not.toBeInTheDocument());
+    expect(confirm).toHaveBeenCalledWith("Да се избрише „Book photographer“?");
+    confirm.mockRestore();
+  });
+
+  it("deletes neither a task nor a subtask when the confirmation is cancelled", () => {
+    global.fetch = vi.fn();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const withSubtask = { ...items[0], subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03" }] };
+    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={[withSubtask]} initialStats={stats} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /избриши book photographer/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Подзадачи за Book photographer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Избриши Photographer A" }));
+
+    expect(confirm).toHaveBeenNthCalledWith(1, "Да се избрише „Book photographer“?");
+    expect(confirm).toHaveBeenNthCalledWith(2, "Да се избрише „Photographer A“?");
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(screen.getByText("Book photographer")).toBeInTheDocument();
+    expect(screen.getByText("Photographer A")).toBeInTheDocument();
+    confirm.mockRestore();
   });
 
   it("adds, toggles, and deletes a subtask under a task", async () => {
@@ -145,7 +166,10 @@ describe("ChecklistClient", () => {
       )
     );
 
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Избриши Photographer A" }));
+    expect(confirm).toHaveBeenCalledWith("Да се избрише „Photographer A“?");
+    confirm.mockRestore();
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith("/api/couple/checklist/c1/subtasks/s1", expect.objectContaining({ method: "DELETE" }))
     );

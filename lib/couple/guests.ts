@@ -3,6 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
 import { guestMenuMeals, isGuestDone, menuSplitFits, NO_MEAL_OVER_CHILDREN_ERROR, validateMenuCounts, type MenuCounts } from "@/lib/couple/guest-menus";
 import { CHILDREN_OVER_PARTY_ERROR } from "@/lib/couple/rsvp-answer-view";
+import { StaleError, isStale } from "@/lib/api/stale";
 
 export type RsvpStatus = "invited" | "confirmed" | "declined" | "pending" | "later";
 export type GuestSide = "bride" | "groom";
@@ -38,6 +39,12 @@ export interface Guest {
   no_meal_count?: number;
   /** Set when the venue changed the event's menus and this guest's split stopped fitting (0181). */
   menu_rechoose_at?: string | null;
+  /**
+   * 0202: the guest's version — moved by any change to the guest or their
+   * menu split (not by sending bookkeeping). Sent back with an edit, so a
+   * save made from an older version is refused.
+   */
+  updated_at?: string;
 }
 
 export interface GuestInput {
@@ -98,7 +105,7 @@ export interface GuestSeat {
 
 // One literal (not concatenated) so supabase-js can type the rows.
 export const GUEST_COLUMNS =
-  "id, event_id, full_name, phone, party_size, rsvp_status, notes, side, rsvp_changed_via_link_at, rsvp_previous_status, invite_token, email, children_count, allergies, rsvp_comment, invitation_sent_at, invitation_channel, household_names, invited_party_size, no_meal_count, menu_rechoose_at, event_guest_menu_counts(menu_template_id, count)";
+  "id, event_id, full_name, phone, party_size, rsvp_status, notes, side, rsvp_changed_via_link_at, rsvp_previous_status, invite_token, email, children_count, allergies, rsvp_comment, invitation_sent_at, invitation_channel, household_names, invited_party_size, no_meal_count, menu_rechoose_at, updated_at, event_guest_menu_counts(menu_template_id, count)";
 
 type GuestRow = Omit<Guest, "menu_counts"> & { event_guest_menu_counts: { menu_template_id: string; count: number }[] | null };
 
@@ -135,29 +142,42 @@ export async function addGuest(eventId: string, input: GuestInput): Promise<Gues
 
 export const MENUS_OVER_PARTY_ERROR = "Менијата се избрани за повеќе лица од новиот број — поправете ги во „Внеси одговор“.";
 
+export const GUEST_GONE_ERROR = "Гостинот повеќе не постои.";
+
 /**
  * The couple's plain edit. A smaller party may not leave more children, or a
  * bigger menu split, than people (0181): a confirmed guest's split has to be
  * fixed through their answer first; anyone else's no longer fits, so it goes.
+ *
+ * Group D decision 3: `loadedUpdatedAt` is the guest's `updated_at` when the
+ * form opened. The save lands only on that version — the check is part of
+ * the UPDATE itself, so two saves at the same moment can't both pass —
+ * otherwise a StaleError carries the guest as they are now.
  */
-export async function updateGuest(eventId: string, guestId: string, input: GuestInput): Promise<Guest> {
+export async function updateGuest(eventId: string, guestId: string, input: GuestInput, loadedUpdatedAt?: string | null): Promise<Guest> {
   const client = createServiceRoleClient();
   const current = await getGuest(eventId, guestId);
+  if (isStale(loadedUpdatedAt, current.updated_at)) throw new StaleError(current);
   if (input.party_size < current.children_count) throw new Error(CHILDREN_OVER_PARTY_ERROR);
   const split = Object.values(current.menu_counts).reduce((sum, n) => sum + n, 0) + (current.no_meal_count ?? 0);
-  if (split > input.party_size) {
-    if (current.rsvp_status === "confirmed") throw new Error(MENUS_OVER_PARTY_ERROR);
-    await replaceGuestMenuCounts(guestId, {});
-  }
-  const { data, error } = await client
-    .from("event_guests")
-    .update(input)
-    .eq("id", guestId)
-    .eq("event_id", eventId)
-    .select(GUEST_COLUMNS)
-    .single();
+  const dropSplit = split > input.party_size;
+  if (dropSplit && current.rsvp_status === "confirmed") throw new Error(MENUS_OVER_PARTY_ERROR);
+
+  let query = client.from("event_guests").update(input).eq("id", guestId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select(GUEST_COLUMNS).maybeSingle();
   if (error) throw error;
-  return toGuest(data as unknown as GuestRow);
+  if (!data) {
+    // Nothing was written: the guest changed between the read above and the save, or is gone.
+    const { data: now, error: nowError } = await client.from("event_guests").select(GUEST_COLUMNS).eq("id", guestId).eq("event_id", eventId).maybeSingle();
+    if (nowError) throw nowError;
+    if (!now) throw new Error(GUEST_GONE_ERROR);
+    throw new StaleError(toGuest(now as unknown as GuestRow));
+  }
+  if (!dropSplit) return toGuest(data as unknown as GuestRow);
+  // After the save, so a refused one leaves the split alone.
+  await replaceGuestMenuCounts(guestId, {});
+  return getGuest(eventId, guestId);
 }
 
 export async function updateGuestStatus(eventId: string, guestId: string, status: RsvpStatus): Promise<Guest> {
@@ -207,17 +227,24 @@ export async function eventMenuIds(eventId: string): Promise<string[]> {
 
 export const GUEST_NOT_CONFIRMED_ERROR = "Гостинот не е потврден.";
 
-/** Replaces the guest's stored menu split with `counts` (already validated; {} clears it, and the no-meal children with it). */
+/**
+ * Replaces the guest's stored menu split with `counts` (already validated; {}
+ * clears it, and the no-meal children with it). Only what differs is written
+ * — the menus no longer in the split go, the rest are upserted — so saving
+ * the split it already has leaves the guest's `updated_at` alone (0204).
+ */
 export async function replaceGuestMenuCounts(guestId: string, counts: MenuCounts, noMeal = 0): Promise<void> {
   const client = createServiceRoleClient();
   const { error: noMealError } = await client.from("event_guests").update({ no_meal_count: noMeal }).eq("id", guestId);
   if (noMealError) throw noMealError;
-  const { error: deleteError } = await client.from("event_guest_menu_counts").delete().eq("guest_id", guestId);
-  if (deleteError) throw deleteError;
   const rows = Object.entries(counts).map(([menu_template_id, count]) => ({ guest_id: guestId, menu_template_id, count }));
+  let gone = client.from("event_guest_menu_counts").delete().eq("guest_id", guestId);
+  if (rows.length > 0) gone = gone.not("menu_template_id", "in", `(${rows.map((r) => r.menu_template_id).join(",")})`);
+  const { error: deleteError } = await gone;
+  if (deleteError) throw deleteError;
   if (rows.length > 0) {
-    const { error: insertError } = await client.from("event_guest_menu_counts").insert(rows);
-    if (insertError) throw insertError;
+    const { error: upsertError } = await client.from("event_guest_menu_counts").upsert(rows, { onConflict: "guest_id,menu_template_id" });
+    if (upsertError) throw upsertError;
   }
 }
 
@@ -297,6 +324,9 @@ export async function deleteGuest(eventId: string, guestId: string): Promise<voi
   if (error) throw error;
 }
 
+/** How many skipped names an import answers with; the rest are only counted ("и уште N"). */
+export const IMPORT_SKIPPED_NAMES_MAX = 30;
+
 /** One guest from a CSV the couple uploads (see `parseGuestCsv`). */
 export interface GuestImportInput {
   full_name: string;
@@ -311,14 +341,23 @@ export interface GuestImportInput {
 /**
  * Adds uploaded guests in one insert (A20). A name already on the list (or
  * repeated in the file) is skipped, so uploading the same file twice adds
- * nobody twice. Refuses, adding nothing, past the list bound.
+ * nobody twice. Refuses, adding nothing, past the list bound. The skipped
+ * names come back (group D decision 5e) so the couple can check them — the
+ * first IMPORT_SKIPPED_NAMES_MAX, in the file's order; `skipped` counts all.
  */
-export async function importGuests(eventId: string, rows: GuestImportInput[]): Promise<{ imported: number; skipped: number }> {
+export async function importGuests(
+  eventId: string,
+  rows: GuestImportInput[],
+): Promise<{ imported: number; skipped: number; skippedNames: string[] }> {
   const existing = await listGuests(eventId);
   const seen = new Set(existing.map((g) => g.full_name.trim().toLowerCase()));
+  const skippedNames: string[] = [];
   const fresh = rows.filter((r) => {
     const key = r.full_name.trim().toLowerCase();
-    if (seen.has(key)) return false;
+    if (seen.has(key)) {
+      skippedNames.push(r.full_name.trim());
+      return false;
+    }
     seen.add(key);
     return true;
   });
@@ -332,7 +371,7 @@ export async function importGuests(eventId: string, rows: GuestImportInput[]): P
       .insert(fresh.map((r) => ({ event_id: eventId, ...r, full_name: r.full_name.trim() })), { defaultToNull: false });
     if (error) throw error;
   }
-  return { imported: fresh.length, skipped: rows.length - fresh.length };
+  return { imported: fresh.length, skipped: skippedNames.length, skippedNames: skippedNames.slice(0, IMPORT_SKIPPED_NAMES_MAX) };
 }
 
 export async function getGuestStats(eventId: string): Promise<GuestStats> {

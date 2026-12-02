@@ -24,7 +24,7 @@ test("a co-organizer signs in and sends for their own side", async ({ page, anon
   // The co-organizer, in their own browser.
   await loginCouple(anonPage, { coupleNames: couple.coupleNames, username, password });
   await anonPage.goto("/couple/guests");
-  await expect(anonPage.getByText(/Најавени сте како ко-организатор за страната на младоженецот/)).toBeVisible();
+  await expect(anonPage.getByText(/Ко-организатор, страна на младоженецот/)).toBeVisible();
   await expect(anonPage.getByText("Гостин Невеста", { exact: true })).toBeVisible();
   await expect(anonPage.getByRole("button", { name: "Прати покана на Гостин Младоженец" })).toBeVisible();
   await expect(anonPage.getByRole("button", { name: "Прати покана на Гостин Невеста" })).toHaveCount(0);

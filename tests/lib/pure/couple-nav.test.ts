@@ -32,6 +32,17 @@ describe("couple navigation: downloads", () => {
   });
 });
 
+describe("couple navigation: account", () => {
+  it("lists Сметка just before Поддршка, never locked (group D 4b)", () => {
+    const items = buildCoupleNavItems([]);
+    const index = items.findIndex((i) => i.href === "/couple/account");
+    expect(items[index]).toMatchObject({ label: "Сметка", ready: true });
+    expect(items[index].feature).toBeUndefined();
+    expect(items[index + 1].href).toBe("/couple/support");
+    expect(matchCoupleNavItem("/couple/account", items)?.href).toBe("/couple/account");
+  });
+});
+
 describe("matchCoupleNavItem", () => {
   const items = buildCoupleNavItems([]);
 

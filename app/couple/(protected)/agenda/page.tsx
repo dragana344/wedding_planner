@@ -9,7 +9,7 @@ export default async function AgendaPage() {
   const eventId = (await headers()).get("x-couple-event-id")!;
   const [items, summary] = await Promise.all([listAgendaItems(eventId), getEventSummary(eventId)]);
   return (
-    <main style={{ padding: "18px 22px 28px" }}>
+    <main>
       <AgendaClient
         initialItems={items}
         coupleNames={summary.couple_names}

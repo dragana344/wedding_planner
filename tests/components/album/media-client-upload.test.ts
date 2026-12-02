@@ -2,7 +2,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/env", () => ({ supabaseUrl: () => "http://storage.test", supabaseAnonKey: () => "anon" }));
 
-import { UPLOAD_CONNECTION_LOST, UPLOAD_EXPIRED, UPLOAD_FAILED, UPLOAD_REFUSED_TOO_BIG, signedUpload } from "@/components/album/media-client";
+import {
+  RequestError,
+  UPLOAD_CONNECTION_LOST,
+  UPLOAD_EXPIRED,
+  UPLOAD_FAILED,
+  UPLOAD_REFUSED_TOO_BIG,
+  postJson,
+  signedUpload,
+  uploadErrorMessage,
+} from "@/components/album/media-client";
 
 const blob = new Blob(["x"], { type: "video/mp4" });
 
@@ -39,5 +48,29 @@ describe("signedUpload error messages", () => {
   it("keeps the generic message for anything else", async () => {
     stubFetch(() => Promise.resolve(new Response("{}", { status: 500 })));
     await expect(signedUpload("/api/x", blob)).rejects.toThrow(UPLOAD_FAILED);
+  });
+});
+
+describe("refusals from our API carry their status (a 429 is a limit, shown as a calm notice)", () => {
+  it("postJson throws the server's message with the HTTP status", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." }, { status: 429 })));
+    const err = await postJson("/api/x", {}).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RequestError);
+    expect(err).toMatchObject({ status: 429, message: "Прикачивте многу видеа — обидете се повторно за неколку минути." });
+  });
+
+  it("falls back to the caller's message when the answer has none", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 502 })));
+    await expect(postJson("/api/x", {}, "Не успеа.")).rejects.toMatchObject({ status: 502, message: "Не успеа." });
+  });
+});
+
+describe("uploadErrorMessage: what the guest reads next to a failed file", () => {
+  it("uses the server's words, a known upload message, or the generic one — never a browser's raw error", () => {
+    expect(uploadErrorMessage(new RequestError("Просторот за овој албум е полн.", 400))).toBe("Просторот за овој албум е полн.");
+    expect(uploadErrorMessage(new Error(UPLOAD_EXPIRED))).toBe(UPLOAD_EXPIRED);
+    expect(uploadErrorMessage(new TypeError("Failed to fetch"))).toBe(UPLOAD_CONNECTION_LOST);
+    expect(uploadErrorMessage(new RangeError("Invalid array length"))).toBe(UPLOAD_FAILED);
+    expect(uploadErrorMessage("nope")).toBe(UPLOAD_FAILED);
   });
 });

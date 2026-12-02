@@ -38,16 +38,11 @@ export function DownloadsView({ isWedding, accessEnd, media }: { isWedding: bool
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 820 }}>
-      <p style={{ ...text, color: "var(--ink)", fontSize: 15 }}>
-        {isWedding ? "Сè од вашата свадба" : "Сè од вашиот настан"}, засекогаш на вашиот компјутер: книга за листање и печатење, табели за Excel и сите
-        фотографии и видеа.
-        {accessEnd ? (
-          <>
-            {" "}
-            <b>Пристапот трае до {formatVenueDatePadded(accessEnd)}</b> — потоа податоците се бришат, па преземете ги пред тоа.
-          </>
-        ) : null}
-      </p>
+      {accessEnd ? (
+        <p style={{ ...text, color: "var(--ink)", fontSize: 15 }}>
+          <b>Достапно до {formatVenueDatePadded(accessEnd)}</b> — потоа се брише.
+        </p>
+      ) : null}
 
       <section className="panel couple-card" aria-labelledby="dl-book">
         <div className="panel-h">
@@ -57,7 +52,7 @@ export function DownloadsView({ isWedding, accessEnd, media }: { isWedding: bool
         </div>
         <div style={cardBody}>
           <p style={text}>
-            Вашата покана, програмата на денот, гостите и распоредот на маси, честитките, менито, буџетот, чеклистата и белешките — уредени како книга.
+            Сè од настанот, уредено како книга за печатење.
           </p>
           <div>
             <a className="btn btn-gold" href="/api/couple/download/book" download>
@@ -74,7 +69,7 @@ export function DownloadsView({ isWedding, accessEnd, media }: { isWedding: bool
           </h2>
         </div>
         <div style={cardBody}>
-          <p style={text}>Списокот на гости, буџетот и распоредот на маси, за отворање во Excel.</p>
+          <p style={text}>Гости, буџет и распоред на маси, за Excel.</p>
           <div>
             <a className="btn btn-ghost" href="/api/couple/download/tables" download>
               Преземи ги табелите
@@ -96,7 +91,7 @@ export function DownloadsView({ isWedding, accessEnd, media }: { isWedding: bool
             <>
               <p style={text}>
                 {mediaSummary.join(", ")}, во папки.
-                {media.parts.length > 1 ? " Поради големината, преземањето е поделено на делови: преземете ги сите." : ""}
+                {media.parts.length > 1 ? " Поделено на делови." : ""}
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {media.parts.map((bytes, i) => (

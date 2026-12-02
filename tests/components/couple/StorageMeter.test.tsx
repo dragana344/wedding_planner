@@ -13,7 +13,7 @@ describe("StorageMeter", () => {
     expect(screen.getByLabelText("Фотографии 60 %")).toBeInTheDocument();
     expect(screen.getByLabelText("Видеа 6 %")).toBeInTheDocument();
     expect(screen.getByLabelText("Останато 34 %")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Активирајте дополнителен пакет за повеќе простор" })).toHaveAttribute("href", "/couple/packages");
+    expect(screen.getByRole("link", { name: "Повеќе простор →" })).toHaveAttribute("href", "/couple/packages");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

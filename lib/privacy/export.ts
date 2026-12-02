@@ -25,6 +25,7 @@ export const EXPORTED_TABLES = [
   "event_agenda_items",
   "event_locations",
   "event_budget_items",
+  "event_budget_payments",
   "event_checklist_items",
   "event_checklist_subtasks",
   "event_invitations",
@@ -56,7 +57,8 @@ export type EventExport = {
   notes: Row[];
   agenda: Row[];
   locations: Row[];
-  budget: Row[];
+  /** Each budget item with its payments (0201). */
+  budget: (Row & { payments: Row[] })[];
   checklist: (Row & { subtasks: Row[] })[];
   invitation: (Row & { photo_url: string | null }) | null;
   /** How many of each guest's party picked which menu (0119). */
@@ -98,6 +100,9 @@ const EVENT_COLUMNS =
   "id, venue_id, couple_names, event_date, start_time, end_time, event_type, status, guest_count_estimate, " +
   "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, amount_paid, created_at, personal_data_erased_at";
 const VENUE_COLUMNS = "id, name, address, phone, logo_path, created_at";
+// Without uploader_device (0200): a server-side hash of the album page's device
+// cookie, of use only for matching that cookie (lib/media/device.ts).
+const PHOTO_COLUMNS = "id, event_id, storage_path, bytes, mime, width, height, uploader_name, consent_at, hidden_at, created_at";
 
 /** A guest row minus its personal invite token (the link opens that guest's RSVP). */
 function withoutInviteToken(guest: Row): Row {
@@ -180,7 +185,7 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
       selectIn(client, "event_showcase_photos", "*", byEvent, ids, ["created_at", "id"]),
       selectIn(client, "event_layout_elements", "id, event_id, room_id, element_type, label", byEvent, ids, ["id"]),
       selectIn(client, "event_seat_assignments", "event_id, room_id, layout_element_id, seat_number, guest_id, guest_name", byEvent, ids, ["layout_element_id", "seat_number"]),
-      selectIn(client, "event_photos", "*", byEvent, ids, ["created_at", "id"]),
+      selectIn(client, "event_photos", PHOTO_COLUMNS, byEvent, ids, ["created_at", "id"]),
       selectIn(client, "event_greetings", "*", byEvent, ids, ["created_at", "id"]),
       selectIn(client, "event_changes", "*", byEvent, ids, ["changed_at", "id"]),
       selectIn(client, "event_change_seen", "*", byEvent, ids, ["viewer", "section"]),
@@ -215,6 +220,9 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
     ["created_at", "id"],
   );
   const subtasksByItem = groupBy(subtasks, "checklist_item_id");
+
+  const payments = await selectIn(client, "event_budget_payments", "*", byEvent, ids, ["paid_on", "created_at", "id"]);
+  const paymentsByItem = groupBy(payments, "item_id");
 
   const g = {
     credentials: groupBy(credentials, byEvent),
@@ -252,7 +260,7 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
       notes: g.notes.get(id) ?? [],
       agenda: g.agenda.get(id) ?? [],
       locations: g.locations.get(id) ?? [],
-      budget: g.budget.get(id) ?? [],
+      budget: (g.budget.get(id) ?? []).map((item) => ({ ...item, payments: paymentsByItem.get(String(item.id)) ?? [] })),
       checklist: (g.checklist.get(id) ?? []).map((item) => ({ ...item, subtasks: subtasksByItem.get(String(item.id)) ?? [] })),
       invitation: invitation ? { ...invitation, photo_url: publicUrl(client, "invitation-photos", invitation.photo_path) } : null,
       guest_menu_counts: g.menuCounts.get(id) ?? [],

@@ -239,3 +239,65 @@ describe("AnswerHistory (decision 8)", () => {
     expect(screen.getByText(/Внесено од вас/)).toBeInTheDocument();
   });
 });
+
+describe("CoupleAnswerForm: someone else changed the guest meanwhile (group D decision 3)", () => {
+  it("sends the guest's version, shows the new answer on a 409 and keeps what was typed", async () => {
+    const loaded = makeGuest({ updated_at: "2026-11-01T10:00:00.000000+00:00" });
+    const theirs = makeGuest({ rsvp_status: "confirmed", party_size: 4, children_count: 1, updated_at: "2026-11-01T10:05:00.000000+00:00" });
+    const saved = makeGuest({ rsvp_status: "declined", updated_at: "2026-11-01T10:06:00.000000+00:00" });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => saved });
+    global.fetch = fetchMock;
+    const onSaved = vi.fn();
+    render(<CoupleAnswerForm guest={loaded} menus={[]} onSaved={onSaved} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Внеси одговор" }));
+    fireEvent.click(screen.getByRole("button", { name: "Одбиен" }));
+    fireEvent.change(screen.getByLabelText("Коментар"), { target: { value: "Јави по телефон" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај одговор" }));
+
+    expect(await screen.findByText("Некој друг го измени ова во меѓувреме.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Сега е запишано: Потврден · 4 лица, деца: 1");
+    // Still open, with the answer and the comment as typed; the guest list is not told yet.
+    expect(screen.getByRole("button", { name: "Одбиен" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Коментар")).toHaveValue("Јави по телефон");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ status: "declined", comment: "Јави по телефон", updated_at: loaded.updated_at });
+
+    // Saving again goes on top of the new version.
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај одговор" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).updated_at).toBe(theirs.updated_at);
+  });
+
+  it("after a 409, a guest the page updated since is the version the next save sends — not the one the 409 carried", async () => {
+    const loaded = makeGuest({ updated_at: "2026-11-01T10:00:00.000000+00:00" });
+    const theirs = makeGuest({ rsvp_status: "confirmed", party_size: 4, updated_at: "2026-11-01T10:05:00.000000+00:00" });
+    // The couple then flips the status with the quick toggle on the same page: the list hands the form a newer guest.
+    const toggled = makeGuest({ rsvp_status: "later", party_size: 4, updated_at: "2026-11-01T10:07:00.000000+00:00" });
+    const saved = makeGuest({ rsvp_status: "declined", updated_at: "2026-11-01T10:08:00.000000+00:00" });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => saved });
+    global.fetch = fetchMock;
+    const onSaved = vi.fn();
+    const { rerender } = render(<CoupleAnswerForm guest={loaded} menus={[]} onSaved={onSaved} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Внеси одговор" }));
+    fireEvent.click(screen.getByRole("button", { name: "Одбиен" }));
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај одговор" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Сега е запишано: Потврден · 4 лица");
+
+    rerender(<CoupleAnswerForm guest={toggled} menus={[]} onSaved={onSaved} />);
+    // The remembered version is out of date now, so its line goes; what was typed stays.
+    expect(screen.queryByText(/Сега е запишано/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Одбиен" })).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај одговор" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).updated_at).toBe(toggled.updated_at);
+  });
+});

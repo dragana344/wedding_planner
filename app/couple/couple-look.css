@@ -1,0 +1,424 @@
+/* Couple panel: the Буџет / Чеклиста / Белешки look on every page.
+ *
+ * Every couple page is a `.cs-page` (ivory/gold tokens and the sprig header,
+ * components/seating/couple-seating.css) with a CoupleHeader on top. The
+ * rules here give the older building blocks that still appear inside those
+ * pages — .panel boxes, "+ Додади" panels, guest rows, album and greeting
+ * cards, the invitation's design tiles — the same cream rounded card, and
+ * set the phone margins once for all of them. */
+
+/* ---------- header extras ---------- */
+.cs-page .cs-sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--cs-muted);
+}
+.cs-page .cs-head-aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---------- cards ---------- */
+/* Only the surface changes: each of these already draws its own 1px border,
+   so the colour is set, not the shorthand (a guest row keeps its coloured
+   left edge). */
+.vp .cs-page .panel,
+.vp .cs-page .panel.couple-card,
+.vp .cs-page .addp,
+.vp .cs-page .s4-share,
+.vp .cs-page .s4-meter,
+.vp .cs-page .s4-greeting,
+.vp .cs-page .s4-photo,
+.vp .cs-page .cm-card,
+.vp .cs-page .event-hero,
+.vp .cs-page .ev,
+.vp .cs-page .nf-row {
+  background: var(--cs-card);
+  border-color: var(--cs-line);
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(46, 38, 23, 0.05);
+}
+.vp .cs-page .cg-row {
+  background: var(--cs-card);
+  border-radius: 14px;
+  box-shadow: 0 1px 6px rgba(46, 38, 23, 0.04);
+}
+.vp .cs-page .s4-photo {
+  border-radius: 14px;
+}
+.vp .cs-page .s4-empty {
+  background: var(--cs-card);
+  border: 1px dashed var(--cs-line);
+  border-radius: 18px;
+  color: var(--cs-muted);
+}
+.vp .cs-page .panel-h {
+  padding: 14px 20px;
+  border-bottom-color: var(--cs-line);
+}
+.vp .cs-page .panel-t,
+.vp .cs-page .card-t,
+.vp .cs-page .addp-toggle {
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  color: var(--cs-gold-dark);
+}
+.vp .cs-page .panel-t .i {
+  color: var(--cs-gold);
+}
+.vp .cs-page .addp.is-open .addp-toggle {
+  border-bottom-color: var(--cs-line);
+  border-radius: 18px 18px 0 0;
+}
+.vp .cs-page .addp-toggle:hover {
+  background: var(--cs-gold-tint);
+  border-radius: 18px;
+}
+.vp .cs-page .addp.is-open .addp-toggle:hover {
+  border-radius: 18px 18px 0 0;
+}
+/* Card titles that were bold sans (Албум, the storage meter) read in the serif of the page titles. */
+.vp .cs-page .s4-h2,
+.vp .cs-page .s4-meter-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 21px;
+  color: var(--cs-ink);
+}
+.vp .cs-page .s4-greeting-head strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 17px;
+}
+/* The invitation's design tiles: a cream card each, the chosen one in its accent colour. */
+.vp .cs-page .ev {
+  margin: 0;
+}
+.vp .cs-page .ev:hover {
+  background: #fff;
+  border-color: var(--cs-gold);
+}
+/* Hints and quiet text in the page's muted brown rather than grey. */
+.vp .cs-page .ev-hint,
+.vp .cs-page .lab-s,
+.vp .cs-page .s4-filter,
+.vp .cs-page .s4-link,
+.vp .cs-page .up-row span span {
+  color: var(--cs-muted);
+}
+.vp .cs-page .change-box {
+  border-radius: 14px;
+}
+/* Package cards: the feature list's rows in the page's line colour. */
+.vp .cs-page .pk-feats li {
+  border-bottom-color: var(--cs-line) !important;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 900px) {
+  /* The same breathing room on every page: 15px at the sides (the owner's
+     pick), and the last card well clear of the bottom tab bar. */
+  .vp .cs-page {
+    padding: 16px 15px 32px;
+  }
+  .vp .cs-page .cs-head {
+    margin-bottom: 14px;
+  }
+  .vp .cs-page .cs-head-aside {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .vp .cs-page .cs-head-aside .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .vp .cs-page .panel-h {
+    padding: 12px 16px;
+  }
+  .vp .cs-page .addp-toggle {
+    padding: 14px 16px;
+  }
+  .vp .cs-page .addp-body {
+    padding: 16px 16px 18px;
+  }
+  .vp .cs-page .s4-share,
+  .vp .cs-page .s4-meter {
+    padding: 16px;
+  }
+  .vp .cs-page .s4-share {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .vp .cs-page .s4-qr {
+    margin: 0 auto;
+  }
+  .vp .cs-page .s4-actions {
+    justify-content: center;
+  }
+  .vp .cs-page .s4-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ---------- phones: controls that wrapped, stretched or sat off to one side ---------- */
+@media (max-width: 640px) {
+  /* Filter switches (Чеклиста: Сите / Отворени / Завршени; Распоред: План / Маси /
+     Гости): three equal columns, one line each, no icon squeezing the label. */
+  .vp .cs-page .cs-views {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    margin-left: 0;
+  }
+  .vp .cs-page .cs-views button {
+    min-width: 0;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .vp .cs-page .cs-views button .i,
+  .vp .cs-page .cs-views button .ck-ring {
+    display: none;
+  }
+  /* Headline numbers ("1 / 3 завршени") never break across lines. */
+  .vp .cs-page .ck-score,
+  .vp .cs-page .ck-open {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .vp .cs-page .ck-score-done,
+  .vp .cs-page .ck-score-total {
+    font-size: 36px;
+  }
+  /* Card titles that sit beside a count or a button: smaller tracking, and
+     the count on one line. */
+  .vp .cs-page .bg-card-title,
+  .vp .cs-page .ck-card-title,
+  .vp .cs-page .nt-card-title {
+    font-size: 12.5px;
+    letter-spacing: 0.12em;
+  }
+  .vp .cs-page .bg-card-head .bg-muted,
+  .vp .cs-page .ck-card-head .ck-muted {
+    white-space: nowrap;
+  }
+  .vp .cs-page .nt-card-title {
+    white-space: nowrap;
+  }
+  /* Pills ("Фиксно", "28%") keep their own size instead of stretching across the row. */
+  .vp .cs-page .bg-pill {
+    width: max-content;
+    justify-self: start;
+  }
+  /* Every form's main button spans its card, like "Додади гостин" does. */
+  .vp .cs-page .bg-submit,
+  .vp .cs-page .ck-submit,
+  .vp .cs-page form .btn-gold,
+  .vp .cs-page .inv-save,
+  .vp .cs-page .guests-summary-send > .btn,
+  .vp .cs-page .cs-tools-phone .cs-menu > .cs-btn {
+    width: 100%;
+    justify-content: center;
+    align-self: stretch;
+    justify-self: stretch;
+  }
+  .vp .cs-page .guests-summary-send > .btn + .btn {
+    margin-top: 8px;
+  }
+  /* Покана: the share box is centred, its button spans the card. */
+  .vp .cs-page .inv-share {
+    text-align: center;
+  }
+  .vp .cs-page .inv-share .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .vp .cs-page .inv-share img {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  /* QR print page: "Прикажи" and "Печати" share one row. */
+  .vp .cs-page .s4-print-controls .btn {
+    flex: 1 1 40%;
+    justify-content: center;
+  }
+}
+
+/* ---------- fields and dropdowns ---------- */
+/* One look for every input and select on the couple pages: cream card
+   corners, the page's line colour, and a gold chevron instead of the
+   browser's grey arrow. */
+.vp .cs-page .fld {
+  border-color: var(--cs-line);
+  border-radius: 12px;
+}
+.vp .cs-page select.fld {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 36px;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a8822f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+}
+.vp .cs-page select.fld:focus {
+  border-color: var(--cs-gold);
+}
+
+/* ---------- Гости: the guest card ---------- */
+/* The status is a small pill under the details, not a wide column that
+   squeezes the name onto two lines; "⋯" sits top right. */
+.vp .cs-page .cg-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 3px 10px;
+}
+.vp .cs-page .cg-more {
+  border-color: var(--cs-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--cs-gold-dark);
+}
+@media (max-width: 900px) {
+  .vp .cs-page .cg-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: start;
+    gap: 6px 10px;
+    padding: 12px 12px 12px 14px;
+  }
+  .vp .cs-page .cg-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .vp .cs-page .cg-more {
+    grid-column: 2;
+    grid-row: 1;
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+  .vp .cs-page .cg-status {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    max-width: none;
+    margin-top: 2px;
+  }
+  .vp .cs-page .cg-row.is-open .cg-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .vp .cs-page .cg-name {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  .vp .cs-page .cg-meta {
+    font-size: 12.5px;
+  }
+}
+
+/* ---------- Гости: the reminder's date + time row ---------- */
+/* The two fields share the row and shrink with it, so the time box never
+   leaves the card on a narrow phone. */
+.vp .cs-page .cg-remind-when {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.vp .cs-page .cg-remind-when .fld {
+  min-width: 0;
+  width: auto;
+  flex: 1 1 auto;
+}
+.vp .cs-page .cg-remind-when .cg-remind-time {
+  flex: 0 1 7em;
+}
+.vp .cs-page input[type="checkbox"] {
+  accent-color: var(--cs-gold-dark);
+}
+@media (max-width: 640px) {
+  .vp .cs-page .cg-remind-when {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 7em);
+  }
+  .vp .cs-page .cg-remind-when .fld,
+  .vp .cs-page .cg-remind-when .cg-remind-time {
+    width: 100%;
+  }
+}
+
+/* ---------- laptops: the Буџет layout on every page ---------- */
+/* Content on the left, a 360px side column on the right: the same two
+   columns Буџет and Чеклиста use. */
+@media (min-width: 901px) {
+  .vp .cs-page .inv-grid,
+  .vp .cs-page .sp-split,
+  .vp .cs-page.ag .cp-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+    align-items: start;
+  }
+  .vp .cs-page .inv-main,
+  .vp .cs-page .inv-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .vp .cs-page .inv-side {
+    position: sticky;
+    top: 16px;
+  }
+  .vp .cs-page .inv-save {
+    align-self: flex-start;
+  }
+  /* Агенда and Поддршка: the form is the side card, the list comes first. */
+  .vp .cs-page.ag .cp-split > .addp,
+  .vp .cs-page .sp-split > .addp {
+    order: 2;
+  }
+  /* Чеклиста: title on its own line, date and actions beneath, so the
+     title never runs under them in the narrower list column. */
+  .vp .cs-page .ck-row:not(.ck-row-edit) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: start;
+  }
+  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-row-main {
+    grid-column: 2 / span 2;
+    grid-row: 1;
+  }
+  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-expand {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-due {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-actions {
+    grid-column: 3 / span 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+@media (max-width: 1100px) {
+  .vp .cs-page .inv-grid,
+  .vp .cs-page .sp-split,
+  .vp .cs-page.ag .cp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp .cs-page .inv-side {
+    position: static;
+  }
+}

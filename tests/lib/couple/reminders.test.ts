@@ -50,7 +50,7 @@ async function newEvent(eventDate: string, couple = "Ана и Марко") {
 describe("getReminder / setReminder (A10)", () => {
   it("shows the default time until the couple moves it", async () => {
     const id = await newEvent("2027-07-20");
-    expect(await getReminder(id)).toEqual({ sendAt: "2027-07-05T08:00:00.000Z", status: "scheduled", isDefault: true, sentAt: null, sentCount: 0 });
+    expect(await getReminder(id)).toEqual({ sendAt: "2027-07-05T08:00:00.000Z", status: "scheduled", isDefault: true, sentAt: null, sentCount: 0, dateChange: null });
 
     await setReminder(id, { sendAt: "2027-07-10T16:30:00.000Z", enabled: true }, new Date("2027-06-01T00:00:00Z"));
     expect(await getReminder(id)).toMatchObject({ sendAt: "2027-07-10T16:30:00.000Z", status: "scheduled", isDefault: false });

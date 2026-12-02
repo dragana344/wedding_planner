@@ -291,7 +291,8 @@ describe("lib/couple/guests", () => {
       { full_name: "Марко", phone: null, email: "marko@example.mk", side: "groom", party_size: 3 },
       { full_name: "Марко", phone: null, email: null, side: null, party_size: 1 },
     ]);
-    expect(result).toEqual({ imported: 1, skipped: 2 });
+    // Group D decision 5e: the skipped names come back, as typed in the file.
+    expect(result).toEqual({ imported: 1, skipped: 2, skippedNames: ["ана петровска", "Марко"] });
 
     const guests = await listGuests(event!.id);
     expect(guests.map((g) => g.full_name)).toEqual(["Ана Петровска", "Марко"]);

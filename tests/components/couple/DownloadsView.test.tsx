@@ -15,14 +15,14 @@ describe("DownloadsView", () => {
     expect(screen.getByRole("link", { name: "Дел 1 од 2 (196 MB)" })).toHaveAttribute("href", `/api/couple/download/media?part=1&before=${encodeURIComponent(PIN)}`);
     expect(screen.getByRole("link", { name: "Дел 2 од 2 (42 MB)" })).toHaveAttribute("href", `/api/couple/download/media?part=2&before=${encodeURIComponent(PIN)}`);
     expect(screen.getByText(/412 фотографии и видеа од гостите, 9 видео честитки, фотографијата од поканата/)).toBeInTheDocument();
-    expect(screen.getByText("Пристапот трае до 12.12.2027")).toBeInTheDocument();
+    expect(screen.getByText("Достапно до 12.12.2027")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Свадбена книга \(PDF\)/ })).toBeInTheDocument();
   });
 
   it("has no media links and no end date before the event, and names the book for other events", () => {
     render(<DownloadsView isWedding={false} accessEnd={null} media={{ before: PIN, parts: [], albumCount: 0, greetingVideoCount: 0, hasInvitationPhoto: false }} />);
     expect(screen.getByText("Сè уште нема фотографии ни видеа.")).toBeInTheDocument();
-    expect(screen.queryByText(/Пристапот трае до/)).toBeNull();
+    expect(screen.queryByText(/Достапно до/)).toBeNull();
     expect(screen.getByRole("heading", { name: /Спомен-книга \(PDF\)/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Дел|Преземи ги сите/ })).toBeNull();
   });

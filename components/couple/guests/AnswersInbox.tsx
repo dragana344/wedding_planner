@@ -147,13 +147,16 @@ function PendingAnswer({
               <button type="button" className="btn btn-gold" disabled={busy} onClick={() => void resolve({ action: "guest", guest_id: conflict.guestId, mode: "apply" })}>
                 Примени го сепак
               </button>
-              <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void resolve({ action: "guest", guest_id: conflict.guestId, mode: "link" })}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={busy}
+                title="Го зачувува одговорот кај гостинот без да ги смени неговите бројки"
+                onClick={() => void resolve({ action: "guest", guest_id: conflict.guestId, mode: "link" })}
+              >
                 Само поврзи
               </button>
             </div>
-            <p className="cg-meta cg-small" style={{ margin: "4px 0 0" }}>
-              „Само поврзи“ го зачувува одговорот кај гостинот без да ги смени неговите бројки.
-            </p>
           </div>
         ) : null}
         {error ? (
@@ -249,7 +252,7 @@ export function AnswersInbox({
             Да се провери ({pending.length})
           </h2>
           <p className="cg-meta" style={{ margin: 0 }}>
-            Не сме сигурни чии се овие одговори. Сè додека не изберете, не менуваат ниту еден гостин.
+            Не е јасно чии се — изберете гостин.
           </p>
           {pending.map((a) => (
             <PendingAnswer key={a.id} answer={a} guests={guests} menus={menus} onResolved={handleResolved} />

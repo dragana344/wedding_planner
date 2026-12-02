@@ -64,20 +64,19 @@ export function GuestsSummary({ stats, canSendNumbers = false }: { stats: GuestS
 
       {stats.total > 0 ? (
         <>
-          {stats.menus.length > 0 ? (
+          {/* Numbers only: menus as "name count", and how many have given a final answer. */}
+          {stats.menus.some((m) => m.count > 0) || stats.childrenAttending > 0 ? (
             <p className="guests-summary-menu">
-              {`Мени (порции за потврдени): ${stats.menus.map((m) => `${m.name} ${m.count}`).join(" · ")}`}
-              {stats.childrenAttending > 0 ? ` · Деца: ${stats.childrenAttending}` : ""}
-              {stats.noMeal > 0 ? ` · Деца без оброк: ${stats.noMeal}` : ""}
-            </p>
-          ) : stats.childrenAttending > 0 ? (
-            <p className="guests-summary-menu">{`Деца: ${stats.childrenAttending}`}</p>
-          ) : null}
-          {stats.notDone.length > 0 ? (
-            <p className="guests-summary-menu" title={stats.notDone.map((g) => g.full_name).join(", ")}>
-              {stats.notDone.length === 1 ? "Уште 1 гостин нема конечен одговор" : `Уште ${stats.notDone.length} гости немаат конечен одговор`}
+              {[
+                ...stats.menus.filter((m) => m.count > 0).map((m) => `${m.name} ${m.count}`),
+                ...(stats.childrenAttending > 0 ? [`Деца ${stats.childrenAttending}`] : []),
+                ...(stats.noMeal > 0 ? [`Без оброк ${stats.noMeal}`] : []),
+              ].join(" · ")}
             </p>
           ) : null}
+          <p className="guests-summary-menu" title={stats.notDone.length > 0 ? stats.notDone.map((g) => g.full_name).join(", ") : undefined}>
+            {`Одговориле ${stats.total - stats.notDone.length} / ${stats.total}`}
+          </p>
         </>
       ) : null}
       {canSendNumbers && stats.menus.length > 0 ? <MenuNumbersSend refreshKey={stats} /> : null}

@@ -116,8 +116,8 @@ const dpaDocument: BiDocument = {
             [
               bi("Гости што испраќаат честитка или споделуваат фотографии", "Guests who send a greeting or share photos"),
               bi(
-                "Честитка: име и презиме, текст, видео (по избор). Албум: фотографии и видеа, име на испраќачот (по избор), време на согласноста.",
-                "Greeting: full name, text, video (optional). Album: photos and videos, the sender's name (optional), time of consent.",
+                `Честитка: име и презиме, текст, видео (по избор). Албум: фотографии и видеа, име на испраќачот (по избор), време на согласноста, ознака за уредот од кој се прикачени (хаш од случаен број во колаче што прелистувачот на гостинот го чува ${R.albumDeviceCookieDays} дена), за гостинот да може да ги види и избрише своите прикачени.`,
+                `Greeting: full name, text, video (optional). Album: photos and videos, the sender's name (optional), time of consent, a marker of the device they were uploaded from (a hash of a random number in a cookie the guest's browser keeps for ${R.albumDeviceCookieDays} days), so the guest can see and delete their own uploads.`,
               ),
             ],
             [
@@ -214,8 +214,8 @@ const dpaDocument: BiDocument = {
               `Passwords and sessions: passwords are stored only as a bcrypt hash, at least ${S.minPasswordLength} characters. Client sessions are stored only as a SHA-256 hash and expire ${R.coupleSessionDays} days after last use. A client sign-in is locked for ${S.coupleLockoutMinutes} minutes after ${S.coupleLoginMaxAttempts} failed attempts.`,
             ),
             bi(
-              `Ограничување на барањата за најавите на клиентите, формуларот за контакт, барањата за демо, одговорите и прикачувањето фотографии; бројачите содржат само хаш и се бришат по ${R.rateLimitCounterDays} ден.`,
-              `Rate limiting for client sign-ins, the contact form, demo requests, answers and photo uploads; counters contain only a hash and are deleted after ${R.rateLimitCounterDays} day.`,
+              `Ограничување на барањата за најавите на клиентите, формуларот за контакт, барањата за демо, одговорите и прикачувањето фотографии и видеа (по уред, по IP-адреса и по настан); бројачите содржат само хаш и се бришат по ${R.rateLimitCounterDays} ден.`,
+              `Rate limiting for client sign-ins, the contact form, demo requests, answers and photo and video uploads (per device, per IP address and per event); counters contain only a hash and are deleted after ${R.rateLimitCounterDays} day.`,
             ),
             bi(
               "Ревизорски дневник само за додавање (append-only) за безбедносно важни дејства, без имиња и податоци за контакт на клиентите и гостите (за дејство на менаџер на локалот се запишува неговото име).",

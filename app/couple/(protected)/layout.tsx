@@ -10,6 +10,9 @@ import { getEventBranding } from "@/lib/venue/branding";
 import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
 import "@/app/venue/panel.css";
 import "@/app/couple/mobile-couple.css";
+// The ivory/gold page look (.cs-page: tokens, sprig header, cs-card) for every couple page.
+import "@/components/seating/couple-seating.css";
+import "@/app/couple/couple-look.css";
 
 // Private area: keep out of search engines (COMP-004).
 export const metadata: Metadata = { robots: { index: false, follow: false } };

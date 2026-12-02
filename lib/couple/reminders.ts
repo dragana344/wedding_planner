@@ -19,15 +19,30 @@ export interface Reminder {
   isDefault: boolean;
   sentAt: string | null;
   sentCount: number;
+  /**
+   * The event's date changed since the couple last saved the reminder (0203):
+   * "moved" — it moved by the same number of days; "reset" — that time had
+   * already passed, so it is back on the default; "too_close" — even the
+   * default time had passed, so it was switched off instead of going out at
+   * once (0204; status "cancelled"). Null: nothing to tell.
+   */
+  dateChange: "moved" | "reset" | "too_close" | null;
 }
 
 const REMIND_STATUSES = ["confirmed", "later"];
+
+/** The note to show: "moved"/"reset" on a scheduled reminder, "too_close" on the one the date change switched off. */
+function dateChangeOf(status: string, note: string | null): Reminder["dateChange"] {
+  if (note === "too_close") return status === "cancelled" ? "too_close" : null;
+  if (status !== "scheduled") return null;
+  return note === "moved" || note === "reset" ? note : null;
+}
 
 export async function getReminder(eventId: string): Promise<Reminder> {
   const client = createServiceRoleClient();
   const { data: row, error } = await client
     .from("event_reminders")
-    .select("send_at, status, sent_at, sent_count")
+    .select("send_at, status, sent_at, sent_count, date_change_note")
     .eq("event_id", eventId)
     .maybeSingle();
   if (error) throw error;
@@ -35,16 +50,18 @@ export async function getReminder(eventId: string): Promise<Reminder> {
     return {
       sendAt: new Date(row.send_at).toISOString(),
       status: row.status as ReminderStatus,
-      isDefault: false,
+      // A reminder the date change put back on the default (0203) reads as the default.
+      isDefault: row.date_change_note === "reset",
       sentAt: row.sent_at,
       sentCount: row.sent_count,
+      dateChange: dateChangeOf(row.status, row.date_change_note),
     };
   }
   const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).single();
   if (eventError) throw eventError;
   const { data: sendAt, error: defaultError } = await client.rpc("default_reminder_at", { p_event_date: event.event_date });
   if (defaultError) throw defaultError;
-  return { sendAt: new Date(sendAt as string).toISOString(), status: "scheduled", isDefault: true, sentAt: null, sentCount: 0 };
+  return { sendAt: new Date(sendAt as string).toISOString(), status: "scheduled", isDefault: true, sentAt: null, sentCount: 0, dateChange: null };
 }
 
 /** The couple moves the reminder or switches it off/on. */
@@ -61,6 +78,7 @@ export async function setReminder(eventId: string, input: { sendAt: string; enab
       event_id: eventId,
       send_at: current.sendAt,
       status: "cancelled",
+      date_change_note: null,
       updated_at: now.toISOString(),
     });
     if (offError) throw offError;
@@ -81,6 +99,8 @@ export async function setReminder(eventId: string, input: { sendAt: string; enab
     event_id: eventId,
     send_at: sendAt.toISOString(),
     status: input.enabled ? "scheduled" : "cancelled",
+    // Saving is the couple's "seen": the date-change note (0203) goes away.
+    date_change_note: null,
     updated_at: now.toISOString(),
   });
   if (error) throw error;
