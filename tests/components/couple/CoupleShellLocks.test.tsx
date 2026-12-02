@@ -42,9 +42,13 @@ describe("couple lock UI (spec §4.4)", () => {
     expect(screen.queryByText(/не е вклучена/)).toBeNull();
   });
 
-  it("groups the sidebar into ПЛАНИРАЊЕ / ЗА ГОСТИТЕ sections, leaving Почетна and Поддршка ungrouped", () => {
+  it("groups the sidebar into the numbered steps and ДРУГО, with Поддршка as a card under the nav", () => {
     render(<CoupleShell coupleNames="Ана и Марко" eventDate="2028-06-01" rooms={[]} lockedFeatures={[]}><p>content</p></CoupleShell>);
-    const labels = screen.getAllByText(/^(ПЛАНИРАЊЕ|ЗА ГОСТИТЕ)$/).map((el) => el.textContent);
-    expect(labels).toEqual(["ПЛАНИРАЊЕ", "ЗА ГОСТИТЕ"]); // exactly one of each, in this order
+    const labels = screen.getAllByText(/^(ЧЕКОРИ ЗА ОРГАНИЗАЦИЈА|ДРУГО)$/).map((el) => el.textContent);
+    expect(labels).toEqual(["ЧЕКОРИ ЗА ОРГАНИЗАЦИЈА", "ДРУГО"]); // exactly one of each, in this order
+    // The step number is decorative: the link's name stays the label.
+    expect(mainNav().getByRole("link", { name: "Агенда" })).toBeInTheDocument();
+    expect(mainNav().queryByRole("link", { name: /Поддршка/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Поддршка/ })).toHaveAttribute("href", "/couple/support");
   });
 });

@@ -43,6 +43,23 @@ describe("couple navigation: account", () => {
   });
 });
 
+describe("couple navigation: numbered steps", () => {
+  it("numbers the steps in order, one seating step per room", () => {
+    const items = buildCoupleNavItems([{ id: "r1", name: "Сала" }, { id: "r2", name: "Тераса" }]);
+    expect(items.filter((i) => i.step).map((i) => [i.step, i.label])).toEqual([
+      [1, "Агенда"], [2, "Мени"], [3, "Покана"], [4, "Гости"],
+      [5, "Распоред — Сала"], [6, "Распоред — Тераса"],
+      [7, "Буџет"], [8, "Чеклиста"], [9, "Албум"], [10, "Честитки"], [11, "Преземи сè"],
+    ]);
+  });
+
+  it("has no seating step without rooms (mini-event)", () => {
+    const items = buildCoupleNavItems([]);
+    expect(items.some((i) => i.href.startsWith("/couple/seating"))).toBe(false);
+    expect(items.filter((i) => i.step).length).toBe(9);
+  });
+});
+
 describe("matchCoupleNavItem", () => {
   const items = buildCoupleNavItems([]);
 

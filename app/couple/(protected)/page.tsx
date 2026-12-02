@@ -2,62 +2,64 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { getMiniEventTables } from "@/lib/couple/mini-event";
-import { listAgendaItems } from "@/lib/couple/agenda";
-import {
-  listChecklistItems,
-  computeChecklistStats,
-} from "@/lib/couple/checklist";
 import { EventHeroCard } from "@/components/couple/EventHeroCard";
 import { ContactInfoEditor } from "@/components/couple/ContactInfoEditor";
 import { Icon } from "@/components/venue/shell/Icon";
-import { StorageMeter } from "@/components/couple/StorageMeter";
 import { getStorageUsage } from "@/lib/media/album";
-import { formatMkDate, todayIn } from "@/lib/date";
+import { formatBytes, storageBreakdown } from "@/lib/media/limits";
+import { todayIn } from "@/lib/date";
 import { coupleDeadlineText } from "@/lib/rsvp-deadline";
 import { ChangeNotice } from "@/components/couple/ChangeNotice";
 import { coupleNotice } from "@/lib/changes/couple-notice";
 import { loadCoupleMarks, NO_MARKS } from "@/lib/couple/change-marks";
 import { eventStartInstant, eventEndInstant } from "@/lib/couple/event-hero";
-import { COUPLE_DOWNLOADS_HREF } from "@/lib/couple/access";
+import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
 import { getGuestStats } from "@/lib/couple/guests";
+import { getEventFeatures } from "@/lib/entitlements/server";
+import { FEATURE_KEYS } from "@/lib/entitlements/features";
+import { getHomeCounts } from "@/lib/couple/home-counts";
+import { buildHomeSteps } from "@/lib/couple/home-steps";
+import "./home.css";
 import { menusChangedText } from "@/lib/couple/guest-menus";
 
 export const dynamic = "force-dynamic";
 
 export default async function CoupleDashboardPage() {
-  const eventId = (await headers()).get("x-couple-event-id")!;
-  const [summary, agendaItems, checklistItems, storage, marks, guestStats] =
-    await Promise.all([
-      getEventSummary(eventId),
-      listAgendaItems(eventId),
-      listChecklistItems(eventId),
-      // The meter is optional here: if the plan cannot be read, it is left out.
-      getStorageUsage(eventId).catch(() => null),
-      // The boxes are a hint: the page works without them.
-      loadCoupleMarks(eventId).catch((e) => {
-        console.error("Could not load the change marks", e);
-        return NO_MARKS;
-      }),
-      // 0181: the confirmed count next to the estimate, and the menu warning — hints too.
-      getGuestStats(eventId).catch((e) => {
-        console.error("Could not load the guest numbers", e);
-        return null;
-      }),
-    ]);
+  const requestHeaders = await headers();
+  const eventId = requestHeaders.get("x-couple-event-id")!;
+  // Set by proxy.ts: "memories" makes the panel read-only (the cards say "Отвори").
+  const readOnly = requestHeaders.get(COUPLE_ACCESS_PHASE_HEADER) === "memories";
+  const [summary, storage, marks, guestStats, features, counts] = await Promise.all([
+    getEventSummary(eventId),
+    // The space tile is optional here: if the plan cannot be read, it is left out.
+    getStorageUsage(eventId).catch(() => null),
+    // The boxes are a hint: the page works without them.
+    loadCoupleMarks(eventId).catch((e) => {
+      console.error("Could not load the change marks", e);
+      return NO_MARKS;
+    }),
+    // 0181: the confirmed count next to the estimate, and the menu warning — hints too.
+    getGuestStats(eventId).catch((e) => {
+      console.error("Could not load the guest numbers", e);
+      return null;
+    }),
+    getEventFeatures(eventId),
+    getHomeCounts(eventId).catch((e) => {
+      console.error("Could not load the home counts", e);
+      return { photoCount: 0, greetingCount: 0, confirmedRoomIds: [] as string[] };
+    }),
+  ]);
   // Project B §3: a mini-event never gets a seating editor — this read-only
   // line is the entire "seating" story for one, so it's only ever fetched
   // when actually needed.
-  const miniTables =
-    summary.seating_mode === "mini" ? await getMiniEventTables(eventId) : null;
+  const isMini = summary.seating_mode === "mini";
+  const miniTables = isMini ? await getMiniEventTables(eventId) : null;
   const notices = (
     ["date_time", "rooms", "guest_count", "contact"] as const
   ).flatMap((section) => {
     const notice = coupleNotice(section, marks.unseen[section]);
     return notice ? [notice] : [];
   });
-  const checklistStats = computeChecklistStats(checklistItems);
-  const upcomingAgenda = agendaItems.slice(0, 5);
-  const openChecklist = checklistItems.filter((i) => !i.is_done).slice(0, 5);
   // 0180: the venue's deadline for the guests' answers.
   const deadlineText = coupleDeadlineText({
     deadline: summary.rsvp_deadline,
@@ -65,6 +67,24 @@ export default async function CoupleDashboardPage() {
     status: summary.status,
     today: todayIn(),
   });
+
+  const lockedFeatures = FEATURE_KEYS.filter((k) => !features[k].enabled);
+  const confirmedPeople = guestStats?.totalAttending ?? summary.guestStats.totalAttending;
+  const home = buildHomeSteps({
+    agendaCount: summary.agendaCount,
+    hasMenu: summary.menus.length > 0,
+    hasInvitation: summary.hasInvitation,
+    guestTotal: summary.guestStats.total,
+    confirmedPeople,
+    rooms: isMini ? [] : summary.rooms,
+    confirmedRoomIds: counts.confirmedRoomIds,
+    budgetEstimated: summary.budgetTotalEstimated,
+    checklist: summary.checklistStats,
+    photoCount: counts.photoCount,
+    greetingCount: counts.greetingCount,
+    lockedFeatures,
+  });
+  const space = storage ? storageBreakdown(storage) : null;
 
   return (
     <main>
@@ -128,132 +148,87 @@ export default async function CoupleDashboardPage() {
           </p>
         ) : null}
 
-        {/* C5: the album's space, once guests have started sharing. */}
-        {storage && storage.photoBytes + storage.videoBytes > 0 && (
-          <div style={{ marginBottom: 16 }}>
-            <StorageMeter usage={storage} />
+        <section className="hd-stats" aria-label="Бројки">
+          <div className="hd-stat hd-stat-done">
+            <Icon name="check" />
+            <span className="hd-stat-k">Завршени чекори</span>
+            <span className="hd-stat-v">
+              {home.doneCount} / {home.countedTotal}
+            </span>
           </div>
-        )}
-
-        <div
-          className="flex flex-col gap-4 sm:grid sm:grid-cols-2"
-          style={{ marginBottom: 16 }}
-        >
-          <section className="panel couple-card">
-            <div className="panel-h">
-              <h2 className="panel-t">
-                <Icon name="cal-dot" size="sm" /> Агенда
-              </h2>
-            </div>
-            {upcomingAgenda.length === 0 ? (
-              <p
-                style={{
-                  color: "var(--muted)",
-                  fontSize: 13.5,
-                  padding: "8px 14px 14px",
-                  margin: 0,
-                }}
-              >
-                Сè уште нема испланирано ништо.
-              </p>
-            ) : (
-              <div style={{ padding: "8px 14px 14px" }}>
-                {upcomingAgenda.map((item) => (
-                  <div key={item.id} className="up-row">
-                    <span>
-                      <b>{item.title}</b>
-                      <span>
-                        {item.time
-                          ? item.time.slice(0, 5)
-                          : "Без време"}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div style={{ padding: "0 14px 14px" }}>
-              <Link
-                href="/couple/agenda"
-                style={{ color: "#8a6a22", fontSize: 13.5 }}
-              >
-                Погледни ги сите →
-              </Link>
-            </div>
-          </section>
-
-          <section className="panel couple-card">
-            <div className="panel-h">
-              <h2 className="panel-t">
-                <Icon name="check" size="sm" /> Чеклиста
-              </h2>
-            </div>
-            <p
-              style={{
-                color: "var(--muted)",
-                fontSize: 13.5,
-                padding: "8px 14px 0",
-                margin: 0,
-              }}
-            >
-              {checklistStats.open === 0
-                ? "Сè е завршено"
-                : `${checklistStats.open} отворени${checklistStats.overdue > 0 ? ` · ${checklistStats.overdue} задоцнети` : ""}`}
-            </p>
-            {openChecklist.length === 0 ? (
-              <p
-                style={{
-                  color: "var(--muted)",
-                  fontSize: 13.5,
-                  padding: "8px 14px 14px",
-                  margin: 0,
-                }}
-              >
-                Нема преостанато ништо за правење.
-              </p>
-            ) : (
-              <div style={{ padding: "8px 14px 14px" }}>
-                {openChecklist.map((item) => (
-                  <div key={item.id} className="up-row">
-                    <span>
-                      <b>{item.title}</b>
-                      {item.due_date ? (
-                        <span>Рок {formatMkDate(item.due_date)}</span>
-                      ) : null}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div style={{ padding: "0 14px 14px" }}>
-              <Link
-                href="/couple/checklist"
-                style={{ color: "#8a6a22", fontSize: 13.5 }}
-              >
-                Погледни ги сите →
-              </Link>
-            </div>
-          </section>
-        </div>
-
-        {/* Group A task 7: the keepsake download, any time before or after the day. */}
-        <section className="panel couple-card" style={{ marginBottom: 16 }}>
-          <div className="panel-h">
-            <h2 className="panel-t">
-              <Icon name="book" size="sm" />{" "}
-              {summary.event_type === "wedding"
-                ? "Преземи ја вашата свадба"
-                : "Преземете го вашиот настан"}
-            </h2>
-          </div>
-          <div style={{ padding: "10px 14px 14px" }}>
-            <Link
-              href={COUPLE_DOWNLOADS_HREF}
-              style={{ color: "#8a6a22", fontSize: 13.5 }}
-            >
-              Преземи →
+          <Link href="/couple/guests" className="hd-stat">
+            <Icon name="users" />
+            <span className="hd-stat-k">Потврдени гости</span>
+            <span className="hd-stat-v">
+              {confirmedPeople}
+              {summary.guest_count_estimate ? <small> од {summary.guest_count_estimate}</small> : null}
+            </span>
+          </Link>
+          <Link href="/couple/album" className="hd-stat">
+            <Icon name="photo" />
+            <span className="hd-stat-k">Фотографии</span>
+            <span className="hd-stat-v">{counts.photoCount}</span>
+          </Link>
+          <Link href="/couple/greetings" className="hd-stat">
+            <Icon name="gift" />
+            <span className="hd-stat-k">Честитки</span>
+            <span className="hd-stat-v">{counts.greetingCount}</span>
+          </Link>
+          {storage && space ? (
+            <Link href="/couple/album" className="hd-stat">
+              <Icon name="book" />
+              <span className="hd-stat-k">Искористен простор</span>
+              <span className="hd-stat-v hd-stat-v-sm">
+                {formatBytes(space.usedBytes)}
+                <small> / {storage.limitBytes === null ? "неограничено" : formatBytes(storage.limitBytes)}</small>
+              </span>
             </Link>
+          ) : null}
+        </section>
+
+        <section className="hd-steps" aria-labelledby="hd-steps-title">
+          <div className="hd-steps-head">
+            <h2 id="hd-steps-title">Чекори за вашата организација</h2>
+            <div className="hd-progress">
+              <span>Напредок: {home.percent}%</span>
+              <div
+                className="hd-progress-bar"
+                role="progressbar"
+                aria-label="Напредок"
+                aria-valuenow={home.percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <span style={{ width: `${home.percent}%` }} />
+              </div>
+            </div>
           </div>
+          <ol className="hd-grid">
+            {home.steps.map((step) => (
+              <li key={step.key} className={`hd-step${step.done ? " is-done" : ""}`}>
+                <span className="hd-step-n" aria-hidden="true">
+                  {step.done ? <Icon name="check" size="sm" /> : step.n}
+                </span>
+                <Icon name={step.icon} size="lg" />
+                <h3>
+                  <span className="sr-only">Чекор {step.n}: </span>
+                  {step.title}
+                </h3>
+                <p>
+                  {step.locked ? "Не е вклучено во вашиот пакет" : step.status}
+                  {step.done ? <span className="sr-only"> (завршено)</span> : null}
+                </p>
+                <Link href={step.href} className="hd-step-btn">
+                  {readOnly || step.locked || step.done === null
+                    ? "Отвори"
+                    : step.done
+                      ? "Измени"
+                      : "Започни"}{" "}
+                  →
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <ContactInfoEditor
