@@ -3,7 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { recordAudit } from "@/lib/audit";
 import { pseudonymize } from "@/lib/security/pseudonym";
 import { decideSharedMatch } from "@/lib/couple/rsvp-match";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { selectAllPages } from "@/lib/list-bound";
 import { RSVP_GUEST_LIMIT_ERROR, RSVP_NOT_FOUND_ERROR, RSVP_REQUIRED_ERROR } from "@/lib/api/schemas";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { log } from "@/lib/log";
@@ -226,13 +226,11 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   let applied;
   for (let attempt = 1; ; attempt++) {
     if (shared) {
-      const { data: guests, error: guestsError, count } = await client
-        .from("event_guests")
-        .select("id, full_name, phone", { count: "exact" })
-        .eq("event_id", eventId)
-        .limit(MAX_LIST_ROWS);
-      if (guestsError) throw guestsError;
-      const decision = decideSharedMatch(checkListBound(guests, "event_guests (rsvp)"), {
+      const guests = await selectAllPages(
+        (from, to) => client.from("event_guests").select("id, full_name, phone").eq("event_id", eventId).order("id").range(from, to),
+        "event_guests (rsvp)",
+      );
+      const decision = decideSharedMatch(guests, {
         fullName,
         phone: input.phone,
         rememberedGuestId: readRememberToken(eventId, input.remember),
@@ -247,7 +245,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       }
       target =
         decision.kind === "new"
-          ? { to: { newGuestName: fullName }, match: "new", seenGuests: count ?? guests?.length ?? 0 }
+          ? { to: { newGuestName: fullName }, match: "new", seenGuests: guests.length }
           : { to: { guestId: decision.guestId }, match: decision.match };
     }
     const chosen = target!;
