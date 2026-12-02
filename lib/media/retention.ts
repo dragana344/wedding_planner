@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { VENUE_TIME_ZONE, todayIn } from "@/lib/date";
 import { emailConfigured, sendEmail } from "@/lib/email";
@@ -82,6 +83,26 @@ const PAGE = 500;
  * (null = skip the run). Without `days`, the run is skipped unless `enabled`
  * (default: MEDIA_RETENTION_ENABLED) is true.
  */
+/**
+ * Stamps the album as warned, right after the warning went out. The warning
+ * always goes first (an album is never purged unwarned), so a stamp write
+ * that fails would send the same warning again on the next run: a failed
+ * write is tried again, three times in all, a moment apart.
+ */
+export async function stampRetentionNotice(
+  client: SupabaseClient,
+  eventId: string,
+  now: Date,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await client.from("event_albums").update({ retention_notice_sent_at: now.toISOString() }).eq("event_id", eventId);
+    if (!error) return;
+    if (attempt >= 3) throw error;
+    await wait(500 * attempt);
+  }
+}
+
 export async function runMediaRetention(
   opts: { days?: number | null; daysFor?: RetentionDaysFor; enabled?: boolean; now?: Date; notify?: RetentionNotify } = {},
 ): Promise<{ skipped: true } | { noticed: number; purgedEvents: number; kept: number }> {
@@ -141,11 +162,7 @@ export async function runMediaRetention(
             unwarned += 1;
             continue;
           }
-          const { error: markError } = await client
-            .from("event_albums")
-            .update({ retention_notice_sent_at: now.toISOString() })
-            .eq("event_id", album.event_id);
-          if (markError) throw markError;
+          await stampRetentionNotice(client, album.event_id, now);
           noticed += 1;
           continue;
         }
