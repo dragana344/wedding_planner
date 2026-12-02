@@ -95,7 +95,9 @@ async function tableMenuNotes(service: SupabaseClient, eventId: string, roomId: 
       for (const m of byGuest.get(guestId) ?? []) totals.set(m.name, (totals.get(m.name) ?? 0) + m.count);
     }
     if (totals.size < 2) continue;
-    notes.set(tableId, [...totals.entries()].map(([name, count]) => `${name} ${count}`).join(", "));
+    // Largest group first, then by name: a fixed order whatever order the rows came in.
+    const ordered = [...totals.entries()].sort(([an, ac], [bn, bc]) => bc - ac || an.localeCompare(bn, "mk"));
+    notes.set(tableId, ordered.map(([name, count]) => `${name} ${count}`).join(", "));
   }
   return notes;
 }
