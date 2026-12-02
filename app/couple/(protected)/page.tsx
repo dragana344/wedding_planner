@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { getMiniEventTables } from "@/lib/couple/mini-event";
 import { EventHeroCard } from "@/components/couple/EventHeroCard";
-import { ContactInfoEditor } from "@/components/couple/ContactInfoEditor";
 import { Icon } from "@/components/venue/shell/Icon";
 import { getStorageUsage } from "@/lib/media/album";
 import { formatBytes, storageBreakdown } from "@/lib/media/limits";
@@ -230,12 +229,6 @@ export default async function CoupleDashboardPage() {
             ))}
           </ol>
         </section>
-
-        <ContactInfoEditor
-          contactEmail={summary.contact_email}
-          contactEmail2={summary.contact_email_2}
-          contactPhone={summary.contact_phone}
-        />
       </div>
     </main>
   );
