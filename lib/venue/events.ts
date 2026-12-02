@@ -13,7 +13,7 @@ import type { SnapshotElement } from "@/lib/venue/room-presets";
 import { normalizeEventTypeLabel } from "@/lib/venue/event-display";
 import { rethrowSpaceConflict, spaceConflictError } from "@/lib/venue/space";
 import { PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
-import { DEFAULT_RSVP_DEADLINE_DAYS, RSVP_DEADLINE_AFTER_EVENT_ERROR, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
+import { DEFAULT_RSVP_DEADLINE_DAYS, RSVP_DEADLINE_AFTER_EVENT_ERROR } from "@/lib/rsvp-deadline";
 
 /** Lifecycle of an event as tracked by venue staff. Mirrors the DB check constraint. */
 export type EventStatus =
@@ -689,14 +689,6 @@ export async function updateEvent(
 ): Promise<{ rsvpDeadlineReset: boolean }> {
   const supabase = client;
   await assertEventNotEnded(eventId, venueId, supabase);
-  const { data: stored, error: storedError } = await supabase
-    .from("events")
-    .select("event_date, rsvp_deadline, venues(rsvp_deadline_days)")
-    .eq("id", eventId)
-    .eq("venue_id", venueId)
-    .maybeSingle();
-  if (storedError) throw storedError;
-
   if (input.room_ids.length > 0) {
     const { data: rooms, error: roomsCheckError } = await supabase
       .from("rooms")
@@ -723,7 +715,10 @@ export async function updateEvent(
   // added/removed ids (never a recomputed full list) means a menu linked or
   // unlinked elsewhere in between always survives the save (0124 — the
   // previous read-then-recompute-then-overwrite approach did not).
-  const { data: found, error } = await supabase.rpc("update_event_full", {
+  // 0209: the edit and its plain columns (Project A §4 self-edit switch, the
+  // type label, the answer deadline of 0180) in one transaction, and the
+  // deadline reset (0184) done by the database whenever the date moves.
+  const { data, error } = await supabase.rpc("update_event_with_details", {
     p_event_id: eventId,
     p_venue_id: venueId,
     p_couple_names: input.couple_names,
@@ -737,38 +732,20 @@ export async function updateEvent(
     p_added_menu_ids: added,
     p_removed_menu_ids: removed,
     p_table_ids: input.table_ids ?? null,
+    p_seating_self_edit_enabled: input.seating_self_edit_enabled,
+    p_event_type_label: normalizeEventTypeLabel(input.event_type, input.event_type_label),
+    p_set_rsvp_deadline: input.rsvp_deadline !== undefined,
+    p_rsvp_deadline: input.rsvp_deadline ?? null,
   });
   // 0186: no space at the new date/time/hall — the message says what is in the way.
   if (error) rethrowSpaceConflict(error);
-  if (!found) throw new EventNotFoundError();
+  const saved = data as { found: boolean; rsvp_deadline?: string | null; old_rsvp_deadline?: string | null } | null;
+  if (!saved?.found) throw new EventNotFoundError();
 
-  // 0184: moved later with its own deadline left as it was, and that
-  // deadline now falls before the new date's default: back to the default.
-  const venueDays = (stored?.venues as unknown as { rsvp_deadline_days: number } | null)?.rsvp_deadline_days ?? DEFAULT_RSVP_DEADLINE_DAYS;
-  const rsvpDeadlineReset = stored
-    ? rsvpDeadlineResets({
-        oldDate: stored.event_date as string,
-        newDate: input.event_date,
-        oldDeadline: (stored.rsvp_deadline as string | null) ?? null,
-        newDeadline: input.rsvp_deadline,
-        defaultDays: venueDays,
-      })
-    : false;
-  const deadline = rsvpDeadlineReset ? null : input.rsvp_deadline;
-
-  // Project A §4: a plain column, no room/menu diffing involved — a direct
-  // follow-up update rather than another update_event_full parameter. The
-  // answer deadline (0180) is the same kind of plain column.
-  const { error: selfEditError } = await supabase
-    .from("events")
-    .update({
-      seating_self_edit_enabled: input.seating_self_edit_enabled,
-      event_type_label: normalizeEventTypeLabel(input.event_type, input.event_type_label),
-      ...(deadline !== undefined ? { rsvp_deadline: deadline } : {}),
-    })
-    .eq("id", eventId)
-    .eq("venue_id", venueId);
-  if (selfEditError) throw selfEditError;
+  // Reset by the database (0209), not changed by this save: the form says so.
+  const oldDeadline = saved.old_rsvp_deadline ?? null;
+  const changedBySave = input.rsvp_deadline !== undefined && input.rsvp_deadline !== oldDeadline;
+  const rsvpDeadlineReset = oldDeadline !== null && (saved.rsvp_deadline ?? null) === null && !changedBySave;
   return { rsvpDeadlineReset };
 }
 
