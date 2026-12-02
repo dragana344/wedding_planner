@@ -12,7 +12,7 @@ import { eventHasFeature } from "@/lib/entitlements/server";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import type { MenuCounts } from "@/lib/couple/guest-menus";
 import type { AnswerMatch } from "@/lib/couple/rsvp-answer-view";
-import { applyAnswer, insertAnswer, prepareAnswer, type ApplyTarget } from "@/lib/couple/rsvp-answers";
+import { StaleGuestListError, applyAnswer, insertAnswer, prepareAnswer, type ApplyTarget } from "@/lib/couple/rsvp-answers";
 import { issueRememberToken, readRememberToken } from "@/lib/couple/rsvp-remember";
 import { assertGuestCanAnswer } from "@/lib/couple/rsvp-window";
 
@@ -201,7 +201,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       },
     });
 
-  let target: { to: ApplyTarget; match: AnswerMatch };
+  let target: { to: ApplyTarget; match: AnswerMatch; seenGuests?: number } | null = null;
   if (input.guestToken) {
     if (!INVITE_TOKEN_RE.test(input.guestToken)) throw new Error(RSVP_NOT_FOUND_ERROR);
     if (!(await eventHasFeature(eventId, "personal_invite_links"))) throw new Error(RSVP_NOT_FOUND_ERROR);
@@ -214,51 +214,64 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
     if (error) throw error;
     if (!guest) throw new Error(RSVP_NOT_FOUND_ERROR);
     target = { to: { guestId: guest.id }, match: "personal" };
-  } else {
-    const { data: guests, error: guestsError } = await client
-      .from("event_guests")
-      .select("id, full_name, phone")
-      .eq("event_id", eventId)
-      .limit(MAX_LIST_ROWS);
-    if (guestsError) throw guestsError;
-    const decision = decideSharedMatch(checkListBound(guests, "event_guests (rsvp)"), {
-      fullName,
-      phone: input.phone,
-      rememberedGuestId: readRememberToken(eventId, input.remember),
-    });
-    if (decision.kind === "review") {
-      const answerId = await insertAnswer({
-        eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
-        match: "review", reviewState: "pending", reviewReason: null, before: null, after: null,
-      });
-      await audit(null, null, true);
-      return { eventId, guestId: null, answerId, remember: null };
-    }
-    target = decision.kind === "new" ? { to: { newGuestName: fullName }, match: "new" } : { to: { guestId: decision.guestId }, match: decision.match };
   }
 
   // SEC-021: anyone with the link can answer for a listed guest (guests may
   // change their mind), so every change is recorded with what it replaced.
   // One transaction (0184): a new guest, the answer and its row together.
+  // 0208: a shared-link "new guest" is created only on the guest list it was
+  // matched against; when another answer changed that list in between, the
+  // list is read and the match decided again (it may now be that guest).
   const shared = !input.guestToken;
   let applied;
-  try {
-    applied = await applyAnswer(eventId, target.to, answer, {
-      viaLink: true,
-      phone: shared ? input.phone : null,
-      record: { source: shared ? "shared" : "personal", fullName: shared ? fullName : null, phone: shared ? (input.phone ?? null) : null, match: target.match },
-    });
-  } catch (err) {
-    if (!("newGuestName" in target.to) || !isGuestLimitError(err)) throw err;
-    // 0180: the package's guest limit. Nothing was created; the answer is
-    // kept for the couple ("Да се провери", with the reason) and the guest
-    // gets a neutral message.
-    await insertAnswer({
-      eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
-      match: "review", reviewState: "pending", reviewReason: "guest_limit", before: null, after: null,
-    });
-    await audit(null, null, true);
-    throw new Error(RSVP_GUEST_LIMIT_ERROR);
+  for (let attempt = 1; ; attempt++) {
+    if (shared) {
+      const { data: guests, error: guestsError, count } = await client
+        .from("event_guests")
+        .select("id, full_name, phone", { count: "exact" })
+        .eq("event_id", eventId)
+        .limit(MAX_LIST_ROWS);
+      if (guestsError) throw guestsError;
+      const decision = decideSharedMatch(checkListBound(guests, "event_guests (rsvp)"), {
+        fullName,
+        phone: input.phone,
+        rememberedGuestId: readRememberToken(eventId, input.remember),
+      });
+      if (decision.kind === "review") {
+        const answerId = await insertAnswer({
+          eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
+          match: "review", reviewState: "pending", reviewReason: null, before: null, after: null,
+        });
+        await audit(null, null, true);
+        return { eventId, guestId: null, answerId, remember: null };
+      }
+      target =
+        decision.kind === "new"
+          ? { to: { newGuestName: fullName }, match: "new", seenGuests: count ?? guests?.length ?? 0 }
+          : { to: { guestId: decision.guestId }, match: decision.match };
+    }
+    const chosen = target!;
+    try {
+      applied = await applyAnswer(eventId, chosen.to, answer, {
+        viaLink: true,
+        phone: shared ? input.phone : null,
+        record: { source: shared ? "shared" : "personal", fullName: shared ? fullName : null, phone: shared ? (input.phone ?? null) : null, match: chosen.match },
+        seenGuests: chosen.seenGuests,
+      });
+      break;
+    } catch (err) {
+      if (err instanceof StaleGuestListError && attempt < 3) continue;
+      if (!("newGuestName" in chosen.to) || !isGuestLimitError(err)) throw err;
+      // 0180: the package's guest limit. Nothing was created; the answer is
+      // kept for the couple ("Да се провери", with the reason) and the guest
+      // gets a neutral message.
+      await insertAnswer({
+        eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
+        match: "review", reviewState: "pending", reviewReason: "guest_limit", before: null, after: null,
+      });
+      await audit(null, null, true);
+      throw new Error(RSVP_GUEST_LIMIT_ERROR);
+    }
   }
   const answerId = applied.answerId;
   const previous = applied.before?.status ?? null;
