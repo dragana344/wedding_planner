@@ -28,7 +28,12 @@ export const supportTicketActionCore = {
   async setStatus(i: z.infer<typeof supportTicketSchemas.setStatus>, _ctx: AdminContext) {
     // Taking a ticket up or closing it answers the sender's last message as
     // far as the queue is concerned; reopening it puts it back.
-    await check(db().from("support_tickets").update({ ...statusFields(i.status), awaiting_admin: i.status === "new" }).eq("id", i.id));
+    // The same status again changes nothing but the queue flag: a closed
+    // ticket keeps its resolved_at, which the 6-month purge counts from.
+    const { data: current, error } = await db().from("support_tickets").select("status").eq("id", i.id).maybeSingle();
+    if (error) throw error;
+    const fields = current?.status === i.status ? {} : statusFields(i.status);
+    await check(db().from("support_tickets").update({ ...fields, awaiting_admin: i.status === "new" }).eq("id", i.id));
     revalidate();
     // Never put the ticket's name, problem or description in the audit row
     // (constraints.md: no free text/PII in audit details) — id and status only.

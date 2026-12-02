@@ -98,6 +98,16 @@ describe("support tickets: the conversation", () => {
     expect(row).toEqual({ status: "in_progress", resolved_at: null, awaiting_admin: true });
   });
 
+  it("closing an already closed ticket again keeps when it was closed (the 6-month purge counts from it)", async () => {
+    const ticket = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Затворено", description: "Детали" });
+    await supportTicketActionCore.setStatus({ id: ticket.id, status: "done" }, ctx());
+    await admin.from("support_tickets").update({ resolved_at: "2026-01-01T00:00:00+00:00" }).eq("id", ticket.id);
+    await supportTicketActionCore.setStatus({ id: ticket.id, status: "done" }, ctx());
+    const row = (await admin.from("support_tickets").select("status, resolved_at").eq("id", ticket.id).single()).data!;
+    expect(row.status).toBe("done");
+    expect(new Date(row.resolved_at!).toISOString()).toBe("2026-01-01T00:00:00.000Z");
+  });
+
   it("reopening to 'new' puts the ticket back in the team's queue", async () => {
     const ticket = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Повторно", description: "Детали" });
     await supportTicketActionCore.setStatus({ id: ticket.id, status: "in_progress" }, ctx());

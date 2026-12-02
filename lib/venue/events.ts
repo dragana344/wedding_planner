@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
 import { selectAllPages } from "@/lib/list-bound";
+import { guestSeatCapacity } from "@/lib/seating/capacity";
 import { parseCoupleContacts, type CoupleContactsInput } from "@/lib/venue/event-contacts";
 import { credentialsError } from "@/lib/venue/credentials";
 import { hasEventEnded, type EventTimes } from "@/lib/venue/event-end";
@@ -194,7 +195,7 @@ export function withoutPrivateDetails<T extends EventDetail>(event: T): T {
 }
 
 const EVENT_DETAIL_COLUMNS =
-  "id, couple_names, event_date, start_time, end_time, status, event_type, event_type_label, guest_count_estimate, seating_self_edit_enabled, seating_mode, rsvp_deadline, created_at, event_rooms(room_id), event_showcase_photos(id), event_layout_elements(element_type, table_types(seats)), event_menu_templates(menu_templates(id, name, event_id, menu_template_items(menu_items(id, name, course, photo_path)))), event_menu_submissions(id, sent_at, sent_by, counts, menu_titles, total, seen_at, seen_by, source, unanswered, allergy_summary, allergy_notes, no_meal_count, estimated_counts, estimated_total)";
+  "id, couple_names, event_date, start_time, end_time, status, event_type, event_type_label, guest_count_estimate, seating_self_edit_enabled, seating_mode, rsvp_deadline, created_at, event_rooms(room_id), event_showcase_photos(id), event_layout_elements(element_type, table_role, table_types(seats)), event_menu_templates(menu_templates(id, name, event_id, menu_template_items(menu_items(id, name, course, photo_path)))), event_menu_submissions(id, sent_at, sent_by, counts, menu_titles, total, seen_at, seen_by, source, unanswered, allergy_summary, allergy_notes, no_meal_count, estimated_counts, estimated_total)";
 
 type EventDetailRow = {
   id: string;
@@ -379,14 +380,12 @@ async function toEventDetails(rows: EventDetailRow[], venueId: string, client: S
   return rows.map((event) => {
     const layoutElements = (event.event_layout_elements ?? []) as unknown as {
       element_type: string;
+      table_role: string | null;
       table_types: { seats: number } | { seats: number }[] | null;
     }[];
-    const seatedCount = layoutElements
-      .filter((el) => el.element_type === "table")
-      .reduce((sum, el) => {
-        const tableType = Array.isArray(el.table_types) ? el.table_types[0] : el.table_types;
-        return sum + (tableType?.seats ?? 0);
-      }, 0);
+    const seatedCount = guestSeatCapacity(
+      layoutElements.map((el) => ({ ...el, seats: (Array.isArray(el.table_types) ? el.table_types[0] : el.table_types)?.seats })),
+    );
 
     return {
       id: event.id,

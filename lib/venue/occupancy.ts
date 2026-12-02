@@ -34,8 +34,9 @@ export function peakConcurrentGuests(events: EventDetail[]): number {
       continue;
     }
     const start = toMinutes(ev.start_time);
-    // Missing end time: assume a nominal 4h block rather than dropping the row.
-    let end = ev.end_time ? toMinutes(ev.end_time) : start + 240;
+    // Missing end time: to the end of the day, the span the space rule uses
+    // (0186 event_span, lib/venue/event-end.ts).
+    let end = ev.end_time ? toMinutes(ev.end_time) : 24 * 60;
     if (end <= start) end += 24 * 60;
     timed.push({ start, end, guests });
   }
