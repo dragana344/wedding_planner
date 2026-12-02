@@ -48,6 +48,15 @@ async function newEvent(eventDate: string, couple = "Ана и Марко") {
 }
 
 describe("getReminder / setReminder (A10)", () => {
+  it("the event day starts at midnight in Skopje even when the clocks changed in the 15 days before", async () => {
+    // Summer time ends 31 Oct 2027: the event day 5 Nov starts at 23:00 UTC on 4 Nov.
+    const id = await newEvent("2027-11-05");
+    const now = new Date("2027-10-01T00:00:00Z");
+    await setReminder(id, { sendAt: "2027-11-04T22:30:00.000Z", enabled: true }, now);
+    expect(await getReminder(id)).toMatchObject({ sendAt: "2027-11-04T22:30:00.000Z", status: "scheduled" });
+    await expect(setReminder(id, { sendAt: "2027-11-04T23:00:00.000Z", enabled: true }, now)).rejects.toThrow("Потсетникот мора да е пред денот на настанот.");
+  });
+
   it("shows the default time until the couple moves it", async () => {
     const id = await newEvent("2027-07-20");
     expect(await getReminder(id)).toEqual({ sendAt: "2027-07-05T08:00:00.000Z", status: "scheduled", isDefault: true, sentAt: null, sentCount: 0, dateChange: null });
