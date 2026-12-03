@@ -422,3 +422,60 @@
     position: static;
   }
 }
+
+/* ---------- sidebar: numbered steps and the support card ---------- */
+.vp .nav .nav-step {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid #4a4636;
+  color: var(--gold-hi);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.vp .nav a.on .nav-step {
+  border-color: var(--on-gold);
+  color: var(--on-gold);
+}
+.vp .side-support {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 4px 12px 0;
+  padding: 14px;
+  border: 1px solid var(--side-line);
+  border-radius: 14px;
+  background: #1b1d23;
+  color: var(--side-text);
+  text-decoration: none;
+}
+.vp .side-support .i {
+  color: var(--gold-hi);
+  flex: none;
+}
+.vp .side-support b {
+  display: block;
+  color: #fff;
+  font-size: 14.5px;
+}
+.vp .side-support span span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.vp .side-support:hover,
+.vp .side-support.on {
+  border-color: var(--gold);
+}
+.vp.app.mini .side-support {
+  justify-content: center;
+  padding: 12px 0;
+}
+.vp.app.mini .side-support > span {
+  display: none;
+}

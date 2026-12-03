@@ -1,0 +1,244 @@
+/*
+ * Venue panel: consistent UI and less decoration (before/after round,
+ * 2026-12-02, review artifact "Каде си панел: преглед на промени").
+ * Approved: c01-c04, c07-c12, c14, plus c15 (dashboard layout).
+ * Rejected and not included: c05 (dashboard shortcut tiles stay),
+ * c06 (icons on number cards stay), c13 (event placeholder drawing stays).
+ *
+ * Scoped to .vp.vp-venue (the venue PanelShell root) and imported only from
+ * app/venue/layout.tsx after panel.css, so the couple panel, the login pages
+ * and the homepage keep their look.
+ */
+
+/* c01 One card radius, no shadows, flat gold buttons. */
+.vp.vp-venue .panel,
+.vp.vp-venue .tile,
+.vp.vp-venue .qa,
+.vp.vp-venue .bar,
+.vp.vp-venue .addp,
+.vp.vp-venue .quick {
+  border-radius: 12px;
+  box-shadow: none;
+}
+.vp.vp-venue .btn,
+.vp.vp-venue .seg,
+.vp.vp-venue .fld {
+  border-radius: 10px;
+}
+.vp.vp-venue .btn {
+  letter-spacing: 0;
+}
+.vp.vp-venue .btn-gold,
+.vp.vp-venue .btn-primary,
+.vp.vp-venue .qa-primary,
+.vp.vp-venue .qa-primary:hover,
+.vp.vp-venue .seg button[aria-pressed="true"],
+.vp.vp-venue .seg a[aria-current="page"] {
+  background: var(--gold);
+  box-shadow: none;
+  filter: none;
+}
+.vp.vp-venue .nav a.on,
+.vp.vp-venue .nav button.on {
+  background: var(--side-gold);
+  box-shadow: none;
+}
+.vp.vp-venue .mini-cal .mc-d.is-today {
+  background: var(--gold);
+}
+.vp.vp-venue .btn-gold:hover,
+.vp.vp-venue .btn-primary:hover {
+  background: var(--gold-lo);
+  filter: none;
+}
+
+/* c02 Section titles: plain dark heading, no gold letter-spaced capitals. */
+.vp.vp-venue .panel-t,
+.vp.vp-venue .card-t {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.vp.vp-venue .panel-t svg,
+.vp.vp-venue .card-t svg {
+  display: none;
+}
+
+/* c03 Sidebar: no "Online access 24/7" box. */
+.vp.vp-venue .devs {
+  display: none;
+}
+
+/* c04 Sidebar: the new-reservation button as one plain line. */
+.vp.vp-venue .quick {
+  background: var(--side-gold);
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.vp.vp-venue .quick > span {
+  display: none;
+}
+.vp.vp-venue .quick b {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.vp.vp-venue .quick b span {
+  display: inline-block;
+  text-transform: lowercase;
+}
+.vp.vp-venue .quick b span::first-letter {
+  text-transform: uppercase;
+}
+
+/* c07 Top bar: date and time as one quiet line, no labels or large icons. */
+.vp.vp-venue .meta-clock svg,
+.vp.vp-venue .meta-clock .meta-lab {
+  display: none;
+}
+.vp.vp-venue .meta-clock .meta-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vp.vp-venue .meta-item {
+  padding: 0 14px;
+}
+.vp.vp-venue .meta-clock {
+  border-right: 0;
+}
+
+/* c08 Page title in normal case (the titles in nav.ts are written in capitals). */
+.vp.vp-venue .page-title {
+  text-transform: lowercase;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.vp.vp-venue .page-title::first-letter {
+  text-transform: uppercase;
+}
+@media (min-width: 1024px) {
+  .vp.vp-venue .page-title {
+    font-size: 26px;
+  }
+}
+
+/* c09 Terms notice: no gold side bar, lined up with the content. */
+.vp.vp-venue .terms-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 12px 16px 0;
+  padding: 10px 12px 10px 16px;
+}
+@media (min-width: 1024px) {
+  .vp.vp-venue .terms-banner {
+    margin: 16px 30px 0;
+  }
+}
+
+/* c10 Dashboard date heading: normal case, no gold dot. */
+.vp.vp-venue .day-head {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.vp.vp-venue .day-dot {
+  display: none;
+}
+
+/* c11 "Managers only" notes: one look everywhere. */
+.vp.vp-venue .mgr-note {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-style: normal;
+  color: var(--ink-2);
+}
+
+/* c12 Notifications: neutral filter chips and rows, colour only on the icon. */
+.vp.vp-venue .nf-pill.notif-chip,
+.vp.vp-venue .nf-pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.vp.vp-venue .nf-pill[aria-current="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.vp.vp-venue .nf-pill .nf-count {
+  background: var(--line-soft);
+  color: var(--ink-2);
+}
+.vp.vp-venue .nf-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* c14 Forms: the save button sized to its text, not the full width. */
+.vp.vp-venue .ev-form > .btn {
+  align-self: flex-start;
+  width: auto;
+}
+
+/* c15 Dashboard layout (desktop): the numbers stay in one row, then three
+   pairs of equal height: today (reservations | plan), room and month
+   (floor plan | this month), ahead (upcoming | week). The buttons at the
+   bottom of each pair line up. */
+@media (min-width: 1024px) {
+  .vp.vp-venue .wrap.dm > .tiles {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vp.vp-venue .dash-grid {
+    grid-template-areas: "res day" "plan month" "up week";
+    align-items: stretch;
+    gap: 20px;
+  }
+  .vp.vp-venue .dm-p-res { grid-area: res; }
+  .vp.vp-venue .dm-p-day { grid-area: day; }
+  .vp.vp-venue .dm-p-plan { grid-area: plan; }
+  .vp.vp-venue .dm-p-month { grid-area: month; }
+  .vp.vp-venue .dm-p-up { grid-area: up; }
+  .vp.vp-venue .dm-p-week { grid-area: week; }
+  .vp.vp-venue .dash-grid > .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .vp.vp-venue .dash-grid > .panel > .foot {
+    margin-top: auto;
+  }
+  /* One month: the next one is on the calendar page. */
+  .vp.vp-venue .dm-p-month .mini-cal-row {
+    flex: 1;
+    align-items: center;
+    padding: 8px 20px 16px;
+  }
+  .vp.vp-venue .dm-p-month .mini-cal-block {
+    max-width: none;
+  }
+  .vp.vp-venue .dm-p-month .mini-cal-block + .mini-cal-block {
+    display: none;
+  }
+  .vp.vp-venue .dm-p-plan .mini-floorplan {
+    margin-block: auto;
+  }
+  /* The time column only as wide as "20:00", so names keep one line. */
+  .vp.vp-venue .dash-grid .plan-row {
+    grid-template-columns: 10px max-content minmax(0, 1fr) auto;
+    column-gap: 14px;
+  }
+}

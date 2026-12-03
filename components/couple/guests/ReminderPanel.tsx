@@ -82,7 +82,7 @@ export function ReminderPanel({
   );
 
   return (
-    <section className="ev" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <section id="reminder" className="ev" style={{ display: "flex", flexDirection: "column", gap: 10, scrollMarginTop: 90 }}>
       <h2 className="panel-t" style={{ margin: 0 }}>
         Потсетник до гостите
       </h2>

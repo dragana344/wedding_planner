@@ -22,26 +22,60 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # CICD-001 / TEST-004: install, lint, typecheck, unit tests, build.
-  checks:
-    name: Lint, typecheck, unit tests, build
+  # CICD-001 / TEST-004: lint and typecheck, unit tests and the build run as
+  # three parallel jobs, so the slowest one sets the time, not the sum. Each
+  # has room for a slow `npm ci` on a busy runner (2026-12-02: npm ci took
+  # 10 min and the single combined job hit its 15 min limit).
+  lint:
+    name: Lint and typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - run: npm run test:unit:coverage
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage-unit
           path: coverage/unit
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      # Next.js build cache: unchanged pages are not compiled again.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
       - name: Bundle size (PERF-003, informational)
         run: npm run bundle:report -- --markdown >> "$GITHUB_STEP_SUMMARY"
@@ -83,7 +117,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Migration numbers are unique
         run: |
           dupes=$(ls supabase/migrations | cut -d_ -f1 | sort | uniq -d)
@@ -128,7 +162,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       - name: Start local Supabase (Mailpit stays up for the reset-email test)

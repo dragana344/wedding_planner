@@ -15,7 +15,7 @@ import { PanelShell } from "@/components/venue/shell/PanelShell";
 describe("TermsUpdateBanner", () => {
   it("says the owner has to accept, and links to the in-panel page", () => {
     render(<TermsUpdateBanner pending onTermsPage={false} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Ажурирани се условите за користење — сопственикот треба да ги прифати.");
+    expect(screen.getByRole("status")).toHaveTextContent("Условите за користење се ажурирани. Сопственикот треба да ги прифати.");
     expect(screen.getByRole("link", { name: "Прочитај и прифати" })).toHaveAttribute("href", VENUE_TERMS_HREF);
     expect(VENUE_TERMS_HREF).toBe("/venue/terms");
   });
@@ -32,7 +32,7 @@ describe("TermsUpdateBanner", () => {
         <p>content</p>
       </PanelShell>,
     );
-    expect(screen.getByText(/Ажурирани се условите/)).toBeInTheDocument();
+    expect(screen.getByText(/Условите за користење се ажурирани/)).toBeInTheDocument();
     expect(screen.getByText("content")).toBeInTheDocument();
   });
 });

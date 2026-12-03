@@ -283,7 +283,7 @@ export function SettingsClient() {
   if (!isOwner) {
     return (
       <div className="wrap">
-        <p className="muted" style={{ padding: 24 }}>Оваа страница е достапна само за сопственикот.</p>
+        <p className="mgr-note muted">Оваа страница е достапна само за сопственикот.</p>
       </div>
     );
   }

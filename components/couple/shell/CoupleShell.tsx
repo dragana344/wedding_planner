@@ -10,7 +10,7 @@ import { LockedContent } from "@/components/entitlements/LockedBanner";
 import type { FeatureKey } from "@/lib/entitlements/features";
 import { useDrawer } from "@/components/venue/shell/useDrawer";
 import { BottomTabBar } from "@/components/shared/BottomTabBar";
-import { buildCoupleNavItems, matchCoupleNavItem, COUPLE_NAV_GROUP_LABELS, type CoupleNavDots } from "./nav";
+import { buildCoupleNavItems, matchCoupleNavItem, COUPLE_NAV_GROUP_LABELS, COUPLE_SUPPORT_HREF, type CoupleNavDots } from "./nav";
 import { formatMkDate } from "@/lib/date";
 import { BrandMark } from "@/components/venue/shell/BrandMark";
 import type { BrandVars } from "@/lib/venue/brand-palette";
@@ -49,6 +49,8 @@ export function CoupleShell({
   const { open: drawerOpen, toggle: toggleDrawer, close: closeDrawer, drawerRef, buttonRef } = useDrawer();
   const navItems = buildCoupleNavItems(rooms, dots);
   const active = matchCoupleNavItem(pathname, navItems);
+  // Поддршка is the card under the nav, not a row in it.
+  const sideItems = navItems.filter((i) => i.href !== COUPLE_SUPPORT_HREF);
   // Пакети has no nav entry (it is reached from a locked section), so it
   // needs its own heading instead of borrowing Почетна's.
   const heading = pathname.startsWith("/couple/packages")
@@ -92,8 +94,8 @@ export function CoupleShell({
         </div>
 
         <nav className="nav" aria-label="Главна навигација">
-          {navItems.map((item, index) => {
-            const showGroupLabel = item.group && item.group !== navItems[index - 1]?.group;
+          {sideItems.map((item, index) => {
+            const showGroupLabel = item.group && item.group !== sideItems[index - 1]?.group;
             return (
               <Fragment key={item.href}>
                 {showGroupLabel ? <div className="nav-sec">{COUPLE_NAV_GROUP_LABELS[item.group!]}</div> : null}
@@ -106,7 +108,13 @@ export function CoupleShell({
                   aria-current={item.href === active?.href ? "page" : undefined}
                   data-locked={isLocked(item.feature) ? "true" : undefined}
                 >
-                  <Icon name={item.icon} />
+                  {item.step ? (
+                    <b className="nav-step" aria-hidden="true">
+                      {item.step}
+                    </b>
+                  ) : (
+                    <Icon name={item.icon} />
+                  )}
                   <span>{item.label}</span>
                   {item.dot ? (
                     <>
@@ -131,6 +139,17 @@ export function CoupleShell({
             );
           })}
         </nav>
+        <Link
+          href={COUPLE_SUPPORT_HREF}
+          className={`side-support${active?.href === COUPLE_SUPPORT_HREF ? " on" : ""}`}
+          aria-current={active?.href === COUPLE_SUPPORT_HREF ? "page" : undefined}
+        >
+          <Icon name="life" />
+          <span>
+            <b>Поддршка</b>
+            <span>Пријавете проблем или прашање →</span>
+          </span>
+        </Link>
         <Link href="/privacy" target="_blank" style={{ display: "block", padding: "12px 20px", fontSize: 12.5, color: "var(--side-text)" }}>
           Политика за приватност
         </Link>

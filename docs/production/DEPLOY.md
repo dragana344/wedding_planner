@@ -34,7 +34,7 @@ A failed migration stops the job before the app is deployed. Production auto-dep
 
 **Vercel → wedding-planner → Settings → Git:** connect the GitHub repository (for previews).
 
-**GitHub → Settings → Branches:** protect `main` (CICD-006): require a PR, require the `CI` checks (`Lint, typecheck, unit tests, build`, `Dependency audit`, `Secret scan`, `Migrations and DB tests`) to pass, no force pushes, no deletions, include administrators.
+**GitHub → Settings → Branches:** protect `main` (CICD-006): require a PR, require the `CI` checks (`Lint and typecheck`, `Unit tests`, `Build`, `Dependency audit`, `Secret scan`, `Migrations and DB tests`) to pass, no force pushes, no deletions, include administrators.
 
 ## Manual deploy (only if the pipeline is down)
 

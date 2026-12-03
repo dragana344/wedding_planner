@@ -97,7 +97,7 @@ export function CoOrganizersPanel({ initial }: { initial: CoOrganizerRow[] }) {
   }
 
   return (
-    <section className="ev" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <section id="co-organizers" className="ev" style={{ display: "flex", flexDirection: "column", gap: 10, scrollMarginTop: 90 }}>
       <h2 className="panel-t" style={{ margin: 0 }}>
         Ко-организатори
       </h2>
