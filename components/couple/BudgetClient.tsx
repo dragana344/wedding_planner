@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
-import { BUDGET_CATEGORIES, getBudgetCategoryLabel } from "@/lib/couple/budget-categories";
+import { BUDGET_CATEGORIES, getBudgetCategoryLabel, sortBudgetItems } from "@/lib/couple/budget-categories";
 import { BUDGET_SUGGESTIONS, type BudgetSuggestion } from "@/lib/couple/budget-suggestions";
 import type { BudgetItem, BudgetPayment, BudgetSummary } from "@/lib/couple/budget";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -38,22 +38,6 @@ const EMPTY_FORM: ItemFormState = {
   payment_date: "",
   notes: "",
 };
-
-function categoryIndex(categoryId: string): number {
-  const idx = BUDGET_CATEGORIES.findIndex((c) => c.id === categoryId);
-  return idx === -1 ? BUDGET_CATEGORIES.length : idx;
-}
-
-// Mirrors the server-side sort in lib/couple/budget.ts so locally-added or
-// -edited items land in the correct category position immediately, instead
-// of only after the next reload.
-function sortBudgetItems(items: BudgetItem[]): BudgetItem[] {
-  return [...items].sort((a, b) => {
-    const catDiff = categoryIndex(a.category) - categoryIndex(b.category);
-    if (catDiff !== 0) return catDiff;
-    return a.created_at.localeCompare(b.created_at);
-  });
-}
 
 function toInput(form: ItemFormState) {
   return {

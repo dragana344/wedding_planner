@@ -18,3 +18,17 @@ export const BUDGET_CATEGORIES: BudgetCategory[] = [
 export function getBudgetCategoryLabel(id: string): string {
   return BUDGET_CATEGORIES.find((c) => c.id === id)?.label ?? "Друго";
 }
+
+function categoryIndex(categoryId: string): number {
+  const idx = BUDGET_CATEGORIES.findIndex((c) => c.id === categoryId);
+  return idx === -1 ? BUDGET_CATEGORIES.length : idx;
+}
+
+/** Budget lines as shown: in category order (unknown ones last), then oldest first. Used by the server read and by the page after a local change. */
+export function sortBudgetItems<T extends { category: string; created_at: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    const catDiff = categoryIndex(a.category) - categoryIndex(b.category);
+    if (catDiff !== 0) return catDiff;
+    return a.created_at.localeCompare(b.created_at);
+  });
+}

@@ -1,12 +1,8 @@
 import type { EventDetail } from "./events";
 import type { Reservation } from "./reservations";
+import { toMinutes } from "./time-of-day";
 
 /** Minutes since midnight for a "HH:MM[:SS]" time string. */
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-
 /**
  * Peak concurrent guests across a set of same-day events.
  *

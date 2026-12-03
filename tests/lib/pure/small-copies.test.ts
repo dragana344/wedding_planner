@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { BUDGET_CATEGORIES } from "@/lib/couple/budget-categories";
 import { UUID_RE, isUuid } from "@/lib/api/schemas";
+import { sortBudgetItems } from "@/lib/couple/budget-categories";
+import { toMinutes } from "@/lib/venue/time-of-day";
 
 // Untangle batch 4: copies of small helpers are replaced by one each. The
 // copies' bodies are quoted here as they were.
@@ -32,9 +34,11 @@ export const SORT_INPUT = [
 describe("small helper copies", () => {
   it("the budget sort: category order, unknown last, then oldest first", () => {
     expect(sortCopy(SORT_INPUT).map((i) => i.n)).toEqual([4, 2, 5, 1, 3]);
+    expect(sortBudgetItems(SORT_INPUT)).toEqual(sortCopy(SORT_INPUT));
   });
   it("minutes of a time of day", () => {
     expect([toMinutesCopy("00:00"), toMinutesCopy("07:05"), toMinutesCopy("23:59:30")]).toEqual([0, 425, 1439]);
+    expect(["00:00", "07:05", "23:59:30"].map(toMinutes)).toEqual([0, 425, 1439]);
   });
   it("the admin copies of the UUID check agree with the shared one", () => {
     const values = ["", "x", "11111111-2222-3333-4444-555555555555", "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", "11111111-2222-3333-4444-55555555555", " 11111111-2222-3333-4444-555555555555"];
