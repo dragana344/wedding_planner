@@ -19,6 +19,7 @@
 //   party size 1..50, quantities 1..100 000, money 0..1e12.
 
 import { z } from "zod";
+import { UUID_RE, isUuid } from "@/lib/uuid";
 import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "@/lib/venue/event-end";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
@@ -49,11 +50,7 @@ export const ID_LIST_MAX = 500;
 const CM_MAX = 100_000;
 
 /** Any 8-4-4-4-12 hex UUID (Postgres' `uuid` input format, any version). */
-export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: unknown): value is string {
-  return typeof value === "string" && UUID_RE.test(value);
-}
+export { UUID_RE, isUuid };
 
 /**
  * Throws unless every value is a UUID. Used by lib code that interpolates
