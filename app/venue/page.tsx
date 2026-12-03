@@ -8,7 +8,7 @@ import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
 import { listFixedElements, listRoomLayoutElements } from "@/lib/venue/floorplan";
 import { peakConcurrentGuests } from "@/lib/venue/occupancy";
 import { DashboardClient, type RoomLayout } from "@/components/venue/dashboard/DashboardClient";
-import { addDaysToIso, todayIn } from "@/lib/date";
+import { addDaysToIso, localIsoDate, todayIn } from "@/lib/date";
 import { continuationsByDate } from "@/lib/venue/calendar-lanes";
 
 // This page has no client-side refetch mechanism of its own — every stat,
@@ -25,9 +25,6 @@ const MK_MONTHS = [
   "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
 ];
 
-function isoOf(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 /**
  * Today's calendar date in Macedonia, regardless of what timezone the server
@@ -51,7 +48,7 @@ export default async function VenueHomePage() {
   if (!venueId) return null;
 
   const now = skopjeToday();
-  const today = isoOf(now);
+  const today = localIsoDate(now);
 
   // Monday-first week containing today.
   const weekStart = new Date(now);
@@ -62,8 +59,8 @@ export default async function VenueHomePage() {
   // next (the mini calendars) — plus the next few events and the counts,
   // never "every event".
   // Yesterday too: an event past midnight still runs today.
-  const windowFrom = [isoOf(weekStart), `${today.slice(0, 7)}-01`, addDaysToIso(today, -1)].sort()[0];
-  const windowTo = isoOf(new Date(now.getFullYear(), now.getMonth() + 2, 0));
+  const windowFrom = [localIsoDate(weekStart), `${today.slice(0, 7)}-01`, addDaysToIso(today, -1)].sort()[0];
+  const windowTo = localIsoDate(new Date(now.getFullYear(), now.getMonth() + 2, 0));
   const [rooms, menuTemplates, windowEvents, upcomingPage, counts, todayReservations] = await Promise.all([
     listRoomsWithSeatTotals(venueId, supabase),
     listMenuTemplatesWithItemCounts(venueId, supabase),
@@ -80,7 +77,7 @@ export default async function VenueHomePage() {
   const weekCounts = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
-    const iso = isoOf(d);
+    const iso = localIsoDate(d);
     return { iso, count: windowEvents.filter((e) => e.event_date === iso).length };
   });
 
@@ -100,7 +97,7 @@ export default async function VenueHomePage() {
   const monthPrefix = today.slice(0, 7);
   const monthEventDays = eventDaysForMonthPrefix(monthPrefix);
 
-  const nextMonthPrefix = isoOf(nextMonthDate).slice(0, 7);
+  const nextMonthPrefix = localIsoDate(nextMonthDate).slice(0, 7);
   const nextMonthEventDays = eventDaysForMonthPrefix(nextMonthPrefix);
 
   const totalCapacity = rooms.reduce((sum, r) => sum + r.seatTotal, 0);

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { VENUE_TIME_ZONE, todayIn } from "@/lib/date";
+import { addDaysToIso, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
@@ -21,11 +21,6 @@ const NOTICE_DAYS = 5;
 /** Resolves `false` when the warning could not be sent at all (no email configured). */
 export type RetentionNotify = (to: string, coupleNames: string, deleteOn: string) => Promise<void | boolean>;
 
-function addDays(isoDate: string, days: number): string {
-  const d = new Date(`${isoDate}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 /** "2019-03-04" → "04.03.2019" */
 function shownDate(isoDate: string): string {
@@ -118,7 +113,7 @@ export async function runMediaRetention(
   // Only events whose own deletion date is at most NOTICE_DAYS away can need
   // work; with per-event periods (0 days at the least) that is every event
   // up to NOTICE_DAYS from now.
-  const latestEventDate = addDays(today, NOTICE_DAYS - (fixedDays ?? 0));
+  const latestEventDate = addDaysToIso(today, NOTICE_DAYS - (fixedDays ?? 0));
   let noticed = 0;
   /** Albums past their date that are kept because no warning could be sent. */
   let unwarned = 0;
@@ -146,14 +141,14 @@ export async function runMediaRetention(
           kept += 1; // never purged under this package (logged once per run below)
           continue;
         }
-        const deleteOn = addDays(event.event_date, days);
-        if (deleteOn > addDays(today, NOTICE_DAYS)) continue;
+        const deleteOn = addDaysToIso(event.event_date, days);
+        if (deleteOn > addDaysToIso(today, NOTICE_DAYS)) continue;
 
         if (!album.retention_notice_sent_at) {
           const { data: usage } = await client.rpc("event_media_usage", { p_event_id: album.event_id });
           const row = (usage as { photo_count: number; greeting_count: number }[] | null)?.[0];
           if (!row || row.photo_count + row.greeting_count === 0) continue;
-          const promised = deleteOn > addDays(today, NOTICE_DAYS) ? deleteOn : addDays(today, NOTICE_DAYS);
+          const promised = deleteOn > addDaysToIso(today, NOTICE_DAYS) ? deleteOn : addDaysToIso(today, NOTICE_DAYS);
           // The couple is always warned first: with no address to write to,
           // or no way to send, the notice is not stamped and the album stays
           // until a warning can really go out.
@@ -168,7 +163,7 @@ export async function runMediaRetention(
         }
 
         const noticeDay = todayIn(VENUE_TIME_ZONE, new Date(album.retention_notice_sent_at));
-        const earliest = addDays(noticeDay, NOTICE_DAYS);
+        const earliest = addDaysToIso(noticeDay, NOTICE_DAYS);
         if (today < deleteOn || today < earliest) continue;
 
         const photos = await client.from("event_photos").delete({ count: "exact" }).eq("event_id", album.event_id);

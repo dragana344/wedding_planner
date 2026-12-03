@@ -8,7 +8,7 @@ import { venueNumbersUnseen } from "@/lib/couple/change-marks";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import { listGuestReplies } from "@/lib/couple/guest-replies";
-import { VENUE_TIME_ZONE, todayIn } from "@/lib/date";
+import { addDaysToIso, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { estimateNote, NO_MEAL_LABEL, sentMeals, sentMenus, toMenuSubmission, type MenuSubmissionRow } from "@/lib/menu-numbers";
 import { coupleReminderApplies, daysUntil } from "@/lib/menu-timeline";
 
@@ -39,10 +39,6 @@ function skopjeInstant(isoDate: string, hour: number): Date {
   return new Date(Date.UTC(y, m - 1, d, hour - 1));
 }
 
-function addDays(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
 
 /** What the couple's notifications page lists, newest first. */
 export async function listCoupleNotifications(eventId: string): Promise<CoupleNotification[]> {
@@ -154,7 +150,7 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
   // Skipped for late events: created after the 25-day mark had passed.
   const createdDate = todayIn(VENUE_TIME_ZONE, new Date(event.created_at as string));
   if (eventDate >= today && (submissions.data ?? []).length === 0 && coupleReminderApplies(eventDate, createdDate)) {
-    const due = skopjeInstant(addDays(eventDate, -REMINDER_DAYS_BEFORE), REMINDER_HOUR);
+    const due = skopjeInstant(addDaysToIso(eventDate, -REMINDER_DAYS_BEFORE), REMINDER_HOUR);
     if (due <= now && daysUntil(eventDate, today) <= REMINDER_DAYS_BEFORE) {
       out.push({ id: `rem25-${eventId}`, at: due.toISOString(), kind: "reminder", title: COUPLE_REMINDER_TEXT, detail: null, unseen: false });
     }
