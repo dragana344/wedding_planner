@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addDaysToIso, localIsoDate } from "@/lib/date";
+import { addDaysToIso, formatSkopjeDateTime, localIsoDate } from "@/lib/date";
 
 // Untangle batch 3: copies of lib/date.ts helpers in other files are replaced
 // by the lib functions. These tests pin that the lib functions give exactly
@@ -56,8 +56,9 @@ describe("lib/date.ts gives what the copies gave", () => {
 });
 
 describe("the admin pages' date and time", () => {
-  // The output of the three copies in app/admin/(panel): mk-MK, Skopje, 24 h.
-  const copy = (iso: string) => new Date(iso).toLocaleString("mk-MK", { timeZone: "Europe/Skopje", hourCycle: "h23" });
+  // formatSkopjeDateTime replaces the three copies in app/admin/(panel); the
+  // strings are what those copies gave.
+  const copy = formatSkopjeDateTime;
   it("is the Skopje wall clock, across both clock changes and a year end", () => {
     expect(copy("2027-03-28T00:30:00Z")).toBe("28.3.2027 г., 01:30:00");
     expect(copy("2027-03-28T01:30:00Z")).toBe("28.3.2027 г., 03:30:00");

@@ -4,6 +4,7 @@
 // comparisons in heroPhase() look at the current time, and that's the
 // caller's job (component ticks it, tests pass a fixed `now`).
 import { skopjeLocalToIso } from "@/lib/skopje-time";
+import { addDaysToIso } from "@/lib/date";
 
 /** "Ивана и Марко" → the two names with the conjunction isolated, so it can
  * be styled on its own (gold italic). Null when no "и"/"&" is found — the
@@ -14,12 +15,6 @@ export function splitCoupleNames(names: string): { first: string; sep: string; s
   return { first: match[1], sep: match[2], second: match[3] };
 }
 
-function addDays(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** The event's start as a real instant. No start_time recorded yet is read
  * as midnight on the Skopje wall clock, so there's always a countdown target. */
@@ -33,10 +28,10 @@ export function eventStartInstant(eventDate: string, startTime: string | null): 
  * start_time (lib/venue/occupancy.ts's convention) runs past midnight, into
  * the next day. */
 export function eventEndInstant(eventDate: string, startTime: string | null, endTime: string | null): Date {
-  if (!endTime) return new Date(skopjeLocalToIso(`${addDays(eventDate, 1)}T00:00`));
+  if (!endTime) return new Date(skopjeLocalToIso(`${addDaysToIso(eventDate, 1)}T00:00`));
   const start = startTime ? startTime.slice(0, 5) : "00:00";
   const end = endTime.slice(0, 5);
-  const day = end <= start ? addDays(eventDate, 1) : eventDate;
+  const day = end <= start ? addDaysToIso(eventDate, 1) : eventDate;
   return new Date(skopjeLocalToIso(`${day}T${end}`));
 }
 

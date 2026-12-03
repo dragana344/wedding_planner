@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { FilterBar } from "@/components/admin/FilterBar";
 import Link from "next/link";
 import { listAudit } from "@/lib/admin/queries";
-import { VENUE_TIME_ZONE } from "@/lib/date";
+import { formatSkopjeDateTime } from "@/lib/date";
 import { parseAuditFilters, startOfDaySkopjeIso, endOfDaySkopjeIso, type AuditSearchParams, type AuditFilters } from "@/lib/admin/audit-filters";
 
 export const dynamic = "force-dynamic";
@@ -10,9 +10,6 @@ export const dynamic = "force-dynamic";
 const ACTOR_TYPES = ["admin", "staff", "couple", "guest", "system"] as const;
 const ACTOR_LABELS: Record<(typeof ACTOR_TYPES)[number], string> = { admin: "админ", staff: "персонал", couple: "пар", guest: "гостин", system: "систем" };
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("mk-MK", { timeZone: VENUE_TIME_ZONE, hourCycle: "h23" });
-}
 
 // Builds a /admin/audit?... link that carries only the *validated* filters
 // (never raw/invalid query-string junk) plus the target page.
@@ -92,7 +89,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td data-label="Време">{formatDateTime(r.occurredAt)}</td>
+                  <td data-label="Време">{formatSkopjeDateTime(r.occurredAt)}</td>
                   <td data-label="Актер">{ACTOR_LABELS[r.actorType as (typeof ACTOR_TYPES)[number]] ?? r.actorType}</td>
                   <td data-label="Акција" className="tc-main">{r.action}</td>
                   <td data-label="Локал">{r.venueId ? <Link href={`/admin/venues/${r.venueId}`}>локал</Link> : "—"}</td>

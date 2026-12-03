@@ -8,7 +8,7 @@ import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "./FloorPlanCanva
 import { HourOccupancySlider } from "./HourOccupancySlider";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
 import { computeHourlyTableOccupancy } from "@/lib/venue/occupancy";
-import { formatMkDateWithWeekday } from "@/lib/date";
+import { formatMkDateWithWeekday, localIsoDate } from "@/lib/date";
 import {
   listFixedElements,
   listRoomLayoutElements,
@@ -32,16 +32,13 @@ import { readRememberedStaffName, rememberStaffName } from "@/components/venue/s
 export const TIME_PRESETS = ["11:00", "15:00", "17:00", "20:00", "22:00"];
 const LOAD_ERROR = "Податоците за салата не можеа да се вчитаат.";
 
-function isoOf(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 function todayIso(): string {
-  return isoOf(new Date());
+  return localIsoDate(new Date());
 }
 function tomorrowIso(): string {
   const d = new Date();
   d.setDate(d.getDate() + 1);
-  return isoOf(d);
+  return localIsoDate(d);
 }
 
 type Step = 1 | 2 | 3;
