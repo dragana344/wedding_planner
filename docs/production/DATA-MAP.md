@@ -21,7 +21,7 @@ Legend used below:
 | **Couple** (event organizer) | The client of the venue: bride/groom, or the organizer of a birthday, graduation etc. | One shared username/password per event, created by venue staff (`event_credentials`), `/couple/*` |
 | **Guest** | Invited people on the couple's guest list, plus anyone who RSVPs via the link | No account. The invitation slug is the only credential, `/invite/[slug]`; greetings (text, optional video) are sent from the invitation |
 | **Album uploader** | Any guest with the album link/QR code (`/e/[token]`) | No account. Uploads photos/videos after ticking the consent box; name optional (§2.12a) |
-| **Support requester** | Venue staff (Панел → Поддршка) or a couple (`/couple` → Поддршка) | Their own session; tickets go to the platform admin inbox (§2.12b) |
+| **Support requester** | Venue staff (Панел → Поддршка) or a couple (`/couple` → Поддршка) | Their own session; a venue's tickets go to the platform admin inbox, a couple's go to their venue first (0206), which may forward them to the admin (§2.12b) |
 | **Reservation customer** | Someone who books a table directly with the venue (not an event) | Never touches the app. Entered by venue staff |
 | **Contact-form / demo-request sender** | A prospective venue customer writing through the marketing page or asking for a demo | Public forms on `/` (`POST /api/venue/contact`) and `/signup` (`POST /api/venue/demo`) |
 | **Third parties named in free text** | Vendors (photographer, band), family members, and anyone else named in notes, budget lines, agenda, table labels | Typed in by couples or staff |
@@ -350,18 +350,20 @@ Created in `0080` (album, greetings, public token), `0081` (unconfirmed uploads 
 - **Retention:** erased with the event's personal data (6 months after the event, or 30 days after a cancellation, 0170): a trigger on `events.personal_data_erased_at` deletes the rows and the token and queues the files. A per-package shorter album period exists (`runMediaRetention()`) but is **off** (`MEDIA_RETENTION_ENABLED` unset); see RETENTION.md.
 
 ### 2.12b `support_tickets` (+ `support_ticket_messages`)
-Created in `0089_support_tickets.sql`; threads and statuses in `0150_support_inbox_and_admin_tasks.sql`.
+Created in `0089_support_tickets.sql`; threads and statuses in `0150_support_inbox_and_admin_tasks.sql`; routing to the venue in `0206_couple_tickets_to_venue.sql`.
 
 | Field | Personal? |
 |---|---|
 | `name`, `problem`, `description`, `support_ticket_messages.body` | **Yes** (free text) |
-| `venue_id`, `event_id`, `submitted_by`, `status`, flags, timestamps, `admin_user_id` | No / low |
+| `forwarded_by`, `support_ticket_messages.author_name` | **Yes** (the venue manager who forwarded / answered, 0206) |
+| `venue_id`, `event_id`, `submitted_by`, `status`, `routed_to`, `forwarded_at`, flags, timestamps, `admin_user_id` | No / low |
 
-- **Subject:** venue staff or a couple asking the platform for help.
+- **Subject:** venue staff asking the platform for help; a couple asking their venue (and through it, the platform) for help; the venue manager who answers or forwards.
 - **Purpose:** support.
-- **Lawful basis:** venue tickets — contract with the venue (platform = controller); couple tickets — part of the venue's service to the couple (platform = processor; the venue never sees them) (*to confirm in COMP-001*).
-- **Access:** service role only (`lib/support/tickets.ts`, admin inbox). A venue sees only its own tickets, a couple only its event's.
-- **Retention:** closed tickets (`status = 'done'`) are deleted **6 months after `resolved_at`** with their threads (`purge_closed_support_tickets()`, 0176/0178; audited `support_tickets_purged`). A couple's tickets also go with the event's erasure (0171). Deleted with the venue by cascade. Not in the venue's data export.
+- **Lawful basis:** venue tickets — contract with the venue (platform = controller); couple tickets — part of the venue's service to the couple (venue = controller, platform = processor) (*to confirm in COMP-001*).
+- **Routing (decision 7, 0206):** a couple's new ticket goes to the venue of its event (`routed_to = 'venue'`) — straight to the admin when the venue has no manager login to read it (group E review); the venue answers it (signed with the manager's name; the couple sees "Локалот"), closes it, or forwards it to the admin ("Препрати до администраторот": `routed_to = 'admin'`, `forwarded_at`, `forwarded_by`), after which it still reads and answers it. The admin inbox lists every ticket with where it is (кај локалот / препратено / до админ) and can answer any of them; couples' tickets left unanswered at the venue for over 3 Skopje days are listed under "Чека кај локалот > 3 дена" and counted in the admin badge (0208). The manager's name on an answer/forward is trimmed and cut to 100 characters (0208). Couples' tickets from before 0206 stay with the admin only and are never shown to the venue.
+- **Access:** service role only (`lib/support/tickets.ts`, `lib/support/venue-couple-tickets.ts`, admin inbox). A venue sees its own tickets (any staff session) and its couples' tickets routed to it (manager elevation only, `/api/venue/support/couples/**` — the same people who see the couple's contacts, 0117; plain staff see only the count of new ones); a couple only its event's.
+- **Retention:** closed tickets (`status = 'done'`) are deleted **6 months after `resolved_at`** with their threads (`purge_closed_support_tickets()`, 0176/0178; audited `support_tickets_purged`). A couple's tickets also go with the event's erasure (0171). Deleted with the venue by cascade. The venue's data export includes, per event, the couple's tickets routed to the venue (and their threads, without the admin's user id); the venue's own tickets to the platform and the couples' pre-0206 tickets to the platform are not venue data and are left out.
 
 ### 2.12c `deleted_event_records`
 Created in `0187_event_end_and_reports.sql` (decision 5: deleted events stay in the venue's reports). One row per hard-deleted event, written by the `events_keep_deleted_record` BEFORE DELETE trigger: `event_id` (the gone event's id, no foreign key), `event_date`, `event_type`, `seating_mode`, `status`, `room_ids`, `total_price`, `deposit_paid`, `amount_paid`, `guests` / `guests_source` / `guests_estimated` (the final guest number and where it came from), `deleted_at`.
@@ -389,6 +391,13 @@ Created in `0042_audit_log.sql`; `manager_name` added in 0133, `staff_name` and 
 - **Subject:** none — this is platform configuration (which features a venue's plan unlocks; whether the site is in maintenance), not venue/couple/guest data. The one exception is free text: `venue_feature_overrides.note`, `event_feature_overrides.note`, and `venues.blocked_reason` are the **platform admin's own** justification for an override or a block, not authored by or belonging to the venue.
 - **Access:** service role only (`effective_features`, `event_has_feature`, `venue_has_feature`, `feature_limit`, and `platform_settings` reads/writes from `lib/platform-settings.ts`/the admin System page); RLS is on with no policies, no `anon`/`authenticated` table grants on any of these tables.
 - **Export/retention:** the admin's override/block notes above are **not** included in the venue's own data export (`lib/privacy/export.ts`; see `NOT_EXPORTED` in `tests/supabase/privacy_guard.test.ts`) — they're the platform's record about the venue, not the venue's record. `plans`/`plan_features`/`platform_settings` hold no personal data at all. No retention mechanism defined; not applicable (no personal subject).
+
+### 2.14a Billing and restriction levels: `venue_payments`, `venues.billing_period`/`paid_until`/`restriction`/`restriction_reason`/`restricted_at`
+Created in `0205_venue_billing_and_restrictions.sql` (group E); kept after the venue in `0208_group_e_review_fixes.sql`. Manual billing: the platform admin records each payment the venue made (received on, amount, period covered, a note ≤ 200 characters, the recording admin's `auth.users` id in `created_by`, and `venue_name`, the venue's name kept with the payment); `paid_until` follows the latest period end (moved forward by a later period; moved back to the latest one left when the payment it stood on is moved earlier or deleted, 0208). The restriction level replaces the on/off block (`blocked_at`/`blocked_reason` stay as a trigger-kept mirror).
+
+- **Subject:** none — the platform's own business record about the venue, not venue planning, couple or guest data. The free text (`venue_payments.note`, `venues.restriction_reason`) is the **platform admin's own** text, classified *context* like `blocked_reason`. `venue_payments.venue_name` is the venue's name (personal when it names a person, like `venues.name`).
+- **Access:** `venue_payments`: service role only (admin panel); RLS on, no policies, no `anon`/`authenticated` grants. The `venues` columns are readable by the venue's own staff through the existing `venues` policy (they see their level and reason as a banner); only the service role can change them (`venues_protect_admin_columns`).
+- **Export/retention:** not in the venue's data export (`NOT_EXPORTED` in `tests/supabase/privacy_guard.test.ts`), same reasoning as the override/block notes in §2.14. **Kept when the venue is deleted** (accounting records, 0208): `venue_payments.venue_id … on delete set null`, `venue_name` holds the name the venue had at deletion (`venues_keep_payment_names` trigger), and the admin home lists them as "Плаќања од избришани локали". How long they are kept after that is the owner's accounting decision (RETENTION.md); nothing deletes them yet.
 
 ### 2.15 Historic (removed, not in the final schema)
 - `events.couple_user_id` (0003) was dropped in `0010_event_organizers.sql`. Its values moved to `event_organizers`.

@@ -1,9 +1,16 @@
 import Link from "next/link";
-import type { InboxRow, InboxSource } from "@/lib/admin/queries";
+import type { InboxRouting, InboxRow, InboxSource } from "@/lib/admin/queries";
 import { todayIn } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 
 export const INBOX_SOURCE_LABEL: Record<InboxSource, string> = { public: "Јавна форма", venue: "Локал", couple: "Пар" };
+/** Where a ticket is (decision 7, 0206): a couple's ticket goes to its venue first. */
+export const INBOX_ROUTING_LABEL: Record<InboxRouting, string> = { venue: "кај локалот", forwarded: "препратено", admin: "до админ" };
+export const INBOX_ROUTING_PILL: Record<InboxRouting, string> = { venue: "p-info", forwarded: "p-warn", admin: "p-ok" };
+
+export function RoutingChip({ routing }: { routing: InboxRouting }) {
+  return <span className={`pill ${INBOX_ROUTING_PILL[routing]}`}>{INBOX_ROUTING_LABEL[routing]}</span>;
+}
 
 // Contact submissions are the platform's own data, not a venue's or a
 // couple's (spec §5 item 5), so this table may show a sender's name and
@@ -26,7 +33,14 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
           <tr key={`${r.kind}-${r.id}`}>
             {/* Europe/Skopje calendar date, not the raw UTC date (REL-006). */}
             <td data-label="Последно">{todayIn(undefined, new Date(r.lastActivityAt))}</td>
-            <td data-label="Извор">{INBOX_SOURCE_LABEL[r.source]}</td>
+            <td data-label="Извор">
+              {INBOX_SOURCE_LABEL[r.source]}
+              {r.routing ? (
+                <div style={{ marginTop: 4 }}>
+                  <RoutingChip routing={r.routing} />
+                </div>
+              ) : null}
+            </td>
             <td data-label="Од">
               {r.from}
               {r.venueName ? <div className="muted">{r.coupleNames ? `${r.coupleNames} · ${r.venueName}` : r.venueName}</div> : null}

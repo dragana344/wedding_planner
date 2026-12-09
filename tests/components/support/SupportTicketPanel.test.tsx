@@ -19,6 +19,7 @@ const ticket = (over: Record<string, unknown> = {}) => ({
   problem: "Стар проблем",
   description: "Опис на стариот проблем",
   status: "done",
+  routedTo: "admin",
   requesterUnread: false,
   lastMessageAt: "2028-01-01T10:00:00Z",
   resolvedAt: null,
@@ -88,6 +89,39 @@ describe("SupportTicketPanel", () => {
     expect(url).toBe("/api/couple/support/t1");
     expect(JSON.parse(init.body)).toEqual({ body: "Фала!" });
     expect(screen.getByLabelText("Ваш одговор")).toHaveValue("");
+  });
+
+  it("tells a couple their message goes to the venue, and shows who answered: the venue or the admin (0206)", async () => {
+    render(
+      <SupportTicketPanel
+        endpoint="/api/couple/support"
+        requester="couple"
+        initialTickets={[ticket({ status: "in_progress", routedTo: "venue", eventId: "e1", submittedBy: "couple" }) as never]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Пријавете проблем" }));
+    expect(screen.getByText("Вашата порака стигнува до локалот, а по потреба и до нашиот тим.")).toBeInTheDocument();
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        ticket: ticket({ status: "in_progress", routedTo: "admin" }),
+        messages: [
+          { id: "m1", author: "venue", body: "Ќе проверам.", createdAt: "2028-01-02T09:00:00Z" },
+          { id: "m2", author: "admin", body: "Го решивме.", createdAt: "2028-01-03T09:00:00Z" },
+        ],
+      }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Отвори разговор: Стар проблем" }));
+    expect(await screen.findByText("Ќе проверам.")).toBeInTheDocument();
+    expect(screen.getByText("Локалот")).toBeInTheDocument();
+    expect(screen.getByText("Администратор")).toBeInTheDocument();
+    expect(screen.queryByText("Тим за поддршка")).not.toBeInTheDocument();
+  });
+
+  it("doesn't show the venue note on the venue's own support panel", () => {
+    render(<SupportTicketPanel endpoint="/api/venue/support" initialTickets={[]} />);
+    expect(screen.queryByText("Вашата порака стигнува до локалот, а по потреба и до нашиот тим.")).not.toBeInTheDocument();
   });
 
   it("shows the server's error when a reply fails and keeps the typed text", async () => {

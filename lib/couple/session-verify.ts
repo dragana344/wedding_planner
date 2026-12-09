@@ -22,6 +22,8 @@ export type CoupleSession = {
   organizerSide: "bride" | "groom" | null;
   /** Where the event is in the couple's access life cycle (lib/couple/access.ts). */
   phase: Exclude<CoupleAccessPhase, "closed">;
+  /** The venue is read-only (group E decision 4): the couple's panel is too. */
+  venueReadOnly: boolean;
 };
 
 /** A valid session, or a valid one refused because the event's access has closed. */
@@ -47,21 +49,22 @@ export async function checkCoupleSession(token: string): Promise<CoupleSessionCh
   // REL-004: middleware awaits this on every couple request; bound it (the
   // abort also stops supabase-js's retries) so a stalled database cannot hang
   // the whole couple area.
-  // events(venues(blocked_at)) joins onto this same lookup (no extra round
-  // trip): admin spec D8 refuses a blocked venue's couple sessions. The
-  // event's access columns ride on the same join (group A task 2).
+  // events(venues(restriction)) joins onto this same lookup (no extra round
+  // trip): admin spec D8 refuses a blocked venue's couple sessions, and a
+  // read-only venue makes the couple's panel read-only (0205). The event's
+  // access columns ride on the same join (group A task 2).
   const { data } = await client
     .from("couple_sessions")
     .select(
-      "event_id, expires_at, created_at, event_co_organizers(side), events(event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(blocked_at))",
+      "event_id, expires_at, created_at, event_co_organizers(side), events(event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(restriction))",
     )
     .eq("token", tokenHash)
     .abortSignal(AbortSignal.timeout(SESSION_LOOKUP_TIMEOUT_MS))
     .maybeSingle();
 
   if (!data) return null;
-  const event = (data as unknown as { events: (CoupleAccessRow & { venues: { blocked_at: string | null } | null }) | null }).events;
-  if (!event || event.venues?.blocked_at) return null;
+  const event = (data as unknown as { events: (CoupleAccessRow & { venues: { restriction: string } | null }) | null }).events;
+  if (!event || !event.venues || event.venues.restriction === "blocked") return null;
   const expiresAt = new Date(data.expires_at).getTime();
   if (expiresAt <= Date.now()) return null;
   // SEC-025 SR-06: sliding renewal never extends a session past 90 days from
@@ -76,7 +79,9 @@ export async function checkCoupleSession(token: string): Promise<CoupleSessionCh
   }
 
   const organizer = data.event_co_organizers as unknown as { side: "bride" | "groom" } | null;
-  return { session: { eventId: data.event_id, organizerSide: organizer?.side ?? null, phase } };
+  return {
+    session: { eventId: data.event_id, organizerSide: organizer?.side ?? null, phase, venueReadOnly: event.venues.restriction === "read_only" },
+  };
 }
 
 export async function deleteCoupleSession(token: string): Promise<void> {

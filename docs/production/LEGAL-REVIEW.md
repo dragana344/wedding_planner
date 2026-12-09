@@ -1,5 +1,12 @@
 # Legal review record (COMP-001, COMP-005)
 
+## Changed within 1.3 (2026-12-02, group E): please review
+
+Again without a new `LEGAL_VERSION` (say if venues should accept again):
+
+- **Couples' support requests go to the venue first** (privacy `data` and `lawful basis` rows; DPA `subject matter`): the venue's managers see and answer them and may forward them to our team; a venue with no manager login sends them straight to us. The texts no longer say the venue does not see them or that they go "до нашиот тим".
+- **Payments kept after a venue is deleted** (privacy retention row for venue accounts; DPA `deletion`): the platform's own record of the venue's payments for the service (venue name, amount, dates) stays for accounting. Question: which bookkeeping period applies, so a deletion date can be stated?
+
 ## Added within 1.3 (2026-11-19, guest answers): please review
 
 The texts below were added without a new `LEGAL_VERSION` (venues are not asked to accept again; say if they should — bumping the version shows every venue the terms screen once more). They describe what the guest-answer changes (migrations 0179–0182) collect:

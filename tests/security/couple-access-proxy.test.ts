@@ -35,6 +35,17 @@ describe("couple access phase in proxy.ts", () => {
     expect(after.headers.get("x-middleware-request-x-couple-access-phase")).toBe("memories");
   });
 
+  // Group E decision 4: a read-only venue makes the couple's panel read-only.
+  it("forwards the venue's read-only flag and drops one sent by the browser", async () => {
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "active", venueReadOnly: true } });
+    const res = await proxy(req("/api/couple/notes"));
+    expect(res.headers.get("x-middleware-request-x-couple-venue-read-only")).toBe("1");
+
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "active", venueReadOnly: false } });
+    const forged = await proxy(req("/api/couple/notes", { "x-couple-venue-read-only": "1" }));
+    expect(forged.headers.get("x-middleware-request-x-couple-venue-read-only")).toBeNull();
+  });
+
   it("sends a closed event's page request to the login with the reason", async () => {
     sessions.checkCoupleSession.mockResolvedValue({ closed: true });
     const res = await proxy(req("/couple/budget"));

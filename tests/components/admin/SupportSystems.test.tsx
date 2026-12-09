@@ -24,6 +24,8 @@ const messageActions = vi.hoisted(() => ({
 vi.mock("@/app/admin/(panel)/messages/actions", () => messageActions);
 
 const queries = vi.hoisted(() => ({
+  STALE_ROUTING_FILTER: "stale",
+  countStaleVenueTickets: vi.fn(async () => 0),
   listInbox: vi.fn(),
   listAdminTasks: vi.fn(),
   listAdmins: vi.fn(),
@@ -63,18 +65,21 @@ beforeEach(() => {
 describe("Пораки и барања (inbox)", () => {
   it("lists public messages and tickets together, each linking to its own detail page", async () => {
     queries.listInbox.mockResolvedValue([
-      { kind: "ticket", id: "k1", source: "couple", from: "Ана", venueName: "Сала Езеро", coupleNames: "Ана и Петар", subject: "Мени", status: "new", awaitingAdmin: true, lastActivityAt: "2028-01-02T10:00:00Z" },
-      { kind: "contact", id: "c1", source: "public", from: "Иван", venueName: null, coupleNames: null, subject: "Цени?", status: "done", awaitingAdmin: false, lastActivityAt: "2028-01-01T10:00:00Z" },
+      { kind: "ticket", id: "k1", source: "couple", from: "Ана", venueName: "Сала Езеро", coupleNames: "Ана и Петар", subject: "Мени", status: "new", awaitingAdmin: true, routing: "forwarded", lastActivityAt: "2028-01-02T10:00:00Z" },
+      { kind: "contact", id: "c1", source: "public", from: "Иван", venueName: null, coupleNames: null, subject: "Цени?", status: "done", awaitingAdmin: false, routing: null, lastActivityAt: "2028-01-01T10:00:00Z" },
     ]);
     render(await MessagesPage({ searchParams: Promise.resolve({ source: "couple" }) }));
-    expect(queries.listInbox).toHaveBeenCalledWith({ status: undefined, source: "couple" });
+    expect(queries.listInbox).toHaveBeenCalledWith({ status: undefined, source: "couple", routing: undefined });
 
     const rows = screen.getAllByRole("row").slice(1);
     expect(within(rows[0]).getByText("Пар")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Ана и Петар · Сала Езеро")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Чека одговор")).toBeInTheDocument();
     expect(within(rows[0]).getByRole("link", { name: "Отвори" })).toHaveAttribute("href", "/admin/messages/ticket/k1");
+    // 0206: where the ticket is.
+    expect(within(rows[0]).getByText("препратено")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Јавна форма")).toBeInTheDocument();
+    expect(within(rows[1]).queryByText(/кај локалот|препратено|до админ/)).not.toBeInTheDocument();
     expect(within(rows[1]).getByText("Решено")).toBeInTheDocument();
     expect(within(rows[1]).getByRole("link", { name: "Отвори" })).toHaveAttribute("href", "/admin/messages/contact/c1");
   });
@@ -83,6 +88,7 @@ describe("Пораки и барања (inbox)", () => {
     const ticket = {
       id: "k1", venueId: "v1", venueName: "Сала Езеро", eventId: null, coupleNames: null, submittedBy: "venue" as const,
       name: "Марко", problem: "Не работи", description: "Детали", status: "new" as const, awaitingAdmin: true,
+      routing: "admin" as const, forwardedAt: null, forwardedBy: null,
       createdAt: "2028-01-01T10:00:00Z", resolvedAt: null,
     };
     render(<AdminTicketThread ticket={ticket} messages={[]} />);
@@ -94,6 +100,46 @@ describe("Пораки и барања (inbox)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Решено" }));
     await waitFor(() => expect(messageActions.setTicketStatus).toHaveBeenCalledWith({ id: "k1", status: "done" }));
+  });
+
+  it("filters the inbox by where a ticket is (0206)", async () => {
+    queries.listInbox.mockResolvedValue([
+      { kind: "ticket", id: "k2", source: "couple", from: "Ана", venueName: "Сала Езеро", coupleNames: "Ана и Петар", subject: "Паркинг", status: "new", awaitingAdmin: false, routing: "venue", lastActivityAt: "2028-01-02T10:00:00Z" },
+    ]);
+    render(await MessagesPage({ searchParams: Promise.resolve({ routing: "venue" }) }));
+    expect(queries.listInbox).toHaveBeenCalledWith({ status: undefined, source: undefined, routing: "venue" });
+    expect(screen.getByRole("combobox", { name: "Кај кого е" })).toHaveValue("venue");
+    const [row] = screen.getAllByRole("row").slice(1);
+    expect(within(row).getByText("кај локалот")).toBeInTheDocument();
+    // Still with the venue: not waiting for the admin.
+    expect(within(row).queryByText("Чека одговор")).not.toBeInTheDocument();
+  });
+
+  // 0208: couples' tickets the venue hasn't answered for over 3 days.
+  it("reminds of couples' tickets waiting at the venue for over 3 days and filters them", async () => {
+    queries.listInbox.mockResolvedValue([]);
+    queries.countStaleVenueTickets.mockResolvedValueOnce(2);
+    render(await MessagesPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: "Чека кај локалот > 3 дена: 2" })).toHaveAttribute("href", "/admin/messages?routing=stale");
+    expect(within(screen.getByRole("combobox", { name: "Кај кого е" })).getByRole("option", { name: "Чека кај локалот > 3 дена" })).toHaveValue("stale");
+  });
+
+  it("shows the venue's answers in a couple's ticket, signed with the person's name", () => {
+    const ticket = {
+      id: "k3", venueId: "v1", venueName: "Сала Езеро", eventId: "e1", coupleNames: "Ана и Петар", submittedBy: "couple" as const,
+      name: "Ана", problem: "Паркинг", description: "Има ли паркинг?", status: "in_progress" as const, awaitingAdmin: true,
+      routing: "forwarded" as const, forwardedAt: "2028-01-02T10:00:00Z", forwardedBy: "Горан",
+      createdAt: "2028-01-01T10:00:00Z", resolvedAt: null,
+    };
+    render(
+      <AdminTicketThread
+        ticket={ticket}
+        messages={[{ id: "m1", author: "venue", adminEmail: null, authorName: "Горан", body: "Има, зад салата.", createdAt: "2028-01-01T12:00:00Z" }]}
+      />,
+    );
+    expect(screen.getByText("Локалот · Горан")).toBeInTheDocument();
+    expect(screen.getByText("Има, зад салата.")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Одговор до парот...")).toBeInTheDocument();
   });
 });
 
@@ -194,7 +240,7 @@ describe("Тикети за поддршка (admin tasks)", () => {
 describe("admin sidebar badges", () => {
   it("shows the inbox and task counts next to their menu items, and nothing for zero", () => {
     const { rerender } = render(
-      <AdminShell badges={{ inbox: 3, tasks: 1 }}>
+      <AdminShell badges={{ inbox: 3, tasks: 1, overdue: 0 }}>
         <p>content</p>
       </AdminShell>
     );
@@ -202,7 +248,7 @@ describe("admin sidebar badges", () => {
     expect(screen.getByRole("link", { name: "Тикети за поддршка 1" })).toBeInTheDocument();
 
     rerender(
-      <AdminShell badges={{ inbox: 0, tasks: 0 }}>
+      <AdminShell badges={{ inbox: 0, tasks: 0, overdue: 0 }}>
         <p>content</p>
       </AdminShell>
     );

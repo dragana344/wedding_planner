@@ -50,10 +50,11 @@ export async function eraseEventPersonalData(eventId: string, actor: ErasureActo
  * stored photo under it, and the auth accounts of staff who belong to no
  * other venue. Returns false when the venue does not exist.
  *
- * TODO(owner decision, DATA-005): nothing is kept today. If anonymised
- * finance/reservation records must survive account closure (accounting
- * obligations), change delete_venue_account in a new migration.
- * See docs/production/RETENTION.md.
+ * TODO(owner decision, DATA-005): of the venue's own data nothing is kept
+ * today. If anonymised finance/reservation records must survive account
+ * closure (accounting obligations), change delete_venue_account in a new
+ * migration. The platform's record of the venue's payments to it
+ * (venue_payments) is kept (0208). See docs/production/RETENTION.md.
  */
 export async function deleteVenueAccount(venueId: string, actor: ErasureActor = {}): Promise<boolean> {
   const client = createServiceRoleClient();

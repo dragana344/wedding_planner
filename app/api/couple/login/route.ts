@@ -7,10 +7,7 @@ import { withRequestLog } from "@/lib/api/handler";
 import { errorFields, log, logSecurityEvent } from "@/lib/log";
 import { RATE_LIMITS, checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/security/rate-limit";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ACCESS_CLOSED_MESSAGE, eventAccessPhase, type CoupleAccessRow } from "@/lib/couple/access";
-
-// Admin spec D8: verbatim copy for a blocked venue's couples.
-const BLOCKED_VENUE_MESSAGE = "Пристапот е привремено оневозможен.";
+import { ACCESS_CLOSED_MESSAGE, BLOCKED_VENUE_COUPLE_MESSAGE, eventAccessPhase, type CoupleAccessRow } from "@/lib/couple/access";
 
 // SEC-022: one answer for a wrong password, an unknown username and a locked
 // account, so the response never confirms that a username exists.
@@ -48,9 +45,9 @@ async function login(request: NextRequest) {
     return NextResponse.json({ error: LOGIN_FAILED_MESSAGE }, { status: 401 });
   }
 
-  // Admin spec D8: credentials are otherwise valid, but a blocked venue's
-  // couples lose access. Checked via the service role: RLS on events/venues
-  // is staff-scoped and would not answer for an anon caller anyway.
+  // Credentials are otherwise valid; two reasons can still keep the couple
+  // out. Checked via the service role: RLS on events/venues is
+  // staff-scoped and would not answer for an anon caller anyway.
   // Fail closed: a lookup error must not fall through to "not blocked" and
   // let the login proceed — throwing here (same as the credential check's
   // own `if (error) throw error` above) reaches withRequestLog's catch,
@@ -58,20 +55,24 @@ async function login(request: NextRequest) {
   // before any session is ever created.
   const { data: eventState, error: eventStateError } = await createServiceRoleClient()
     .from("events")
-    .select("event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(blocked_at)")
+    .select("event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(restriction)")
     .eq("id", result.eventId)
     .single();
   if (eventStateError) throw eventStateError;
-  const event = eventState as unknown as CoupleAccessRow & { venues: { blocked_at: string | null } | null };
-  if (event.venues?.blocked_at) {
-    logSecurityEvent("couple_login_blocked_venue", { event_id: result.eventId });
-    return NextResponse.json({ error: BLOCKED_VENUE_MESSAGE }, { status: 403 });
-  }
+  const event = eventState as unknown as CoupleAccessRow & { venues: { restriction: string } | null };
   // Group A task 2: the couple's access ends some months after the event
-  // (lib/couple/access.ts); an erased event is closed too.
+  // (lib/couple/access.ts); an erased event is closed too. Checked first, so
+  // a closed or erased event never hears that its invitation still works.
   if (eventAccessPhase(event) === "closed") {
     logSecurityEvent("couple_login_access_closed", { event_id: result.eventId });
     return NextResponse.json({ error: ACCESS_CLOSED_MESSAGE }, { status: 403 });
+  }
+  // Admin spec D8: a blocked venue's couples lose access, with the clear
+  // message of group E decision 4 (a read-only venue's couples sign in;
+  // their panel is read-only, 0205).
+  if (event.venues?.restriction === "blocked") {
+    logSecurityEvent("couple_login_blocked_venue", { event_id: result.eventId });
+    return NextResponse.json({ error: BLOCKED_VENUE_COUPLE_MESSAGE }, { status: 403 });
   }
 
   // Couple change marks only count after the first login. Co-organizers log in

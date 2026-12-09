@@ -5,6 +5,7 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
+import { setAdminFirstPassword } from "@/app/admin/first-password/actions";
 
 export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
@@ -32,6 +33,18 @@ export default function ResetPasswordPage() {
     // through the first-login route, so the "set your own password" flag is
     // cleared as well and the panel doesn't ask a second time.
     const { data: before } = await supabase.auth.getUser();
+    // The same for an admin added from the panel (group E): the admin panel's
+    // own first-password action sets it and clears the flag.
+    if (before.user?.app_metadata?.must_change_password === true && before.user.app_metadata.role === "platform_admin") {
+      const result = await setAdminFirstPassword({ password: newPassword });
+      if (!result.ok) {
+        setError(result.error ?? GENERIC_ERROR);
+        return;
+      }
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/admin";
+      return;
+    }
     if (before.user?.app_metadata?.must_change_password === true) {
       const response = await fetch("/api/venue/first-login", {
         method: "POST",

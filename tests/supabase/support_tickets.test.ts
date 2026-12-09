@@ -4,6 +4,14 @@ import { createClient } from "@supabase/supabase-js";
 import { submitVenueSupportTicket, listVenueSupportTickets } from "@/lib/venue/support";
 import { submitCoupleSupportTicket, listCoupleSupportTickets } from "@/lib/couple/support";
 import { getRequesterThread, replyAsRequester } from "@/lib/support/tickets";
+import {
+  countVenueUnreadCoupleTickets,
+  forwardCoupleTicket,
+  getVenueCoupleThread,
+  listVenueCoupleTickets,
+  replyAsVenue,
+  setVenueCoupleTicketStatus,
+} from "@/lib/support/venue-couple-tickets";
 
 const requireAdmin = vi.fn(async () => ({ adminUserId: "a", requestId: null }));
 vi.mock("@/lib/admin/guard", () => ({ requireAdmin }));
@@ -22,6 +30,8 @@ const ctx = () => ({ adminUserId, requestId: null });
 beforeAll(async () => {
   venueId = (await admin.from("venues").insert({ name: `Support Venue ${stamp}` }).select("id").single()).data!.id;
   otherVenueId = (await admin.from("venues").insert({ name: `Other Support Venue ${stamp}` }).select("id").single()).data!.id;
+  // Couples' tickets go to a venue that has someone to read them (a manager login).
+  await admin.from("venue_managers").insert({ venue_id: venueId, name: "Горан", password_hash: "$2a$10$abcdefghijklmnopqrstuv", is_owner: true });
   eventId = (
     await admin.from("events").insert({ venue_id: venueId, couple_names: "Ана и Петар", event_date: "2028-06-01" }).select("id").single()
   ).data!.id;
@@ -43,9 +53,9 @@ describe("support tickets: requester side", () => {
     expect((await listVenueSupportTickets(venueId)).map((t) => t.id)).toContain(ticket.id);
   });
 
-  it("a couple submits a ticket against their event's venue; the venue never sees the couple's ticket", async () => {
+  it("a couple submits a ticket against their event's venue; it never shows among the venue's own tickets", async () => {
     const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Прашање за мени", description: "Детали" });
-    expect(ticket).toMatchObject({ venueId, eventId, submittedBy: "couple", status: "new" });
+    expect(ticket).toMatchObject({ venueId, eventId, submittedBy: "couple", status: "new", routedTo: "venue" });
     expect((await listCoupleSupportTickets(eventId)).map((t) => t.id)).toContain(ticket.id);
     expect((await listVenueSupportTickets(venueId)).map((t) => t.id)).not.toContain(ticket.id);
     expect(await getRequesterThread({ venueId }, ticket.id)).toBeNull();
@@ -86,14 +96,14 @@ describe("support tickets: the conversation", () => {
   });
 
   it("a requester's reply on a solved ticket reopens it", async () => {
-    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Решено?", description: "Детали" });
+    const ticket = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Решено?", description: "Детали" });
     await supportTicketActionCore.setStatus({ id: ticket.id, status: "done" }, ctx());
     let row = (await admin.from("support_tickets").select("status, resolved_at, awaiting_admin").eq("id", ticket.id).single()).data!;
     expect(row.status).toBe("done");
     expect(row.resolved_at).not.toBeNull();
     expect(row.awaiting_admin).toBe(false);
 
-    await replyAsRequester({ eventId }, ticket.id, "Пак не работи.");
+    await replyAsRequester({ venueId }, ticket.id, "Пак не работи.");
     row = (await admin.from("support_tickets").select("status, resolved_at, awaiting_admin").eq("id", ticket.id).single()).data!;
     expect(row).toEqual({ status: "in_progress", resolved_at: null, awaiting_admin: true });
   });
@@ -108,6 +118,206 @@ describe("support tickets: the conversation", () => {
 
   it("refuses an admin reply to a ticket that doesn't exist", async () => {
     await expect(supportTicketActionCore.reply({ id: "00000000-0000-4000-8000-000000000000", body: "x" }, ctx())).rejects.toThrow("Барањето не е пронајдено.");
+  });
+});
+
+describe("support tickets: a couple's ticket goes to the venue first (0206)", () => {
+  const flags = async (id: string) =>
+    (await admin.from("support_tickets").select("status, routed_to, awaiting_admin, venue_unread, requester_unread, forwarded_by").eq("id", id).single()).data!;
+
+  it("lands with the venue: marked new for the venue, not in the admin's queue, but listed for the admin as 'кај локалот'", async () => {
+    // The admin badge counts awaiting_admin (other files add tickets in parallel, so no global count here).
+    const beforeVenue = await countVenueUnreadCoupleTickets(venueId);
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: `Паркинг ${stamp}`, description: "Има ли паркинг?" });
+    expect(await flags(ticket.id)).toMatchObject({ routed_to: "venue", awaiting_admin: false, venue_unread: true });
+    expect(await countVenueUnreadCoupleTickets(venueId)).toBe(beforeVenue + 1);
+    // Another venue's count doesn't move.
+    expect(await countVenueUnreadCoupleTickets(otherVenueId)).toBe(0);
+
+    const listed = (await listVenueCoupleTickets(venueId)).find((t) => t.id === ticket.id);
+    expect(listed).toMatchObject({ coupleNames: "Ана и Петар", eventDate: "2028-06-01", routing: "venue", venueUnread: true });
+    const inboxRow = (await listInbox({})).find((r) => r.id === ticket.id);
+    expect(inboxRow).toMatchObject({ routing: "venue", awaitingAdmin: false });
+    expect((await listInbox({ routing: "venue" })).every((r) => r.routing === "venue")).toBe(true);
+  });
+
+  it("the venue opens it (clearing its marker) and answers with the person's name; the couple sees 'venue', never the name", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Мени", description: "Детали" });
+    const opened = await getVenueCoupleThread(venueId, ticket.id);
+    expect(opened!.ticket.venueUnread).toBe(false);
+    expect((await flags(ticket.id)).venue_unread).toBe(false);
+
+    const reply = await replyAsVenue(venueId, ticket.id, "Ќе ви се јавиме.", "Горан");
+    expect(reply!.message).toMatchObject({ author: "venue", authorName: "Горан", body: "Ќе ви се јавиме." });
+    expect(await flags(ticket.id)).toMatchObject({ status: "in_progress", requester_unread: true, venue_unread: false, awaiting_admin: false });
+
+    const coupleView = await getRequesterThread({ eventId }, ticket.id);
+    expect(coupleView!.messages).toEqual([expect.objectContaining({ author: "venue", body: "Ќе ви се јавиме." })]);
+    expect(JSON.stringify(coupleView)).not.toContain("Горан");
+
+    // The couple answers: back to the venue, still not the admin's.
+    await replyAsRequester({ eventId }, ticket.id, "Фала!");
+    expect(await flags(ticket.id)).toMatchObject({ venue_unread: true, awaiting_admin: false });
+
+    const adminView = await getInboxTicket(ticket.id);
+    expect(adminView!.messages.map((m) => [m.author, m.authorName])).toEqual([["venue", "Горан"], ["requester", null]]);
+  });
+
+  it("the venue closes and reopens it; a couple's follow-up reopens a closed one for the venue", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Затвори", description: "Детали" });
+    expect(await setVenueCoupleTicketStatus(venueId, ticket.id, "done")).toMatchObject({ ok: true, ticket: { status: "done" } });
+    expect((await admin.from("support_tickets").select("resolved_at").eq("id", ticket.id).single()).data!.resolved_at).not.toBeNull();
+    expect(await setVenueCoupleTicketStatus(venueId, ticket.id, "in_progress")).toMatchObject({ ok: true, ticket: { status: "in_progress" } });
+    await setVenueCoupleTicketStatus(venueId, ticket.id, "done");
+    await replyAsRequester({ eventId }, ticket.id, "Пак прашање.");
+    expect(await flags(ticket.id)).toMatchObject({ status: "in_progress", venue_unread: true, awaiting_admin: false });
+  });
+
+  it("forwarding: the admin sees it as new ('препратено'), the venue still reads and answers but no longer sets the status", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Препрати", description: "Детали" });
+    const forwarded = await forwardCoupleTicket(venueId, ticket.id, "Горан");
+    expect(forwarded).toMatchObject({ ok: true, ticket: { routing: "forwarded", forwardedBy: "Горан" } });
+    // awaiting_admin is what the admin's inbox badge counts.
+    expect(await flags(ticket.id)).toMatchObject({ routed_to: "admin", awaiting_admin: true, forwarded_by: "Горан" });
+    expect((await listInbox({ routing: "forwarded" })).find((r) => r.id === ticket.id)).toMatchObject({ routing: "forwarded", awaitingAdmin: true });
+    expect((await listInbox({ routing: "venue" })).some((r) => r.id === ticket.id)).toBe(false);
+    expect((await getInboxTicket(ticket.id))!.ticket).toMatchObject({ routing: "forwarded", forwardedBy: "Горан" });
+
+    // Twice is refused, and the first forwarder's name stays.
+    expect(await forwardCoupleTicket(venueId, ticket.id, "Друг")).toMatchObject({ ok: false, status: 409 });
+    expect((await flags(ticket.id)).forwarded_by).toBe("Горан");
+    expect(await setVenueCoupleTicketStatus(venueId, ticket.id, "done")).toMatchObject({ ok: false, status: 409 });
+
+    // The venue still follows it.
+    expect((await listVenueCoupleTickets(venueId)).some((t) => t.id === ticket.id)).toBe(true);
+    expect(await replyAsVenue(venueId, ticket.id, "Додаток од локалот.", "Горан")).not.toBeNull();
+    // The admin answers: the couple and the venue both see it as new; the admin's queue clears.
+    await getVenueCoupleThread(venueId, ticket.id);
+    await supportTicketActionCore.reply({ id: ticket.id, body: "Решено од тимот." }, ctx());
+    expect(await flags(ticket.id)).toMatchObject({ awaiting_admin: false, requester_unread: true, venue_unread: true });
+    // A couple's follow-up goes back to the admin's queue, and the venue's.
+    await replyAsRequester({ eventId }, ticket.id, "Фала.");
+    expect(await flags(ticket.id)).toMatchObject({ awaiting_admin: true, venue_unread: true });
+  });
+
+  it("a forwarded closed ticket reopens", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Затворено па препратено", description: "Детали" });
+    await setVenueCoupleTicketStatus(venueId, ticket.id, "done");
+    await forwardCoupleTicket(venueId, ticket.id, "Горан");
+    expect((await admin.from("support_tickets").select("status, resolved_at").eq("id", ticket.id).single()).data).toEqual({ status: "in_progress", resolved_at: null });
+  });
+
+  it("the admin can answer a ticket still with the venue, without taking it over", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Админ одговара", description: "Детали" });
+    await getVenueCoupleThread(venueId, ticket.id);
+    await supportTicketActionCore.reply({ id: ticket.id, body: "Поздрав од тимот." }, ctx());
+    expect(await flags(ticket.id)).toMatchObject({ routed_to: "venue", awaiting_admin: false, requester_unread: true, venue_unread: true });
+    // Reopening it to "new" doesn't put a venue's ticket in the admin's queue.
+    await supportTicketActionCore.setStatus({ id: ticket.id, status: "new" }, ctx());
+    expect(await flags(ticket.id)).toMatchObject({ status: "new", awaiting_admin: false });
+  });
+
+  it("another venue can't see, answer, close or forward it", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Туѓо", description: "Детали" });
+    expect((await listVenueCoupleTickets(otherVenueId)).some((t) => t.id === ticket.id)).toBe(false);
+    expect(await getVenueCoupleThread(otherVenueId, ticket.id)).toBeNull();
+    expect(await replyAsVenue(otherVenueId, ticket.id, "туѓо", "Х")).toBeNull();
+    expect(await setVenueCoupleTicketStatus(otherVenueId, ticket.id, "done")).toMatchObject({ ok: false, status: 404 });
+    expect(await forwardCoupleTicket(otherVenueId, ticket.id, "Х")).toMatchObject({ ok: false, status: 404 });
+    expect(await flags(ticket.id)).toMatchObject({ status: "new", routed_to: "venue", venue_unread: true });
+    expect((await admin.from("support_ticket_messages").select("id").eq("ticket_id", ticket.id)).data).toEqual([]);
+  });
+
+  it("a couple's ticket from before 0206 (sent to the admin) and the venue's own tickets stay out of the venue's couple list", async () => {
+    const legacy = (
+      await admin
+        .from("support_tickets")
+        .insert({ venue_id: venueId, event_id: eventId, submitted_by: "couple", name: "Ана", problem: "Старо", description: "До тимот" })
+        .select("id, routed_to")
+        .single()
+    ).data!;
+    expect(legacy.routed_to).toBe("admin");
+    const own = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Наше", description: "Детали" });
+    const ids = (await listVenueCoupleTickets(venueId)).map((t) => t.id);
+    expect(ids).not.toContain(legacy.id);
+    expect(ids).not.toContain(own.id);
+    expect(await getVenueCoupleThread(venueId, legacy.id)).toBeNull();
+    expect(await forwardCoupleTicket(venueId, legacy.id, "Горан")).toMatchObject({ ok: false, status: 404 });
+    expect((await listInbox({ routing: "admin" })).find((r) => r.id === legacy.id)).toMatchObject({ routing: "admin" });
+  });
+
+  // Review fix: a venue with no manager login can't read couples' tickets — they go to the admin.
+  it("goes straight to the admin when the venue has no manager to read it", async () => {
+    const noManagerEvent = (
+      await admin.from("events").insert({ venue_id: otherVenueId, couple_names: "Без менаџер", event_date: "2028-07-01" }).select("id").single()
+    ).data!.id as string;
+    try {
+      const ticket = await submitCoupleSupportTicket(noManagerEvent, { name: "Ана", problem: `Нема менаџер ${stamp}`, description: "Детали" });
+      expect(ticket.routedTo).toBe("admin");
+      expect(await flags(ticket.id)).toMatchObject({ routed_to: "admin", awaiting_admin: true, venue_unread: false });
+      expect((await listInbox({})).find((r) => r.id === ticket.id)).toMatchObject({ routing: "admin", awaitingAdmin: true });
+      expect((await listVenueCoupleTickets(otherVenueId)).map((t) => t.id)).not.toContain(ticket.id);
+    } finally {
+      await admin.from("events").delete().eq("id", noManagerEvent);
+    }
+  });
+
+  // Review fix (0208): a venue's long or padded manager name never fails the answer or the forward.
+  it("fits the manager's name (trimmed, at most 100 characters) on an answer and a forward", async () => {
+    const long = "Д".repeat(150);
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Долго име", description: "Детали" });
+    const reply = await replyAsVenue(venueId, ticket.id, "Одговор", long);
+    expect(reply!.message.authorName).toBe("Д".repeat(100));
+    const padded = await replyAsVenue(venueId, ticket.id, "Уште еден", "   Ана   Петрова   ");
+    expect(padded!.message.authorName).toBe("Ана Петрова");
+    const forwarded = await forwardCoupleTicket(venueId, ticket.id, `   ${long}   `);
+    expect(forwarded).toMatchObject({ ok: true });
+    expect((await flags(ticket.id)).forwarded_by).toBe("Д".repeat(100));
+    // Straight into the database too (the 0208 trigger): nothing but spaces becomes "Локалот".
+    const raw = await admin.from("support_ticket_messages").insert({ ticket_id: ticket.id, author: "venue", author_name: "    ", body: "x" }).select("author_name").single();
+    expect(raw.error).toBeNull();
+    expect(raw.data!.author_name).toBe("Локалот");
+  });
+
+  // Review fix (0208): couples' tickets the venue left unanswered for over 3 days (Skopje dates).
+  it("lists and counts tickets waiting at the venue for more than 3 days", async () => {
+    const waiting = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: `Чека ${stamp}`, description: "Детали" });
+    const answered = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: `Одговорено ${stamp}`, description: "Детали" });
+    await replyAsVenue(venueId, answered.id, "Тука сме.", "Горан");
+    const closed = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: `Затворено ${stamp}`, description: "Детали" });
+    await setVenueCoupleTicketStatus(venueId, closed.id, "done");
+    const fresh = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: `Свежо ${stamp}`, description: "Детали" });
+    // 22:30 UTC on 01.01 is 23:30 in Skopje: still 01.01 there, so 05.01 is over 3 days later, 04.01 is not.
+    const old = "2026-01-01T22:30:00Z";
+    for (const t of [waiting, answered, closed]) await admin.from("support_tickets").update({ last_message_at: old }).eq("id", t.id);
+
+    const stale = async (today: string) => ((await admin.rpc("admin_stale_venue_ticket_ids", { p_today: today })).data ?? []) as string[];
+    expect(await stale("2026-01-04")).not.toContain(waiting.id);
+    const ids = await stale("2026-01-05");
+    expect(ids).toContain(waiting.id);
+    for (const t of [answered, closed, fresh]) expect(ids).not.toContain(t.id);
+
+    // The inbox filter and the badge use Skopje's today: 01.01.2026 is long past.
+    const listed = (await listInbox({ routing: "stale" })).map((r) => r.id);
+    expect(listed).toContain(waiting.id);
+    for (const t of [answered, closed, fresh]) expect(listed).not.toContain(t.id);
+    const before = await getAdminBadgeCounts(adminUserId);
+    await replyAsVenue(venueId, waiting.id, "Извинете за доцнењето.", "Горан");
+    await admin.from("support_tickets").update({ last_message_at: old }).eq("id", waiting.id);
+    expect((await listInbox({ routing: "stale" })).map((r) => r.id)).not.toContain(waiting.id);
+    expect((await getAdminBadgeCounts(adminUserId)).inbox).toBeLessThanOrEqual(before.inbox - 1);
+  });
+
+  it("the database refuses a venue's own ticket routed to a venue, and a venue reply without a name", async () => {
+    const bad = await admin.from("support_tickets").insert({ venue_id: venueId, submitted_by: "venue", routed_to: "venue", name: "M", problem: "P", description: "D" });
+    expect(bad.error?.code).toBe("23514");
+    const own = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Без име", description: "Детали" });
+    const noName = await admin.from("support_ticket_messages").insert({ ticket_id: own.id, author: "venue", body: "x" });
+    expect(noName.error?.code).toBe("23514");
+    const forwardedNoName = await admin.from("support_tickets").insert({
+      venue_id: venueId, event_id: eventId, submitted_by: "couple", forwarded_at: new Date().toISOString(), name: "А", problem: "P", description: "D",
+    });
+    expect(forwardedNoName.error?.code).toBe("23514");
   });
 });
 

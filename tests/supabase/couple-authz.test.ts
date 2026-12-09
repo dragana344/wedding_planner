@@ -1039,7 +1039,8 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       POST: async () => {
         const res = await call(supportRoute.POST, NONE, "POST", { body: { name: "A", problem: "A problem", description: "A description" } });
         expect(res.status).toBe(200);
-        expect((res.json as { ticket: { eventId: string } }).ticket.eventId).toBe(A.eventId);
+        // The fixture venue has no manager login, so nobody there could read it: it goes to the admin (group E review).
+        expect((res.json as { ticket: { eventId: string; routedTo: string } }).ticket).toMatchObject({ eventId: A.eventId, routedTo: "admin" });
       },
     },
   },

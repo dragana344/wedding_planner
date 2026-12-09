@@ -1,13 +1,18 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
-import { listInbox } from "@/lib/admin/queries";
+import { countStaleVenueTickets, listInbox, STALE_ROUTING_FILTER } from "@/lib/admin/queries";
 import { InboxTable } from "@/components/admin/InboxTable";
 
 export const dynamic = "force-dynamic";
 
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ status?: string; source?: string }> }) {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ status?: string; source?: string; routing?: string }> }) {
   await requireAdmin({ page: true });
-  const { status, source } = await searchParams;
-  const rows = await listInbox({ status, source });
+  const { status, source, routing } = await searchParams;
+  const [rows, stale] = await Promise.all([
+    listInbox({ status, source, routing }),
+    // A failed count only hides the reminder.
+    countStaleVenueTickets().catch(() => 0),
+  ]);
   return (
     <div className="wrap">
       <form className="bar" aria-label="Филтер на пораки">
@@ -23,10 +28,27 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           <option value="in_progress">Во тек</option>
           <option value="done">Решени</option>
         </select>
+        {/* Decision 7 (0206): a couple's ticket goes to its venue first. */}
+        <select className="fld" name="routing" defaultValue={routing ?? ""} aria-label="Кај кого е">
+          <option value="">Кај сите</option>
+          <option value="venue">Кај локалот</option>
+          <option value="forwarded">Препратено</option>
+          <option value="admin">До админ</option>
+          <option value={STALE_ROUTING_FILTER}>Чека кај локалот &gt; 3 дена</option>
+        </select>
         <button className="btn btn-gold" type="submit">
           Филтрирај
         </button>
       </form>
+
+      {/* 0208: couples' tickets their venue hasn't answered for over 3 days. */}
+      {stale > 0 && routing !== STALE_ROUTING_FILTER ? (
+        <p>
+          <Link className="pill p-warn" href={`/admin/messages?routing=${STALE_ROUTING_FILTER}`}>
+            Чека кај локалот &gt; 3 дена: {stale}
+          </Link>
+        </p>
+      ) : null}
 
       {rows.length === 500 ? <p className="muted">Прикажани се последните 500.</p> : null}
 

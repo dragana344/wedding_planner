@@ -2,9 +2,15 @@ import { requireAdmin } from "@/lib/admin/guard";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { listPlans, listVenues } from "@/lib/admin/queries";
-import { formatMkDate } from "@/lib/date";
+import { formatMkDate, todayIn } from "@/lib/date";
+import { billingStatus } from "@/lib/admin/billing";
+import { RESTRICTION_LABELS } from "@/lib/venue/restriction";
+import { BillingStatusPill } from "@/components/admin/BillingStatusPill";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { CreateVenueForm } from "@/components/admin/CreateVenueForm";
+import { getVenuesStorageTotals } from "@/lib/admin/storage";
+import { formatStorage } from "@/lib/admin/inspect-format";
+import { errorFields, log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +18,12 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
   await requireAdmin({ page: true });
   const { q, plan } = await searchParams;
   const [venues, plans] = await Promise.all([listVenues({ q, planId: plan }), listPlans()]);
+  // One call for the listed venues (0208). A failed read shows "—", never an error page.
+  const storage = await getVenuesStorageTotals(venues.map((v) => v.id)).catch((err: unknown) => {
+    log("error", "admin_venues_storage_failed", errorFields(err));
+    return null;
+  });
+  const today = todayIn();
   return (
     <div className="wrap">
       <AddPanel title="Нов локал">
@@ -49,6 +61,8 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
                 <th>Вработени</th>
                 <th>Настани</th>
                 <th>Последна најава</th>
+                <th>Простор</th>
+                <th>Плаќање</th>
                 <th>Статус</th>
               </tr>
             </thead>
@@ -63,7 +77,11 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
                   <td data-label="Вработени">{v.staffCount}</td>
                   <td data-label="Настани">{v.eventCount}</td>
                   <td data-label="Последна најава">{v.lastSignInAt ? formatMkDate(v.lastSignInAt) : "—"}</td>
-                  <td data-label="Статус">{v.blockedAt ? "Блокиран" : "Активен"}</td>
+                  <td data-label="Простор">{storage ? formatStorage(storage.get(v.id) ?? 0) : "—"}</td>
+                  <td data-label="Плаќање">
+                    <BillingStatusPill status={billingStatus(v.paidUntil, today)} />
+                  </td>
+                  <td data-label="Статус">{v.restriction === "none" ? "Активен" : RESTRICTION_LABELS[v.restriction]}</td>
                 </tr>
               ))}
             </tbody>

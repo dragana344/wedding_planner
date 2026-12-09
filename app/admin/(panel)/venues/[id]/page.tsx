@@ -5,6 +5,10 @@ import { getVenueDetail, getVenueOverrides, listPlans } from "@/lib/admin/querie
 import { getVenueFeatures } from "@/lib/entitlements/server";
 import { VenueAdminPanels } from "@/components/admin/VenueAdminPanels";
 import { BackButton } from "@/components/admin/BackButton";
+import { InspectLink } from "@/components/admin/inspect/InspectLink";
+import { VenueLoginEmailPanel } from "@/components/admin/VenueLoginEmailPanel";
+import { VenueTicketsPanel } from "@/components/admin/VenueTicketsPanel";
+import { VenueStoragePanel } from "@/components/admin/VenueStoragePanel";
 import { formatMkDate, todayIn } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -27,8 +31,12 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
   return (
     <div className="wrap">
       <BackButton label="Назад кон локали" />
+      <InspectLink venueId={venue.id} />
 
-      <VenueAdminPanels venue={venue} plans={plans.map((p) => ({ id: p.id, name: p.name }))} overrides={overrides} features={features} />
+      <VenueAdminPanels venue={venue} plans={plans.map((p) => ({ id: p.id, name: p.name }))} overrides={overrides} features={features} today={today} />
+      <VenueLoginEmailPanel venueId={venue.id} />
+      <VenueTicketsPanel venueId={venue.id} />
+      <VenueStoragePanel venueId={venue.id} />
 
       <section className="panel">
         <div className="panel-h">

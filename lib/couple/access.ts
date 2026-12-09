@@ -79,3 +79,17 @@ export const COUPLE_DOWNLOADS_HREF = "/couple/download";
 
 /** Write refused during the read-only "memories" period. */
 export const READ_ONLY_MESSAGE = "Настанот заврши — податоците се само за преглед и преземање.";
+
+/**
+ * Set to "1" by proxy.ts when the couple's venue is read-only (group E
+ * decision 4): withCoupleEvent refuses the couple's changes and the layout
+ * shows the banner. Never trusted from the browser, like the phase header.
+ */
+export const COUPLE_VENUE_READ_ONLY_HEADER = "x-couple-venue-read-only";
+
+/** The couple's banner and write refusal while their venue is read-only. */
+export const VENUE_READ_ONLY_COUPLE_MESSAGE = "Локалот е привремено во режим само за читање.";
+
+/** Login refusal for a blocked venue's couples (decision 4): the guests' side keeps working. */
+export const BLOCKED_VENUE_COUPLE_MESSAGE =
+  "Пристапот на локалот е привремено оневозможен. Вашата покана и одговорите на гостите и понатаму работат.";

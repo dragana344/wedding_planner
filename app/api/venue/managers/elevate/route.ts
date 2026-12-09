@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getCurrentVenueId } from "@/lib/venue/current-venue";
+// Group E decision 4: a blocked venue's manager still signs in, for the
+// support area on BlockedScreen; every other route refuses a blocked venue.
+import { getStaffVenueIdAnyLevel } from "@/lib/venue/venue-access";
 import { verifyVenueManager, createManagerElevation } from "@/lib/venue/manager-elevation";
 import { getPasswordResetNoticeAt } from "@/lib/venue/managers";
 import { errorResponse, withPublic } from "@/lib/api/handler";
@@ -18,7 +20,7 @@ export const POST = withPublic(
     if (!limit.ok) return rateLimitedResponse(limit);
 
     const supabase = await createServerSupabaseClient();
-    const venueId = await getCurrentVenueId(supabase);
+    const venueId = await getStaffVenueIdAnyLevel(supabase);
     if (!venueId) return NextResponse.json({ error: "Сесијата истече. Најавете се повторно." }, { status: 401 });
 
     try {

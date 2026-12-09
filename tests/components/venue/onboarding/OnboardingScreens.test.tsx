@@ -65,6 +65,19 @@ describe("FirstLoginPassword", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Новата лозинка мора да е различна од старата.");
     expect(locationHref).toBe("");
   });
+
+  // Group E: an admin added from the panel sets their own password on the same screen.
+  it("for an admin, saves through the admin action and opens the admin panel", async () => {
+    const save = vi.fn().mockResolvedValueOnce({ ok: false, error: "Лозинката е веќе поставена." }).mockResolvedValueOnce({ ok: true });
+    render(<FirstLoginPassword admin={{ save, next: "/admin", loginPath: "/admin/login" }} />);
+    expect(screen.getByText("Админ панел")).toBeInTheDocument();
+    fill("моја-нова-лозинка");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Лозинката е веќе поставена.");
+    fill("моја-нова-лозинка");
+    await waitFor(() => expect(locationHref).toBe("/admin"));
+    expect(save).toHaveBeenCalledWith({ password: "моја-нова-лозинка" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("TermsAcceptance", () => {

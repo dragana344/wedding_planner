@@ -4,6 +4,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 const auth = { getUser: vi.fn(), updateUser: vi.fn(), signOut: vi.fn() };
 vi.mock("@/lib/supabase/client", () => ({ createBrowserSupabaseClient: () => ({ auth }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const { setAdminFirstPassword } = vi.hoisted(() => ({ setAdminFirstPassword: vi.fn() }));
+vi.mock("@/app/admin/first-password/actions", () => ({ setAdminFirstPassword }));
 
 import ResetPasswordPage from "@/app/reset-password/page";
 
@@ -39,6 +41,18 @@ describe("/reset-password", () => {
     save("моја-нова-лозинка");
     await waitFor(() => expect(locationHref).toBe("/venue"));
     expect(fetchMock).toHaveBeenCalledWith("/api/venue/first-login", expect.objectContaining({ body: JSON.stringify({ password: "моја-нова-лозинка" }) }));
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  // Group E: an admin added from the panel carries the same flag; the admin panel's action clears it.
+  it("for an admin added from the panel (first-login flag) saves through the admin's first-password action", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: { app_metadata: { role: "platform_admin", must_change_password: true } } } });
+    setAdminFirstPassword.mockResolvedValue({ ok: true, data: null });
+    render(<ResetPasswordPage />);
+    save("моја-нова-лозинка");
+    await waitFor(() => expect(locationHref).toBe("/admin"));
+    expect(setAdminFirstPassword).toHaveBeenCalledWith({ password: "моја-нова-лозинка" });
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 

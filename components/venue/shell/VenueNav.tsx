@@ -6,6 +6,12 @@ import { NAV_ITEMS, type NavItem } from "./nav";
 import { useManagerElevation } from "./ManagerElevationContext";
 import type { FeatureKey } from "@/lib/entitlements/features";
 
+/** What a nav item's count badge counts, for screen readers. */
+const BADGE_NOUN: Record<string, string> = {
+  "/venue/events": "настани со промени",
+  "/venue/support": "нови пораки од парови",
+};
+
 /**
  * Rendered inside <ManagerElevationProvider> (PanelShell can't read the
  * context itself — the provider doesn't exist yet during PanelShell's own
@@ -51,7 +57,7 @@ export function VenueNav({
           <Icon name={item.icon} />
           <span>{item.label}</span>
           {(badges?.[item.href] ?? 0) > 0 ? (
-            <span className="nav-badge" aria-label={`${badges?.[item.href]} настани со промени`}>
+            <span className="nav-badge" aria-label={`${badges?.[item.href]} ${BADGE_NOUN[item.href] ?? "нови"}`}>
               {badges?.[item.href]}
             </span>
           ) : dots?.[item.href] ? (

@@ -15,7 +15,7 @@ import { formatMkDate } from "@/lib/date";
 import { BrandMark } from "@/components/venue/shell/BrandMark";
 import type { BrandVars } from "@/lib/venue/brand-palette";
 import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
-import { CoupleAccessBanner } from "./CoupleAccessBanner";
+import { CoupleAccessBanner, CoupleVenueReadOnlyBanner } from "./CoupleAccessBanner";
 import type { CoupleAccessPhase } from "@/lib/couple/access";
 
 export function CoupleShell({
@@ -41,7 +41,7 @@ export function CoupleShell({
   dots?: CoupleNavDots;
   /** The access life cycle (group A task 2): "memories" makes the panel
    * read-only and shows the banner. Defaults to active, nothing shown. */
-  access?: { phase: Exclude<CoupleAccessPhase, "closed">; end: string; cancelled: boolean; isWedding: boolean };
+  access?: { phase: Exclude<CoupleAccessPhase, "closed">; end: string; cancelled: boolean; isWedding: boolean; venueReadOnly?: boolean };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -180,12 +180,13 @@ export function CoupleShell({
           </div>
         </header>
 
-        {access && (access.phase === "memories" || access.cancelled) ? (
+        {access && (access.phase === "memories" || access.cancelled || access.venueReadOnly) ? (
           <div className="shell-notices">
+            {access.venueReadOnly ? <CoupleVenueReadOnlyBanner /> : null}
             <CoupleAccessBanner phase={access.phase} accessEnd={access.end} cancelled={access.cancelled} isWedding={access.isWedding} />
           </div>
         ) : null}
-        <ReadOnlyProvider value={access?.phase === "memories"}>
+        <ReadOnlyProvider value={access?.phase === "memories" || Boolean(access?.venueReadOnly)}>
           {isLocked(active?.feature) ? <LockedContent audience="couple">{children}</LockedContent> : children}
         </ReadOnlyProvider>
       </div>

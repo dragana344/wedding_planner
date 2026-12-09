@@ -10,11 +10,22 @@ vi.mock("@/lib/admin/queries", () => ({
   getOverviewStats: vi.fn(async () => ({ venues: 12, activeVenues: 7, blockedVenues: 1, signupsByWeek: Array.from({ length: 4 }, (_, i) => ({ week: `2028-01-0${i + 1}`, count: i })), upcomingEvents: 5, newMessages: 3 })),
   getSignupsByWeek: vi.fn(async () => [{ week: "2028-02-01", count: 2 }]),
   listAudit: vi.fn(async () => ({ rows: [], hasMore: false })),
-  listVenues: vi.fn(async () => [{ id: "v1", name: "Сала Езеро", planId: "p", planName: "Стандарден", createdAt: "2028-01-01T00:00:00Z", staffCount: 2, eventCount: 9, lastSignInAt: null, blockedAt: null }]),
+  listBillingAlerts: vi.fn(async () => ({
+    overdue: [{ id: "v2", name: "Сала Доцни", paidUntil: "2028-01-05", restriction: "warning" }],
+    soon: [],
+  })),
+  listOrphanedPayments: vi.fn(async () => [
+    { id: "op1", venueName: "Сала Затворена", receivedOn: "2027-12-01", amount: 4500.1, periodFrom: "2027-12-01", periodTo: "2027-12-31", note: null },
+  ]),
+  listVenues: vi.fn(async () => [
+    { id: "v1", name: "Сала Езеро", planId: "p", planName: "Стандарден", createdAt: "2028-01-01T00:00:00Z", staffCount: 2, eventCount: 9, lastSignInAt: null, blockedAt: null, restriction: "read_only", paidUntil: null },
+  ]),
   listPlans: vi.fn(async () => [
     { id: "p1", name: "Стандарден", description: null, sortOrder: 0, isDefault: true, isPublic: false, venueCount: 3, features: {} },
   ]),
 }));
+
+vi.mock("@/lib/admin/storage", () => ({ getVenuesStorageTotals: vi.fn(async () => new Map([["v1", 1.5 * 1024 ** 3]])) }));
 
 import OverviewPage from "@/app/admin/(panel)/page";
 import VenuesPage from "@/app/admin/(panel)/venues/page";
@@ -48,9 +59,33 @@ describe("admin pages", () => {
     expect(group.querySelector("button[aria-label^='Избери период']")).toBeTruthy();
   });
 
-  it("venues list links to detail", async () => {
+  // Group E decisions 1 and 4: the billing reminders, with the way to the venue's restriction control.
+  it("overview lists overdue and soon-expiring venues, linking to each venue's restriction control", async () => {
+    render(await OverviewPage({ searchParams: Promise.resolve({}) }));
+    const overdue = screen.getByRole("region", { name: "Задоцнето" });
+    expect(overdue).toHaveTextContent("05.01.2028");
+    expect(overdue).toHaveTextContent("Предупредување");
+    expect(screen.getByRole("link", { name: "Сала Доцни" })).toHaveAttribute("href", "/admin/venues/v2");
+    expect(screen.getByRole("link", { name: "Ограничи" })).toHaveAttribute("href", "/admin/venues/v2#ogranicuvanje");
+    expect(screen.getByRole("region", { name: "Наскоро истекува" })).toHaveTextContent("Ниту едно плаќање не истекува во следните 7 дена.");
+  });
+
+  it("venues list links to detail and shows billing, the level and the storage", async () => {
     render(await VenuesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "Сала Езеро" })).toHaveAttribute("href", "/admin/venues/v1");
+    expect(screen.getByText("Нема евидентирано плаќање")).toBeInTheDocument();
+    expect(screen.getByText("Само за читање")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Простор" })).toBeInTheDocument();
+    expect(screen.getByText("1,5 GB")).toBeInTheDocument();
+  });
+
+  // 0208: payments of a deleted venue are kept for accounting and still listed.
+  it("overview lists payments of deleted venues", async () => {
+    render(await OverviewPage({ searchParams: Promise.resolve({}) }));
+    const kept = screen.getByRole("region", { name: "Плаќања од избришани локали" });
+    expect(kept).toHaveTextContent("Сала Затворена");
+    expect(kept).toHaveTextContent("01.12.2027 – 31.12.2027");
+    expect(kept).toHaveTextContent("4.500 ден");
   });
   it("plans list links to detail and shows the default badge", async () => {
     render(await PlansPage());

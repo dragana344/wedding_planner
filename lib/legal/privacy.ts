@@ -115,8 +115,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Клиенти на локалот (младенци, организатори)", "Venue clients (couples, organizers)"),
               bi(
-                "Имиња, датум, време и вид на настанот, е-пошта и телефон за контакт, вкупна цена и платен депозит (евиденција што ја води локалот; платформата не обработува плаќања), корисничко име и лозинка (зачувана само како хаш), сесија за најава, содржина што ја внесувате за планирање (белешки, агенда, локации кои може да вклучуваат приватна адреса, буџет, листа на задачи), текст и фотографија на поканата, ознаки на маси, барања за поддршка до нашиот тим и пораките во нив.",
-                "Names, date, time and type of the event, contact email and phone, total price and deposit paid (a record kept by the venue; the platform processes no payments), username and password (stored only as a hash), sign-in session, content you enter for planning (notes, agenda, locations that may include a private address, budget, to-do list), invitation text and photo, table labels, support requests to our team and the messages in them.",
+                "Имиња, датум, време и вид на настанот, е-пошта и телефон за контакт, вкупна цена и платен депозит (евиденција што ја води локалот; платформата не обработува плаќања), корисничко име и лозинка (зачувана само како хаш), сесија за најава, содржина што ја внесувате за планирање (белешки, агенда, локации кои може да вклучуваат приватна адреса, буџет, листа на задачи), текст и фотографија на поканата, ознаки на маси, барања за поддршка и пораките во нив (барањето прво стигнува до локалот, кој одговара и може да го препрати до нашиот тим).",
+                "Names, date, time and type of the event, contact email and phone, total price and deposit paid (a record kept by the venue; the platform processes no payments), username and password (stored only as a hash), sign-in session, content you enter for planning (notes, agenda, locations that may include a private address, budget, to-do list), invitation text and photo, table labels, support requests and the messages in them (a request goes to the venue first, which answers it and may forward it to our team).",
               ),
               bi("Локалот и самите вие.", "The venue and you."),
             ],
@@ -264,8 +264,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Барања за поддршка", "Support requests"),
               bi(
-                "Од локалот: извршување на договорот со локалот (член 6(1)(б)). Од клиентот: дел од услугата што локалот му ја дава на клиентот; ги обработуваме како обработувач, а вработените во локалот не ги гледаат.",
-                "From the venue: performance of the contract with the venue (Art. 6(1)(b)). From a client: part of the service the venue provides to the client; we process them as a processor, and the venue's staff do not see them.",
+                "Од локалот: извршување на договорот со локалот (член 6(1)(б)). Од клиентот: дел од услугата што локалот му ја дава на клиентот; ги обработуваме како обработувач. Барањето го гледаат и одговараат менаџерите на локалот, а нашиот тим кога локалот ќе го препрати или кога локалот нема менаџер.",
+                "From the venue: performance of the contract with the venue (Art. 6(1)(b)). From a client: part of the service the venue provides to the client; we process them as a processor. The venue's managers see and answer the request, and our team does when the venue forwards it or the venue has no manager.",
               ),
             ],
             [
@@ -571,8 +571,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Сметка на локалот и вработени", "Venue account and staff"),
               bi(
-                `Додека локалот не ја избрише сметката во поставките (бришењето е веднаш и трајно). Кога ние ја затвораме сметката, бришењето го закажуваме ${R.exportWindowAfterEndDays} дена однапред: локалот го гледа датумот во панелот и може да ги преземе податоците, а ние може да го откажеме бришењето во тој рок.`,
-                `Until the venue deletes its account in the settings (the deletion is immediate and permanent). When we close the account, we schedule the deletion ${R.exportWindowAfterEndDays} days ahead: the venue sees the date in its panel and can download its data, and we can cancel the deletion within that time.`,
+                `Додека локалот не ја избрише сметката во поставките (бришењето е веднаш и трајно). Кога ние ја затвораме сметката, бришењето го закажуваме ${R.exportWindowAfterEndDays} дена однапред: локалот го гледа датумот во панелот и може да ги преземе податоците, а ние може да го откажеме бришењето во тој рок. Нашата евиденција за плаќањата на локалот за услугата (име на локалот, износ, датуми) ја чуваме и по бришењето, за сметководство.`,
+                `Until the venue deletes its account in the settings (the deletion is immediate and permanent). When we close the account, we schedule the deletion ${R.exportWindowAfterEndDays} days ahead: the venue sees the date in its panel and can download its data, and we can cancel the deletion within that time. Our record of the venue's payments for the service (venue name, amount, dates) is kept after the deletion, for accounting.`,
               ),
             ],
             [

@@ -5,12 +5,13 @@ export type AdminNavItem = {
   /** Reachable by address but not listed in the menu. */
   hidden?: boolean;
   /** Which sidebar count (AdminBadgeCounts) shows next to it. */
-  badge?: "inbox" | "tasks";
+  badge?: "inbox" | "tasks" | "overdue";
 };
 
 export const ADMIN_NAV: AdminNavItem[] = [
   { href: "/admin", icon: "home", label: "Преглед" },
-  { href: "/admin/venues", icon: "tables", label: "Локали" },
+  // The badge: venues whose paid-until date has passed (decision 1, 0205).
+  { href: "/admin/venues", icon: "tables", label: "Локали", badge: "overdue" },
   { href: "/admin/events", icon: "cal-dot", label: "Настани" },
   { href: "/admin/plans", icon: "chart", label: "Нивоа" },
   { href: "/admin/pricing", icon: "gift", label: "Ценовник" },
@@ -20,6 +21,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // Internal tasks between admins.
   { href: "/admin/support", icon: "help", label: "Тикети за поддршка", badge: "tasks" },
   { href: "/admin/audit", icon: "book", label: "Дневник на акции" },
+  { href: "/admin/admins", icon: "shield", label: "Администратори" },
   // The maintenance switch is an operator tool, not something the owner needs
   // day to day: the page stays at its address, out of the menu.
   { href: "/admin/system", icon: "life", label: "Систем", hidden: true },

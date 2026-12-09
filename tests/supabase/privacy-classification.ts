@@ -204,9 +204,12 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   support_tickets: {
     id: N, venue_id: N, event_id: N, submitted_by: N, name: P, problem: P, description: P, status: N,
     resolved_at: N, created_at: N, awaiting_admin: N, requester_unread: N, last_message_at: N,
+    // 0206: a couple's ticket goes to the venue first; forwarded_by is the venue manager who passed it to the admin.
+    routed_to: N, forwarded_at: N, forwarded_by: P, venue_unread: N,
   },
-  // A ticket's thread (0150): the requester's and the team's replies — free text, same as the ticket's description.
-  support_ticket_messages: { id: N, ticket_id: N, author: N, admin_user_id: N, body: P, created_at: N },
+  // A ticket's thread (0150): the requester's, the team's and (0206) the venue's replies — free text, same as the
+  // ticket's description; author_name is the venue person who answered.
+  support_ticket_messages: { id: N, ticket_id: N, author: N, admin_user_id: N, author_name: P, body: P, created_at: N },
   table_types: { id: N, room_id: N, name: N, shape: N, seats: N, width_cm: N, length_cm: N, quantity: N, created_at: N },
   // Admin-curated vendor directory (0142) — no account, no erasure path, same as pricing_cards: a business's
   // public contact info here (unlike a venue's own) isn't tied to a platform account at all.
@@ -217,6 +220,14 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   },
   venue_feature_overrides: {
     venue_id: N, feature_key: N, enabled: N, limit_override: N, limit_value: N, note: C, updated_at: N, updated_by: N,
+  },
+  // 0205: payments the platform admin records by hand — the platform's own billing record about the venue, not
+  // guest/couple data. The note is the admin's own text (C, like venues.blocked_reason); created_by is an admin's
+  // user id. Goes with the venue (on delete cascade).
+  venue_payments: {
+    id: N, venue_id: N, received_on: N, amount: N, period_from: N, period_to: N, note: C, created_at: N, created_by: N,
+    // 0208: the venue's name, kept with the payment after the venue is deleted (accounting).
+    venue_name: P,
   },
   venue_managers: {
     id: N, venue_id: N, name: P, password_hash: S, is_owner: N, failed_attempts: N, locked_until: N, created_at: N,
@@ -234,5 +245,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     rsvp_deadline_days: N,
     // 0172: admin-scheduled deletion date and the scheduling admin's user id (platform staff, not a venue/couple subject).
     deletion_scheduled_for: N, deletion_scheduled_by: N,
+    // 0205: manual billing and the restriction level — the platform's own business data about the venue.
+    // restriction_reason is the admin's own text, same C treatment as blocked_reason.
+    billing_period: N, paid_until: N, restriction: N, restriction_reason: C, restricted_at: N,
   },
 };

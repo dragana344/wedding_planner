@@ -6,7 +6,10 @@ import { recordAudit } from "@/lib/audit";
 // DATA-005: export every personal-data table for a venue account or a single
 // event (docs/production/DATA-MAP.md). Never exported: credentials and
 // session secrets (event_credentials.password_hash, couple_sessions,
-// venues.layout_lock_password_hash) and contact_submissions (not venue data).
+// venues.layout_lock_password_hash), contact_submissions (not venue data)
+// and the support tickets between the venue or a couple and the platform
+// team — only a couple's tickets that went to the venue (0206) are the
+// venue's data and come with their event.
 
 /**
  * Public tables whose rows reach the export, per subject. The privacy guard
@@ -41,6 +44,9 @@ export const EXPORTED_TABLES = [
   "event_change_seen",
   "event_couple_reminders",
   "event_seating_proposals",
+  // 0206: only a couple's tickets routed to the venue, and their threads.
+  "support_tickets",
+  "support_ticket_messages",
 ] as const;
 
 const PAGE = 1000;
@@ -82,6 +88,8 @@ export type EventExport = {
   seating_proposals: Row[];
   /** Every RSVP answer on its own, with what it changed (0179). */
   rsvp_answers: Row[];
+  /** The couple's support tickets to the venue (0206: routed to it, or forwarded by it to the admin), each with its thread. */
+  support_tickets: (Row & { messages: Row[] })[];
 };
 
 export type VenueExport = {
@@ -103,6 +111,9 @@ const VENUE_COLUMNS = "id, name, address, phone, logo_path, created_at";
 // Without uploader_device (0200): a server-side hash of the album page's device
 // cookie, of use only for matching that cookie (lib/media/device.ts).
 const PHOTO_COLUMNS = "id, event_id, storage_path, bytes, mime, width, height, uploader_name, consent_at, hidden_at, created_at";
+// Without the queue flags and the admin's user id (platform staff, not the venue's data).
+const TICKET_COLUMNS = "id, event_id, name, problem, description, status, routed_to, forwarded_at, forwarded_by, created_at, resolved_at";
+const TICKET_MESSAGE_COLUMNS = "id, ticket_id, author, author_name, body, created_at";
 
 /** A guest row minus its personal invite token (the link opens that guest's RSVP). */
 function withoutInviteToken(guest: Row): Row {
@@ -193,6 +204,27 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
       selectIn(client, "event_seating_proposals", "*", byEvent, ids, ["created_at", "id"]),
       selectIn(client, "event_rsvp_answers", "*", byEvent, ids, ["created_at", "id"]),
     ]);
+
+  // A couple's ticket from before 0206 went to the platform team only and
+  // never reached the venue, so it isn't the venue's to export.
+  const tickets = (
+    await selectIn(client, "support_tickets", `${TICKET_COLUMNS}, submitted_by`, byEvent, ids, ["created_at", "id"])
+  )
+    .filter((t) => t.submitted_by === "couple" && (t.routed_to === "venue" || t.forwarded_at !== null))
+    .map((t) => {
+      const copy = { ...t };
+      delete copy.submitted_by;
+      return copy;
+    });
+  const ticketMessages = await selectIn(
+    client,
+    "support_ticket_messages",
+    TICKET_MESSAGE_COLUMNS,
+    "ticket_id",
+    tickets.map((t) => String(t.id)),
+    ["created_at", "id"],
+  );
+  const messagesByTicket = groupBy(ticketMessages, "ticket_id");
   const mediaUrls = await signedUrls(client, [
     ...photos.map((p) => String(p.storage_path)),
     ...greetings.filter((gr) => gr.video_path).map((gr) => String(gr.video_path)),
@@ -246,6 +278,7 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
     reminders: groupBy(reminders, byEvent),
     seatingProposals: groupBy(seatingProposals, byEvent),
     rsvpAnswers: groupBy(rsvpAnswers, byEvent),
+    tickets: groupBy(tickets, byEvent),
   };
 
   return events.map((event) => {
@@ -281,6 +314,10 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
       couple_reminders: g.reminders.get(id) ?? [],
       seating_proposals: g.seatingProposals.get(id) ?? [],
       rsvp_answers: g.rsvpAnswers.get(id) ?? [],
+      support_tickets: (g.tickets.get(id) ?? []).map((ticket) => ({
+        ...ticket,
+        messages: messagesByTicket.get(String(ticket.id)) ?? [],
+      })),
     };
   });
 }

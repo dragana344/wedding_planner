@@ -7,12 +7,21 @@ import { SignOutLink } from "./SignOutLink";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
 
 
+/** The admin panel's own save (a Server Action) and where it goes next. */
+type AdminVariant = {
+  save: (input: { password: string }) => Promise<{ ok: boolean; error?: string }>;
+  next: string;
+  loginPath: string;
+};
+
 /**
  * Shown by app/venue/layout.tsx instead of the panel while the account still
  * has the password the admin generated ("Нов локал"). Posts to
- * /api/venue/first-login, which sets it and clears the flag.
+ * /api/venue/first-login, which sets it and clears the flag. The admin panel
+ * uses the same screen for an admin added from the panel (`admin`: its own
+ * Server Action, /admin/first-password).
  */
-export function FirstLoginPassword() {
+export function FirstLoginPassword({ admin }: { admin?: AdminVariant } = {}) {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -31,19 +40,26 @@ export function FirstLoginPassword() {
     }
     setIsSubmitting(true);
     try {
-      const response = await fetch("/api/venue/first-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
-      });
-      if (!response.ok) {
-        const data = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(data.error ?? GENERIC_ERROR);
-        return;
+      if (admin) {
+        const result = await admin.save({ password });
+        if (!result.ok) {
+          setError(result.error ?? GENERIC_ERROR);
+          return;
+        }
+      } else {
+        const response = await fetch("/api/venue/first-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        if (!response.ok) {
+          const data = (await response.json().catch(() => ({}))) as { error?: string };
+          setError(data.error ?? GENERIC_ERROR);
+          return;
+        }
       }
       // A hard navigation: the layout re-checks the account on the server.
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.href = "/venue";
+      window.location.href = admin?.next ?? "/venue";
     } catch {
       setError(GENERIC_ERROR);
     } finally {
@@ -54,8 +70,8 @@ export function FirstLoginPassword() {
   return (
     <AuthScreen
       theme="landing"
-      eyebrow="Панел за управување"
-      tagline="Управувајте со вашиот локал и настаните — сè на едно место."
+      eyebrow={admin ? "Админ панел" : "Панел за управување"}
+      tagline={admin ? "Управување со платформата." : "Управувајте со вашиот локал и настаните — сè на едно место."}
       title="Поставете нова лозинка"
       subtitle="Ова е првото најавување. Изберете своја лозинка за најава наместо добиената."
     >
@@ -102,7 +118,7 @@ export function FirstLoginPassword() {
           {isSubmitting ? "Се зачувува..." : "Зачувај лозинка"}
         </button>
       </form>
-      <SignOutLink />
+      <SignOutLink loginPath={admin?.loginPath} />
     </AuthScreen>
   );
 }

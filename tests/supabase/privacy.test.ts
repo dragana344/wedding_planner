@@ -289,6 +289,39 @@ describe("export (DATA-005)", () => {
     expect(JSON.stringify(row)).not.toContain(eventA.tag);
   });
 
+  it("exports a couple's tickets that went to the venue (0206), not their tickets to the platform or the venue's own", async () => {
+    const v = await newVenue("T");
+    const e = await seedEvent(v, `tk${stamp}`);
+    const ticket = (problem: string, extra: Record<string, unknown>) =>
+      must(
+        admin
+          .from("support_tickets")
+          .insert({ venue_id: v.venueId, name: "Ана", problem, description: `Desc ${problem}`, ...extra })
+          .select("id")
+          .single(),
+      );
+    const routed = await ticket(`Routed ${stamp}`, { event_id: e.eventId, submitted_by: "couple", routed_to: "venue" });
+    await ticket(`Forwarded ${stamp}`, {
+      event_id: e.eventId, submitted_by: "couple", routed_to: "admin", forwarded_at: new Date().toISOString(), forwarded_by: `Fwd ${stamp}`,
+    });
+    await ticket(`Legacy ${stamp}`, { event_id: e.eventId, submitted_by: "couple" });
+    await ticket(`Own ${stamp}`, { submitted_by: "venue" });
+    await must(admin.from("support_ticket_messages").insert({ ticket_id: routed.id, author: "venue", author_name: `Answerer ${stamp}`, body: `Answer ${stamp}` }));
+
+    const data = await exportVenueData(v.venueId);
+    const tickets = data!.events.find((x) => x.event.id === e.eventId)!.support_tickets;
+    expect(tickets.map((t) => t.problem).sort()).toEqual([`Forwarded ${stamp}`, `Routed ${stamp}`]);
+    expect(tickets.find((t) => t.id === routed.id)!.messages).toEqual([
+      expect.objectContaining({ author: "venue", author_name: `Answerer ${stamp}`, body: `Answer ${stamp}` }),
+    ]);
+    const json = JSON.stringify(data);
+    expect(json).toContain(`Fwd ${stamp}`);
+    expect(json).not.toContain(`Legacy ${stamp}`);
+    expect(json).not.toContain(`Own ${stamp}`);
+    expect(json).not.toContain("admin_user_id");
+    expect(json).not.toContain("awaiting_admin");
+  });
+
   it("exports one event without the venue's other events", async () => {
     const v = await newVenue("E");
     const one = await seedEvent(v, `one${stamp}`);

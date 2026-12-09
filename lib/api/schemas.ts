@@ -754,6 +754,9 @@ export const supportReplyBody = z.object(
   { error: SUPPORT_REPLY_REQUIRED_ERROR },
 );
 
+/** The venue closes ("done") or reopens ("in_progress") a couple's ticket it handles (0206). */
+export const venueTicketStatusBody = z.object({ status: z.enum(["in_progress", "done"]) }, { error: INVALID_INPUT_ERROR });
+
 // ---------------------------------------------------------------------------
 // Venue privacy (DATA-006). `confirm` is what the staff member typed; the
 // route compares it with the couple's names / the venue name.

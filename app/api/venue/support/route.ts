@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getCurrentVenueId } from "@/lib/venue/current-venue";
+// Group E decision 4: support stays open at every restriction level, blocked included.
+import { getStaffVenueIdAnyLevel } from "@/lib/venue/venue-access";
 import { submitVenueSupportTicket } from "@/lib/venue/support";
 import { errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, SUPPORT_TICKET_REQUIRED_ERROR, supportTicketBody } from "@/lib/api/schemas";
@@ -11,7 +12,7 @@ import { INVALID_JSON_ERROR, SUPPORT_TICKET_REQUIRED_ERROR, supportTicketBody } 
 export const POST = withPublic(
   async ({ request, body }) => {
     const supabase = await createServerSupabaseClient();
-    const venueId = await getCurrentVenueId(supabase);
+    const venueId = await getStaffVenueIdAnyLevel(supabase);
     if (!venueId) return NextResponse.json({ error: "Сесијата истече. Најавете се повторно." }, { status: 401 });
     try {
       const ticket = await submitVenueSupportTicket(venueId, body);

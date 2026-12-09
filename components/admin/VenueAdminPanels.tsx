@@ -11,23 +11,23 @@ import {
   renameVenue,
   setVenuePlan,
   saveVenueOverride,
-  sendStaffPasswordReset,
   signOutStaff,
   resetManagerPassword,
-  blockVenue,
-  unblockVenue,
   deleteVenue,
   scheduleVenueDeletion,
   cancelVenueDeletion,
 } from "@/app/admin/(panel)/venues/actions";
-import { formatVenueDatePadded } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 import { RETENTION_FACTS } from "@/lib/legal/facts";
 import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
+import { VenueBillingPanel } from "@/components/admin/VenueBillingPanel";
+import { VenueRestrictionPanel } from "@/components/admin/VenueRestrictionPanel";
 
 const VENUE_DELETION_DAYS = RETENTION_FACTS.exportWindowAfterEndDays;
 
 // Full venue detail panels (task 3.3): rename, plan, feature overrides,
-// staff support actions, block/unblock, and account deletion. Task 3.2 left
+// staff support actions, billing and the restriction level (group E,
+// decisions 1 and 4), and account deletion. Task 3.2 left
 // this as a name-only stub; the venue detail page (app/admin/(panel)/
 // venues/[id]/page.tsx) already passes every prop this needs.
 export function VenueAdminPanels({
@@ -35,11 +35,14 @@ export function VenueAdminPanels({
   plans,
   overrides,
   features,
+  today = todayIn(),
 }: {
   venue: VenueDetail;
   plans: { id: string; name: string }[];
   overrides: OverrideRow[];
   features: FeatureMap;
+  /** Skopje "YYYY-MM-DD" from the page, so the billing status matches the server's. */
+  today?: string;
 }) {
   return (
     <>
@@ -69,7 +72,8 @@ export function VenueAdminPanels({
                   <td data-label="Последна најава">{s.lastSignInAt?.slice(0, 10) ?? "—"}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <ActionButton label="Ресетирај лозинка" action={() => sendStaffPasswordReset({ venueId: venue.id, userId: s.userId })} />
+                      {/* The password link is on the "Најава на локалот" panel,
+                          which says whether the email went out. */}
                       {/* admin_sign_out_user only ends refresh tokens (0047); an
                           access token already issued to the browser keeps working
                           until it expires (≤1h), so the label must not promise an
@@ -127,9 +131,16 @@ export function VenueAdminPanels({
 
       <section className="panel">
         <div className="panel-h">
-          <h2 className="panel-t">Статус</h2>
+          <h2 className="panel-t">Плаќање</h2>
         </div>
-        <StatusPanel venue={venue} />
+        <VenueBillingPanel venueId={venue.id} billingPeriod={venue.billingPeriod} paidUntil={venue.paidUntil} payments={venue.payments} today={today} />
+      </section>
+
+      <section className="panel">
+        <div className="panel-h">
+          <h2 className="panel-t">Ограничување</h2>
+        </div>
+        <VenueRestrictionPanel venueId={venue.id} level={venue.restriction} reason={venue.restrictionReason} restrictedAt={venue.restrictedAt} />
       </section>
 
       <section className="panel">
@@ -319,44 +330,6 @@ function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: strin
           </option>
         ))}
       </select>
-      {status ? <span className="muted"> {status}</span> : null}
-    </div>
-  );
-}
-
-function StatusPanel({ venue }: { venue: VenueDetail }) {
-  const [reason, setReason] = useState("");
-  const [status, setStatus] = useState<string | null>(null);
-
-  async function block() {
-    const result = await blockVenue({ venueId: venue.id, reason });
-    setStatus(result.ok ? "Локалот е блокиран." : result.error);
-  }
-  async function unblock() {
-    const result = await unblockVenue({ venueId: venue.id });
-    setStatus(result.ok ? "Локалот е одблокиран." : result.error);
-  }
-
-  return (
-    <div style={{ padding: "0 20px 16px" }}>
-      <p>Статус: {venue.blockedAt ? `Блокиран${venue.blockedReason ? ` — ${venue.blockedReason}` : ""}` : "Активен"}</p>
-      {venue.blockedAt ? (
-        <button type="button" className="btn btn-ghost" onClick={unblock}>
-          Одблокирај
-        </button>
-      ) : (
-        <div style={{ display: "flex", gap: 8, alignItems: "end" }}>
-          <div>
-            <label className="lab-s" htmlFor="block-reason">
-              Причина за блокирање
-            </label>
-            <input id="block-reason" className="fld" value={reason} onChange={(e) => setReason(e.target.value)} />
-          </div>
-          <button type="button" className="btn btn-ghost" style={{ color: "var(--bad)" }} disabled={!reason.trim()} onClick={block}>
-            Блокирај
-          </button>
-        </div>
-      )}
       {status ? <span className="muted"> {status}</span> : null}
     </div>
   );

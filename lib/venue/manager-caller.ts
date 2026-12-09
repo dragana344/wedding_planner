@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { requireManagerElevation } from "@/lib/venue/manager-guard";
+import { getStaffVenueIdAnyLevel } from "@/lib/venue/venue-access";
 import { NOT_AUTHENTICATED_ERROR } from "@/lib/api/handler";
 
 // The manager behind a gated venue route (0189: halls, floor plans, table
@@ -13,9 +14,13 @@ export type ManagerCaller = { venueId: string; actorId: string | null; managerNa
 
 export const MANAGER_REQUIRED_ERROR = "Потребна е најава како менаџер.";
 
-export async function requireManagerCaller(request: Request): Promise<ManagerCaller | NextResponse> {
+/**
+ * `anyLevel`: also for a blocked venue (group E decision 4) — only the
+ * support routes, which stay open at every restriction level.
+ */
+export async function requireManagerCaller(request: Request, options: { anyLevel?: boolean } = {}): Promise<ManagerCaller | NextResponse> {
   const supabase = await createServerSupabaseClient();
-  const venueId = await getCurrentVenueId(supabase);
+  const venueId = options.anyLevel ? await getStaffVenueIdAnyLevel(supabase) : await getCurrentVenueId(supabase);
   if (!venueId) return NextResponse.json({ error: NOT_AUTHENTICATED_ERROR }, { status: 401 });
   const manager = await requireManagerElevation(request, venueId);
   if (!manager) return NextResponse.json({ error: MANAGER_REQUIRED_ERROR }, { status: 403 });

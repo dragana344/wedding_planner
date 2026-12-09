@@ -12,12 +12,15 @@ beforeEach(() => {
 });
 
 describe("BlockedScreen", () => {
-  it("without a scheduled deletion: only the block message", () => {
-    render(<BlockedScreen reason="неплатено" />);
+  // Group E decision 4: the export and the support area stay at every level.
+  it("without a scheduled deletion: the block message, the owner's export and the support area", () => {
+    render(<BlockedScreen reason="неплатено" hasOwner support={<p>Поддршка овде</p>} />);
     expect(screen.getByText("Пристапот е привремено оневозможен.")).toBeInTheDocument();
     expect(screen.getByText("неплатено")).toBeInTheDocument();
     expect(screen.queryByText(/ќе биде избришана/)).toBeNull();
-    expect(screen.queryByLabelText("Лозинка на сопственикот")).toBeNull();
+    expect(screen.getByText("Вашите податоци можете да ги преземете и сега.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Лозинка на сопственикот")).toBeInTheDocument();
+    expect(screen.getByText("Поддршка овде")).toBeInTheDocument();
   });
 
   it("with a scheduled deletion: the date (Skopje) and the owner's export", async () => {
