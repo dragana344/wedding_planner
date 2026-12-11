@@ -67,8 +67,8 @@ const privacyDocument: BiDocument = {
           type: "ul",
           items: [
             bi(
-              "Локалот е контролор за податоците на своите клиенти, нивните гости и своите резервации. Локалот им ги нуди на своите клиенти алатките за планирање (листа на гости, покана, белешки, буџет) како дел од својата услуга, а клиентот ги пополнува. Вработените во локалот не ги гледаат листата на гости ниту белешките и другата содржина за планирање на клиентот во својот панел, но локалот може да ги извезе или избрише.",
-              "The venue is the controller of the data of its clients, their guests and its reservations. The venue makes the planning tools (guest list, invitation, notes, budget) available to its clients as part of its service, and the client fills them in. The venue's staff do not see the guest list or the client's notes and other planning content in their panel, but the venue can export or erase them.",
+              "Локалот е контролор за податоците на своите клиенти, нивните гости и своите резервации. Локалот им ги нуди на своите клиенти алатките за планирање (листа на гости, покана, белешки, буџет) како дел од својата услуга, а клиентот ги пополнува. Вработените во локалот не ги гледаат листата на гости ниту белешките и другата содржина за планирање на клиентот во својот панел. За кујната локалот добива само вкупен број гости, број порции по мени и распоред по маса и седиште (кое мени на кое место), без имиња, телефони и алергии со име. Локалот може да ги избрише, но не може да ги извезе гостите ниту содржината за планирање на клиентот: листата на гости и таа содржина не се дел од извозот на податоците на локалот.",
+              "The venue is the controller of the data of its clients, their guests and its reservations. The venue makes the planning tools (guest list, invitation, notes, budget) available to its clients as part of its service, and the client fills them in. The venue's staff do not see the guest list or the client's notes and other planning content in their panel. For the kitchen the venue receives only the total number of guests, the number of portions per menu and the distribution by table and seat (which menu goes to which seat), without names, phone numbers or allergies linked to a name. The venue can erase the guests but cannot export them or the client's planning content: the guest list and that content are not part of the export of the venue's data.",
             ),
             bi(
               "Клиентот ја води листата на гости за својот настан како лична активност и е одговорен за тоа што внесува за другите луѓе.",
@@ -123,8 +123,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Гости", "Guests"),
               bi(
-                "Име и презиме, телефон (по избор, и на заедничкиот формулар за одговор, за полесно препознавање), број на лица и за колку лица е поканет, имиња на лицата што доаѓаат со гостинот (по избор), одговор на поканата (деца, мени, алергии, коментар), страна (невестина или младоженецова), белешки и историјата на одговорите: секој одговор посебно, со време, извор и состојбата пред и по него.",
-                "Full name, phone (optional, also on the shared answer form, to help recognise the guest), party size and how many people the guest is invited for, names of the people coming with the guest (optional), invitation answer (children, menu, allergies, comment), side (bride's or groom's), notes, and the history of answers: every answer separately, with its time, source and the state before and after it.",
+                "Име и презиме, телефон (по избор, и на заедничкиот формулар за одговор, за полесно препознавање), број на лица и за колку лица е поканет, имиња на лицата што доаѓаат со гостинот (по избор), одговор на поканата (деца, мени, алергии, коментар), страна (невестина, младоженецова или заедничка), име на група или семејство, белешки и историјата на одговорите: секој одговор посебно, со време, извор и состојбата пред и по него.",
+                "Full name, phone (optional, also on the shared answer form, to help recognise the guest), party size and how many people the guest is invited for, names of the people coming with the guest (optional), invitation answer (children, menu, allergies, comment), side (bride's, groom's or shared), group or family name, notes, and the history of answers: every answer separately, with its time, source and the state before and after it.",
               ),
               bi("Младенците или организаторот, или самиот гостин преку линкот од поканата.", "The couple or organizer, or the guest through the invitation link."),
             ],
@@ -351,8 +351,8 @@ const privacyDocument: BiDocument = {
               "Guests can send a greeting through the invitation: full name, text and, optionally, a video.",
             ),
             bi(
-              "Албумот и честитките ги гледаат само младенците или организаторот во својата контролна табла; тие можат да ги сокријат, избришат или преземат. Гостите не ги гледаат туѓите фотографии. Вработените во локалот не ги гледаат во својот панел, но локалот може да ги извезе или избрише. Датотеките се чуваат во приватно складиште и се отвораат само преку платформата.",
-              "The album and greetings are seen only by the couple or organizer in their dashboard; they can hide, delete or download them. Guests do not see other people's photos. The venue's staff do not see them in their panel, but the venue can export or erase them. The files are kept in private storage and open only through the platform.",
+              "Албумот и честитките ги гледаат само младенците или организаторот во својата контролна табла; тие можат да ги сокријат, избришат или преземат. Гостите не ги гледаат туѓите фотографии. Вработените во локалот не ги гледаат во својот панел и не можат да ги извезат, но локалот може да ги избрише. Датотеките се чуваат во приватно складиште и се отвораат само преку платформата.",
+              "The album and greetings are seen only by the couple or organizer in their dashboard; they can hide, delete or download them. Guests do not see other people's photos. The venue's staff do not see them in their panel and cannot export them, but the venue can erase them. The files are kept in private storage and open only through the platform.",
             ),
             bi(
               "Албумот и честитките се бришат заедно со другите лични податоци на настанот (види „Колку долго ги чуваме податоците“). Она што сте го прикачиле во албумот можете порано да го избришете сами, на истиот уред. За честитка, или за фотографија што не можете да ја избришете сами (на пример прикачена од друг уред), обратете се до младенците или до локалот.",
@@ -417,8 +417,8 @@ const privacyDocument: BiDocument = {
               `If you answer through the shared link, your browser remembers your answer for ${R.rsvpRememberDays} days (a signed code in the browser's local storage, not a cookie), so a later visit changes the same answer. "Not you?" deletes the code.`,
             ),
             bi(
-              "Вашите податоци ги гледаат младенците или организаторот. Локалот може да ги извезе или избрише. Другите гости не ги гледаат.",
-              "Your data is seen by the couple or organizer. The venue can export or erase it. Other guests do not see it.",
+              "Вашите податоци ги гледаат младенците или организаторот. Локалот не го гледа вашето име ни податоци (за кујната добива само броеви и распоред по маса без имиња) и не може да ги извезе, но може да ги избрише. Другите гости не ги гледаат.",
+              "Your data is seen by the couple or organizer. The venue does not see your name or details (for the kitchen it receives only numbers and a distribution by table without names) and cannot export them, but it can erase them. Other guests do not see it.",
             ),
             bi(
               `Податоците, вклучително честитките и фотографиите што сте ги испратиле, се бришат автоматски ${R.guestDataMonthsAfterEvent} месеци по настанот, или ${R.cancelledEventAccessDays} дена по откажување на настанот (види „Колку долго ги чуваме податоците“).`,

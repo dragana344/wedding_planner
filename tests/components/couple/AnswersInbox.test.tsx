@@ -125,6 +125,68 @@ describe("AnswersInbox", () => {
     render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
     expect(await screen.findByText("нов гостин од линкот")).toBeInTheDocument();
   });
+
+  it("marks a guest the couple added with 'Нов гостин' (applied, nothing before), not one they matched to a listed guest", async () => {
+    const after = { status: "confirmed" as const, party_size: 1, children_count: 0, menu_counts: {}, allergies: null, household_names: [] };
+    const added = makeAnswer({ id: "n1", fullName: "Нова Гостинка", reviewState: "applied", guestId: "g9", guestName: "Нова Гостинка", before: null, after });
+    const matched = makeAnswer({ id: "m1", reviewState: "applied", guestId: "g1", guestName: "Ана Петровска", before: after, after });
+    respond({ answers: [added, matched], pending: 0 });
+    render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
+    expect(await screen.findAllByText("нов гостин од линкот")).toHaveLength(1);
+    expect(screen.getByText("нов гостин од линкот").closest("p")).toHaveTextContent("Нова Гостинка");
+  });
+
+  const NOT_LISTED = "Ова име не е на листата. Ако е запишано поинаку, изберете го гостинот во „Ова е“, а ако не е, додајте го како нов гостин.";
+
+  it("lists a surname-only likeness without preselecting it, and asks before adding a second guest of the same name", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const fetchMock = respond({
+      answers: [
+        makeAnswer({ id: "w1", fullName: "Марко Петровски", suggestions: [{ id: "x1", fullName: "Петар Петровски" }] }),
+        makeAnswer({ id: "w2", fullName: "Јана Н.", suggestions: [{ id: "x2", fullName: "Јана Н." }] }),
+      ],
+      pending: 2,
+    });
+    render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
+    expect(await screen.findByLabelText("Чиј е одговорот од Марко Петровски")).toHaveValue("");
+    expect(screen.getAllByRole("button", { name: "Потврди" })[0]).toBeDisabled();
+    fireEvent.click(screen.getAllByRole("button", { name: "Нов гостин" })[1]);
+    expect(confirm).toHaveBeenCalledWith("„Јана Н.“ веќе е на листата. Сепак да додадете нов гостин?");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    confirm.mockRestore();
+  });
+
+  it("explains a name that is not on the list; not when there is a likely guest or another reason", async () => {
+    respond({
+      answers: [
+        makeAnswer({ id: "u1", fullName: "Сашка" }),
+        makeAnswer({ id: "s1", suggestions: [{ id: "g1", fullName: "Ана Петровска" }] }),
+        makeAnswer({ id: "l1", fullName: "Стар Одговор", reviewReason: "guest_limit" }),
+      ],
+      pending: 3,
+    });
+    render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
+    expect(await screen.findByText("Изберете го гостинот, додајте го како нов или игнорирајте.")).toBeInTheDocument();
+    expect(screen.getAllByText(NOT_LISTED)).toHaveLength(1);
+    expect(screen.getByText(NOT_LISTED).closest(".ca-pending")).toHaveTextContent("Сашка");
+  });
+
+  it("the same person twice: after one is added, the other card has that guest chosen", async () => {
+    const first = makeAnswer({ id: "t1", fullName: "Никола" });
+    const second = makeAnswer({ id: "t2", fullName: "Никола" });
+    const nikola = makeGuest({ id: "g7", full_name: "Никола" });
+    const fetchMock = respond(
+      { answers: [first, second], pending: 2 },
+      { ok: true, guest: nikola },
+      { answers: [{ ...second, suggestions: [{ id: "g7", fullName: "Никола" }] }], pending: 1 },
+    );
+    render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Нов гостин" }))[0]);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Да се провери (1)" })).toBeInTheDocument());
+    expect(fetchMock.mock.calls[1][0]).toBe("/api/couple/rsvp-answers/t1");
+    expect(screen.getByLabelText("Чиј е одговорот од Никола")).toHaveValue("g7");
+    expect(screen.getByRole("button", { name: "Потврди" })).toBeEnabled();
+  });
 });
 
 describe("GuestsClient answers tab", () => {

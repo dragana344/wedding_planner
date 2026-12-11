@@ -6,8 +6,8 @@ import { listTableTypes } from "@/lib/venue/rooms";
 import { venueLogoUrl } from "@/lib/venue/venue-profile";
 import { coupleSeatingActionsFor } from "@/lib/couple/seating";
 import { eventHasFeature } from "@/lib/entitlements/server";
-import { buildPrintRoom, type PrintRoom } from "./print";
-import { readRoom } from "./read";
+import { buildPrintRoom, type BuildPrintOptions, type PrintRoom } from "./print";
+import { readRoom, readRoomTables } from "./read";
 import { qrSvg, tableQrTarget } from "./qr";
 import { tableTitle, type SeatTable } from "./types";
 import type { QrCard } from "@/components/seating/print/TableQrCards";
@@ -89,7 +89,7 @@ async function tableMenuNotes(service: SupabaseClient, eventId: string, roomId: 
   return notes;
 }
 
-async function build(client: SupabaseClient, eventId: string, origin: string, load: Loader): Promise<PrintData> {
+async function build(client: SupabaseClient, eventId: string, origin: string, load: Loader, options: BuildPrintOptions = {}): Promise<PrintData> {
   const service = createServiceRoleClient();
   const { data: event, error } = await client
     .from("events")
@@ -123,7 +123,7 @@ async function build(client: SupabaseClient, eventId: string, origin: string, lo
       listTableTypes(room.id, client),
       tableMenuNotes(service, eventId, room.id),
     ]);
-    printRooms.push(buildPrintRoom(room, layout, fixed, tables, tableTypes, menuNotes));
+    printRooms.push(buildPrintRoom(room, layout, fixed, tables, tableTypes, menuNotes, options));
     const present = new Set(layout.map((el) => el.id));
     for (const t of [...tables].sort((a, b) => a.number - b.number)) {
       if (!qrLocked && present.has(t.elementId)) cards.push({ id: t.elementId, title: tableTitle(t), room: room.name, svg: qr });
@@ -141,12 +141,23 @@ async function build(client: SupabaseClient, eventId: string, origin: string, lo
   };
 }
 
-/** Staff: `client` is the signed-in staff client (RLS); the event must be theirs. */
+/**
+ * Staff: `client` is the signed-in staff client (RLS); the event must be theirs.
+ * Only the tables' own numbering is read (never the seat list), and the
+ * restaurant finds a table by its number, so every guest table is drawn with
+ * its number whatever the couple called it.
+ */
 export function venuePrintData(client: SupabaseClient, eventId: string, origin: string): Promise<PrintData> {
-  return build(client, eventId, origin, async (roomId) => ({
-    layout: await listEventLayoutElements(eventId, roomId, client),
-    tables: (await readRoom(client, eventId, roomId, "event_room_tables_for_staff")).tables,
-  }));
+  return build(
+    client,
+    eventId,
+    origin,
+    async (roomId) => ({
+      layout: await listEventLayoutElements(eventId, roomId, client),
+      tables: await readRoomTables(client, eventId, roomId, "event_room_tables_for_staff"),
+    }),
+    { numbersOnly: true },
+  );
 }
 
 /** Couple: their event from the session; service role throughout. */

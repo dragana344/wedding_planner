@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { randomUUID } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
-import { listGuests, addGuest, updateGuest, updateGuestStatus, updateGuestSide, deleteGuest, getGuestStats, getGuestSeat, importGuests, setGuestMenuCounts } from "@/lib/couple/guests";
+import { listGuests, addGuest, updateGuest, updateGuestStatus, updateGuestSide, deleteGuest, getGuestStats, getGuestSeat, listGuestSeats, importGuests, setGuestMenuCounts, setGroupAttendance } from "@/lib/couple/guests";
 import { isGuestDone } from "@/lib/couple/guest-menus";
 import { guestsToCsv } from "@/lib/couple/guest-csv";
 import * as guestRoute from "@/app/api/couple/guests/[id]/route";
@@ -63,9 +63,8 @@ describe("lib/couple/guests", () => {
     return { venueId: venue!.id as string, eventId: event!.id as string, ids };
   }
 
-  async function patch(eventId: string, guestId: string, body: unknown, side?: "bride" | "groom") {
+  async function patch(eventId: string, guestId: string, body: unknown) {
     const headers: Record<string, string> = { "x-couple-event-id": eventId, "content-type": "application/json" };
-    if (side) headers["x-couple-organizer-side"] = side;
     const res = await guestRoute.PATCH(
       new NextRequest(`http://localhost/api/couple/guests/${guestId}`, { method: "PATCH", headers, body: JSON.stringify(body) }),
       { params: Promise.resolve({ id: guestId }) },
@@ -195,7 +194,7 @@ describe("lib/couple/guests", () => {
     await admin.from("venues").delete().eq("id", venueId);
   });
 
-  it("couple sets a guest's counts; wrong sum is a 400 with the Macedonian message; co-organizer limited to own side", async () => {
+  it("couple sets a guest's counts; wrong sum is a 400 with the Macedonian message", async () => {
     const { venueId, eventId, ids } = await eventWithMenus("Guests Route Venue", ["Класично", "Посно"]);
     const mine = await addGuest(eventId, { full_name: "Моја", phone: null, party_size: 4, notes: null, side: "bride" });
     const theirs = await addGuest(eventId, { full_name: "Нивна", phone: null, party_size: 2, notes: null, side: "groom" });
@@ -211,11 +210,9 @@ describe("lib/couple/guests", () => {
     // A refused save changes nothing.
     expect((await listGuests(eventId)).find((g) => g.id === mine.id)!.menu_counts).toEqual({ [ids[0]]: 3, [ids[1]]: 1 });
 
-    const other = await patch(eventId, theirs.id, { type: "menus", counts: { [ids[0]]: 2 } }, "bride");
-    expect(other.status).toBe(400);
-    expect(other.json.error).toMatch(/само гости од вашата страна/);
-    const own = await patch(eventId, mine.id, { type: "menus", counts: { [ids[1]]: 4 } }, "bride");
-    expect(own.status).toBe(200);
+    // Both organizers see and manage every guest, whichever side the guest is on.
+    const other = await patch(eventId, theirs.id, { type: "menus", counts: { [ids[0]]: 2 } });
+    expect(other.status).toBe(200);
 
     const pending = await addGuest(eventId, { full_name: "Не", phone: null, party_size: 1, notes: null, side: "bride" });
     expect(await patch(eventId, pending.id, { type: "menus", counts: { [ids[0]]: 1 } })).toEqual({
@@ -308,6 +305,113 @@ describe("lib/couple/guests", () => {
 
     await expect(importGuests(event!.id, rows)).rejects.toThrow("Листата може да има најмногу 1000 гости.");
     expect(await listGuests(event!.id)).toHaveLength(0);
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("0209: a guest the couple adds is manual and may carry the answer they chose; imported and link guests are digital; manual guests count in the totals", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Guests Manual Venue" }).select().single();
+    const { data: event } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: "M", event_date: "2027-04-08" }).select().single();
+
+    const yes = await addGuest(event!.id, { full_name: "Потврден рачно", phone: null, party_size: 3, notes: null, side: null, rsvp_status: "confirmed" });
+    const no = await addGuest(event!.id, { full_name: "Одбиен рачно", phone: null, party_size: 2, notes: null, side: null, rsvp_status: "declined" });
+    const unknown = await addGuest(event!.id, { full_name: "Непознат рачно", phone: null, party_size: 1, notes: null, side: null });
+    expect([yes.added_manually, no.added_manually, unknown.added_manually]).toEqual([true, true, true]);
+    expect([yes.rsvp_status, no.rsvp_status, unknown.rsvp_status]).toEqual(["confirmed", "declined", "pending"]);
+
+    await importGuests(event!.id, [{ full_name: "Од датотека", phone: null, email: null, side: null, party_size: 1 }]);
+    // A guest created some other way (e.g. through the shared link) is digital by default.
+    await admin.from("event_guests").insert({ event_id: event!.id, full_name: "Преку линк", party_size: 1, rsvp_status: "confirmed" });
+    const byName = new Map((await listGuests(event!.id)).map((g) => [g.full_name, g.added_manually]));
+    expect(byName.get("Од датотека")).toBe(false);
+    expect(byName.get("Преку линк")).toBe(false);
+
+    // Editing a manual guest keeps the flag; the manual confirmed guest counts like any other.
+    const edited = await updateGuest(event!.id, yes.id, { full_name: "Потврден рачно", phone: null, party_size: 3, notes: "x", side: null });
+    expect(edited.added_manually).toBe(true);
+    const stats = await getGuestStats(event!.id);
+    expect(stats.total).toBe(5);
+    expect(stats.confirmed).toBe(2);
+    expect(stats.totalAttending).toBe(4); // 3 (manual) + 1 (link)
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("lists every seated guest's table and chair in one read (pack D), nobody for an event without a plan", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Guests Seats Map Venue" }).select().single();
+    const { data: room } = await admin.from("rooms").insert({ venue_id: venue!.id, name: "Сала", width_cm: 3000, height_cm: 2000 }).select().single();
+    const { data: type } = await admin.from("table_types").insert({ room_id: room!.id, name: "R10", shape: "round", seats: 10, width_cm: 180, length_cm: 180, quantity: 5 }).select().single();
+    const { data: event } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: "S", event_date: "2027-04-09" }).select().single();
+    await admin.from("event_rooms").insert({ event_id: event!.id, room_id: room!.id, layout_initialized_at: new Date().toISOString() });
+    await admin.from("event_layout_elements").insert({ event_id: event!.id, room_id: room!.id, element_type: "table", table_type_id: type!.id, x_cm: 100, y_cm: 100, width_cm: 180, length_cm: 180 });
+    await admin.from("event_layout_elements").insert({ event_id: event!.id, room_id: room!.id, element_type: "table", table_type_id: type!.id, x_cm: 400, y_cm: 100, width_cm: 180, length_cm: 180, label: "Кумови" });
+    const { data: tables } = await admin.from("event_layout_elements").select("id, label").eq("event_id", event!.id).eq("element_type", "table").order("created_at");
+    const seated = await addGuest(event!.id, { full_name: "Седнат", phone: null, party_size: 2, notes: null, side: null });
+    const other = await addGuest(event!.id, { full_name: "Друг", phone: null, party_size: 1, notes: null, side: null });
+    await addGuest(event!.id, { full_name: "Без маса", phone: null, party_size: 1, notes: null, side: null });
+    await admin.from("event_seat_assignments").insert([
+      { event_id: event!.id, room_id: room!.id, layout_element_id: tables![0].id, seat_number: 1, guest_id: seated.id },
+      { event_id: event!.id, room_id: room!.id, layout_element_id: tables![0].id, seat_number: 2, guest_id: seated.id },
+      { event_id: event!.id, room_id: room!.id, layout_element_id: tables![1].id, seat_number: 4, guest_id: other.id },
+      // A name typed straight onto a chair belongs to no guest row.
+      { event_id: event!.id, room_id: room!.id, layout_element_id: tables![1].id, seat_number: 5, guest_name: "Баба" },
+    ]);
+
+    const map = await listGuestSeats(event!.id);
+    expect(map[seated.id]).toEqual([{ table: "Маса 1", seat: 1 }, { table: "Маса 1", seat: 2 }]);
+    expect(map[other.id]).toEqual([{ table: "Кумови", seat: 4 }]);
+    expect(Object.keys(map)).toHaveLength(2);
+    expect(await listGuestSeats(randomUUID())).toEqual({});
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("0229: saves the shared side and a normalised group name; a left-out group is unchanged, an empty one clears it", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Guests Group Venue" }).select().single();
+    const { data: event } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: "G", event_date: "2027-04-10" }).select().single();
+    const base = { full_name: "Кум", phone: null, party_size: 2, notes: null, side: "shared" as const };
+
+    const added = await addGuest(event!.id, { ...base, group_name: "  Семејство    Петровски " });
+    expect(added).toMatchObject({ side: "shared", group_name: "Семејство Петровски" });
+
+    const kept = await updateGuest(event!.id, added.id, { ...base, party_size: 3 });
+    expect(kept.group_name).toBe("Семејство Петровски");
+    expect((await updateGuestSide(event!.id, added.id, "shared")).group_name).toBe("Семејство Петровски");
+    const cleared = await updateGuest(event!.id, added.id, { ...base, group_name: "   " });
+    expect(cleared.group_name).toBeNull();
+
+    await importGuests(event!.id, [{ full_name: "Увезен", phone: null, email: null, side: "shared", party_size: 1, group_name: " Колеги  " }]);
+    // listGuests is scoped by event only, not by the signed-in organizer: both organizers read shared guests.
+    const listed = await listGuests(event!.id);
+    expect(listed.find((g) => g.full_name === "Увезен")).toMatchObject({ side: "shared", group_name: "Колеги" });
+
+    const tooLong = await admin.from("event_guests").update({ group_name: "a".repeat(61) }).eq("id", added.id);
+    expect(tooLong.error?.message).toContain("event_guests_group_name_len");
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("0229: one answer for a group changes only that group's guests of that event, and moves their version", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Guests Group Attendance Venue" }).select().single();
+    const events = [];
+    for (const name of ["A", "B"]) {
+      const { data } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: name, event_date: "2027-04-11" }).select().single();
+      events.push(data!.id as string);
+    }
+    const add = (eventId: string, full_name: string, group_name: string | null) =>
+      addGuest(eventId, { full_name, phone: null, party_size: 1, notes: null, side: null, group_name });
+    const a = await add(events[0], "Прв", "Петровски");
+    const b = await add(events[0], "Втор", "Петровски");
+    await add(events[0], "Трет", "Стојановски");
+    await add(events[0], "Без група", null);
+    await add(events[1], "Друг настан", "Петровски");
+
+    expect(await setGroupAttendance(events[0], "Петровски", "restaurant_only")).toBe(2);
+    const mine = await listGuests(events[0]);
+    expect(mine.filter((g) => g.attendance === "restaurant_only").map((g) => g.id).sort()).toEqual([a.id, b.id].sort());
+    expect(mine.find((g) => g.id === a.id)!.updated_at).not.toBe(a.updated_at);
+    expect((await listGuests(events[1]))[0].attendance).toBe("all_day");
+    expect(await setGroupAttendance(events[0], "Непостоечка", "all_day")).toBe(0);
 
     await admin.from("venues").delete().eq("id", venue!.id);
   });

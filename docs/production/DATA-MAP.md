@@ -37,6 +37,7 @@ Created in `0001_venues_rooms_tables.sql`. Column added in `0012_floor_plan_laye
 |---|---|---|
 | `name` | Only for a sole trader | Business name, shown on public invitations (`getInvitationBySlug`) |
 | `layout_lock_password_hash` | Credential (bcrypt) | Shared venue "layout lock" PIN. Default is `crypt('0000')`. Never selected by clients. Set/checked only via `set_venue_layout_password` / `verify_venue_layout_password` (SECURITY DEFINER, gated by `is_venue_staff_for`) |
+| `address`, `phone`, `contact_email`, `website` | Only for a sole trader (business contact details). `contact_email` and `website` (0215, both optional, `https://` only) are shown to the couple on the closing "Благодарност" screen when filled in; in the venue's own data export; erased with the venue | 0074, 0215 |
 | `rsvp_deadline_days` | No. Venue setting: guests can answer the invitation until this many days before the event (default 15) | 0180 |
 | `deletion_scheduled_for`, `deletion_scheduled_by` | No. When the platform admin's scheduled deletion of the venue runs (now + 15 days), and that admin's user id. The daily retention cron deletes the venue once the date passes (`delete_scheduled_venue`); the venue panel shows the date and links to the data export | 0172 |
 
@@ -120,7 +121,7 @@ Created in `0061_co_organizers.sql` (A12): one extra login per side of the famil
 - **Subject:** a relative or friend helping the couple.
 - **Purpose:** letting each side send its own invitations.
 - **Access:** service role only, no policies. The couple's own login manages them (`/api/couple/co-organizers`, refused for a co-organizer's session). A co-organizer can change only their own password on `/couple/account` (`change_couple_password`, 0203). Login via `verify_couple_login`; `proxy.ts` passes the side as `x-couple-organizer-side`.
-- **Retention:** cascades with the event; deleted when the event's personal data is erased (trigger `events_erase_co_organizers`). Exported without the hash.
+- **Retention:** cascades with the event; deleted when the event's personal data is erased (trigger `events_erase_co_organizers`). Exported without the hash, in the per-event export only (`PLANNING_ONLY_EXPORT_TABLES`): the venue's data export carries no co-organizer logins.
 
 ### 2.5 `couple_sessions`
 Created in `0013_couple_dashboard.sql`.
@@ -148,7 +149,8 @@ Created in `0022_organizer_tools.sql`. `side` added in `0025_guest_side.sql`; RS
 | `party_size` | Yes, in context | |
 | `children_count` | Yes, in context | 0060 |
 | `rsvp_status` | Yes (attendance) | invited / confirmed / declined / pending / later |
-| `side` | Yes (family relationship: bride's or groom's side) | 0025 |
+| `side` | Yes (family relationship: bride's side, groom's side or shared) | 0025, 0229 |
+| `group_name` | Yes (family / group name the couple types) | ≤ 60 chars (0229) |
 | `allergies` | **Yes. Special-category (health) data** | ≤ 300 chars, set by the guest in the RSVP (0060) |
 | `rsvp_comment` | Free text, like `notes` | ≤ 500 chars, set by the guest (0060) |
 | `invite_token` | **Secret** | opens this guest's personal invitation/RSVP; never exported (0060) |
@@ -159,8 +161,10 @@ Created in `0022_organizer_tools.sql`. `side` added in `0025_guest_side.sql`; RS
 | `no_meal_count` | Yes, in context | of the children, how many eat no adult menu ("дете / без оброк"); checked `≤ children_count ≤ party_size` (0181) |
 | `menu_rechoose_at` | No | when the venue's menu change asked this confirmed guest to choose again (0181) |
 | `created_at` | Low | |
+| `attendance` (0211) | No | `all_day` or `restaurant_only`: whether the guest sees the whole programme or only the restaurant items; a flag about the invitation |
 | `updated_at` | No | version stamp (0202): moved by the database on any change to the guest or their menu split (not by sending bookkeeping), so a couple's edit made from an older version is refused instead of overwriting someone else's change. Same stamp, same purpose, on `event_notes`, `event_agenda_items` and `event_invitations` |
 
+- **Export:** not in the venue's data export (guests are the couples' data; the file says so in `note_guest_data`); only in the per-event export (`exportEventData`, a couple's access request).
 - **Subject:** guest (entered by the couple, or self-entered via RSVP).
 - **Purpose:** guest list, RSVP tracking, headcount and seating for the venue.
 - **Lawful basis:** couple's legitimate interest / household activity, or the venue's contract. Controller vs processor role is open (*to confirm in COMP-001*, see Open questions).
@@ -191,7 +195,7 @@ Created in `0179_rsvp_answers_inbox.sql`. One row per RSVP answer, never overwri
 - **Subject:** guest (and the people they name as coming with them).
 - **Purpose:** the couple's "Одговори" inbox and "Да се провери" queue (answers the shared link could not match surely), and each guest's answer history.
 - **Access:** service role only (RLS on, no policies, no API-role grants): the RSVP route writes, the couple's routes (`/api/couple/rsvp-answers`, `/api/couple/guests/[id]/answers`) read and resolve. Guests never read it; the shared-link response never names another guest. Venue staff have no access.
-- **Export / erasure:** exported with the event (`lib/privacy/export.ts`, `rsvp_answers`); deleted by `erase_event_personal_data` (0179) on every reason, and cascades with the event. Deleting a guest deletes their answers (0184: `guest_id` cascades; before, they stayed with `guest_id` null until the event was erased). Pending answers never applied to a guest have no `guest_id` and stay until the couple resolves them or the event is erased.
+- **Export / erasure:** exported only in the per-event (couple access request) export (`exportEventData`, `lib/privacy/export.ts`, `rsvp_answers`), **not** in the venue's data export (guests are the couples' data, decision of 2026-12-09); deleted by `erase_event_personal_data` (0179) on every reason, and cascades with the event. Deleting a guest deletes their answers (0184: `guest_id` cascades; before, they stayed with `guest_id` null until the event was erased). Pending answers never applied to a guest have no `guest_id` and stay until the couple resolves them or the event is erased.
 - **Retention:** with the event (DATA-007).
 
 ### 2.7 `event_invitations`
@@ -202,12 +206,13 @@ Created in `0022_organizer_tools.sql`.
 | `message` | Free text by the couple (names, personal wording) | shown publicly |
 | `photo_path` | Points to the couple's personal photo in `invitation-photos` | |
 | `public_slug` | Access token for guests (9 random bytes, base64url) | |
-| `template_id`, `created_at`, `updated_at` (0202, version stamp — see `event_guests`) | No | |
+| `template_id`, `font_id`, `palette_id` (0222, the couple's pick of an approved font and colour palette; null is the template's own), `created_at`, `updated_at` (0202, version stamp — see `event_guests`) | No | |
 
 - **Subject:** couple.
 - **Purpose:** public invitation page and RSVP entry point.
 - **Lawful basis:** contract / consent of the couple to publish (*to confirm in COMP-001*).
 - **Access:** couples via the service role (`lib/couple/invitations.ts`). Anyone holding the slug can read message, photo, couple names, date and venue via `getInvitationBySlug` (`app/invite/[slug]/page.tsx`). Staff have no policy.
+- **Export:** only in the per-event export (`exportEventData`, with the public photo URL); not in the venue's data export (planning content of the couple, decision 2026-12-10).
 - **Retention:** none defined, see DATA-007. The link stays live indefinitely after the event.
 
 ### 2.7a Menu choices: `event_guest_menu_counts`, `event_menu_submissions`
@@ -228,7 +233,7 @@ Created in `0119_event_menus_guest_counts.sql`.
 - **Subject:** guests (counts); venue manager (`seen_by`).
 - **Purpose:** telling the venue how many portions of each of the event's menus to prepare.
 - **Access:** counts: service role only (couple routes and the RSVP), staff have no access. Submissions: staff read their own venue's rows via RLS; writes through server routes with the service role.
-- **Export / erasure:** both are exported with their event (`lib/privacy/export.ts`). Counts cascade with `event_guests` on erasure; erasure clears `seen_by` (0122).
+- **Export / erasure:** the venue's data export carries the submissions **without** `allergy_notes`, `allergy_summary` and `allergy_key`, and the counts only as a sum per menu per event (`guest_menu_counts` with `event_id`, `menu_template_id`, `count`, menu name; no `guest_id`). The per-event (couple access request) export (`exportEventData`) has the per-guest counts and the whole submissions. Counts cascade with `event_guests` on erasure; erasure clears `seen_by` (0122).
 - **Retention:** none defined, see DATA-007. Cascades with the event.
 
 ### 2.7b Change marks: `event_changes`, `event_change_seen`, `event_couple_reminders`, `events.couple_first_login_at`, `event_menu_submissions.source`/`unanswered`
@@ -259,9 +264,9 @@ Created in `0125_event_change_marks.sql` (`mark_change_seen` in 0126, `insert_au
 |---|---|---|---|
 | `event_notes` | `0028_event_notes.sql` | `title`, `content` | Unbounded free text: vendor contacts, family matters |
 | `event_locations` | `0022_organizer_tools.sql` | `label`, `address`, `map_url` | May be a **private home address** (e.g. the family house before the ceremony) |
-| `event_agenda_items` | `0022_organizer_tools.sql`, `0156_agenda_places.sql` | `title`, `notes`, `time`, `location`, `address`, `map_url` | Names of people, a timeline of the day, and where each item takes place (may be a **private home address**, like `event_locations` below; since 0156 the couple's locations live here and `event_locations` is no longer written by the app) |
+| `event_agenda_items` | `0022_organizer_tools.sql`, `0156_agenda_places.sql` | `title`, `notes`, `time`, `location`, `address`, `map_url`, `photo_path` (0211) | Names of people, a timeline of the day, and where each item takes place (may be a **private home address**, like `event_locations` below; since 0156 the couple's locations live here and `event_locations` is no longer written by the app). 0211: `photo_path` is an optional photo of the item, **personal** like the invitation photo, in the private `event-media` bucket under `<event>/agenda/`; the couple's routes read it (60-second signed link), and since D4 the public invitation shows it too, through `/api/invite/<slug>/agenda/<id>/photo` (60-second signed link, only for a guest who may see that item: `audience` + the guest's `attendance`; anything else answers 404; the page carries only a `photo` flag, never the path), and no export carries a link (the per-event export has the row without `photo_path`; the venue's export holds no agenda rows at all). `audience` (`restaurant`/`all_day`, who sees the item on the public invitation) is not personal |
 | `event_budget_items` | `0023_budget_checklist.sql`, `0147`, `0201_budget_payments.sql` | `name`, `custom_label`, `notes`, `estimated_amount`, `paid_amount`, `paid_by`, `payment_date` | Couple's spending, and vendor names (possibly sole traders). Since 0201 `paid_amount` is the sum of the item's payments, kept by the database; `paid_by`/`payment_date` are only the input for the first payment when an item is created with an amount already paid. `updated_at` (0201) is a version stamp, not personal (see `event_guests`) |
-| `event_budget_payments` | `0201_budget_payments.sql` | `paid_by` (who paid, ≤ 60 chars), `note` (≤ 200), `amount`, `paid_on` | Each payment towards a budget item: names of family members who paid, and the couple's own finance. Deleted with its item (`on delete cascade`), so with the event on every erasure; in the venue export under its item, and in the couple's keepsake (book and "Буџет.csv") |
+| `event_budget_payments` | `0201_budget_payments.sql` | `paid_by` (who paid, ≤ 60 chars), `note` (≤ 200), `amount`, `paid_on` | Each payment towards a budget item: names of family members who paid, and the couple's own finance. Deleted with its item (`on delete cascade`), so with the event on every erasure; in the per-event (couple access request) export under its item, not in the venue's export, and in the couple's keepsake (book and "Буџет.csv") |
 | `event_checklist_items` | `0023_budget_checklist.sql` (+ `0024` marker on events) | `title`, `due_date` | Low. Free text |
 | `event_checklist_subtasks` | `0027_checklist_subtasks.sql` | `title` | Low. Free text (e.g. candidate photographers) |
 
@@ -269,6 +274,7 @@ Created in `0125_event_change_marks.sql` (`mark_change_seen` in 0126, `insert_au
 - **Purpose:** the couple's own event planning.
 - **Lawful basis:** contract with the couple (*to confirm in COMP-001*).
 - **Access:** service role only. RLS is on with no policies. Couple routes go through `lib/couple/{notes,locations,agenda,budget,checklist,menu}.ts`, scoped by `event_id`. Venue staff have no access.
+- **Export:** none of these tables is in the venue's data export (decision 2026-12-10: they are the couples' private planning content, which the venue's staff cannot see in the panel; `PLANNING_ONLY_EXPORT_TABLES` in `lib/privacy/export.ts`, so the owner's export is no back door to them); they are only in the per-event export (`exportEventData`, a couple's access request) and the couple's keepsake. The money the venue itself records (`events.total_price`, `deposit_paid`, `amount_paid`) stays in the venue's export.
 - **Retention:** none defined, see DATA-007. Cascades with the event (subtasks cascade via `checklist_item_id`).
 
 ### 2.9 `event_layout_elements.label` (and `room_layout_elements.label`, `room_fixed_elements.label`)
@@ -284,7 +290,7 @@ Created in `0070_event_seat_assignments.sql`.
 - Who sits on which seat of which table: `guest_id` (link to `event_guests`) or `guest_name` (free text, ≤ 200 chars — typed by the couple for people not on the guest list).
 - **Subject:** guests. **Purpose:** seating plan, place cards, "Каде седам?".
 - **Access:** staff via RLS `"venue staff manage own event seat assignments"` (0070). Couples and guests via the service role (`guest_seat()`).
-- **Export / erasure:** exported as `seat_assignments`. Guest-linked rows cascade with the guest; every row is deleted when the event's personal data is erased (trigger on `events.personal_data_erased_at`).
+- **Export / erasure:** exported as `seat_assignments` in the per-event (couple access request) export only; the venue's data export carries no seat assignments (neither `guest_id` nor `guest_name`; the table labels in `seating_labels` stay). Guest-linked rows cascade with the guest; every row is deleted when the event's personal data is erased (trigger on `events.personal_data_erased_at`).
 
 ### 2.10 `event_showcase_photos`
 Created in `0008_event_showcase_photos.sql`.
@@ -337,7 +343,7 @@ Created in `0080` (album, greetings, public token), `0081` (unconfirmed uploads 
 | Field | Personal? |
 |---|---|
 | `event_photos.storage_path` (photo or video file), `uploader_name` (optional), `consent_at` | **Yes** — files likely show identifiable people |
-| `event_photos.uploader_device` (0200) | **Yes — pseudonymous id.** A keyed hash (HMAC-SHA-256, 64 hex) of the random id in the guest's `album_device` cookie, made per event (`uploaderDeviceHash`, `lib/media/device.ts`): the same phone gets a different value in every album, and the raw id is never stored. Links a guest's uploads to their device so `/api/e/<token>/mine` can list and delete them. Null for uploads from before 0200. Not in the venue export |
+| `event_photos.uploader_device` (0200) | **Yes — pseudonymous id.** A keyed hash (HMAC-SHA-256, 64 hex) of the random id in the guest's `album_device` cookie, made per event (`uploaderDeviceHash`, `lib/media/device.ts`): the same phone gets a different value in every album, and the raw id is never stored. Links a guest's uploads to their device so `/api/e/<token>/mine` can list and delete them. Null for uploads from before 0200. Not in the venue export (neither is the rest of the table) |
 | `event_greetings.first_name`, `last_name`, `message`, `video_path`, `guest_id` | **Yes** |
 | `event_greetings.rsvp_answer_id` (0180) | No — a link to the pending RSVP answer the greeting was sent with; it moves to the guest the couple picks |
 | `event_albums.public_token` | Credential (the album link/QR) |
@@ -346,7 +352,7 @@ Created in `0080` (album, greetings, public token), `0081` (unconfirmed uploads 
 - **Subject:** guests who upload or send a greeting; anyone pictured.
 - **Purpose:** the couple's album of the event and greetings from guests.
 - **Lawful basis:** the uploader's consent (checkbox, `consent_at`; required by `lib/media/guest-api.ts`) for showing the files in the album; the sender's consent for a greeting; for other people pictured, the couple's/venue's legitimate interest. The venue is controller, the platform is processor (*to confirm in COMP-001*; privacy policy 1.3 states it).
-- **Access:** service role only. Guests upload through `/api/e/[token]/…` (they never see other guests' uploads; `GET …/mine` lists and `DELETE …/mine/<id>` deletes only the rows whose `uploader_device` matches the caller's `album_device` cookie, 0200) and send greetings through `/api/invite/[slug]/greetings…`; couples read, hide, delete and download through `/api/couple/album/…` and `/api/couple/greetings/…`. Files live in the **private** `event-media` bucket. Venue staff have no panel view; the venue's data export includes the rows.
+- **Access:** service role only. Guests upload through `/api/e/[token]/…` (they never see other guests' uploads; `GET …/mine` lists and `DELETE …/mine/<id>` deletes only the rows whose `uploader_device` matches the caller's `album_device` cookie, 0200) and send greetings through `/api/invite/[slug]/greetings…`; couples read, hide, delete and download through `/api/couple/album/…` and `/api/couple/greetings/…`. Files live in the **private** `event-media` bucket. Venue staff have no panel view, and the venue's data export (`lib/privacy/export.ts`) holds neither the rows nor links to the files; the couple's keepsake export carries them.
 - **Retention:** erased with the event's personal data (6 months after the event, or 30 days after a cancellation, 0170): a trigger on `events.personal_data_erased_at` deletes the rows and the token and queues the files. A per-package shorter album period exists (`runMediaRetention()`) but is **off** (`MEDIA_RETENTION_ENABLED` unset); see RETENTION.md.
 
 ### 2.12b `support_tickets` (+ `support_ticket_messages`)
@@ -436,7 +442,7 @@ All three buckets are created `public = true`. That means any object can be down
 | `menu-item-photos` | `0007_menu_item_price_photo.sql` | Dish photos (not personal) | `{venue_id}/...` | staff, via storage policies `"venue staff upload/update/delete own menu item photos"` (`is_venue_staff_for(foldername[1])`) | public: `"public read menu item photos"` |
 | `event-showcase-photos` | `0008_event_showcase_photos.sql` | **Photos of events, likely showing people** | `{venue_id}/{event_id}-{timestamp}.{ext}` (`lib/venue/showcase.ts`) | staff: none since 0109 (uploads go through a manager-gated signed URL) | public: `"public read event showcase photos"` |
 | `invitation-photos` | `0022_organizer_tools.sql` | **Couples' personal photos** (engagement/portrait) | `{event_id}-{timestamp}.{ext}` at bucket root (`uploadInvitationPhoto` in `lib/couple/invitations.ts`) | service role only (couple route) | public: `"public read invitation photos"` |
-| `event-media` (+ `event-media-uploads`) | `0080`, `0081` | **Guests' album photos/videos and video greetings** | under the event's id | service role only (signed upload URLs) | **private**: the couple's routes only (§2.12a) |
+| `event-media` (+ `event-media-uploads`) | `0080`, `0081` | **Guests' album photos/videos and video greetings** | under the event's id | service role only (signed upload URLs) | **private**: the couple's routes only (§2.12a); since 0211 also the agenda items' photos (`<event>/agenda/`), the couple's routes and the filtered public-invitation route |
 
 Observations for SEC/DATA tasks:
 
@@ -482,6 +488,7 @@ Guest browser
   ├─ GET /invite/[slug] → Vercel → service role → event_invitations + events + venues (read only)
   ├─ GET photo → Supabase Storage public URL (direct, no Vercel)
   ├─ POST /api/invite/[slug]/rsvp → Vercel → service role → event_guests (insert/update)
+  ├─ GET /api/invite/[slug]/agenda/[itemId]/photo(?g=token) → Vercel → service role → event_agenda_items + event-media signed link (307, 60 s; 404 unless the viewer may see the item)
   ├─ POST /api/invite/[slug]/greetings(/video) → Vercel → service role → event_greetings (+ event-media file)
   ├─ POST /api/e/[token]/photos|videos(/confirm) → Vercel → service role → event_photos (+ event-media file, consent required; album_device cookie → uploader_device hash)
   └─ GET /api/e/[token]/mine, DELETE /api/e/[token]/mine/[id] → Vercel → service role → the caller's own event_photos rows only

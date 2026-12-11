@@ -12,7 +12,7 @@ vi.mock("@/lib/platform-settings", () => ({
   invalidateMaintenanceCache: () => {},
 }));
 const sessions = vi.hoisted(() => ({ checkCoupleSession: vi.fn(), validateAndRenewCoupleSession: vi.fn(async () => null) }));
-vi.mock("@/lib/couple/session-verify", () => ({ ...sessions, COUPLE_ORGANIZER_SIDE_HEADER: "x-couple-organizer-side" }));
+vi.mock("@/lib/couple/session-verify", () => ({ ...sessions, COUPLE_ORGANIZER_ID_HEADER: "x-couple-organizer-id" }));
 
 import { proxy } from "@/proxy";
 
@@ -26,24 +26,43 @@ beforeEach(() => sessions.checkCoupleSession.mockReset());
 
 describe("couple access phase in proxy.ts", () => {
   it("forwards the session's phase and drops one sent by the browser", async () => {
-    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "active" } });
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", phase: "active" } });
     const res = await proxy(req("/api/couple/notes", { "x-couple-access-phase": "memories" }));
     expect(res.headers.get("x-middleware-request-x-couple-access-phase")).toBe("active");
 
-    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "memories" } });
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", phase: "memories" } });
     const after = await proxy(req("/couple/budget"));
     expect(after.headers.get("x-middleware-request-x-couple-access-phase")).toBe("memories");
   });
 
   // Group E decision 4: a read-only venue makes the couple's panel read-only.
   it("forwards the venue's read-only flag and drops one sent by the browser", async () => {
-    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "active", venueReadOnly: true } });
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", phase: "active", venueReadOnly: true } });
     const res = await proxy(req("/api/couple/notes"));
     expect(res.headers.get("x-middleware-request-x-couple-venue-read-only")).toBe("1");
 
-    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerSide: null, phase: "active", venueReadOnly: false } });
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", phase: "active", venueReadOnly: false } });
     const forged = await proxy(req("/api/couple/notes", { "x-couple-venue-read-only": "1" }));
     expect(forged.headers.get("x-middleware-request-x-couple-venue-read-only")).toBeNull();
+  });
+
+  // 0217: an organizer's own login is identified by id only.
+  it("forwards the organizer's id from the session, never one sent by the browser", async () => {
+    sessions.checkCoupleSession.mockResolvedValue({
+      session: { eventId: "e1", organizerId: "11111111-1111-4111-8111-111111111111", phase: "active" },
+    });
+    const own = await proxy(req("/api/couple/guests"));
+    expect(own.headers.get("x-middleware-request-x-couple-organizer-id")).toBe("11111111-1111-4111-8111-111111111111");
+
+    // The shared login has no organizer id: a forged header must not survive.
+    sessions.checkCoupleSession.mockResolvedValue({ session: { eventId: "e1", organizerId: null, phase: "active" } });
+    const forged = await proxy(req("/api/couple/guests", { "x-couple-organizer-id": "22222222-2222-4222-8222-222222222222" }));
+    expect(forged.headers.get("x-middleware-request-x-couple-organizer-id")).toBeNull();
+
+    // Unauthenticated + forged header: still refused.
+    sessions.checkCoupleSession.mockResolvedValue(null);
+    const none = await proxy(req("/api/couple/guests", { "x-couple-organizer-id": "22222222-2222-4222-8222-222222222222" }));
+    expect(none.status).toBe(401);
   });
 
   it("sends a closed event's page request to the login with the reason", async () => {

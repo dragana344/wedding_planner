@@ -11,6 +11,7 @@ import { COURSE_LABELS, COURSE_ORDER } from "@/lib/couple/invitation-program";
 import { getInvitationTemplate } from "@/lib/couple/invitation-templates";
 import { SIDE_LABELS, STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { dayText, type KeepsakeData } from "./types";
+import { getInvitationPalette } from "@/lib/couple/invitation-style";
 
 const FONT_DIR = path.join(process.cwd(), "assets", "fonts");
 const SERIF = "Cormorant Garamond";
@@ -173,7 +174,12 @@ function Cover({ data, title }: { data: KeepsakeData; title: string }) {
 
 function InvitationSection({ data }: { data: KeepsakeData }) {
   const invitation = data.invitation!;
-  const theme = INVITATION_PRINT[invitation.templateId] ?? INVITATION_PRINT["elegant-gold"];
+  const template = INVITATION_PRINT[invitation.templateId] ?? INVITATION_PRINT["elegant-gold"];
+  // The couple's palette (0222) replaces the template's colours, as on the web page.
+  const palette = getInvitationPalette(invitation.paletteId);
+  const theme = palette
+    ? { ...template, paper: palette.backgroundStops[0], ink: palette.textColor, muted: palette.mutedColor, line: palette.lineColor }
+    : template;
   const start = hhmm(data.startTime);
   const [y, m, d] = data.eventDate.split("-");
   return (
@@ -266,6 +272,7 @@ function GuestsSection({ data }: { data: KeepsakeData }) {
         <View key={i} style={s.tr} wrap={false}>
           <View style={{ width: "31%" }}>
             <Text style={{ fontWeight: 500 }}>{g.fullName}</Text>
+            {g.groupName ? <Text style={s.small}>{g.groupName}</Text> : null}
             {g.householdNames && g.householdNames.length > 0 ? <Text style={s.small}>Со: {g.householdNames.join(", ")}</Text> : null}
             {g.allergies ? <Text style={s.small}>Алергии: {g.allergies}</Text> : null}
             {g.comment ? <Text style={[s.small, { fontStyle: "normal" }]}>„{g.comment}“</Text> : null}

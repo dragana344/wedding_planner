@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NewEventWizard } from "@/components/venue/events/NewEventWizard";
 import { ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
@@ -118,10 +118,17 @@ async function goToMenuStep() {
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
 }
 
+/** The "Организатор" step's required fields besides the login: name and e-mail. */
+async function fillOrganizerContact() {
+  await userEvent.type(screen.getByLabelText(/^Име и презиме/), "Ана Петрова");
+  await userEvent.type(screen.getByLabelText(/^Е-пошта/), "ana.petrova@example.com");
+}
+
 /** From the menu step through to "Креирај настан", clicked. */
 async function finishFromMenuStep() {
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
   await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
+  await fillOrganizerContact();
   await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
   await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
@@ -178,6 +185,7 @@ async function fillThroughToSubmit(opts: {
   // The username field is pre-filled by the name's transliterated
   // suggestion, so typing into it must clear that first instead of
   // appending to it.
+  await fillOrganizerContact();
   if (opts.username) {
     const usernameField = screen.getByLabelText(/корисничко име/i);
     await userEvent.clear(usernameField);
@@ -189,6 +197,13 @@ async function fillThroughToSubmit(opts: {
   if (opts.email) await userEvent.type(screen.getByLabelText(/^Е-пошта/), opts.email);
   if (opts.phone) await userEvent.type(screen.getByLabelText(/^Телефон/), opts.phone);
   return date;
+}
+
+/** A wedding driven up to (and showing) the "Организатор" step. */
+async function fillThroughToSubmitStopAtOrganizers() {
+  await goToMenuStep();
+  await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+  await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
 }
 
 describe("NewEventWizard", () => {
@@ -231,7 +246,9 @@ describe("NewEventWizard", () => {
         room_layouts: { r1: [] },
         menu_template_ids: [],
         contacts: { contact_email: "couple@example.com", contact_email_2: null, contact_phone: "070 123 456" },
-        credentials: { username: "ivana-petar", password: "a-strong-password" },
+        organizers: [
+          { full_name: "Ана Петрова", email: "ana.petrova@example.com", username: "ivana-petar", password: "a-strong-password" },
+        ],
         total_price: null,
         deposit_paid: null,
       },
@@ -245,6 +262,61 @@ describe("NewEventWizard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Кон настаните" }));
     expect(onCreated).toHaveBeenCalled();
+  });
+
+  it("the organizer step: a second organizer is added on request, hides the role already taken, and both logins show on the success screen", async () => {
+    const createSpy = vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockResolvedValue({ id: "e-two" });
+    const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
+    renderWizard({ rooms: [room], menuTemplates: [], onCreated: vi.fn() });
+    await fillThroughToSubmitStopAtOrganizers();
+
+    await userEvent.type(screen.getByLabelText(/^Име и презиме/), "Ана Петрова");
+    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "ana@example.com");
+    await userEvent.selectOptions(screen.getByLabelText("Улога"), "bride");
+    const first = screen.getByLabelText(/корисничко име/i);
+    await userEvent.clear(first);
+    await userEvent.type(first, "ana");
+    await userEvent.type(screen.getByLabelText(/^лозинка/i), "first-strong-pw");
+
+    await userEvent.click(screen.getByRole("button", { name: "Додади втор организатор (по желба)" }));
+    const [, name2] = screen.getAllByLabelText(/^Име и презиме/);
+    await userEvent.type(name2, "Петар Петров");
+    const [, email2] = screen.getAllByLabelText(/^Е-пошта/);
+    await userEvent.type(email2, "petar@example.com");
+    // The bride is taken by the first organizer: the second can only be the groom or unmarked.
+    const [, role2] = screen.getAllByLabelText("Улога");
+    expect(within(role2).queryByRole("option", { name: "Невеста" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(role2, "groom");
+    const [, user2] = screen.getAllByLabelText(/корисничко име/i);
+    await userEvent.clear(user2);
+    await userEvent.type(user2, "petar");
+    const [, pass2] = screen.getAllByLabelText(/^лозинка/i);
+    await userEvent.type(pass2, "second-strong-pw");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
+    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalled());
+    const sent = createSpy.mock.calls[0][0];
+    expect(sent).not.toHaveProperty("credentials");
+    expect(sent.organizers).toEqual([
+      { full_name: "Ана Петрова", email: "ana@example.com", party: "bride", username: "ana", password: "first-strong-pw" },
+      { full_name: "Петар Петров", email: "petar@example.com", party: "groom", username: "petar", password: "second-strong-pw" },
+    ]);
+    expect(await screen.findByText("НАСТАНОТ Е КРЕИРАН")).toBeInTheDocument();
+    for (const text of ["ana", "first-strong-pw", "petar", "second-strong-pw"]) expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it("the organizer step blocks moving on without the organizer's name and e-mail", async () => {
+    const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
+    renderWizard({ rooms: [room], menuTemplates: [], onCreated: vi.fn() });
+    await fillThroughToSubmitStopAtOrganizers();
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Внесете име и презиме.");
+    await userEvent.type(screen.getByLabelText(/^Име и презиме/), "Ана");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Внесете е-пошта.");
   });
 
   it("sends seating_mode: mini when the mini-event card is picked instead (Project A §1)", async () => {
@@ -266,6 +338,7 @@ describe("NewEventWizard", () => {
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // menu -> price
     await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
+    await fillOrganizerContact();
     const usernameField = screen.getByLabelText(/корисничко име/i);
     await userEvent.clear(usernameField);
     await userEvent.type(usernameField, "ana-petar");
@@ -485,7 +558,8 @@ describe("NewEventWizard", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
     await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
-    await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
+    await fillOrganizerContact();
+  await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
     await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
@@ -627,7 +701,8 @@ describe("NewEventWizard", () => {
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // menu -> price
     await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
-    await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
+    await fillOrganizerContact();
+  await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
     await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
@@ -712,6 +787,7 @@ describe("NewEventWizard", () => {
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // menu -> price
     await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
+    await fillOrganizerContact();
     const usernameField = screen.getByLabelText(/корисничко име/i);
     await userEvent.clear(usernameField);
     await userEvent.type(usernameField, "ana-marko");

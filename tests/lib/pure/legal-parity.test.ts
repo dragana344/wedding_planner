@@ -47,7 +47,7 @@ describe.each(Object.entries(docs))("%s: MK and EN parity", (_name, doc) => {
 
   it("carries the version and date", () => {
     for (const d of [doc.mk, doc.en]) {
-      expect(d.lastUpdated).toBe("2026-11-18");
+      expect(d.lastUpdated).toBe("2026-12-09");
       expect(d.lastUpdated).toBe(LEGAL_LAST_UPDATED);
       expect(d.version).toBe(LEGAL_VERSION);
     }
@@ -173,7 +173,6 @@ describe("stated facts match the system", () => {
       "components/venue/dashboard/ManagersSection.tsx",
       "components/venue/dashboard/SettingsClient.tsx",
       "components/venue/onboarding/FirstLoginPassword.tsx",
-      "components/couple/guests/CoOrganizersPanel.tsx",
     ]) {
       const src = read(file);
       // (Settings' minLength={4} is the layout-lock PIN, not a password.)

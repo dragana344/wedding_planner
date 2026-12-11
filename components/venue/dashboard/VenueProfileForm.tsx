@@ -5,21 +5,27 @@ import { checkLogoFile, LOGO_TYPE_ERROR } from "@/lib/venue/venue-profile";
 import { removeLogo, saveVenueProfile, uploadLogo } from "@/lib/venue/settings-client";
 import { errorMessage } from "@/lib/venue/user-error";
 
-/** Settings → venue profile (B10): address, phone and the logo used on printed plans and invitations. */
+/** Settings → venue profile (B10): address, phone, e-mail, website (0215, the last three shown to the couple on "Благодарност") and the logo used on printed plans and invitations. */
 export function VenueProfileForm({
   managerToken = null,
   address: initialAddress,
   phone: initialPhone,
+  contactEmail: initialEmail = null,
+  website: initialWebsite = null,
   logoUrl: initialLogoUrl,
 }: {
   /** The owner's elevation token; the server refuses anyone else (spec D4). */
   managerToken?: string | null;
   address: string | null;
   phone: string | null;
+  contactEmail?: string | null;
+  website?: string | null;
   logoUrl: string | null;
 }) {
   const [address, setAddress] = useState(initialAddress ?? "");
   const [phone, setPhone] = useState(initialPhone ?? "");
+  const [contactEmail, setContactEmail] = useState(initialEmail ?? "");
+  const [website, setWebsite] = useState(initialWebsite ?? "");
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl);
   const [status, setStatus] = useState<string | null>(null);
   const [logoStatus, setLogoStatus] = useState<string | null>(null);
@@ -31,7 +37,7 @@ export function VenueProfileForm({
     setStatus(null);
     setSaving(true);
     try {
-      await saveVenueProfile({ address, phone }, managerToken);
+      await saveVenueProfile({ address, phone, contactEmail, website }, managerToken);
       setStatus("Зачувано.");
     } catch (err) {
       setStatus(errorMessage(err, "Не успеа зачувувањето. Обидете се повторно."));
@@ -67,7 +73,7 @@ export function VenueProfileForm({
   }
 
   return (
-    <form onSubmit={save} className="ev-form">
+    <form onSubmit={save} className="ev-form" noValidate>
       <div className="ev-form-grid">
         <div className="ev-field ev-field-wide">
           <label className="lab-s" htmlFor="venue-address">
@@ -80,6 +86,27 @@ export function VenueProfileForm({
             Телефон
           </label>
           <input id="venue-phone" className="fld" type="tel" maxLength={50} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        </div>
+        <div className="ev-field">
+          <label className="lab-s" htmlFor="venue-email">
+            Контакт е-пошта
+          </label>
+          <input id="venue-email" className="fld" type="email" maxLength={254} value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+        </div>
+        <div className="ev-field">
+          <label className="lab-s" htmlFor="venue-website">
+            Веб-адреса
+          </label>
+          <input
+            id="venue-website"
+            className="fld"
+            type="url"
+            inputMode="url"
+            placeholder="https://"
+            maxLength={300}
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+          />
         </div>
         <div className="ev-field">
           <label className="lab-s" htmlFor="venue-logo">
@@ -99,6 +126,9 @@ export function VenueProfileForm({
         </div>
       ) : null}
       {logoStatus ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{logoStatus}</p> : null}
+      <p className="ev-hint" style={{ margin: 0 }}>
+        Адресата, телефонот, е-поштата и веб-адресата ги гледа парот на последниот екран „Благодарност“. Празно поле не се прикажува.
+      </p>
       <button className="btn btn-gold" type="submit" disabled={saving}>
         {saving ? "Се зачувува..." : "Зачувај профил"}
       </button>

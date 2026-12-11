@@ -4,9 +4,13 @@ import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
 import { guestMenuMeals, isGuestDone, menuSplitFits, NO_MEAL_OVER_CHILDREN_ERROR, validateMenuCounts, type MenuCounts } from "@/lib/couple/guest-menus";
 import { CHILDREN_OVER_PARTY_ERROR } from "@/lib/couple/rsvp-answer-view";
 import { StaleError, isStale } from "@/lib/api/stale";
+import { eventHasFeature } from "@/lib/entitlements/server";
+import type { GuestSeatMap } from "@/lib/couple/guest-filters";
 
 export type RsvpStatus = "invited" | "confirmed" | "declined" | "pending" | "later";
-export type GuestSide = "bride" | "groom";
+export type GuestSide = "bride" | "groom" | "shared";
+/** 0211: 'all_day' guests see the whole programme; 'restaurant_only' guests only the restaurant items. */
+export type GuestAttendance = "all_day" | "restaurant_only";
 export type InvitationChannel = "whatsapp" | "viber" | "sms" | "email" | "link";
 
 export interface Guest {
@@ -45,6 +49,18 @@ export interface Guest {
    * save made from an older version is refused.
    */
   updated_at?: string;
+  /** 0223: when the last reminder email to this guest failed (cleared once one goes out); null if none failed. */
+  reminder_failed_at?: string | null;
+  /**
+   * 0209: the couple typed this guest in by hand ("Рачно додаден гост"); false
+   * for a guest imported from a file or who answered through the shared
+   * link ("дигитален").
+   */
+  added_manually?: boolean;
+  /** 0211: with the couple all day, or only at the restaurant (decides which agenda items the invitation shows). */
+  attendance?: GuestAttendance;
+  /** 0229: free-text group / family name ("Семејство Петровски"); null when the guest is in none. Never on the public invitation. */
+  group_name?: string | null;
 }
 
 export interface GuestInput {
@@ -55,6 +71,10 @@ export interface GuestInput {
   side: GuestSide | null;
   email?: string | null;
   invited_party_size?: number | null;
+  /** Left out = unchanged on an edit, 'all_day' on a new guest. */
+  attendance?: GuestAttendance;
+  /** Left out = unchanged on an edit; '' / spaces / null clear it. Normalised on write (`normalizeGroupName`). */
+  group_name?: string | null;
 }
 
 export interface GuestStats {
@@ -103,9 +123,25 @@ export interface GuestSeat {
   room_name: string | null;
 }
 
+export const GROUP_NAME_MAX = 60;
+
+/** Trims, collapses inner whitespace, '' -> null, cuts to 60. `undefined` stays `undefined` (= leave unchanged). */
+export function normalizeGroupName(value: string | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  const clean = value.replace(/\s+/g, " ").trim().slice(0, GROUP_NAME_MAX).trim();
+  return clean === "" ? null : clean;
+}
+
+/** `input` with its group name normalised (and left out when it was left out). */
+function withGroup<T extends { group_name?: string | null }>(input: T): T {
+  if (input.group_name === undefined) return input;
+  return { ...input, group_name: normalizeGroupName(input.group_name) };
+}
+
 // One literal (not concatenated) so supabase-js can type the rows.
 export const GUEST_COLUMNS =
-  "id, event_id, full_name, phone, party_size, rsvp_status, notes, side, rsvp_changed_via_link_at, rsvp_previous_status, invite_token, email, children_count, allergies, rsvp_comment, invitation_sent_at, invitation_channel, household_names, invited_party_size, no_meal_count, menu_rechoose_at, updated_at, event_guest_menu_counts(menu_template_id, count)";
+  "id, event_id, full_name, phone, party_size, rsvp_status, notes, side, rsvp_changed_via_link_at, rsvp_previous_status, invite_token, email, children_count, allergies, rsvp_comment, invitation_sent_at, invitation_channel, household_names, invited_party_size, no_meal_count, menu_rechoose_at, updated_at, reminder_failed_at, added_manually, attendance, group_name, event_guest_menu_counts(menu_template_id, count)";
 
 type GuestRow = Omit<Guest, "menu_counts"> & { event_guest_menu_counts: { menu_template_id: string; count: number }[] | null };
 
@@ -129,11 +165,18 @@ export async function listGuests(eventId: string): Promise<Guest[]> {
   return checkListBound(data as unknown as GuestRow[], "event_guests").map(toGuest);
 }
 
-export async function addGuest(eventId: string, input: GuestInput): Promise<Guest> {
+/** What the couple can say about a guest they add by hand (pack D): coming, not coming, or not yet known ("pending", as before). */
+export type AddGuestStatus = Extract<RsvpStatus, "confirmed" | "declined" | "pending">;
+
+/**
+ * The couple's own "Нов гостин": marked as added by hand (0209) and, when the
+ * couple already knows, with the answer they chose.
+ */
+export async function addGuest(eventId: string, input: GuestInput & { rsvp_status?: AddGuestStatus }): Promise<Guest> {
   const client = createServiceRoleClient();
   const { data, error } = await client
     .from("event_guests")
-    .insert({ event_id: eventId, ...input })
+    .insert({ event_id: eventId, ...withGroup(input), added_manually: true })
     .select(GUEST_COLUMNS)
     .single();
   if (error) throw error;
@@ -163,7 +206,7 @@ export async function updateGuest(eventId: string, guestId: string, input: Guest
   const dropSplit = split > input.party_size;
   if (dropSplit && current.rsvp_status === "confirmed") throw new Error(MENUS_OVER_PARTY_ERROR);
 
-  let query = client.from("event_guests").update(input).eq("id", guestId).eq("event_id", eventId);
+  let query = client.from("event_guests").update(withGroup(input)).eq("id", guestId).eq("event_id", eventId);
   if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
   const { data, error } = await query.select(GUEST_COLUMNS).maybeSingle();
   if (error) throw error;
@@ -285,6 +328,24 @@ export async function flagGuestsToRechooseMenus(eventId: string): Promise<number
   return ids.length;
 }
 
+/**
+ * One atomic update: every guest of the event whose group is exactly
+ * `groupName` gets `attendance`; returns how many rows changed. `updated_at`
+ * moves through the table's touch trigger (as for a single edit). Like the
+ * single attendance edit, it does not move the venue's numbers, so the caller
+ * raises no numbers-change mark.
+ */
+export async function setGroupAttendance(eventId: string, groupName: string, attendance: GuestAttendance): Promise<number> {
+  const { data, error } = await createServiceRoleClient()
+    .from("event_guests")
+    .update({ attendance })
+    .eq("event_id", eventId)
+    .eq("group_name", groupName)
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length;
+}
+
 export async function updateGuestSide(eventId: string, guestId: string, side: GuestSide | null): Promise<Guest> {
   const client = createServiceRoleClient();
   const { data, error } = await client
@@ -296,20 +357,6 @@ export async function updateGuestSide(eventId: string, guestId: string, side: Gu
     .single();
   if (error) throw error;
   return toGuest(data as unknown as GuestRow);
-}
-
-export const OTHER_SIDE_ERROR = "Како ко-организатор можете да менувате само гости од вашата страна.";
-
-/**
- * A12: a co-organizer sees every guest but manages only their own side's.
- * `organizerSide` is null for the couple's own login, which may do anything.
- */
-export async function assertGuestOnSide(eventId: string, guestId: string, organizerSide: GuestSide | null): Promise<void> {
-  if (!organizerSide) return;
-  const client = createServiceRoleClient();
-  const { data, error } = await client.from("event_guests").select("side").eq("id", guestId).eq("event_id", eventId).maybeSingle();
-  if (error) throw error;
-  if (data && data.side !== organizerSide) throw new Error(OTHER_SIDE_ERROR);
 }
 
 /**
@@ -336,6 +383,10 @@ export interface GuestImportInput {
   party_size: number;
   /** 0181: optional "Деца" column, never more than the party. */
   children_count?: number;
+  /** 0211: left out = 'all_day' (the column's default). */
+  attendance?: GuestAttendance;
+  /** 0229: the CSV's group / family column (normalised on write). */
+  group_name?: string | null;
 }
 
 /**
@@ -368,7 +419,7 @@ export async function importGuests(
     const client = createServiceRoleClient();
     const { error } = await client
       .from("event_guests")
-      .insert(fresh.map((r) => ({ event_id: eventId, ...r, full_name: r.full_name.trim() })), { defaultToNull: false });
+      .insert(fresh.map((r) => ({ event_id: eventId, ...withGroup(r), full_name: r.full_name.trim() })), { defaultToNull: false });
     if (error) throw error;
   }
   return { imported: fresh.length, skipped: skippedNames.length, skippedNames: skippedNames.slice(0, IMPORT_SKIPPED_NAMES_MAX) };
@@ -430,6 +481,68 @@ export async function getEventMenuNames(eventId: string): Promise<{ id: string; 
     .map((l) => (Array.isArray(l.menu_templates) ? l.menu_templates[0] : l.menu_templates))
     .filter((t): t is T => Boolean(t))
     .sort((a, b) => a.name.localeCompare(b.name, "mk") || a.id.localeCompare(b.id));
+}
+
+const SEAT_PAGES_MAX = 20;
+
+/**
+ * Where every seated guest sits, for the list's table filter and the print
+ * and Excel exports: one bounded read of the seating assignments plus the
+ * table labels of the rooms they are in (prefixed with the room's name when the
+ * seats span several rooms). Empty when the seating plan is not
+ * there (or `guest_seat`'s sibling function is missing). A table with no
+ * label is "Маса N", as everywhere else.
+ */
+export async function listGuestSeats(eventId: string): Promise<GuestSeatMap> {
+  const client = createServiceRoleClient();
+  // One row per chair, so a big event can pass the API's page size: read every
+  // page (ordered, so the pages line up) rather than cut the list silently.
+  type SeatRow = { guest_id: string | null; room_id: string; layout_element_id: string; seat_number: number };
+  const rows: SeatRow[] = [];
+  for (let page = 0; page < SEAT_PAGES_MAX; page++) {
+    const { data, error } = await client
+      .from("event_seat_assignments")
+      .select("guest_id, room_id, layout_element_id, seat_number")
+      .eq("event_id", eventId)
+      .not("guest_id", "is", null)
+      .order("id")
+      .range(page * MAX_LIST_ROWS, (page + 1) * MAX_LIST_ROWS - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < MAX_LIST_ROWS) break;
+  }
+  rows.sort((a, b) => a.seat_number - b.seat_number);
+  const roomIds = [...new Set(rows.map((r) => r.room_id))];
+  const [roomNames, results] = await Promise.all([
+    roomIds.length > 1 ? client.from("rooms").select("id, name").in("id", roomIds) : Promise.resolve({ data: [], error: null }),
+    Promise.all(roomIds.map((roomId) => client.rpc("event_room_tables", { p_event_id: eventId, p_room_id: roomId }))),
+  ]);
+  if (roomNames.error) throw roomNames.error;
+  const roomName = new Map((roomNames.data ?? []).map((r) => [r.id, r.name]));
+  const labels = new Map<string, string>();
+  results.forEach((result, i) => {
+    if (result.error) {
+      if (MISSING_FUNCTION.has(result.error.code)) return;
+      throw result.error;
+    }
+    // "Маса 1" is numbered per room, so with several rooms the room is part of the name.
+    const prefix = roomIds.length > 1 ? `${roomName.get(roomIds[i]) ?? "Сала"}: ` : "";
+    for (const t of (result.data ?? []) as { element_id: string; label: string | null; ord: number }[]) {
+      labels.set(t.element_id, `${prefix}${t.label ?? `Маса ${t.ord}`}`);
+    }
+  });
+  const map: GuestSeatMap = {};
+  for (const r of rows) {
+    const table = labels.get(r.layout_element_id);
+    if (!table || !r.guest_id) continue;
+    (map[r.guest_id] ??= []).push({ table, seat: r.seat_number });
+  }
+  return map;
+}
+
+/** `listGuestSeats` when the event's package includes seating, else nobody is seated. */
+export async function loadGuestSeats(eventId: string): Promise<GuestSeatMap> {
+  return (await eventHasFeature(eventId, "seating")) ? listGuestSeats(eventId) : {};
 }
 
 /** Postgres/PostgREST codes for "no such function": seating has not shipped `guest_seat()` yet. */

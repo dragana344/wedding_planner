@@ -7,6 +7,8 @@ import { getEventFeatures } from "@/lib/entitlements/server";
 import { videoSecondsLimit } from "@/lib/media/limits";
 import "@/components/album/guest-album.css";
 import { getEventBranding } from "@/lib/venue/branding";
+import { getEventThemeId } from "@/lib/couple/event-theme-server";
+import { getEventTheme } from "@/lib/couple/event-theme";
 
 // The guests' QR page (C1, 0151): photos and videos for the shared album. No
 // login, the token in the link is the key. Greetings come with the invitation.
@@ -31,9 +33,13 @@ export default async function GuestAlbumPage({ params }: { params: Promise<{ tok
   const features = await getEventFeatures(album.eventId).catch(() => null);
   // The venue's logo and colour, when its plan includes branding (0087).
   const brand = await getEventBranding(album.eventId);
-  const brandStyle = brand.vars
-    ? ({ "--ga-gold": brand.vars["--gold"], "--ga-gold-dark": brand.vars["--gold-text"] } as React.CSSProperties)
-    : undefined;
+  // The couple's own colour for the event wins over the venue's accent here.
+  const picked = getEventTheme(await getEventThemeId(album.eventId).catch(() => null));
+  const brandStyle = picked
+    ? ({ "--ga-gold": picked.gold, "--ga-gold-dark": picked.goldDark } as React.CSSProperties)
+    : brand.vars
+      ? ({ "--ga-gold": brand.vars["--gold"], "--ga-gold-dark": brand.vars["--gold-text"] } as React.CSSProperties)
+      : undefined;
 
   return (
     <main className="ga-page" style={brandStyle}>

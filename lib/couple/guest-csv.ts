@@ -1,7 +1,7 @@
 // Guest list CSV export and import (A20). Pure, so it is unit-tested without a
 // database and runs on either side.
-import type { Guest, GuestSide } from "@/lib/couple/guests";
-import { SIDE_LABELS, STATUS_LABELS } from "@/lib/couple/guest-labels";
+import type { Guest, GuestAttendance, GuestSide } from "@/lib/couple/guests";
+import { ATTENDANCE_LABELS, SIDE_LABELS, STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { guestMenuMeals } from "@/lib/couple/guest-menus";
 import { CHILDREN_OVER_PARTY_ERROR } from "@/lib/couple/rsvp-answer-view";
 
@@ -17,6 +17,10 @@ export interface GuestImportRow {
   party_size: number;
   /** 0181: optional "Деца" column (an exported list carries it); never more than the party. */
   children_count?: number;
+  /** 0211: optional "Присуство" column; left out = 'all_day'. */
+  attendance?: GuestAttendance;
+  /** Free-text group / family name (≤60, spaces collapsed); left out = none. */
+  group_name?: string | null;
 }
 
 export interface GuestImportError {
@@ -28,7 +32,7 @@ export interface GuestImportError {
 // ---------------------------------------------------------------------------
 // Export
 
-const HEADER_BEFORE_MENUS = ["Име и презиме", "Телефон", "Email", "Страна", "Лица", "Деца", "Деца без оброк", "Статус"];
+const HEADER_BEFORE_MENUS = ["Име и презиме", "Телефон", "Email", "Страна", "Група", "Лица", "Деца", "Деца без оброк", "Статус", "Присуство"];
 const HEADER_AFTER_MENUS = ["Алергии", "Коментар", "Покана испратена", "Доаѓаат со"];
 
 /** A spreadsheet runs a cell starting with one of these as a formula. */
@@ -61,10 +65,12 @@ export function guestsToCsv(guests: readonly Guest[], menus: readonly { id: stri
       g.phone,
       g.email,
       g.side ? SIDE_LABELS[g.side] : null,
+      g.group_name ?? null,
       g.party_size,
       g.children_count,
       g.no_meal_count ?? 0,
       STATUS_LABELS[g.rsvp_status] ?? g.rsvp_status,
+      ATTENDANCE_LABELS[g.attendance ?? "all_day"],
       ...menus.map((m) => menuCount(g, m.id)),
       g.allergies,
       g.rsvp_comment,
@@ -136,6 +142,10 @@ const HEADER_ALIASES: Record<string, Column> = {
   "емаил": "email",
   "страна": "side",
   side: "side",
+  "група": "group_name",
+  "семејство": "group_name",
+  group: "group_name",
+  family: "group_name",
   "лица": "party_size",
   "број на лица": "party_size",
   party_size: "party_size",
@@ -144,6 +154,8 @@ const HEADER_ALIASES: Record<string, Column> = {
   "деца": "children_count",
   children: "children_count",
   children_count: "children_count",
+  "присуство": "attendance",
+  attendance: "attendance",
 };
 
 const SIDE_VALUES: Record<string, GuestSide> = {
@@ -155,7 +167,25 @@ const SIDE_VALUES: Record<string, GuestSide> = {
   "младоженецот": "groom",
   "страна на младоженецот": "groom",
   groom: "groom",
+  "заедничка": "shared",
+  "заедничко": "shared",
+  "заедничка страна": "shared",
+  shared: "shared",
+  both: "shared",
 };
+
+export const GROUP_NAME_MAX = 60;
+
+/**
+ * What the "Присуство" cell means: the export's own labels, plus the stored
+ * values. Empty and "Целодневен" are 'all_day'; anything else is not understood.
+ */
+function parseAttendance(text: string): GuestAttendance | null {
+  const value = text.trim().toLowerCase();
+  if (value === "" || value === ATTENDANCE_LABELS.all_day.toLowerCase() || value === "all_day") return "all_day";
+  if (value === ATTENDANCE_LABELS.restaurant_only.toLowerCase() || value === "restaurant_only") return "restaurant_only";
+  return null;
+}
 
 /** Undo the export's formula guard ("'=x" -> "=x"); the database stores text only. */
 function unguard(value: string): string {
@@ -167,7 +197,7 @@ function unguard(value: string): string {
  * party size optional, in any order, with Macedonian or English headers and a
  * comma, semicolon or tab delimiter. Bad lines are reported, good ones kept.
  */
-export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: GuestImportError[] } {
+export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: GuestImportError[]; warnings?: GuestImportError[] } {
   const text = input.replace(/^﻿/, "");
   const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
   const delimiter = [";", "\t", ","].reduce((best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best), ",");
@@ -185,6 +215,8 @@ export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: 
 
   const rows: GuestImportRow[] = [];
   const errors: GuestImportError[] = [];
+  // Lines that were imported, but with something not understood (they do not stop the import).
+  const warnings: GuestImportError[] = [];
   body.forEach((record, index) => {
     if (!record.some((v) => v.trim() !== "")) return;
     const line = index + 2;
@@ -215,12 +247,31 @@ export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: 
 
     const sideText = get("side").toLowerCase();
     const side = sideText ? SIDE_VALUES[sideText] : null;
-    if (side === undefined) return void errors.push({ line, message: "Страната мора да е „невеста“ или „младоженец“." });
+    if (side === undefined) return void errors.push({ line, message: "Страната мора да е „невеста, младоженец или заедничка“." });
 
     const phone = get("phone");
     if (phone.length > 50) return void errors.push({ line, message: "Телефонот е предолг." });
 
-    rows.push({ full_name: fullName, phone: phone || null, email: email || null, side, party_size: partySize, ...(children > 0 ? { children_count: children } : {}) });
+    const attendance = parseAttendance(get("attendance"));
+    if (attendance === null) warnings.push({ line, message: `Присуството „${get("attendance")}“ не е разбрано, па е внесено како „${ATTENDANCE_LABELS.all_day}“.` });
+
+    const groupRaw = get("group_name").replace(/\s+/g, " ").trim();
+    let groupName = groupRaw;
+    if (groupRaw.length > GROUP_NAME_MAX) {
+      groupName = groupRaw.slice(0, GROUP_NAME_MAX).trim();
+      warnings.push({ line, message: `Групата е подолга од ${GROUP_NAME_MAX} знаци и е скратена.` });
+    }
+
+    rows.push({
+      full_name: fullName,
+      phone: phone || null,
+      email: email || null,
+      side,
+      ...(groupName ? { group_name: groupName } : {}),
+      party_size: partySize,
+      ...(children > 0 ? { children_count: children } : {}),
+      ...(attendance === "restaurant_only" ? { attendance } : {}),
+    });
   });
-  return { rows, errors };
+  return { rows, errors, ...(warnings.length > 0 ? { warnings } : {}) };
 }

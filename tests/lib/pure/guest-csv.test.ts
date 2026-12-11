@@ -31,8 +31,8 @@ describe("guestsToCsv (A20)", () => {
     const csv = guestsToCsv([base], menus);
     expect(csv.startsWith("﻿")).toBe(true);
     const [header, line] = csv.slice(1).split("\r\n");
-    expect(header).toBe("Име и презиме;Телефон;Email;Страна;Лица;Деца;Деца без оброк;Статус;Класично;Посно;Алергии;Коментар;Покана испратена;Доаѓаат со");
-    expect(line).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;3;1;0;Потврден;2;1;ореви;"Доаѓаме, ""со радост""";Да (viber);');
+    expect(header).toBe("Име и презиме;Телефон;Email;Страна;Група;Лица;Деца;Деца без оброк;Статус;Присуство;Класично;Посно;Алергии;Коментар;Покана испратена;Доаѓаат со");
+    expect(line).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;;3;1;0;Потврден;Целодневен;2;1;ореви;"Доаѓаме, ""со радост""";Да (viber);');
   });
 
   it("0179: lists the names of the people coming with the guest in the last column", () => {
@@ -42,12 +42,12 @@ describe("guestsToCsv (A20)", () => {
 
   it("has a column per menu, blank for zero, and the party size under a single menu", () => {
     const zero = { ...base, menu_counts: { "m-classic": 3 } };
-    expect(guestsToCsv([zero], menus).split("\r\n")[1]).toContain(";Потврден;3;;ореви");
+    expect(guestsToCsv([zero], menus).split("\r\n")[1]).toContain(";Потврден;Целодневен;3;;ореви");
     const single = guestsToCsv([base], [{ id: "m-classic", name: "Класично" }]).split("\r\n");
-    expect(single[0]).toContain("Статус;Класично;Алергии");
-    expect(single[1]).toContain(";Потврден;3;ореви");
+    expect(single[0]).toContain("Статус;Присуство;Класично;Алергии");
+    expect(single[1]).toContain(";Потврден;Целодневен;3;ореви");
     const declined = guestsToCsv([{ ...base, rsvp_status: "declined" }], [{ id: "m-classic", name: "Класично" }]).split("\r\n")[1];
-    expect(declined).toContain(";Одбиен;;ореви");
+    expect(declined).toContain(";Одбиен;Целодневен;;ореви");
   });
 
   it("never exports the personal invite token", () => {
@@ -67,14 +67,14 @@ describe("guestsToCsv (A20)", () => {
     const line = guestsToCsv([
       { ...base, phone: null, email: null, side: null, menu_counts: {}, allergies: null, rsvp_comment: null, invitation_sent_at: null, invitation_channel: null, rsvp_status: "later" },
     ]).split("\r\n")[1];
-    expect(line).toBe("Ана Петровска;;;;3;1;0;Ќе одговори подоцна;;;Не;");
+    expect(line).toBe("Ана Петровска;;;;;3;1;0;Ќе одговори подоцна;Целодневен;;;Не;");
   });
 
   it("0181: a kept choice of a guest who is not coming is left out; a single menu counts the party but the children without a meal", () => {
     const declined = guestsToCsv([{ ...base, rsvp_status: "declined" }], menus).split("\r\n")[1];
-    expect(declined).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;3;1;0;Одбиен;;;ореви;"Доаѓаме, ""со радост""";Да (viber);');
+    expect(declined).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;;3;1;0;Одбиен;Целодневен;;;ореви;"Доаѓаме, ""со радост""";Да (viber);');
     const single = guestsToCsv([{ ...base, menu_counts: {}, no_meal_count: 1 }], [menus[0]]).split("\r\n")[1];
-    expect(single).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;3;1;1;Потврден;2;ореви;"Доаѓаме, ""со радост""";Да (viber);');
+    expect(single).toBe('Ана Петровска;070 111 222;ana@example.mk;Невеста;;3;1;1;Потврден;Целодневен;2;ореви;"Доаѓаме, ""со радост""";Да (viber);');
   });
 });
 
@@ -121,7 +121,7 @@ describe("parseGuestCsv (A20)", () => {
       { line: 3, message: "Недостасува име." },
       { line: 4, message: "Бројот на лица мора да е од 1 до 100." },
       { line: 5, message: "Неважечки email." },
-      { line: 6, message: "Страната мора да е „невеста“ или „младоженец“." },
+      { line: 6, message: "Страната мора да е „невеста, младоженец или заедничка“." },
     ]);
   });
 
@@ -133,5 +133,70 @@ describe("parseGuestCsv (A20)", () => {
 
   it("skips blank lines", () => {
     expect(parseGuestCsv("Име и презиме\n\nАна\n   \n").rows).toHaveLength(1);
+  });
+});
+
+describe("Присуство in the CSV (D4)", () => {
+  it("exports the label of each guest's attendance", () => {
+    const lines = guestsToCsv([{ ...base, attendance: "restaurant_only" }, { ...base, full_name: "Втор", attendance: "all_day" }, { ...base, full_name: "Трет" }], menus).split("\r\n");
+    expect(lines[1]).toContain(";Потврден;Само ресторан;");
+    expect(lines[2]).toContain(";Потврден;Целодневен;");
+    expect(lines[3]).toContain(";Потврден;Целодневен;");
+  });
+
+  it("round trip: export then import gives the same attendance", () => {
+    const guests = [{ ...base, full_name: "Рест", attendance: "restaurant_only" as const }, { ...base, full_name: "Цел", attendance: "all_day" as const }];
+    const { rows, errors, warnings } = parseGuestCsv(guestsToCsv(guests, menus));
+    expect(errors).toEqual([]);
+    expect(warnings).toBeUndefined();
+    expect(rows.map((r) => [r.full_name, r.attendance ?? "all_day"])).toEqual([["Рест", "restaurant_only"], ["Цел", "all_day"]]);
+  });
+
+  it("reads Присуство / Attendance, treats empty and Целодневен as all_day, and warns about an unknown value without failing", () => {
+    const { rows, errors, warnings } = parseGuestCsv("Име и презиме;Присуство\nА;Само ресторан\nБ;\nВ;Целодневен\nГ;Вечера\n");
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => r.attendance)).toEqual(["restaurant_only", undefined, undefined, undefined]);
+    expect(warnings).toEqual([{ line: 5, message: expect.stringContaining("Вечера") }]);
+    expect(parseGuestCsv("Name;Attendance\nA;restaurant_only\n").rows[0].attendance).toBe("restaurant_only");
+  });
+});
+
+describe("group and shared side (CSV)", () => {
+  it("exports the Група column and the Заедничка side, with the formula guard", () => {
+    const [header, line, guarded] = guestsToCsv([
+      { ...base, side: "shared", group_name: "Колеги од работа" },
+      { ...base, id: "g2", group_name: "=1+1" },
+    ])
+      .slice(1)
+      .split("\r\n");
+    expect(header.split(";").slice(3, 6)).toEqual(["Страна", "Група", "Лица"]);
+    expect(line).toContain(";Заедничка;Колеги од работа;3;");
+    expect(guarded).toContain(";Невеста;'=1+1;3;");
+  });
+
+  it("imports the shared side (every accepted spelling) and a normalised group", () => {
+    const text = "Име и презиме;Страна;Група\nА;заедничка;  Фамилија   Петровски \nБ;Заедничко;\nВ;заедничка страна;Семејство Б\nГ;shared;x\nД;both;y\n";
+    const { rows, errors } = parseGuestCsv(text);
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => r.side)).toEqual(["shared", "shared", "shared", "shared", "shared"]);
+    expect(rows[0].group_name).toBe("Фамилија Петровски");
+    expect(rows[1]).not.toHaveProperty("group_name");
+  });
+
+  it("accepts the aliases семејство, group and family", () => {
+    for (const h of ["Група", "семејство", "group", "family"]) {
+      expect(parseGuestCsv(`name,${h}\nАна,Роднини\n`).rows[0].group_name).toBe("Роднини");
+    }
+  });
+
+  it("truncates a group over 60 characters with a warning, and reads back its own export", () => {
+    const long = "а".repeat(61);
+    const { rows, errors, warnings } = parseGuestCsv(`name,group\nАна,${long}\n`);
+    expect(errors).toEqual([]);
+    expect(rows[0].group_name).toBe("а".repeat(60));
+    expect(warnings).toHaveLength(1);
+    expect(warnings![0].line).toBe(2);
+    const back = parseGuestCsv(guestsToCsv([{ ...base, side: "shared", group_name: "Роднини" }]));
+    expect(back.rows[0]).toMatchObject({ side: "shared", group_name: "Роднини" });
   });
 });

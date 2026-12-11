@@ -85,10 +85,15 @@ describe("seat RPCs (0071)", () => {
     expect(error?.code).toBe("42501");
   });
 
-  it("event_seat_list names linked guests and free-text seats", async () => {
+  it("event_seat_list: staff see occupied seats without names (0210), the server sees the names", async () => {
     await must(replace(A, [{ seat_number: 1, guest_id: A.guestId }, { seat_number: 2, guest_name: "Баба Марија" }]));
-    const rows = await must(staffA.rpc("event_seat_list", { p_event_id: A.eventId, p_room_id: A.roomId }));
-    expect(rows).toEqual([
+    const staffRows = await must(staffA.rpc("event_seat_list", { p_event_id: A.eventId, p_room_id: A.roomId }));
+    expect(staffRows).toEqual([
+      { element_id: A.tableId, seat_number: 1, guest_id: null, display_name: "Зафатено" },
+      { element_id: A.tableId, seat_number: 2, guest_id: null, display_name: "Зафатено" },
+    ]);
+    const serverRows = await must(admin.rpc("event_seat_list", { p_event_id: A.eventId, p_room_id: A.roomId }));
+    expect(serverRows).toEqual([
       { element_id: A.tableId, seat_number: 1, guest_id: A.guestId, display_name: "Гостин A" },
       { element_id: A.tableId, seat_number: 2, guest_id: null, display_name: "Баба Марија" },
     ]);

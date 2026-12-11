@@ -36,6 +36,7 @@ export function VenueStorageView({ storage }: { storage: VenueStorage }) {
     { label: "Видеа во албумот", ...storage.videos },
     { label: "Видео честитки", ...storage.greetings },
     { label: "Фотографии на поканите", ...storage.invitations },
+    { label: "Фотографии од агенда", ...storage.agendaPhotos },
     // 0208: the venue's own files, not part of any one event's numbers.
     { label: "Лого на локалот", ...storage.venue.logo },
     { label: "Фотографии од настани (на локалот)", ...storage.venue.showcase },

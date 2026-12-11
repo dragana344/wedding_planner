@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { POST as rsvp } from "@/app/api/invite/[slug]/rsvp/route";
 import { listAnswers, resolveAnswer } from "@/lib/couple/rsvp-answers";
+import { errorResponse, isUserFacingError } from "@/lib/api/handler";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 let planId: string;
@@ -45,10 +46,10 @@ describe("RSVP under the guest limit (Review Focus)", () => {
   it("still updates a listed guest when the list is full", async () => {
     expect((await post("Ана")).status).toBe(200);
   });
-  it("0180: a new guest over the limit gets a neutral message; the answer waits for the couple with the reason", async () => {
+  it("a name that is not on the full list is thanked as usual; the answer waits for the couple", async () => {
     const res = await post("Нов Гостин");
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("Одговорот не можеше да се зачува. Ве молиме јавете се на младенците.");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true });
 
     const { data: guests } = await admin.from("event_guests").select("full_name").eq("event_id", eventId);
     expect(guests!.map((g) => g.full_name)).toEqual(["Ана"]);
@@ -58,17 +59,22 @@ describe("RSVP under the guest limit (Review Focus)", () => {
       .eq("event_id", eventId)
       .eq("review_state", "pending");
     expect(answers).toEqual([
-      { full_name: "Нов Гостин", guest_id: null, status: "confirmed", match: "review", review_state: "pending", review_reason: "guest_limit" },
+      { full_name: "Нов Гостин", guest_id: null, status: "confirmed", match: "review", review_state: "pending", review_reason: null },
     ]);
-    // The couple's inbox explains it.
     const inbox = await listAnswers(eventId);
-    expect(inbox.find((a) => a.reviewState === "pending")).toMatchObject({ fullName: "Нов Гостин", reviewReason: "guest_limit" });
+    expect(inbox.find((a) => a.reviewState === "pending")).toMatchObject({ fullName: "Нов Гостин", reviewReason: null, suggestions: [] });
   });
 
-  it("0180: the couple applying it to a listed guest works; as a new guest the limit still applies", async () => {
+  it("'Нов гостин' on a full list gets a clear message and the answer stays pending; a listed guest still works", async () => {
     const pending = (await listAnswers(eventId)).find((a) => a.reviewState === "pending")!;
-    await expect(resolveAnswer(eventId, pending.id, { kind: "new" }, "couple")).rejects.toThrow("Достигнат е лимитот од 1 гости");
-    // Put back as pending, then applied to the one guest there is.
+    const err = await resolveAnswer(eventId, pending.id, { kind: "new" }, "couple").catch((e) => e);
+    // What the couple's route answers with: the trigger's own message, not the generic fallback.
+    expect(isUserFacingError(err)).toBe(true);
+    const response = errorResponse(err, "Не успеа решавањето на одговорот.");
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Достигнат е лимитот од 1 гости за овој настан." });
+    expect((await listAnswers(eventId)).find((a) => a.id === pending.id)!.reviewState).toBe("pending");
+    // Still pending, so it can be applied to the one guest there is.
     const { data: ana } = await admin.from("event_guests").select("id").eq("event_id", eventId).single();
     const guest = await resolveAnswer(eventId, pending.id, { kind: "guest", guestId: ana!.id }, "couple");
     expect(guest!.rsvp_status).toBe("confirmed");

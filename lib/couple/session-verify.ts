@@ -14,12 +14,17 @@ export const SESSION_MAX_AGE_MS = 90 * DAY_MS;
 // most once a day instead (SEC-008).
 const RENEW_WHEN_REMAINING_BELOW_MS = SESSION_DURATION_MS - DAY_MS;
 
-/** Set by proxy.ts for a co-organizer's session (A12): "bride" or "groom". Never trusted from the browser. */
-export const COUPLE_ORGANIZER_SIDE_HEADER = "x-couple-organizer-side";
+/**
+ * Set by proxy.ts for an organizer's session: the id of that login, absent for
+ * the shared couple login.
+ * The id only, never a name; the browser's own copy is stripped.
+ */
+export const COUPLE_ORGANIZER_ID_HEADER = "x-couple-organizer-id";
 
 export type CoupleSession = {
   eventId: string;
-  organizerSide: "bride" | "groom" | null;
+  /** The organizer login behind the session; null for the shared login. */
+  organizerId: string | null;
   /** Where the event is in the couple's access life cycle (lib/couple/access.ts). */
   phase: Exclude<CoupleAccessPhase, "closed">;
   /** The venue is read-only (group E decision 4): the couple's panel is too. */
@@ -56,15 +61,25 @@ export async function checkCoupleSession(token: string): Promise<CoupleSessionCh
   const { data } = await client
     .from("couple_sessions")
     .select(
-      "event_id, expires_at, created_at, event_co_organizers(side), events(event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(restriction))",
+      "event_id, expires_at, created_at, event_co_organizers(id, access), events(event_date, couple_access_until, couple_access_extended_until, personal_data_erased_at, venues(restriction), event_credentials(retired_at))",
     )
     .eq("token", tokenHash)
     .abortSignal(AbortSignal.timeout(SESSION_LOOKUP_TIMEOUT_MS))
     .maybeSingle();
 
   if (!data) return null;
-  const event = (data as unknown as { events: (CoupleAccessRow & { venues: { restriction: string } | null }) | null }).events;
+  type Credentials = { retired_at: string | null };
+  const event = (data as unknown as { events: (CoupleAccessRow & { venues: { restriction: string } | null; event_credentials: Credentials | Credentials[] | null }) | null }).events;
   if (!event || !event.venues || event.venues.restriction === "blocked") return null;
+  // 0226/0220: a session of a side-limited co-organizer (retired) or of the
+  // retired shared login is refused even if it was created a moment before
+  // the retirement (the login itself already refuses them; this closes the race).
+  const organizerRow = data.event_co_organizers as unknown as { id: string; access: string } | null;
+  if (organizerRow && organizerRow.access !== "full") return null;
+  if (!organizerRow) {
+    const credentials = Array.isArray(event.event_credentials) ? event.event_credentials[0] : event.event_credentials;
+    if (credentials?.retired_at) return null;
+  }
   const expiresAt = new Date(data.expires_at).getTime();
   if (expiresAt <= Date.now()) return null;
   // SEC-025 SR-06: sliding renewal never extends a session past 90 days from
@@ -78,9 +93,9 @@ export async function checkCoupleSession(token: string): Promise<CoupleSessionCh
     await client.from("couple_sessions").update({ expires_at: newExpiresAt }).eq("token", tokenHash);
   }
 
-  const organizer = data.event_co_organizers as unknown as { side: "bride" | "groom" } | null;
+  const organizer = organizerRow;
   return {
-    session: { eventId: data.event_id, organizerSide: organizer?.side ?? null, phase, venueReadOnly: event.venues.restriction === "read_only" },
+    session: { eventId: data.event_id, organizerId: organizer?.id ?? null, phase, venueReadOnly: event.venues.restriction === "read_only" },
   };
 }
 

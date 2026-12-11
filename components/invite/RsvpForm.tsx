@@ -14,8 +14,10 @@ import {
   formatDeadline,
   type InvitationPhase,
 } from "@/lib/rsvp-deadline";
+import { eventAsksAllergies } from "@/lib/couple/rsvp-event-type";
 import { InvitationGreeting } from "./InvitationGreeting";
 
+const IDENTIFY_NAME_FIRST = "Прво внесете го вашето име и презиме во полето погоре.";
 const IDENTIFY_FAILED = "Нешто тргна наопаку. Обидете се повторно.";
 
 const ANSWERS: { value: RsvpAnswer; label: string }[] = [
@@ -76,7 +78,7 @@ function saveRemembered(slug: string, value: Remembered | null): void {
   }
 }
 
-const inputClass = "w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-[16px]";
+const inputClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-[16px] text-neutral-900";
 const labelClass = "mb-1 block text-sm text-neutral-600";
 
 export function RsvpForm({
@@ -87,6 +89,7 @@ export function RsvpForm({
   invitee,
   guestToken,
   menus = [],
+  eventType,
   titleClassName = "font-display text-lg",
   greeting = null,
   phase = "open",
@@ -104,6 +107,8 @@ export function RsvpForm({
   guestToken?: string;
   /** The event's menus; the question is asked only with two or more. */
   menus?: { id: string; name: string }[];
+  /** The event type: a wedding invitation has no allergy question. */
+  eventType?: string;
   /** The invitation template's display face for the card title. */
   titleClassName?: string;
   /** 0151: a greeting is offered once the guest has answered; null when the package has none. */
@@ -120,6 +125,7 @@ export function RsvpForm({
   onSaved?: (status: RsvpAnswer) => void;
 }) {
   const personal = Boolean(invitee && guestToken);
+  const asksAllergies = eventAsksAllergies(eventType);
   const initialStatus = isAnswer(invitee?.rsvpStatus) ? invitee.rsvpStatus : null;
   // 0180: a yes whose menus no longer add up (a second menu was added after
   // they answered) — the form opens on the menu question.
@@ -170,19 +176,25 @@ export function RsvpForm({
   const [greetingTicket, setGreetingTicket] = useState<{ ticket: string; sent: boolean } | null>(null);
   // 0152: the shared link's way to unlock the greeting box before answering
   // — typing just a name, instead of the full RSVP, gets the same kind of ticket.
-  const [identifyName, setIdentifyName] = useState("");
   const [identifying, setIdentifying] = useState(false);
   const [identifyError, setIdentifyError] = useState<string | null>(null);
   const [identifyTicket, setIdentifyTicket] = useState<{ ticket: string; sent: boolean } | null>(null);
 
   async function handleIdentify(e: React.FormEvent) {
     e.preventDefault();
-    const name = remembered ? remembered.name : identifyName.trim();
-    if (!name) return;
+    // The name is the one the RSVP form above asks for: it is asked once.
+    const name = remembered ? remembered.name : fullName.trim();
+    if (!name) {
+      setIdentifyError(IDENTIFY_NAME_FIRST);
+      document.getElementById("rsvp-name")?.focus();
+      return;
+    }
     setIdentifying(true);
     setIdentifyError(null);
     try {
-      const payload = remembered ? { full_name: name, remember: remembered.token } : { full_name: name };
+      const payload = remembered
+        ? { full_name: name, remember: remembered.token }
+        : { full_name: name, ...(phone.trim() ? { phone: phone.trim() } : {}) };
       setIdentifyTicket(await postJson<{ ticket: string; sent: boolean }>(`/api/invite/${slug}/greetings/identify`, payload, IDENTIFY_FAILED));
     } catch (err) {
       setIdentifyError((err as Error).message || IDENTIFY_FAILED);
@@ -220,17 +232,21 @@ export function RsvpForm({
         <form onSubmit={handleIdentify} className="mt-6 space-y-3 border-t pt-5 text-left" style={{ borderColor: accentColor }}>
           <div className="text-center">
             <p className="font-medium text-neutral-800">Сакате да испратите честитка пред да одговорите?</p>
-            {remembered ? null : <p className="mt-1 text-sm text-neutral-600">Внесете го вашето име:</p>}
+            {remembered || phase === "closed" ? null : <p className="mt-1 text-sm text-neutral-600">Го користиме името од формата за одговор погоре.</p>}
           </div>
-          {remembered ? null : (
-            <input
-              value={identifyName}
-              onChange={(e) => setIdentifyName(e.target.value)}
-              placeholder="Вашето име"
-              aria-label="Вашето име"
-              className={inputClass}
-            />
-          )}
+          {!remembered && phase === "closed" ? (
+            // The answer form is closed, so its name field is not on the page: ask here.
+            <label className="block text-sm font-medium text-neutral-800">
+              Име и презиме
+              <input
+                id="rsvp-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                autoComplete="name"
+                className="mt-1 min-h-11 w-full rounded-lg border px-3 py-2 text-base"
+              />
+            </label>
+          ) : null}
           {identifyError ? (
             <p className="text-sm text-red-700" role="alert">
               {identifyError}
@@ -238,9 +254,9 @@ export function RsvpForm({
           ) : null}
           <button
             type="submit"
-            disabled={identifying || (!remembered && !identifyName.trim())}
+            disabled={identifying}
             className="min-h-11 w-full rounded-lg border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
-            style={{ borderColor: accentColor, color: accentColor }}
+            style={{ background: "transparent", borderColor: accentColor, color: accentColor }}
           >
             {identifying ? "…" : "Продолжи"}
           </button>
@@ -308,7 +324,7 @@ export function RsvpForm({
             children_count: Number(childrenCount) || 0,
             ...(chooseMenu ? { menu_counts: menuCounts } : {}),
             ...(offerNoMeal ? { no_meal_count: noMeal } : {}),
-            allergies: allergies.trim() || null,
+            ...(asksAllergies ? { allergies: allergies.trim() || null } : {}),
             comment: note,
             ...(names.length > 0 ? { household_names: names } : {}),
           }
@@ -439,7 +455,7 @@ export function RsvpForm({
               </button>
             ) : null}
             {error ? (
-              <p role="alert" className="mt-3 text-sm text-red-600">
+              <p role="alert" className="mt-3 text-sm text-red-700">
                 {error}
               </p>
             ) : null}
@@ -680,18 +696,20 @@ export function RsvpForm({
             </fieldset>
           ) : null}
 
-          <div>
-            <label htmlFor="rsvp-allergies" className={labelClass}>
-              Алергии или посебни барања за храна (по желба)
-            </label>
-            <input
-              id="rsvp-allergies"
-              value={allergies}
-              maxLength={300}
-              onChange={(e) => setAllergies(e.target.value)}
-              className={inputClass}
-            />
-          </div>
+          {asksAllergies ? (
+            <div>
+              <label htmlFor="rsvp-allergies" className={labelClass}>
+                Алергии или посебни барања за храна (по желба)
+              </label>
+              <input
+                id="rsvp-allergies"
+                value={allergies}
+                maxLength={300}
+                onChange={(e) => setAllergies(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          ) : null}
         </>
       ) : null}
 
@@ -710,13 +728,13 @@ export function RsvpForm({
       </div>
 
       {error ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-red-700">
           {error}
         </p>
       ) : null}
 
       {/* COMP-001 / R1-03: information at the point of collection (Art. 13). */}
-      <p className="text-xs leading-relaxed text-neutral-500">
+      <p className="text-xs leading-relaxed text-neutral-600">
         Вашиот одговор (име, телефон, доаѓање, број на лица и нивните имиња, мени, алергии, порака) и секоја негова промена ги гледаат{" "}
         {coupleNames || "домаќините на настанот"} и локалот, за да го подготват настанот. Одговорен за податоците е{" "}
         {venueName ? `локалот ${venueName}` : "локалот"}, кој може да ги извезе или избрише; платформата Каде си? ги обработува во

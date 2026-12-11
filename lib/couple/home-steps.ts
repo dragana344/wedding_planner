@@ -1,4 +1,4 @@
-// Почетна: the ten organisation steps, in the order and with the numbers of
+// Почетна: the nine organisation steps, in the order and with the numbers of
 // the approved design (the same numbers as the sidebar,
 // components/couple/shell/nav.ts). Pure, so it is unit-tested without a
 // database.
@@ -11,16 +11,13 @@ import type { FeatureKey } from "@/lib/entitlements/features";
 export interface HomeStepsInput {
   agendaCount: number;
   hasInvitation: boolean;
-  /** Co-organizers are for weddings only. */
-  isWedding: boolean;
-  coOrganizerCount: number;
   guestTotal: number;
   invitationsSent: number;
   /** People who confirmed (guestStats.totalAttending). */
   confirmedPeople: number;
   /** Guests with no final answer yet. */
   pendingGuests: number;
-  /** The event's rooms; a mini-event passes none (step 4 then opens Гости). */
+  /** The event's rooms; a mini-event passes none (step 3 then opens Гости). */
   rooms: { id: string; name: string }[];
   /** Ids of the rooms whose seating plan the couple confirmed. */
   confirmedRoomIds: string[];
@@ -34,7 +31,7 @@ export interface HomeStepsInput {
 
 export interface HomeStep {
   key: string;
-  /** 1–10, as in the sidebar. */
+  /** 1–9, as in the sidebar. */
   n: number;
   title: string;
   status: string;
@@ -53,7 +50,7 @@ export interface HomeSteps {
   percent: number;
 }
 
-/** Where step 4 leads: the first room still to confirm, else the first room, else Гости. */
+/** Where step 3 leads: the first room still to confirm, else the first room, else Гости. */
 export function seatingStepHref(rooms: { id: string }[], confirmedRoomIds: string[]): string {
   const open = rooms.find((r) => !confirmedRoomIds.includes(r.id)) ?? rooms[0];
   return open ? `/couple/seating/${open.id}` : "/couple/guests";
@@ -92,20 +89,6 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
     },
     {
       n: 3,
-      key: "co-organizers",
-      feature: "co_organizers",
-      title: "Додавање ко-организатори",
-      icon: "users",
-      href: "/couple/guests#co-organizers",
-      done: input.isWedding ? input.coOrganizerCount > 0 : null,
-      status: !input.isWedding
-        ? "Само за свадби"
-        : input.coOrganizerCount > 0
-          ? plural(input.coOrganizerCount, "ко-организатор", "ко-организатори")
-          : "Најава за секоја страна од семејството",
-    },
-    {
-      n: 4,
       key: "seating",
       feature: input.rooms.length > 0 ? "seating" : undefined,
       title: "Гости по маси, седишта и испраќање покани",
@@ -119,7 +102,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
             (input.rooms.length > 0 ? (seatingDone ? ", распоредот е потврден" : ", распоредот не е потврден") : ""),
     },
     {
-      n: 5,
+      n: 4,
       key: "reminder",
       feature: "reminders",
       title: "Потсетник за потврда на присуство",
@@ -129,7 +112,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
       status: input.reminderSet ? "Потсетникот е закажан" : "Закажете потсетник за гостите",
     },
     {
-      n: 6,
+      n: 5,
       key: "guests",
       title: "Следење на потврдите и евиденција на гостите",
       icon: "check",
@@ -141,17 +124,17 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
           : "Внесете ги гостите",
     },
     {
-      n: 7,
+      n: 6,
       key: "greetings",
       feature: "guest_greetings",
       title: "Видео-честитки од гостите",
       icon: "gift",
       href: "/couple/greetings",
       done: null,
-      status: input.greetingCount > 0 ? plural(input.greetingCount, "честитка", "честитки") : "Честитките од гостите ќе бидат тука",
+      status: input.greetingCount > 0 ? plural(input.greetingCount, "видео-честитка", "видео-честитки") : "Честитките од гостите ќе бидат тука",
     },
     {
-      n: 8,
+      n: 7,
       key: "album",
       feature: "photo_album",
       title: "Фотографии од гостите",
@@ -161,7 +144,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
       status: input.photoCount > 0 ? plural(input.photoCount, "фотографија", "фотографии") : "Фотографиите од гостите ќе бидат тука",
     },
     {
-      n: 9,
+      n: 8,
       key: "planner",
       feature: "checklist",
       title: "Дигитален детален планер",
@@ -176,7 +159,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
             : `${input.checklist.open} отворени задачи`,
     },
     {
-      n: 10,
+      n: 9,
       key: "packages",
       title: "Активирање на дополнителни пакети",
       icon: "case",

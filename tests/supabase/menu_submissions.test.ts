@@ -60,9 +60,9 @@ async function counts(guestId: string, c: Record<string, number>) {
   }
 }
 
-function req(method: string, eventId: string, side?: string, body?: unknown) {
+function req(method: string, eventId: string, organizerId?: string, body?: unknown) {
   const headers: Record<string, string> = { "x-couple-event-id": eventId };
-  if (side) headers["x-couple-organizer-side"] = side;
+  if (organizerId) headers["x-couple-organizer-id"] = organizerId;
   if (method === "POST") headers["content-type"] = "application/json";
   return new NextRequest("http://localhost/api/couple/menu-numbers", { method, headers, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
 }
@@ -107,13 +107,12 @@ describe("couple menu numbers", () => {
     expect(await listMenuSubmissions(e)).toHaveLength(0);
   });
 
-  it("co-organizer cannot send", async () => {
-    const e = await newEvent("Ко-организатор");
+  it("an organizer sends the numbers like the couple's own login", async () => {
+    const e = await newEvent("Организатор");
     await link(e, menuA);
-    const res = await POST(req("POST", e, "bride"), { params: {} });
-    expect(res.status).toBe(403);
-    expect((await res.json()).error).toBe("Само главната најава на младенците може да ги испрати бројките.");
-    expect(await listMenuSubmissions(e)).toHaveLength(0);
+    const res = await POST(req("POST", e, "33333333-3333-4333-8333-333333333333"), { params: {} });
+    expect(res.status).toBe(200);
+    expect(await listMenuSubmissions(e)).toHaveLength(1);
   });
 
   it("snapshot stores counts and titles; later guest edits don't change it", async () => {
@@ -218,9 +217,19 @@ describe("couple menu numbers", () => {
     await counts(g, { [menuA]: 1 });
 
     const res = await POST(req("POST", e), { params: {} });
-    const sent = (await res.json()) as { allergySummary: string | null; allergyNotes: { menuId: string; menuName: string; notes: { guestName: string; text: string }[] }[] | null };
+    const sent = (await res.json()) as { allergySummary: string | null; allergyNotes: { menuId: string; menuName: string; notes: { text: string }[] }[] | null };
     expect(sent.allergySummary).toBeNull();
-    expect(sent.allergyNotes).toEqual([{ menuId: menuA, menuName: "Класично", notes: [{ guestId: g, guestName: "Ана", text: "без кашкавал" }] }]);
+    // Nameless for the venue: the notes carry text only, no guest name or id.
+    expect(sent.allergyNotes).toEqual([{ menuId: menuA, menuName: "Класично", notes: [{ text: "без кашкавал" }] }]);
+    const sentJson = JSON.stringify(sent);
+    expect(sentJson).not.toContain("Ана");
+    expect(sentJson).not.toContain(g);
+    expect(sentJson).not.toMatch(/guestName|guestId/);
+    const { data: stored } = await admin.from("event_menu_submissions").select("allergy_notes").eq("event_id", e).single();
+    const storedJson = JSON.stringify(stored!.allergy_notes);
+    expect(storedJson).not.toContain("Ана");
+    expect(storedJson).not.toContain(g);
+    expect(storedJson).not.toMatch(/guestName|guestId/);
   });
 
   it("neither field is set when nobody attending wrote an allergy note", async () => {

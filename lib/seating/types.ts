@@ -22,7 +22,7 @@ export interface SeatGuest {
   fullName: string;
   partySize: number;
   seatsTaken: number;
-  side: "bride" | "groom" | null;
+  side: "bride" | "groom" | "shared" | null;
   /** The guest's answer (0181): a seated "declined" is flagged on the plan. */
   rsvpStatus?: string;
 }

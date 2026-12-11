@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Client } from "pg";
-import { EXPORTED_TABLES } from "@/lib/privacy/export";
+import { EXPORTED_TABLES, GUEST_ONLY_EXPORT_TABLES, PLANNING_ONLY_EXPORT_TABLES } from "@/lib/privacy/export";
 import { COLUMN_CLASSIFICATION } from "./privacy-classification";
 
 // DATA-005 guard: every column of every public table is classified in
@@ -12,6 +12,8 @@ import { COLUMN_CLASSIFICATION } from "./privacy-classification";
 const NOT_EXPORTED: Record<string, string> = {
   contact_submissions: "platform sales enquiries, not venue data; handled by the retention purge (DATA-007)",
   couple_sessions: "session secrets only",
+  event_photos: "the guests' album: the venue has no access to it, so it is not in the venue export (not even as signed links); the couple's keepsake export holds it",
+  event_greetings: "the guests' greetings: the venue has no access to them, so they are not in the venue export (not even as signed links); the couple's keepsake export holds them",
   deleted_event_records: "a deleted event's nameless business record (date, type, halls, money) kept for the venue's reports; it no longer belongs to any couple's event",
   event_reminders: "when the reminder email goes out, no one's data; each guest's reminder_sent_at is exported with the guest",
   audit_log: "append-only security trail; holds user ids, never names or contact data",
@@ -88,5 +90,15 @@ describe("personal-data guard (DATA-005)", () => {
       .map(([table]) => table)
       .filter((table) => !exported.has(table) && !NOT_EXPORTED[table]);
     expect(missing).toEqual([]);
+  });
+
+  it("the guest-only tables (left out of the venue's export) are all in the per-event export", () => {
+    const exported = new Set<string>(EXPORTED_TABLES);
+    expect(GUEST_ONLY_EXPORT_TABLES.filter((table) => !exported.has(table))).toEqual([]);
+  });
+
+  it("the planning-only tables (the couples' private content, left out of the venue's export) are all in the per-event export", () => {
+    const exported = new Set<string>(EXPORTED_TABLES);
+    expect(PLANNING_ONLY_EXPORT_TABLES.filter((table) => !exported.has(table))).toEqual([]);
   });
 });

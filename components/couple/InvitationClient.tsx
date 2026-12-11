@@ -1,29 +1,47 @@
 // components/couple/InvitationClient.tsx
 "use client";
 
+import { OptionalBadge } from "@/components/couple/steps/OptionalBadge";
+import "@/components/couple/steps/steps.css";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
-import type { Invitation } from "@/lib/couple/invitations";
+import { INVITATION_FONTS, INVITATION_PALETTES, getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
+import { ORIGINAL_PALETTE_ID, invitationPaletteFor } from "@/lib/couple/event-theme";
+import { FullInvitation, INVITATION_FONT_CLASSES } from "@/components/invite/FullInvitation";
+import type { Invitation, PublicInvitation } from "@/lib/couple/invitations";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { formatMkDate } from "@/lib/date";
 
 export function InvitationClient({
   initialInvitation,
   coupleNames,
   eventDate,
   allTemplates = true,
+  previewBase = null,
+  photoUrlPrefix = "",
+  themePaletteId = null,
 }: {
   initialInvitation: Invitation | null;
   coupleNames: string;
   eventDate: string;
   /** The package includes `invitation_all_templates`; else premium designs are locked. */
   allTemplates?: boolean;
+  /** The invitation as guests get it (narrowed for the shared link), which the live preview draws with the choices made here. */
+  previewBase?: PublicInvitation | null;
+  /** Where the invitation photos are served from (ends in "/"), so a photo shows in the preview once uploaded. */
+  photoUrlPrefix?: string;
+  /** The palette the event's colour gives the invitation when none is chosen here (null: the design's own), so the preview matches what guests see. */
+  themePaletteId?: string | null;
 }) {
   const [invitation, setInvitation] = useState(initialInvitation);
   const [templateId, setTemplateId] = useState(initialInvitation?.template_id ?? INVITATION_TEMPLATES[0].id);
   const [message, setMessage] = useState(initialInvitation?.message ?? "");
+  // 0222: null is the template's own font / palette.
+  const [fontId, setFontId] = useState<string | null>(getInvitationFont(initialInvitation?.font_id)?.id ?? null);
+  const [paletteId, setPaletteId] = useState<string | null>(
+    initialInvitation?.palette_id === ORIGINAL_PALETTE_ID ? ORIGINAL_PALETTE_ID : (getInvitationPalette(initialInvitation?.palette_id)?.id ?? null),
+  );
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,6 +82,8 @@ export function InvitationClient({
           body: JSON.stringify({
             template_id: templateId,
             message: message || null,
+            font_id: fontId,
+            palette_id: paletteId,
             ...(invitation?.updated_at ? { updated_at: invitation.updated_at } : {}),
           }),
         })
@@ -111,7 +131,7 @@ export function InvitationClient({
           await fetch("/api/couple/invitation", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ template_id: templateId, message: message || null }),
+            body: JSON.stringify({ template_id: templateId, message: message || null, font_id: fontId, palette_id: paletteId }),
           })
         );
         setInvitation(current);
@@ -140,6 +160,28 @@ export function InvitationClient({
       setIsUploadingPhoto(false);
     }
   }
+
+  // The page guests get, drawn with the choices made here (nothing saved yet counts).
+  const previewInvitation: PublicInvitation = {
+    ...(previewBase ?? {
+      couple_names: coupleNames,
+      event_date: eventDate,
+      start_time: null,
+      event_type: "wedding",
+      venue_name: "",
+      room_names: [],
+      agenda: [],
+      locations: [],
+      menus: [],
+      seating_enabled: false,
+    }),
+    template_id: templateId,
+    message: message || null,
+    font_id: fontId,
+    palette_id: invitationPaletteFor(paletteId, themePaletteId),
+    photo_path: invitation?.photo_path ?? null,
+  };
+  const previewPhotoUrl = invitation?.photo_path && photoUrlPrefix ? `${photoUrlPrefix}${invitation.photo_path}` : null;
 
   return (
     <div className="inv-grid">
@@ -174,11 +216,79 @@ export function InvitationClient({
         </div>
       </div>
 
-      <textarea className="fld" placeholder="Порака (опционално)" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={3} />
+      <div role="group" aria-labelledby="invitation-font-label">
+        <p id="invitation-font-label" className="lab-s" style={{ marginBottom: 8 }}>
+          Фонт
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+          <button type="button" onClick={() => setFontId(null)} aria-pressed={fontId === null} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: fontId === null ? 2 : 1, borderColor: fontId === null ? "var(--gold-lo)" : undefined }}>
+            <p style={{ fontWeight: 700, margin: 0 }}>Според дизајнот</p>
+          </button>
+          {INVITATION_FONTS.map((font) => (
+            <button
+              key={font.id}
+              type="button"
+              onClick={() => setFontId(font.id)}
+              aria-pressed={fontId === font.id}
+              className="ev"
+              style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: fontId === font.id ? 2 : 1, borderColor: fontId === font.id ? "var(--gold-lo)" : undefined }}
+            >
+              <p className={INVITATION_FONT_CLASSES[font.id]} style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>{font.name}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div role="group" aria-labelledby="invitation-palette-label">
+        <p id="invitation-palette-label" className="lab-s" style={{ marginBottom: 8 }}>
+          Бои
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+          {/* Without an event colour, "the design's own" is one choice; with one, there are two. */}
+          <button type="button" onClick={() => setPaletteId(null)} aria-pressed={paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID)} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID) ? 2 : 1, borderColor: paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID) ? "var(--gold-lo)" : undefined }}>
+            <p style={{ fontWeight: 700, margin: 0 }}>{themePaletteId ? "Бојата на настанот" : "Според дизајнот"}</p>
+            {themePaletteId ? (
+              <p className="ev-hint" style={{ margin: "4px 0 0", fontSize: 12 }}>
+                {getInvitationPalette(themePaletteId)?.name}
+              </p>
+            ) : null}
+          </button>
+          {themePaletteId ? (
+            <button type="button" onClick={() => setPaletteId(ORIGINAL_PALETTE_ID)} aria-pressed={paletteId === ORIGINAL_PALETTE_ID} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === ORIGINAL_PALETTE_ID ? 2 : 1, borderColor: paletteId === ORIGINAL_PALETTE_ID ? "var(--gold-lo)" : undefined }}>
+              <p style={{ fontWeight: 700, margin: 0 }}>Оригинални бои на дизајнот</p>
+            </button>
+          ) : null}
+          {INVITATION_PALETTES.map((palette) => (
+            <button
+              key={palette.id}
+              type="button"
+              onClick={() => setPaletteId(palette.id)}
+              aria-pressed={paletteId === palette.id}
+              className="ev"
+              style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === palette.id ? 2 : 1, borderColor: paletteId === palette.id ? "var(--gold-lo)" : undefined }}
+            >
+              <span aria-hidden="true" style={{ display: "flex", height: 18, marginBottom: 6, borderRadius: 6, overflow: "hidden", border: "1px solid rgba(0,0,0,0.12)" }}>
+                <span style={{ flex: 3, background: palette.backgroundStops[0] }} />
+                <span style={{ flex: 1, background: palette.textColor }} />
+                <span style={{ flex: 1, background: palette.rsvpAccent }} />
+                <span style={{ flex: 1, background: palette.lineColor }} />
+              </span>
+              <p style={{ fontWeight: 700, margin: 0 }}>{palette.name}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="invitation-message" className="lab-s">
+          Порака <OptionalBadge />
+        </label>
+      <textarea id="invitation-message" className="fld" placeholder="Порака за вашите гости" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={3} />
+      </div>
 
       <div>
         <label htmlFor="invitation-photo" className="lab-s">
-          Фотографија (опционално)
+          Фотографија <OptionalBadge />
         </label>
         <input id="invitation-photo" aria-label="Фотографија (опционално)" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto} />
         {isUploadingPhoto ? <p style={{ color: "var(--muted)", fontSize: 13.5 }}>Се прикачува...</p> : null}
@@ -189,6 +299,21 @@ export function InvitationClient({
       {stale ? (
         <p role="status" className="change-box" style={{ margin: 0, fontSize: 13.5 }}>
           Сега е зачувано: дизајн <b>{(INVITATION_TEMPLATES.find((t) => t.id === stale.template_id) ?? INVITATION_TEMPLATES[0]).name}</b>
+          {getInvitationFont(stale.font_id) ? (
+            <>
+              , фонт <b>{getInvitationFont(stale.font_id)!.name}</b>
+            </>
+          ) : null}
+          {getInvitationPalette(stale.palette_id) ? (
+            <>
+              , бои <b>{getInvitationPalette(stale.palette_id)!.name}</b>
+            </>
+          ) : null}
+          {stale.palette_id === ORIGINAL_PALETTE_ID && themePaletteId ? (
+            <>
+              , бои <b>Оригинални бои на дизајнот</b>
+            </>
+          ) : null}
           {stale.message ? (
             <>
               , порака: <b>„{stale.message}“</b>
@@ -211,12 +336,17 @@ export function InvitationClient({
      </div>
      <div className="inv-side">
       <div className="panel" style={{ padding: 16 }}>
-        <p className="lab-s" style={{ marginBottom: 4 }}>Преглед</p>
-        <p className="font-display text-2xl" style={{ color: (INVITATION_TEMPLATES.find((t) => t.id === templateId) ?? INVITATION_TEMPLATES[0]).accentColor, margin: 0 }}>
-          {coupleNames}
-        </p>
-        <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>{formatMkDate(eventDate)}</p>
-        {message ? <p style={{ marginTop: 8, color: "var(--ink-2)", fontSize: 13.5 }}>{message}</p> : null}
+        <p id="invitation-preview-label" className="lab-s" style={{ marginBottom: 8 }}>Преглед</p>
+        {/* The real invitation page (the same components as /invite/<link>), inert: it is only looked at. */}
+        <div
+          role="region"
+          aria-labelledby="invitation-preview-label"
+          tabIndex={0}
+          className="inv-preview"
+          style={{ maxHeight: 560, overflowY: "auto", borderRadius: 12, border: "1px solid var(--line, #e5e0d5)" }}
+        >
+          <FullInvitation preview slug={invitation?.public_slug ?? "preview"} invitation={previewInvitation} photoUrl={previewPhotoUrl} />
+        </div>
       </div>
       {invitation ? (
         <div className="ev inv-share">

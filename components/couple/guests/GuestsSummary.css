@@ -4,3 +4,62 @@
   font-size: 13px;
   color: #8a7d64;
 }
+
+/* Pack D: the answers as a donut (3.D) with the legend beside it, below it on a phone. */
+.guests-donut-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 28px;
+}
+.guests-donut {
+  width: 150px;
+  height: 150px;
+  flex: none;
+}
+.guests-donut-num {
+  font-size: 26px;
+  font-weight: 700;
+  fill: #2e2617;
+  font-variant-numeric: tabular-nums;
+}
+.guests-donut-cap {
+  font-size: 9.5px;
+  fill: #8a7d64;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.guests-donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  color: #3a2f1c;
+  min-width: 0;
+}
+.guests-donut-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guests-donut-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid #eaddbf;
+  font-weight: 600;
+}
+.guests-donut-manual {
+  color: #8a7d64;
+}
+@media (max-width: 520px) {
+  .guests-donut-row {
+    justify-content: center;
+  }
+  .guests-donut {
+    width: 140px;
+    height: 140px;
+  }
+}

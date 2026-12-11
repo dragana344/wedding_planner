@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { jsonOrThrow, StaleSaveError } from "@/lib/couple/client-utils";
 import type { ChecklistItem, ChecklistStats, ChecklistSubtask } from "@/lib/couple/checklist";
 import { checklistItemVendorCategory } from "@/lib/couple/checklist-vendor-link";
 import { formatMkDate, todayIn } from "@/lib/date";
@@ -13,6 +13,33 @@ import "./ChecklistClient.css";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 
+/**
+ * Group D decision 3: shown when a save was refused because someone else
+ * changed the row meanwhile. `summary` is their version; the typed text stays
+ * in the form and nothing was overwritten.
+ */
+function StaleBox({ summary, onKeepMine, onTakeTheirs }: { summary: string; onKeepMine: () => void; onTakeTheirs: () => void }) {
+  return (
+    <div role="alert" className="ck-stale">
+      <p className="ck-error">
+        Некој друг го измени ова во меѓувреме. Сега е: <b>{summary}</b>. Вашите измени не се зачувани и ништо не е препишано.
+      </p>
+      <div className="ck-edit-actions">
+        <button type="button" onClick={onKeepMine} className="cs-btn cs-btn-primary">
+          Задржи го моето
+        </button>
+        <button type="button" onClick={onTakeTheirs} className="cs-btn">
+          Земи ја нивната
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function itemSummary(item: { title: string; due_date: string | null }): string {
+  return item.due_date ? `${item.title} · ${formatMkDate(item.due_date)}` : item.title;
+}
+
 function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onChanged: () => void; autoFocus: boolean }) {
   const [newTitle, setNewTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -21,6 +48,52 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
   }, [autoFocus]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Renaming a subtask: `editVersion` is the updated_at the editor loaded.
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editVersion, setEditVersion] = useState("");
+  const [stale, setStale] = useState<ChecklistSubtask | null>(null);
+
+  function startEdit(subtask: ChecklistSubtask) {
+    setEditId(subtask.id);
+    setEditText(subtask.title);
+    setEditVersion(subtask.updated_at);
+    setStale(null);
+    setError(null);
+  }
+
+  async function saveEdit(subtaskId: string, version: string) {
+    setError(null);
+    try {
+      await jsonOrThrow(
+        await fetch(`/api/couple/checklist/${item.id}/subtasks/${subtaskId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: editText, updated_at: version }),
+        })
+      );
+      setEditId(null);
+      setStale(null);
+      onChanged();
+    } catch (err) {
+      if (err instanceof StaleSaveError) setStale(err.current as ChecklistSubtask);
+      else setError(err instanceof Error ? err.message : "Не успеа ажурирањето на подзадачата.");
+    }
+  }
+
+  function keepMine() {
+    if (!stale || !editId) return;
+    setEditVersion(stale.updated_at);
+    void saveEdit(editId, stale.updated_at);
+  }
+
+  function takeTheirs() {
+    if (!stale) return;
+    setEditText(stale.title);
+    setEditVersion(stale.updated_at);
+    setStale(null);
+    onChanged();
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -75,15 +148,31 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
     <div className="ck-subtasks">
       {item.subtasks.length > 0 ? (
         <ul className="ck-subtask-list">
-          {item.subtasks.map((subtask) => (
+          {item.subtasks.map((subtask) =>
+            editId === subtask.id ? (
+              <li key={subtask.id} className="ck-subtask ck-subtask-edit">
+                <input className="fld" aria-label="Наслов на подзадачата" value={editText} onChange={(e) => setEditText(e.target.value)} />
+                <button type="button" onClick={() => void saveEdit(subtask.id, editVersion)} className="ck-pill-btn">
+                  Зачувај
+                </button>
+                <button type="button" onClick={() => { setEditId(null); setStale(null); }} className="ck-pill-btn">
+                  Откажи
+                </button>
+                {stale ? <StaleBox summary={stale.title} onKeepMine={keepMine} onTakeTheirs={takeTheirs} /> : null}
+              </li>
+            ) : (
             <li key={subtask.id} className={`ck-subtask${subtask.is_done ? " is-done" : ""}`}>
               <input type="checkbox" className="ck-check ck-check-sm" checked={subtask.is_done} onChange={() => handleToggle(subtask)} aria-label={subtask.title} />
               <span className="ck-subtask-title">{subtask.title}</span>
+              <button type="button" onClick={() => startEdit(subtask)} aria-label={`Измени ${subtask.title}`} className="ck-icon-btn">
+                <Icon name="edit" size="sm" />
+              </button>
               <button type="button" onClick={() => handleDelete(subtask.id)} aria-label={`Избриши ${subtask.title}`} className="ck-icon-btn">
                 <Icon name="x" size="sm" />
               </button>
             </li>
-          ))}
+            )
+          )}
         </ul>
       ) : null}
       <form onSubmit={handleAdd} className="ck-subtask-add">
@@ -127,6 +216,9 @@ export function ChecklistClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
+  // The updated_at the open editor loaded, and the item as someone else left it after a refused save.
+  const [editVersion, setEditVersion] = useState("");
+  const [staleItem, setStaleItem] = useState<ChecklistItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
@@ -200,25 +292,50 @@ export function ChecklistClient({
     setEditingId(item.id);
     setEditTitle(item.title);
     setEditDueDate(item.due_date ?? "");
+    setEditVersion(item.updated_at);
+    setStaleItem(null);
   }
 
   function cancelEdit() {
     setEditingId(null);
+    setStaleItem(null);
   }
 
-  async function handleSaveEdit(itemId: string) {
+  /** "Задржи го моето": the typed text is saved on top of the new version. */
+  function keepMine(itemId: string) {
+    if (!staleItem) return;
+    setEditVersion(staleItem.updated_at);
+    void handleSaveEdit(itemId, staleItem.updated_at);
+  }
+
+  /** "Земи ја нивната": the typed changes are dropped, the form shows the new version. */
+  function takeTheirs() {
+    if (!staleItem) return;
+    setEditTitle(staleItem.title);
+    setEditDueDate(staleItem.due_date ?? "");
+    setEditVersion(staleItem.updated_at);
+    setStaleItem(null);
+    void refresh().catch(() => {});
+  }
+
+  async function handleSaveEdit(itemId: string, version: string = editVersion) {
     setError(null);
     try {
       await jsonOrThrow(
         await fetch(`/api/couple/checklist/${itemId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: editTitle, due_date: editDueDate || null }),
+          body: JSON.stringify({ title: editTitle, due_date: editDueDate || null, updated_at: version }),
         })
       );
       setEditingId(null);
+      setStaleItem(null);
       await refresh();
     } catch (err) {
+      if (err instanceof StaleSaveError) {
+        setStaleItem(err.current as ChecklistItem);
+        return;
+      }
       setError(err instanceof Error ? err.message : "Не успеа ажурирањето на задачата.");
     }
   }
@@ -325,6 +442,9 @@ export function ChecklistClient({
                         Откажи
                       </button>
                     </div>
+                    {staleItem && staleItem.id === item.id ? (
+                      <StaleBox summary={itemSummary(staleItem)} onKeepMine={() => keepMine(item.id)} onTakeTheirs={takeTheirs} />
+                    ) : null}
                   </li>
                 );
               }

@@ -43,7 +43,9 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   couple_sessions: { token: S, event_id: N, created_at: N, expires_at: N, organizer_id: N },
   event_albums: { event_id: N, public_token: S, retention_notice_sent_at: N, created_at: N },
   // updated_at (0202): the row's version stamp for the "someone else changed this" check — a system time.
-  event_agenda_items: { id: N, event_id: N, time: C, title: P, notes: P, location: P, address: P, map_url: P, sort_order: N, created_at: N, updated_at: N },
+  event_agenda_items: { id: N, event_id: N, time: C, title: P, notes: P, location: P, address: P, map_url: P, sort_order: N, created_at: N, updated_at: N,
+    // 0211: the item's photo (a file in the private event-media bucket, personal like the invitation photo); who the item is for (not personal).
+    photo_path: P, audience: N },
   // updated_at (0201): the item's version stamp (a stale edit is refused), nobody's data.
   event_budget_items: {
     id: N, event_id: N, category: C, custom_label: P, name: P, estimated_amount: C, paid_amount: C, created_at: N,
@@ -51,9 +53,9 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   },
   // 0201: an item's payments. Who paid and the note are typed free text (names); the amount and the day are the
   // couple's own finance, like the item's amounts. Deleted with the item, so with the event on every erasure.
-  event_budget_payments: { id: N, item_id: N, event_id: N, amount: C, paid_on: C, paid_by: P, note: P, created_at: N },
-  event_checklist_items: { id: N, event_id: N, title: P, due_date: C, is_done: N, created_at: N },
-  event_checklist_subtasks: { id: N, checklist_item_id: N, title: P, is_done: N, created_at: N },
+  event_budget_payments: { id: N, item_id: N, event_id: N, amount: C, paid_on: C, paid_by: P, note: P, created_at: N, updated_at: N },
+  event_checklist_items: { id: N, event_id: N, title: P, due_date: C, is_done: N, created_at: N, updated_at: N },
+  event_checklist_subtasks: { id: N, checklist_item_id: N, title: P, is_done: N, created_at: N, updated_at: N },
   // 0125. old/new values are context (kept on erasure: the log is the event's
   // history), except the contact section's, which erasure nulls explicitly.
   // changed_by / seen_by / reminded_by name a manager or organizer.
@@ -64,9 +66,11 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   event_couple_reminders: { id: N, event_id: N, reminded_at: N, reminded_by: P },
   event_co_organizers: {
     id: N, event_id: N, side: P, username: P, password_hash: S, failed_attempts: N, locked_until: N, created_at: N,
+    // 0217: a full organizer's own contact details (erased with the row).
+    access: N, full_name: P, email: P, phone: P, party: N,
   },
-  event_reminders: { event_id: N, send_at: C, status: N, sent_at: C, sent_count: N, updated_at: N, date_change_note: N },
-  event_credentials: { event_id: N, username: P, password_hash: S, failed_attempts: N, locked_until: N, created_at: N },
+  event_reminders: { event_id: N, send_at: C, status: N, sent_at: C, sent_count: N, updated_at: N, date_change_note: N, confirmed_send_at: N, heads_up_emailed_for: N },
+  event_credentials: { event_id: N, username: P, password_hash: S, failed_attempts: N, locked_until: N, created_at: N, retired_at: N },
   event_feature_overrides: {
     event_id: N, feature_key: N, enabled: N, limit_override: N, limit_value: N, note: C, updated_at: N, updated_by: N,
   },
@@ -74,6 +78,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     id: N, event_id: N, full_name: P, phone: P, party_size: C, rsvp_status: C, notes: P, created_at: N, side: P,
     rsvp_changed_via_link_at: C, rsvp_previous_status: C, invite_token: S, email: P, allergies: P,
     children_count: C, rsvp_comment: P, invitation_sent_at: C, invitation_channel: C, reminder_sent_at: C,
+    // 0223: when the last reminder to the guest failed; which version of the reminder they were sent (a hash, no names).
+    reminder_failed_at: C, reminder_sent_for: C,
     // 0179: names of the people coming with the guest; the couple's invited number.
     household_names: P, invited_party_size: C,
     // 0181: children eating no adult menu (a party number, like children_count); when the venue's menu change asked
@@ -81,6 +87,12 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     no_meal_count: C, menu_rechoose_at: N,
     // 0202: the guest's version stamp for the "someone else changed this" check (a system time).
     updated_at: N,
+    // 0209: whether the couple typed the guest in by hand (not personal: a flag about how the row was made).
+    added_manually: N,
+    // 0211: whether the guest is with the couple all day or only at the restaurant (a flag about the invitation, not personal).
+    attendance: N,
+    // 0229: free-text group / family name — a family name, so personal; exported with the guest row and erased with it.
+    group_name: P,
   },
   // 0179: every RSVP answer on its own. The typed name/phone, health and free-text fields are personal, and so
   // are before/after (they copy allergies, menus and household names); erased with the event.
@@ -98,12 +110,12 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     // 0180: the pending answer a greeting was sent with (a link, like guest_id).
     rsvp_answer_id: N,
   },
-  event_invitations: { event_id: N, template_id: N, message: P, photo_path: P, public_slug: S, created_at: N, updated_at: N },
+  event_invitations: { event_id: N, template_id: N, font_id: N, palette_id: N, message: P, photo_path: P, public_slug: S, created_at: N, updated_at: N },
   event_layout_elements: {
     id: N, event_id: N, room_id: N, element_type: N, table_type_id: N, x_cm: N, y_cm: N, width_cm: N, length_cm: N,
     rotation_deg: N, label: P, created_at: N, group_id: N, table_role: N, shape: N,
   },
-  event_locations: { id: N, event_id: N, label: P, address: P, map_url: P, sort_order: N, created_at: N },
+  event_locations: { id: N, event_id: N, label: P, address: P, map_url: P, sort_order: N, created_at: N, updated_at: N },
   event_guest_menu_counts: { guest_id: N, menu_template_id: N, count: P },
   // sent_by is always the fixed "Младенците"; seen_by is the venue manager's name.
   // allergy_summary/allergy_notes (0131) carry guest-identifying dietary/health info.
@@ -121,7 +133,7 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   event_rooms: { event_id: N, room_id: N, layout_initialized_at: N },
   // uploader_device (0200): a pseudonymous id — the keyed, per-event hash of the album page's device cookie
   // (lib/media/device.ts), never the cookie's id. It groups one guest's uploads, so it is personal; it goes with
-  // the row on erasure and the venue export leaves it out (PHOTO_COLUMNS in lib/privacy/export.ts).
+  // the row on erasure; the venue export holds no album rows at all.
   event_photos: {
     id: N, event_id: N, storage_path: P, bytes: N, mime: N, width: N, height: N, uploader_name: P, consent_at: N, hidden_at: N,
     created_at: N, uploader_device: P,
@@ -145,6 +157,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   },
   events: {
     id: N, venue_id: N, couple_names: P, event_date: C, guest_count_estimate: C, created_at: N,
+    // 0225: version stamps of the contact details and the guest-count estimate (a stale edit is refused).
+    contact_updated_at: N, guest_count_updated_at: N,
     layout_undo_snapshot: P, contact_email: P, contact_email_2: P, contact_phone: P, start_time: C, end_time: C,
     // 0182: the per-guest price and contracted guests behind total_price — finance, like it.
     price_per_guest: C, contracted_guests: C,
@@ -161,6 +175,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     couple_first_login_at: N,
     // 0148: the free-text label shown in place of "Друго", same class as event_type.
     event_type_label: C,
+    // 0227: the couple's colour theme id (a pick from an approved list): look only, no personal data.
+    theme_id: N,
     // 0180: the venue's answer deadline for this event — a planning date like event_date.
     rsvp_deadline: C,
     // 0170: couple-access end dates (cancellation / admin extension) — dates only.
@@ -239,6 +255,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
   venues: {
     id: N, name: P, created_at: N, layout_lock_password_hash: S, terms_version: N, terms_accepted_at: N,
     address: P, phone: P, logo_path: N, brand_color: N,
+    // 0215: optional contact e-mail and website shown on the couple's "Благодарност" screen — personal for a sole trader, like address/phone.
+    contact_email: P, website: P,
     plan_id: N, blocked_at: N, blocked_reason: C,
     couple_seating_self_edit_enabled: N,
     // 0180: the venue-wide answer deadline (days before the event) — venue config.

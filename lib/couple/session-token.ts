@@ -8,7 +8,7 @@ import { SESSION_DURATION_MS } from "@/lib/couple/session-verify";
 export { validateAndRenewCoupleSession, deleteCoupleSession } from "@/lib/couple/session-verify";
 
 /** Returns the raw token for the cookie; only its SHA-256 is stored. */
-/** `organizerId` is set for a co-organizer's login (A12), null for the couple's own. */
+/** `organizerId` is set for an organizer's login, null for the couple's own. */
 export async function createCoupleSession(eventId: string, organizerId: string | null = null): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);

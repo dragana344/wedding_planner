@@ -83,13 +83,26 @@ describe("FullInvitation", () => {
     expect(within(programme).getByRole("link", { name: "Мапа" })).toHaveAttribute("href", "https://maps.app.goo.gl/abc");
   });
 
-  it("links each location to a map, never through an unsafe link (A14)", () => {
+  it("shows each place once, in the programme, with a safe map link (A14, A1)", () => {
     render(<FullInvitation slug="abc123" invitation={withProgramme} photoUrl={null} />);
-    const church = screen.getByRole("link", { name: /Црква Св. Никола/ });
-    expect(church).toHaveAttribute("href", "https://maps.app.goo.gl/abc");
-    expect(church).toHaveAttribute("rel", expect.stringContaining("noopener"));
-    expect(screen.getByText("Матично").closest("a")).toBeNull();
+    // No second "Локации" list repeating the programme's places.
+    expect(screen.queryByRole("region", { name: "Локации" })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Црква Св. Никола/)).toHaveLength(1);
+    const map = screen.getByRole("link", { name: "Мапа" });
+    expect(map).toHaveAttribute("href", "https://maps.app.goo.gl/abc");
+    expect(map).toHaveAttribute("rel", expect.stringContaining("noopener"));
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+  });
+
+  it("shows a small lazy photo for an item that has one, pointing at the invitation's photo route (D2)", () => {
+    const withPhoto = { ...withProgramme, agenda: [{ ...withProgramme.agenda[0], id: "item-1", photo: true }, { ...withProgramme.agenda[1], id: "item-2", photo: false }] };
+    const { rerender } = render(<FullInvitation slug="abc123" invitation={withPhoto} photoUrl={null} />);
+    const img = screen.getByRole("img", { name: withProgramme.agenda[0].title });
+    expect(img).toHaveAttribute("src", "/api/invite/abc123/agenda/item-1/photo");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(screen.queryByRole("img", { name: withProgramme.agenda[1].title })).not.toBeInTheDocument();
+    rerender(<FullInvitation slug="abc123" invitation={withPhoto} photoUrl={null} invitee={invitee} guestToken={"T".repeat(24)} />);
+    expect(screen.getByRole("img", { name: withProgramme.agenda[0].title })).toHaveAttribute("src", `/api/invite/abc123/agenda/item-1/photo?g=${"T".repeat(24)}`);
   });
 
   it("lists each menu with its dishes by course (A14)", () => {
@@ -129,10 +142,9 @@ describe("FullInvitation", () => {
       />,
     );
     const nav = screen.getByRole("navigation", { name: "Делови од поканата" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Покана", "Мојата маса", "Програма", "Локации", "Потврда"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Покана", "Мојата маса", "Програма", "Потврда"]);
     const table = screen.getByRole("region", { name: "Мојата маса" });
-    expect(table).toHaveTextContent("Маса 5");
-    expect(table).toHaveTextContent("столче 3");
+    expect(table).toHaveTextContent("МАСА 5 – СЕДИШТЕ 3");
     expect(table).toHaveTextContent("Сала Лотос");
     expect(screen.queryByRole("region", { name: "Каде седам?" })).not.toBeInTheDocument();
   });
@@ -156,7 +168,7 @@ describe("FullInvitation", () => {
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith("/api/invite/abc123/seat", expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Петар Петровски" }) })),
     );
-    expect(await within(finder).findByText(/Маса 12/)).toBeInTheDocument();
+    expect(await within(finder).findByText(/МАСА 12/)).toBeInTheDocument();
 
     fireEvent.change(within(finder).getByLabelText("Вашето име (како на поканата)"), { target: { value: "Некој" } });
     fireEvent.click(within(finder).getByRole("button", { name: "Најди ја мојата маса" }));
@@ -231,5 +243,64 @@ describe("FullInvitation", () => {
   it("0180: the deadline is shown above the form", () => {
     render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} rsvp={{ phase: "open", deadline: "2027-05-28", postponedTo: null, reconfirm: false }} />);
     expect(screen.getByText("Ве молиме одговорете до 28.05.2027")).toBeInTheDocument();
+  });
+
+  it("asks about allergies on every invitation, a wedding's too", () => {
+    const { unmount } = render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    expect(screen.getByLabelText(/Алергии/)).toBeInTheDocument();
+    unmount();
+    render(<FullInvitation slug="abc123" invitation={{ ...invitation, event_type: "birthday" }} photoUrl={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    expect(screen.getByLabelText(/Алергии/)).toBeInTheDocument();
+  });
+
+  it("shows the photo-album QR only to a guest who is coming, and only when the album exists (A5)", () => {
+    const confirmed = { ...invitee, rsvpStatus: "confirmed" as const };
+    const { unmount } = render(
+      <FullInvitation slug="abc123" invitation={invitation} photoUrl={null} invitee={confirmed} guestToken={"T".repeat(24)} albumPath="/e/tok" />,
+    );
+    expect(screen.getByText(/Скенирајте го QR-кодот и споделете ги вашите фотографии/)).toBeInTheDocument();
+    unmount();
+    render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} invitee={confirmed} guestToken={"T".repeat(24)} albumPath={null} />);
+    expect(screen.queryByText(/Скенирајте го QR-кодот/)).not.toBeInTheDocument();
+  });
+  describe("the couple's font and colours (0222)", () => {
+    const main = () => document.querySelector("main") as HTMLElement;
+
+    it("leaves the template as it was when nothing is chosen", () => {
+      render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} />);
+      expect(main()).toHaveAttribute("data-invitation-font", "template");
+      expect(main()).toHaveAttribute("data-invitation-palette", "template");
+      expect(main().style.color).toBe("rgb(58, 46, 31)"); // elegant-gold's own text
+      expect(main().tagName).toBe("MAIN");
+      expect(main()).not.toHaveAttribute("inert");
+    });
+
+    it("puts the chosen palette on the page, the RSVP card, the seat finder and the programme", () => {
+      render(<FullInvitation slug="abc123" invitation={{ ...withProgramme, palette_id: "forest", font_id: "classic" }} photoUrl={null} />);
+      expect(main()).toHaveAttribute("data-invitation-palette", "forest");
+      expect(main()).toHaveAttribute("data-invitation-font", "classic");
+      expect(main().style.color).toBe("rgb(243, 238, 223)");
+      // SeatFinder: its label and button take the palette's text colour, its input the line colour.
+      const finder = screen.getByRole("region", { name: "Каде седам?" });
+      expect(within(finder).getByText("Вашето име (како на поканата)")).toHaveStyle({ color: "rgb(243, 238, 223)" });
+      expect(within(finder).getByLabelText("Вашето име (како на поканата)")).toHaveStyle({ borderColor: "#C9BC94" });
+      // RsvpForm: the chosen answer takes the palette's accent.
+      fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+      expect(screen.getByRole("button", { name: "Ќе присуствувам" })).toHaveStyle({ background: "#4F5D3A" });
+    });
+
+    it("an id that no longer exists renders the template's own", () => {
+      render(<FullInvitation slug="abc123" invitation={{ ...invitation, palette_id: "gone", font_id: "gone" }} photoUrl={null} />);
+      expect(main()).toHaveAttribute("data-invitation-font", "template");
+      expect(main()).toHaveAttribute("data-invitation-palette", "template");
+    });
+
+    it("the closing stripe of the royal template follows the palette's card colour", () => {
+      const { container } = render(<FullInvitation slug="abc123" invitation={{ ...invitation, template_id: "royal-green", palette_id: "burgundy" }} photoUrl={null} />);
+      const stripe = [...container.querySelectorAll("main > div")].find((d) => (d as HTMLElement).style.height === "28px") as HTMLElement;
+      expect(stripe.style.background).toBe("rgb(251, 241, 239)");
+    });
   });
 });

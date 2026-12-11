@@ -2,27 +2,73 @@ import type { GuestStats } from "@/lib/couple/guests";
 import "@/components/couple/StatSummaryCard.css";
 import "./GuestsSummary.css";
 import { MenuNumbersSend } from "@/components/couple/guests/MenuNumbersSend";
+import { donutAltText, donutSegments, type DonutSegment } from "@/lib/couple/guest-donut";
 
-// A17: who has answered what, as one 100% bar + legend, instead of a
-// separate tile per status (final review finding: the old seven-tile grid
-// repeated the same counts the breakdown below already showed). Order keeps
-// green and red apart (never adjacent) and the legend carries counts, so the
-// split never depends on color alone (palette checked for CVD separation).
-const SEGMENTS: { key: "confirmed" | "later" | "declined" | "none"; label: string; color: string }[] = [
-  { key: "confirmed", label: "Потврдено", color: "#c9a24a" },
-  { key: "later", label: "Подоцна", color: "#6fa89a" },
-  { key: "declined", label: "Одбиено", color: "#a4442f" },
-  { key: "none", label: "Без одговор", color: "#d8cbb0" },
-];
+// A17 / pack D: who has answered what, as a donut with a legend that carries
+// the counts AND percentages (so the split never depends on color alone, and
+// the chart has a text alternative). Semantic green / amber / red on the
+// ivory card; the percentages always add up to 100.
+const RADIUS = 46;
+const STROKE = 16;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export function GuestsSummary({ stats, canSendNumbers = false }: { stats: GuestStats; canSendNumbers?: boolean }) {
-  const counts = {
-    confirmed: stats.confirmed,
-    later: stats.later,
-    declined: stats.declined,
-    none: stats.pending + stats.invited,
-  };
-  const summary = SEGMENTS.map((s) => `${s.label} ${counts[s.key]}`).join(", ");
+function Donut({ segments, total, label }: { segments: DonutSegment[]; total: number; label: string }) {
+  let start = 0;
+  // A small gap between segments, so neighbours (green / red) never touch at the seam.
+  const shown = segments.filter((s) => s.count > 0);
+  const gap = shown.length > 1 ? 2.5 : 0;
+  return (
+    <svg className="guests-donut" viewBox="0 0 120 120" role="img" aria-label={label}>
+      <circle cx="60" cy="60" r={RADIUS} fill="none" stroke="#efe4cb" strokeWidth={STROKE} />
+      {total > 0
+        ? shown.map((s) => {
+              const full = (s.count / total) * CIRCUMFERENCE;
+              const length = Math.max(Math.min(full, 1), full - gap);
+              const offset = -start;
+              start += full;
+              return (
+                <circle
+                  key={s.key}
+                  cx="60"
+                  cy="60"
+                  r={RADIUS}
+                  fill="none"
+                  stroke={s.color}
+                  strokeWidth={STROKE}
+                  strokeDasharray={`${length} ${CIRCUMFERENCE - length}`}
+                  strokeDashoffset={offset}
+                  transform="rotate(-90 60 60)"
+                >
+                  <title>{`${s.label}: ${s.count} (${s.percent}%)`}</title>
+                </circle>
+              );
+            })
+        : null}
+      <text x="60" y="58" textAnchor="middle" className="guests-donut-num">
+        {total}
+      </text>
+      <text x="60" y="76" textAnchor="middle" className="guests-donut-cap">
+        вкупно
+      </text>
+    </svg>
+  );
+}
+
+export function GuestsSummary({
+  stats,
+  canSendNumbers = false,
+  manualCount = 0,
+  pendingAnswers = 0,
+}: {
+  stats: GuestStats;
+  canSendNumbers?: boolean;
+  /** Guests the couple typed in by hand ("Рачно евидентирани гости"). */
+  manualCount?: number;
+  /** Answers still under "Да се провери": no total below includes them. */
+  pendingAnswers?: number;
+}) {
+  const segments = donutSegments(stats);
+  const altText = donutAltText(segments, stats.total, manualCount);
 
   return (
     <div className="panel couple-card stat-summary">
@@ -47,20 +93,23 @@ export function GuestsSummary({ stats, canSendNumbers = false }: { stats: GuestS
         </div>
       </div>
 
-      <div role="img" aria-label={`Одговори: ${summary}`} className="stat-summary-bar">
-        {SEGMENTS.filter((s) => counts[s.key] > 0).map((s) => (
-          <div key={s.key} title={`${s.label}: ${counts[s.key]}`} style={{ flexGrow: counts[s.key], flexBasis: 0, background: s.color }} />
-        ))}
-      </div>
-
-      <ul className="stat-summary-legend">
-        {SEGMENTS.map((s) => (
-          <li key={s.key}>
-            <span aria-hidden className="stat-summary-dot" style={{ background: s.color }} />
-            {s.label} {counts[s.key]}
+      <div className="guests-donut-row">
+        <Donut segments={segments} total={stats.total} label={altText} />
+        <ul className="guests-donut-legend">
+          {segments.map((s) => (
+            <li key={s.key}>
+              <span aria-hidden className="stat-summary-dot" style={{ background: s.color }} />
+              <span>{`${s.label} ${s.count} (${s.percent}%)`}</span>
+            </li>
+          ))}
+          <li className="guests-donut-total">
+            <span>{`Вкупно гости ${stats.total}`}</span>
           </li>
-        ))}
-      </ul>
+          <li className="guests-donut-manual">
+            <span>{`Рачно евидентирани гости ${manualCount}`}</span>
+          </li>
+        </ul>
+      </div>
 
       {stats.total > 0 ? (
         <>
@@ -78,6 +127,11 @@ export function GuestsSummary({ stats, canSendNumbers = false }: { stats: GuestS
             {`Одговориле ${stats.total - stats.notDone.length} / ${stats.total}`}
           </p>
         </>
+      ) : null}
+      {pendingAnswers > 0 ? (
+        <p className="guests-summary-menu" role="note">
+          {pendingAnswers === 1 ? "1 одговор чека" : `${pendingAnswers} одговори чекаат`} проверка и не {pendingAnswers === 1 ? "е" : "се"} во бројките.
+        </p>
       ) : null}
       {canSendNumbers && stats.menus.length > 0 ? <MenuNumbersSend refreshKey={stats} /> : null}
     </div>

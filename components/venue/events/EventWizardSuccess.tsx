@@ -23,8 +23,7 @@ export function EventWizardSuccess({
   date,
   startTime,
   who,
-  username,
-  password,
+  logins,
   onCreateAnother,
   onDone,
 }: {
@@ -33,8 +32,8 @@ export function EventWizardSuccess({
   date: string;
   startTime: string;
   who: string;
-  username: string;
-  password: string;
+  /** One login per organizer; each password is only ever visible here. */
+  logins: { username: string; password: string }[];
   onCreateAnother: () => void;
   onDone: () => void;
 }) {
@@ -42,7 +41,9 @@ export function EventWizardSuccess({
   const [confetti] = useState(makeConfettiPieces);
 
   const loginUrl = typeof window === "undefined" ? "/couple/login" : `${window.location.origin}/couple/login`;
-  const handover = `Најава: ${loginUrl}\nКорисничко име: ${username}\nЛозинка: ${password}`;
+  const handover = logins
+    .map((l, i) => `${logins.length > 1 ? `Организатор ${i + 1}\n` : ""}Најава: ${loginUrl}\nКорисничко име: ${l.username}\nЛозинка: ${l.password}`)
+    .join("\n\n");
 
   return (
     <div className="ev-wiz-confetti-root">
@@ -63,14 +64,19 @@ export function EventWizardSuccess({
         </p>
         <div className="ev-wiz-success-creds">
           <p style={{ margin: "0 0 8px", fontSize: 12.5, color: "var(--muted)" }}>Податоци за најава на {who}:</p>
-          <div className="ev-wiz-success-row">
-            <span>Корисничко име</span>
-            <span>{username}</span>
-          </div>
-          <div className="ev-wiz-success-row">
-            <span>Лозинка</span>
-            <span>{password}</span>
-          </div>
+          {logins.map((l, i) => (
+            <div key={i} style={i > 0 ? { marginTop: 12 } : undefined}>
+              {logins.length > 1 ? <p style={{ margin: "0 0 4px", fontSize: 12.5, color: "var(--muted)" }}>Организатор {i + 1}</p> : null}
+              <div className="ev-wiz-success-row">
+                <span>Корисничко име</span>
+                <span>{l.username}</span>
+              </div>
+              <div className="ev-wiz-success-row">
+                <span>Лозинка</span>
+                <span>{l.password}</span>
+              </div>
+            </div>
+          ))}
           <button
             type="button"
             className="btn btn-ghost"

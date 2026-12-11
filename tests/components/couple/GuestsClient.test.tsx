@@ -115,7 +115,7 @@ describe("GuestsClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "Нов гостин" }));
     expect(screen.getByLabelText("Страна")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /премести ана петровска на другата страна/i }));
+    fireEvent.change(screen.getByLabelText("Страна за Ана Петровска"), { target: { value: "groom" } });
 
     await waitFor(() =>
       expect(global.fetch).toHaveBeenCalledWith(
@@ -164,6 +164,162 @@ describe("GuestsClient bride/groom switch (phone remodel)", () => {
   });
 });
 
+describe("GuestsClient shared side and groups", () => {
+  const list = [
+    makeGuest({ id: "g1", full_name: "Ана Петровска", side: "bride" }),
+    makeGuest({ id: "g2", full_name: "Марко С.", side: "shared", group_name: "Семејство Петровски", attendance: "restaurant_only" }),
+    makeGuest({ id: "g3", full_name: "Јана Н.", side: "shared", group_name: "Семејство Петровски", attendance: "restaurant_only" }),
+    makeGuest({ id: "g4", full_name: "Петар Д.", side: "groom", group_name: "Колеги", attendance: "all_day" }),
+    makeGuest({ id: "g5", full_name: "Без Страна", side: null }),
+  ];
+
+  function names() {
+    return screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => b.textContent);
+  }
+
+  it("has a Заедничка tab with a count, and no guest vanishes from Сите", () => {
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    const sw = screen.getByRole("group", { name: "Прикажи страна" });
+    expect(within(sw).getByRole("button", { name: "Сите 5" })).toHaveAttribute("aria-pressed", "true");
+    expect(names()).toHaveLength(5);
+    expect(screen.getByRole("heading", { name: /Заедничка страна/ })).toBeInTheDocument();
+    fireEvent.click(within(sw).getByRole("button", { name: "Заедничка 2" }));
+    expect(names()).toEqual(["Марко С.", "Јана Н."]);
+  });
+
+  it("moves a guest to the shared side from the row's side select", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...list[0], side: "shared" }) });
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    fireEvent.change(screen.getByLabelText("Страна за Ана Петровска"), { target: { value: "shared" } });
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/couple/guests/g1",
+        expect.objectContaining({ body: JSON.stringify({ type: "side", side: "shared" }) }),
+      ),
+    );
+  });
+
+  it("shows group chips and filters by group, combined with the side tabs", () => {
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    expect(screen.getAllByText("Семејство Петровски").length).toBeGreaterThan(0);
+    const select = screen.getByLabelText("Филтер по група");
+    fireEvent.change(select, { target: { value: "Семејство Петровски" } });
+    expect(names()).toEqual(["Марко С.", "Јана Н."]);
+    fireEvent.change(select, { target: { value: " none" } });
+    expect(names()).toEqual(["Ана Петровска", "Без Страна"]);
+    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Прикажи страна" })).getByRole("button", { name: "Младоженец 1" }));
+    expect(names()).toEqual(["Петар Д."]);
+  });
+
+  it("drops the group's attendance suggestion once the name no longer matches, and never overrides a choice by hand", () => {
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    fireEvent.click(screen.getByRole("button", { name: "Нов гостин", expanded: false }));
+    const group = screen.getByLabelText("Група / семејство (по желба)");
+    const attendance = screen.getByLabelText("Присуство на гостинот");
+    fireEvent.change(group, { target: { value: "Семејство Петровски" } });
+    expect(attendance).toHaveValue("restaurant_only");
+    fireEvent.change(group, { target: { value: "Семејство Петровски од Битола" } });
+    expect(attendance).toHaveValue("all_day");
+    fireEvent.change(attendance, { target: { value: "all_day" } });
+    fireEvent.change(group, { target: { value: "Семејство Петровски" } });
+    expect(attendance).toHaveValue("all_day");
+  });
+
+  it("offers groups for an event that is not a wedding, without sides", () => {
+    render(<GuestsClient initialGuests={[makeGuest({ group_name: "Колеги" })]} initialStats={stats} eventType="birthday" />);
+    expect(screen.getByLabelText("Филтер по група")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Нов гостин", expanded: false }));
+    expect(screen.getByLabelText("Група / семејство (по желба)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Страна")).not.toBeInTheDocument();
+  });
+
+  it("changes an existing guest's group from the details, and says so when someone else changed the guest", async () => {
+    const guest = makeGuest({ id: "g1", full_name: "Марко С.", side: "bride", updated_at: "2026-01-01T00:00:00Z" });
+    const current = { ...guest, updated_at: "2026-01-02T00:00:00Z" };
+    global.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === "PATCH"
+        ? { ok: false, status: 409, json: async () => ({ error: "stale", code: "stale", current }) }
+        : { ok: true, status: 200, json: async () => ({ guests: [current], stats, greetings: [], history: [] }) },
+    );
+    render(<GuestsClient initialGuests={[guest]} initialStats={stats} eventType="wedding" />);
+    fireEvent.click(screen.getByRole("button", { name: "Детали за Марко С." }));
+    fireEvent.change(screen.getByLabelText("Група / семејство"), { target: { value: "Колеги" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај група" }));
+    await waitFor(() => expect(screen.getByText(/Некој друг веќе го смени гостинот/)).toBeInTheDocument());
+    expect(screen.getByLabelText("Група / семејство")).toHaveValue("Колеги");
+  });
+
+  it("offers no group filter without groups", () => {
+    render(<GuestsClient initialGuests={[makeGuest({ side: "bride" })]} initialStats={stats} eventType="wedding" />);
+    expect(screen.queryByLabelText("Филтер по група")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Нов гостин", expanded: false }));
+    expect(screen.getByLabelText("Група / семејство (по желба)")).toBeInTheDocument();
+  });
+
+  it("adds a guest on the shared side with a group, preselecting the group's attendance", async () => {
+    const added = makeGuest({ id: "g9", full_name: "Нов", side: "shared", group_name: "Семејство Петровски" });
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => added })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ guests: [...list, added], stats }) });
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    fireEvent.click(screen.getByRole("button", { name: "Нов гостин", expanded: false }));
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Нов" } });
+    fireEvent.change(screen.getByLabelText("Страна"), { target: { value: "shared" } });
+    fireEvent.change(screen.getByLabelText("Група / семејство (по желба)"), { target: { value: "Семејство Петровски" } });
+    expect(screen.getByLabelText("Присуство на гостинот")).toHaveValue("restaurant_only");
+    fireEvent.click(screen.getByRole("button", { name: /додади гостин/i }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    const [, init] = (global.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(JSON.parse(init.body)).toMatchObject({ side: "shared", group_name: "Семејство Петровски", attendance: "restaurant_only" });
+  });
+
+  it("sets a whole group's attendance and shows the derived status", async () => {
+    const updated = list.map((g) => (g.group_name === "Семејство Петровски" ? { ...g, attendance: "all_day" as const } : g));
+    global.fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ count: 2 }) })
+      .mockResolvedValue({ ok: true, json: async () => ({ guests: updated, stats }) });
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    expect(screen.queryByText(/Цела група/)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Филтер по група"), { target: { value: "Семејство Петровски" } });
+    expect(screen.getByText(/Група „Семејство Петровски“: 2 гости/)).toBeInTheDocument();
+    expect(screen.getByText(/сите само ресторан/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Цела група: цел ден" }));
+    await waitFor(() =>
+      expect(global.fetch).toHaveBeenCalledWith(
+        "/api/couple/guests/group",
+        expect.objectContaining({ method: "PATCH", body: JSON.stringify({ group: "Семејство Петровски", attendance: "all_day" }) }),
+      ),
+    );
+    await waitFor(() => expect(screen.getByText(/сите цел ден/)).toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent("2 гости");
+  });
+
+  it("asks before overwriting a mixed group, and writes nothing when refused", () => {
+    const mixed = list.map((g) => (g.id === "g3" ? { ...g, attendance: "all_day" as const } : g));
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    global.fetch = vi.fn();
+    render(<GuestsClient initialGuests={mixed} initialStats={stats} eventType="wedding" />);
+    fireEvent.change(screen.getByLabelText("Филтер по група"), { target: { value: "Семејство Петровски" } });
+    fireEvent.click(screen.getByRole("button", { name: "Цела група: само ресторан" }));
+    expect(confirm).toHaveBeenCalledWith("Во групата „Семејство Петровски“ 1 гостин има „Целодневен“. Да ги сменам сите на „Само ресторан“?");
+    expect(global.fetch).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it("hides the group bar without personal links, and shows the error when the bulk write fails", async () => {
+    const { unmount } = render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" personalLinks={false} />);
+    fireEvent.change(screen.getByLabelText("Филтер по група"), { target: { value: "Колеги" } });
+    expect(screen.queryByText(/Цела група/)).not.toBeInTheDocument();
+    unmount();
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: "Не успеа." }) });
+    render(<GuestsClient initialGuests={list} initialStats={stats} eventType="wedding" />);
+    fireEvent.change(screen.getByLabelText("Филтер по група"), { target: { value: "Колеги" } });
+    fireEvent.click(screen.getByRole("button", { name: "Цела група: само ресторан" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Не успеа."));
+  });
+});
+
 describe("GuestsClient RSVP changes via the invitation link (SEC-021)", () => {
   it("shows when the link last changed a guest's answer (the earlier answer is in the history, 0181)", () => {
     render(
@@ -182,7 +338,7 @@ describe("GuestsClient RSVP changes via the invitation link (SEC-021)", () => {
     const select = screen.getByLabelText(/статус за ана петровска/i);
     expect(within(select).getByRole("option", { name: "Ќе одговори подоцна" })).toBeInTheDocument();
     expect(select).toHaveValue("later");
-    expect(screen.getByText("Подоцна 1")).toBeInTheDocument();
+    expect(screen.getByText("Ќе одговорам подоцна / Без одговор 1 (100%)")).toBeInTheDocument();
   });
 });
 
@@ -234,11 +390,15 @@ describe("GuestsClient final list (A7, A8, A17)", () => {
     expect(screen.getByText("2 / 3")).toBeInTheDocument(); // invitations sent headline
   });
 
-  it("shows the RSVP split as a labelled bar with a count legend", () => {
+  it("shows the RSVP split as a donut with a text alternative and a legend of counts and percentages", () => {
     render(<GuestsClient initialGuests={list} initialStats={listStats} eventType="birthday" />);
-    const chart = screen.getByRole("img", { name: /Одговори:/ });
-    expect(chart).toHaveAccessibleName("Одговори: Потврдено 1, Подоцна 1, Одбиено 1, Без одговор 0");
-    expect(screen.getByText("Потврдено 1")).toBeInTheDocument();
+    const chart = screen.getByRole("img", { name: /Одговори од 3 гости/ });
+    expect(chart).toHaveAccessibleName(
+      "Одговори од 3 гости: Потврдено 1 (34%), Ќе одговорам подоцна / Без одговор 1 (33%), Нема да присуствуваат 1 (33%). Рачно евидентирани гости: 0.",
+    );
+    expect(screen.getByText("Потврдено 1 (34%)")).toBeInTheDocument();
+    expect(screen.getByText("Вкупно гости 3")).toBeInTheDocument();
+    expect(screen.getByText("Рачно евидентирани гости 0")).toBeInTheDocument();
   });
 
   it("opens everything about a guest, including their table when seated", async () => {
@@ -414,31 +574,6 @@ describe("GuestsClient sending invitations (A9)", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Прати email на сите со адреса (1)" }));
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith("/api/couple/guests/email", expect.objectContaining({ body: JSON.stringify({ guest_ids: ["g8"] }) })));
-  });
-});
-
-describe("GuestsClient for a co-organizer (A12)", () => {
-  const share = { slug: "abcDEF123", coupleNames: "Ана и Марко", eventDate: "2027-06-12", venueName: "Сала Лотос", eventType: "wedding", emailEnabled: false };
-  const mine = makeGuest({ id: "m1", full_name: "Младоженецов Гостин", side: "groom" });
-  const theirs = makeGuest({ id: "t1", full_name: "Невестин Гостин", side: "bride" });
-
-  it("sees every guest but sends only to their own side", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ seat: null }) });
-    render(<GuestsClient initialGuests={[mine, theirs]} initialStats={stats} eventType="wedding" share={share} organizerSide="groom" />);
-
-    expect(screen.getByText(/Ко-организатор, страна на младоженецот/)).toBeInTheDocument();
-    expect(screen.getByText("Невестин Гостин")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Прати покана на Младоженецов Гостин" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Прати покана на Невестин Гостин" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Детали за Невестин Гостин" }));
-    const dialog = await screen.findByRole("dialog", { name: "Невестин Гостин" });
-    expect(within(dialog).queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
-    expect(within(dialog).getByText("Поканата ја праќа страната на невестата.")).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Затвори" }));
-
-    fireEvent.click(screen.getByRole("button", { name: "Масовно праќање" }));
-    expect(within(screen.getByRole("dialog", { name: "Масовно праќање" })).getByText("1 гости без испратена покана")).toBeInTheDocument();
   });
 });
 

@@ -41,6 +41,8 @@ const READ_ONLY_ALLOWED = [
   /^\/api\/venue\/support(\/|$)/,
   /^\/api\/venue\/privacy\/(export|erase-event)$/,
   /^\/api\/venue\/events\/[^/]+\/regenerate-password$/,
+  // An organizer's lost password / removal: the same account access as the couple's new password above.
+  /^\/api\/venue\/events\/[^/]+\/organizers(\/[^/]+)?$/,
   /^\/api\/venue\/managers\/(elevate|deauthorize|change-password)$/,
   /^\/api\/venue\/managers\/password-reset-notice\/dismiss$/,
   /^\/api\/venue\/(first-login|terms|space-check|contact|demo)$/,

@@ -40,6 +40,9 @@ export interface VenueProfile {
   name: string;
   address: string | null;
   phone: string | null;
+  /** 0215: optional, shown to the couple on the "Благодарност" screen. */
+  contact_email: string | null;
+  website: string | null;
   logo_path: string | null;
 }
 
@@ -53,7 +56,7 @@ export async function getVenueProfile(
   venueId: string,
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<VenueProfile> {
-  const { data, error } = await client.from("venues").select("name, address, phone, logo_path").eq("id", venueId).single();
+  const { data, error } = await client.from("venues").select("name, address, phone, contact_email, website, logo_path").eq("id", venueId).single();
   if (error) throw error;
   return data as VenueProfile;
 }
@@ -77,15 +80,52 @@ export function isPhoneNumber(value: string): boolean {
   return /^\+?[\d\s()\/-]{6,24}$/.test(value) && value.replace(/\D/g, "").length >= 6;
 }
 
+export const VENUE_EMAIL_ERROR = "Внесете важечка е-пошта.";
+export const VENUE_WEBSITE_ERROR = "Веб-адресата мора да почнува со https:// (на пр. https://primer.mk).";
+
+/** 0215: the venue's optional contact e-mail — same shape the database accepts. */
+export function isVenueEmail(value: string): boolean {
+  // No ? # % & so the address can never smuggle a subject/body into the couple's mailto: link.
+  return value.length <= 254 && /^[^\s@?#%&]+@[^\s@?#%&]+\.[^\s@?#%&]+$/.test(value);
+}
+
+/** 0215: the venue's optional website — an https:// address with a real host. */
+export function isVenueWebsite(value: string): boolean {
+  // A literal "https://" first: new URL() would quietly repair "https:primer.mk", which the database refuses.
+  if (value.length > 300 || /\s/.test(value) || !/^https:\/\/[^\s/]+\.[^\s/]+/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.hostname.startsWith(".") && !url.hostname.endsWith(".");
+  } catch {
+    return false;
+  }
+}
+
+/** The first problem with the profile's phone, e-mail and website, as the user-facing message; null when all are fine (or empty). */
+export function venueProfileError(input: { phone?: string | null; contactEmail?: string | null; website?: string | null }): string | null {
+  const phone = input.phone?.trim();
+  const email = input.contactEmail?.trim();
+  const website = input.website?.trim();
+  if (phone && !isPhoneNumber(phone)) return VENUE_PHONE_ERROR;
+  if (email && !isVenueEmail(email)) return VENUE_EMAIL_ERROR;
+  if (website && !isVenueWebsite(website)) return VENUE_WEBSITE_ERROR;
+  return null;
+}
+
 export async function updateVenueProfile(
   venueId: string,
-  input: { address: string | null; phone: string | null },
+  input: { address: string | null; phone: string | null; contactEmail?: string | null; website?: string | null },
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<void> {
-  if (input.phone?.trim() && !isPhoneNumber(input.phone.trim())) throw new Error(VENUE_PHONE_ERROR);
+  const problem = venueProfileError(input);
+  if (problem) throw new Error(problem);
+  // A field left out keeps its stored value; an empty one clears it.
+  const patch: Record<string, string | null> = { address: input.address?.trim() || null, phone: input.phone?.trim() || null };
+  if (input.contactEmail !== undefined) patch.contact_email = input.contactEmail?.trim() || null;
+  if (input.website !== undefined) patch.website = input.website?.trim() || null;
   const { data, error } = await client
     .from("venues")
-    .update({ address: input.address?.trim() || null, phone: input.phone?.trim() || null })
+    .update(patch)
     .eq("id", venueId)
     .select("id");
   if (error) throw error;

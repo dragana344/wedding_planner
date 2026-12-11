@@ -1,0 +1,51 @@
+/* Видео честитки: intro, the team's message and the ZIP download, in the
+ * ivory/gold look of the other couple pages (--cs-* from couple-seating.css). */
+.cs-page .gr-intro {
+  margin: 0 0 16px;
+  padding: 16px 20px;
+  background: var(--cs-card, #fffdf8);
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-radius: 14px;
+}
+.cs-page .gr-intro-text {
+  margin: 0 0 8px;
+  color: var(--cs-ink, #2e2617);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cs-page .gr-intro-note {
+  margin: 0 0 12px;
+  color: var(--cs-muted, #756a54);
+  font-size: 13.5px;
+}
+.cs-page .gr-quote {
+  margin: 0;
+  padding: 10px 0 0 14px;
+  border-top: 1px solid var(--cs-line, #eaddbf);
+  border-left: 3px solid var(--cs-gold, #c9a24a);
+  color: var(--cs-gold-dark, #86671f);
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.cs-page .gr-quote p {
+  margin: 0 0 6px;
+}
+.cs-page .gr-quote footer {
+  font-style: normal;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cs-page .gr-zip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 16px;
+}
+.cs-page .gr-zip-hint {
+  color: var(--cs-muted, #756a54);
+  font-size: 13px;
+}

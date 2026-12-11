@@ -22,6 +22,8 @@ import { z } from "zod";
 import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/events";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "@/lib/venue/event-end";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
+import { INVITATION_FONT_IDS, INVITATION_PALETTE_IDS } from "@/lib/couple/invitation-style";
+import { ORIGINAL_PALETTE_ID } from "@/lib/couple/event-theme";
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -68,7 +70,7 @@ export function assertUuids(values: readonly unknown[], message = "Invalid id.")
 
 export const uuid = z.string().regex(UUID_RE);
 
-/** Any password being set (venue, manager, couple, co-organizer): lib/security/password.ts. */
+/** Any password being set (venue, manager, couple, organizer): lib/security/password.ts. */
 export const newPassword = z
   .string({ error: PASSWORD_LENGTH_ERROR })
   .min(MIN_PASSWORD_LENGTH, { error: PASSWORD_LENGTH_ERROR })
@@ -135,8 +137,13 @@ const mapUrl = z
   .nullable()
   .optional();
 
+/** 0211: 'restaurant' = every guest sees the item; 'all_day' = only guests who are with the couple all day. */
+export const AGENDA_AUDIENCES = ["restaurant", "all_day"] as const;
+
 const agendaFields = z.object({
   ...noType,
+  // Left out on an edit = unchanged; on a new item = 'restaurant'.
+  audience: z.enum(AGENDA_AUDIENCES).optional(),
   time: timeOfDay.nullable().optional(),
   title: name,
   location: optionalText(NAME_MAX),
@@ -195,6 +202,7 @@ export const budgetPaymentBody = z.object({
   paid_by: optionalText(BUDGET_PAID_BY_MAX),
   note: optionalText(BUDGET_PAYMENT_NOTE_MAX),
 });
+export const budgetPaymentUpdateBody = budgetPaymentBody.extend({ updated_at: loadedUpdatedAt });
 
 // ---------------------------------------------------------------------------
 // Couple: checklist
@@ -207,10 +215,13 @@ const checklistFields = z.object({
 export const checklistCreateBody = checklistFields;
 export const checklistUpdateBody = z.union([
   z.object({ type: z.literal("toggle"), is_done: z.boolean() }),
-  checklistFields,
+  checklistFields.extend({ updated_at: loadedUpdatedAt }),
 ]);
 export const subtaskCreateBody = z.object({ title: name });
-export const subtaskUpdateBody = z.object({ is_done: z.boolean() });
+export const subtaskUpdateBody = z.union([
+  z.object({ is_done: z.boolean() }),
+  z.object({ title: name, updated_at: loadedUpdatedAt }),
+]);
 
 // ---------------------------------------------------------------------------
 // Couple: event contact info and guest-count estimate
@@ -220,6 +231,7 @@ export const contactInfoBody = z.object(
     contact_email: optionalText(254),
     contact_email_2: optionalText(254),
     contact_phone: optionalText(50),
+    updated_at: loadedUpdatedAt,
   },
   { error: INVALID_JSON_ERROR },
 );
@@ -233,6 +245,7 @@ export const guestCountBody = z.object(
       .min(0, { error: GUEST_COUNT_ERROR })
       .max(QUANTITY_MAX, { error: GUEST_COUNT_ERROR })
       .nullable(),
+    updated_at: loadedUpdatedAt,
   },
   { error: INVALID_JSON_ERROR },
 );
@@ -241,7 +254,11 @@ export const guestCountBody = z.object(
 // Couple: guests
 
 export const RSVP_STATUSES = ["invited", "confirmed", "declined", "pending", "later"] as const;
-export const GUEST_SIDES = ["bride", "groom"] as const;
+export const GUEST_SIDES = ["bride", "groom", "shared"] as const;
+/** 0229: a guest's free-text group / family name; trimmed and capped (the DB checks 1..60 after normalising). */
+export const GUEST_GROUP_MAX = 60;
+/** 0211: 'all_day' guests see the whole programme, 'restaurant_only' guests only the restaurant items. */
+export const GUEST_ATTENDANCES = ["all_day", "restaurant_only"] as const;
 
 const partySize = z.number().int().min(1).max(PARTY_SIZE_MAX);
 
@@ -256,8 +273,17 @@ const guestFields = z.object({
   notes: optionalText(TEXT_MAX),
   // "" is tolerated (the route maps it to null) as it was before.
   side: z.union([z.enum(GUEST_SIDES), z.literal("")]).nullable().optional(),
+  // Left out on an edit = unchanged; on a new guest = 'all_day'.
+  attendance: z.enum(GUEST_ATTENDANCES).optional(),
+  // 0229: left out on an edit = unchanged; ""/null clears it.
+  group_name: optionalText(GUEST_GROUP_MAX),
 });
 export const guestCreateBody = guestFields;
+/** 0229: one answer for a whole group — "all of the Петровски family: all day / only the restaurant". */
+export const guestGroupAttendanceBody = z.object({
+  group: z.string().trim().min(1).max(GUEST_GROUP_MAX),
+  attendance: z.enum(GUEST_ATTENDANCES),
+});
 export const guestUpdateBody = z.union([
   z.object({ type: z.literal("status"), rsvp_status: z.enum(RSVP_STATUSES) }),
   z.object({ type: z.literal("side"), side: z.enum(GUEST_SIDES).nullable() }),
@@ -283,16 +309,26 @@ export const guestsSentBody = z.object({
 /** A9: guests to email their invitation (one request stays well inside the function timeout). */
 export const guestsEmailBody = z.object({ guest_ids: z.array(uuid).min(1).max(200) });
 
-/** A12: a co-organizer login. Usernames: letters, digits, dot, dash, underscore. */
-export const coOrganizerCreateBody = z.object({
-  side: z.enum(GUEST_SIDES),
+/** 0217: a full organizer's contact details. Name is required, e-mail and phone are optional. */
+const organizerContact = {
+  full_name: z.string().trim().min(1, { error: "Внесете име и презиме." }).max(120, { error: "Името е предолго." }),
+  // E-mail is required (client decision 2026-12-10), phone is optional.
+  email: z.string().trim().min(1, { error: "Внесете е-пошта." }).max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, { error: "Внесете валидна е-пошта." }),
+  phone: z.string().trim().max(40, { error: "Телефонот е предолг." }).optional(),
+  /** Weddings only: which of the two organizers this is (a label, the rights are equal). */
+  party: z.union([z.enum(["bride", "groom"]), z.literal("")]).nullable().optional(),
+};
+/** A full organizer (0217): own login, the couple's rights. At most two per event. */
+export const organizerCreateBody = z.object({
+  ...organizerContact,
   username: z
     .string()
     .trim()
     .regex(/^[\p{L}\p{N}._-]{3,60}$/u, { error: "Корисничкото име: 3–60 букви, бројки, точка, цртичка." }),
   password: newPassword,
 });
-export const coOrganizerPasswordBody = z.object({ password: newPassword });
+/** The signed-in organizer's own contact details. */
+export const organizerProfileBody = z.object(organizerContact);
 
 /** A10: when the guests' reminder goes out (ISO time), or switched off. */
 export const reminderBody = z.object({
@@ -322,6 +358,10 @@ export const invitationBody = z.object({
   // so only its shape and length are bounded.
   template_id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   message: optionalText(INVITATION_MESSAGE_MAX),
+  // 0222: only the approved fonts and palettes; null is the template's own,
+  // left out is unchanged.
+  font_id: z.enum(INVITATION_FONT_IDS).nullable().optional(),
+  palette_id: z.enum([...INVITATION_PALETTE_IDS, ORIGINAL_PALETTE_ID]).nullable().optional(),
   updated_at: loadedUpdatedAt,
 });
 
@@ -333,6 +373,7 @@ export const locationBody = z.object({
   address: optionalText(500),
   map_url: mapUrl,
 });
+export const locationUpdateBody = locationBody.extend({ updated_at: loadedUpdatedAt });
 
 // ---------------------------------------------------------------------------
 // Couple: notes
@@ -515,7 +556,10 @@ export const createEventBody = z
       seating_mode: z.enum(["full", "mini"]).optional(),
       room_layouts: z.record(uuid, z.array(roomLayoutElementShape).max(200)).optional(),
       contacts: z.object(eventContactsShape),
-      credentials: z.object(eventCredentialsShape),
+      // Legacy shared login; optional once `organizers` is sent (0217).
+      credentials: z.object(eventCredentialsShape).optional(),
+      // 0217: the event's organizers (one required, a second optional), each with their own login.
+      organizers: z.array(organizerCreateBody).min(1).max(2).optional(),
       // Optional, set in the same insert as the rest of the event (security
       // review fix — see CreateEventInput in lib/venue/events.ts for why
       // this isn't a follow-up updateEventFinanceViaApi call anymore).
@@ -534,7 +578,8 @@ export const createEventBody = z
   .refine((v) => !v.total_price || !v.deposit_paid || v.deposit_paid <= v.total_price, {
     error: DEPOSIT_OVER_TOTAL_ERROR,
     path: ["deposit_paid"],
-  });
+  })
+  .refine((v) => v.credentials || v.organizers, { error: "Додадете организатор.", path: ["organizers"] });
 
 export const updateEventBody = z.object(
   {
@@ -606,8 +651,6 @@ export const RSVP_REQUIRED_ERROR = "Внесете име и одговор.";
 export const RSVP_INVALID_ERROR = "Неважечки податоци во одговорот.";
 export const RSVP_NOT_FOUND_ERROR = "Поканата не е пронајдена.";
 export const RSVP_FAILED_ERROR = "Одговорот не е испратен. Обидете се повторно.";
-/** The package's guest limit stopped a shared-link answer (0180): neutral for the guest, explained to the couple. */
-export const RSVP_GUEST_LIMIT_ERROR = "Одговорот не можеше да се зачува. Ве молиме јавете се на младенците.";
 export const RSVP_ANSWERS = ["confirmed", "declined", "later"] as const;
 const PARTY_SIZE_ERROR = `Бројот на лица мора да е цел број од 1 до ${PARTY_SIZE_MAX}.`;
 const CHILDREN_MAX = PARTY_SIZE_MAX;
@@ -790,7 +833,7 @@ export const changeManagerPasswordBody = z.object(
   { error: PASSWORD_LENGTH_ERROR },
 );
 
-/** Group D 4b: the couple (or a co-organizer) changes their own password on "Сметка". */
+/** Group D 4b: the couple (or an organizer) changes their own password on "Сметка". */
 export const couplePasswordChangeBody = z.object({
   current_password: z.string({ error: CURRENT_PASSWORD_REQUIRED_ERROR }).min(1, { error: CURRENT_PASSWORD_REQUIRED_ERROR }).max(1000),
   new_password: newPassword,

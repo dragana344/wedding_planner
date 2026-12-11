@@ -70,7 +70,7 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   expect(bytes.subarray(0, 4).toString("hex")).toBe("504b0304"); // "PK\x03\x04"
 
   await page.goto("/couple/album/qr?format=a6&count=4&numbered=1");
-  await expect(page.getByText("Скенирај и сподели ги твоите фотографии и видеа")).toHaveCount(4);
+  await expect(page.getByText("Создаваме спомени што траат засекогаш", { exact: false })).toHaveCount(4);
   await expect(page.getByText("Маса 4")).toBeVisible();
 });
 

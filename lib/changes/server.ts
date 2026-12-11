@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { organizerId } from "@/lib/couple/organizer-side";
 import type { EventChange, SeenSection, Side } from "./types";
 
 type ChangeRow = {
@@ -71,7 +72,22 @@ export async function getCoupleFirstLogin(eventId: string): Promise<string | nul
   return (data?.couple_first_login_at as string | null | undefined) ?? null;
 }
 
-/** Display name for a couple-side change: the main login is "the couple", anyone else a co-organizer. */
-export function coupleChangerName(side: "bride" | "groom" | null): string {
-  return side === null ? "Младенците" : "Ко-организатор";
+const COUPLE_NAME = "Младенците";
+
+/**
+ * Who made a couple-side change, for the "changed by" text: the shared login is
+ * "Младенците", an organizer is their own name (the couple when they have
+ * none). Looked up by the organizer id the proxy put on the request, and only
+ * inside this event.
+ */
+export async function coupleActorName(request: Request, eventId: string): Promise<string> {
+  const id = organizerId(request);
+  if (!id) return COUPLE_NAME;
+  const { data } = await createServiceRoleClient()
+    .from("event_co_organizers")
+    .select("full_name")
+    .eq("id", id)
+    .eq("event_id", eventId)
+    .maybeSingle();
+  return (data?.full_name as string | null | undefined) || COUPLE_NAME;
 }

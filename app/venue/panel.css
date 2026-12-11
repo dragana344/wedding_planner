@@ -85,16 +85,17 @@
 
 /* The global base stylesheet styles bare inputs/labels for the older unstyled
    screens. Neutralize that inside the panel so .fld / .lab-s fully control it. */
-.vp label {
+/* Not inside the invitation preview (.inv-preview; :where keeps the specificity unchanged): it draws the real public page, which styles its own fields. */
+.vp label:not(:where(.inv-preview *)) {
   display: initial;
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
   margin-top: 0;
 }
-.vp input,
-.vp select,
-.vp textarea {
+.vp input:not(:where(.inv-preview *)),
+.vp select:not(:where(.inv-preview *)),
+.vp textarea:not(:where(.inv-preview *)) {
   display: initial;
   width: auto;
   padding: 0;

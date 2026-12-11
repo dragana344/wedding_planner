@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Guest } from "@/lib/couple/guests";
-import { STATUS_LABELS } from "@/lib/couple/guest-labels";
+import type { Guest, GuestAttendance } from "@/lib/couple/guests";
+import { ATTENDANCE_LABELS, ATTENDANCE_NEEDS_LINKS_NOTE, STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { formatVenueDateTime } from "@/lib/date";
 import { SOURCE_LABELS, checkPartyNumbers, describeChanges, type GuestAnswerHistoryItem } from "@/lib/couple/rsvp-answer-view";
@@ -87,6 +87,76 @@ export function InvitedEditor({ guest, onSaved }: { guest: Guest; onSaved: (gues
             </button>
           ) : null}
         </span>
+      </label>
+      {error ? (
+        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * D4: which part of the day the guest is invited to. A "Само ресторан" guest's
+ * personal invitation shows only the restaurant items. Saved with the plain
+ * edit (the guest's other fields go back unchanged, with their version).
+ */
+export function AttendanceEditor({ guest, onSaved, personalLinks = true }: { guest: Guest; onSaved: (guest: Guest) => void; personalLinks?: boolean }) {
+  const current: GuestAttendance = guest.attendance ?? "all_day";
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: GuestAttendance) {
+    if (next === current) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = (await jsonOrThrow(
+        await fetch(`/api/couple/guests/${guest.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: guest.full_name,
+            phone: guest.phone,
+            email: guest.email,
+            party_size: guest.party_size,
+            notes: guest.notes,
+            side: guest.side,
+            invited_party_size: guest.invited_party_size ?? null,
+            attendance: next,
+            ...(guest.updated_at ? { updated_at: guest.updated_at } : {}),
+          }),
+        }),
+      )) as Guest;
+      onSaved(saved);
+    } catch (err) {
+      if (err instanceof StaleSaveError) {
+        // Someone else changed the guest: hand the fresh version up, which re-mounts this editor on it.
+        onSaved(err.current as Guest);
+      } else {
+        setError(err instanceof Error ? err.message : "Не успеа зачувувањето.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!personalLinks) {
+    return <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--muted)" }}>{ATTENDANCE_NEEDS_LINKS_NOTE}</p>;
+  }
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <label style={rowStyle}>
+        <span>Присуство</span>
+        <select aria-label="Присуство на гостинот" className="fld" style={{ width: "auto" }} disabled={saving} value={current} onChange={(e) => void save(e.target.value as GuestAttendance)}>
+          {(Object.keys(ATTENDANCE_LABELS) as GuestAttendance[]).map((value) => (
+            <option key={value} value={value}>
+              {ATTENDANCE_LABELS[value]}
+            </option>
+          ))}
+        </select>
       </label>
       {error ? (
         <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>

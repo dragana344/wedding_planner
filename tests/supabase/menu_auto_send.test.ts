@@ -6,6 +6,12 @@ import { createClient } from "@supabase/supabase-js";
 const failing = vi.hoisted(() => ({ eventId: null as string | null }));
 const logSpy = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/log", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/log")>()), log: logSpy }));
+const emails = vi.hoisted(() => [] as string[]);
+vi.mock("@/lib/email", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email")>()),
+  emailConfigured: () => true,
+  sendEmail: async ({ to }: { to: string }) => void emails.push(to),
+}));
 vi.mock("@/lib/couple/menu-submissions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/couple/menu-submissions")>();
   return {
@@ -16,6 +22,8 @@ vi.mock("@/lib/couple/menu-submissions", async (importOriginal) => {
 
 import { runMenuAutoSend } from "@/lib/couple/menu-auto-send";
 import { listMenuSubmissions } from "@/lib/couple/menu-submissions";
+import { listCoupleNotifications } from "@/lib/couple/notifications";
+import { AUTO_SEND_HELD_TITLE } from "@/lib/couple/menu-auto-hold";
 import { todayIn } from "@/lib/date";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -88,10 +96,17 @@ describe("runMenuAutoSend", () => {
     // 0184: and how many people it stood for, so later answers shrink it.
     expect(sub.estimatedPeople).toBe(2);
     // Auto-send means the couple never finished, so it's always the raw fallback, never a summary.
+    // The venue-visible notes are nameless: text only, no guest name or id, in the read model and in the stored row.
     expect(sub.allergyNotes).toEqual([
-      { menuId: menuA, menuName: "Класично", notes: [{ guestId: anaId, guestName: "Ана", text: "без кашкавал" }] },
-      { menuId: menuB, menuName: "Посно", notes: [{ guestId: anaId, guestName: "Ана", text: "без кашкавал" }] },
+      { menuId: menuA, menuName: "Класично", notes: [{ text: "без кашкавал" }] },
+      { menuId: menuB, menuName: "Посно", notes: [{ text: "без кашкавал" }] },
     ]);
+    const { data: stored } = await admin.from("event_menu_submissions").select("allergy_notes").eq("id", sub.id).single();
+    const storedJson = JSON.stringify(stored!.allergy_notes);
+    expect(storedJson).not.toContain("Ана");
+    expect(storedJson).not.toContain(anaId);
+    expect(storedJson).not.toMatch(/guestName|guestId/);
+    for (const g of stored!.allergy_notes as { notes: Record<string, unknown>[] }[]) for (const n of g.notes) expect(Object.keys(n)).toEqual(["text"]);
 
     expect((await runMenuAutoSend(new Date())).sent).not.toContain(e);
     expect(await listMenuSubmissions(e, 5)).toHaveLength(1);
@@ -164,5 +179,74 @@ describe("runMenuAutoSend", () => {
     const { sent } = await runMenuAutoSend(new Date());
     expect(sent).toContain(fifteen);
     expect(sent).toContain(today);
+  });
+});
+
+describe("runMenuAutoSend and answers still under 'Да се провери'", () => {
+  async function waiting(eventId: string, status: "confirmed" | "declined"): Promise<string> {
+    const { data, error } = await admin
+      .from("event_rsvp_answers")
+      .insert({ event_id: eventId, source: "shared", full_name: "Непознат", status, party_size: status === "confirmed" ? 4 : null, match: "review", review_state: "pending" })
+      .select("id")
+      .single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  it("waits while a waiting 'yes' is unresolved, tells the couple, and sends once it is resolved", async () => {
+    const e = await newEvent("Чека проверка", 10);
+    await guest(e, "Ана", "confirmed", { [menuA]: 2 });
+    const answerId = await waiting(e, "confirmed");
+
+    const first = await runMenuAutoSend(new Date(), "https://example.test");
+    expect(first.sent).not.toContain(e);
+    expect(first.held).toContain(e);
+    expect(await listMenuSubmissions(e, 5)).toHaveLength(0);
+    expect((await listCoupleNotifications(e)).map((n) => n.title)).toContain(AUTO_SEND_HELD_TITLE);
+
+    await admin.from("event_rsvp_answers").update({ review_state: "ignored" }).eq("id", answerId);
+    expect((await runMenuAutoSend(new Date())).sent).toContain(e);
+    expect((await listCoupleNotifications(e)).map((n) => n.title)).not.toContain(AUTO_SEND_HELD_TITLE);
+  });
+
+  it("emails once: the real audit row stops the next run from telling again", async () => {
+    const e = await newEvent("Еден мејл", 10);
+    const { error } = await admin.from("events").update({ contact_email: "par@example.test" }).eq("id", e);
+    if (error) throw error;
+    await guest(e, "Ана", "confirmed", { [menuA]: 2 });
+    await waiting(e, "confirmed");
+
+    emails.length = 0;
+    await runMenuAutoSend(new Date(), "https://example.test");
+    const told = emails.length;
+    expect(told).toBeGreaterThan(0);
+    await runMenuAutoSend(new Date(), "https://example.test");
+    expect(emails.length).toBe(told);
+  });
+
+  it("does not hold for a read-only venue or tell about a cancelled event", async () => {
+    const locked = await newEvent("Заклучена сала", 10);
+    await guest(locked, "Ана", "confirmed", { [menuA]: 2 });
+    await waiting(locked, "confirmed");
+    const cancelled = await newEvent("Откажана", 10);
+    await waiting(cancelled, "confirmed");
+    const { error } = await admin.from("events").update({ status: "cancelled" }).eq("id", cancelled);
+    if (error) throw error;
+    expect((await listCoupleNotifications(cancelled)).map((n) => n.title)).not.toContain(AUTO_SEND_HELD_TITLE);
+
+    await admin.from("venues").update({ restriction: "read_only", restriction_reason: "тест" }).eq("id", venueId);
+    try {
+      expect((await listCoupleNotifications(locked)).map((n) => n.title)).not.toContain(AUTO_SEND_HELD_TITLE);
+      expect((await runMenuAutoSend(new Date())).sent).toContain(locked);
+    } finally {
+      await admin.from("venues").update({ restriction: "none", restriction_reason: null }).eq("id", venueId);
+    }
+  });
+
+  it("does not wait for a 'no': it changes nobody who is coming", async () => {
+    const e = await newEvent("Не доаѓа", 10);
+    await guest(e, "Ана", "confirmed", { [menuA]: 2 });
+    await waiting(e, "declined");
+    expect((await runMenuAutoSend(new Date())).sent).toContain(e);
   });
 });

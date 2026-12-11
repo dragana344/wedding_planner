@@ -82,7 +82,7 @@ async function newStaff(venueIds: string[]): Promise<{ userId: string; email: st
 }
 
 type SeededEvent = {
-  eventId: string; tag: string; invitationPath: string; oldInvitationPath: string; showcasePath: string; albumPath: string; checklistId: string;
+  eventId: string; tag: string; invitationPath: string; oldInvitationPath: string; showcasePath: string; albumPath: string; greetingVideoPath: string; checklistId: string;
 };
 
 /** One event with a row in every personal-data table, each carrying `tag`. */
@@ -117,7 +117,7 @@ async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promi
     admin.from("event_guests").insert({ event_id: eventId, full_name: `Guest ${tag}`, phone: `071-${tag}`, notes: `Allergy ${tag}` }).select("id").single(),
   );
   await must(admin.from("event_notes").insert({ event_id: eventId, title: `Note ${tag}`, content: `Content ${tag}` }));
-  await must(admin.from("event_agenda_items").insert({ event_id: eventId, title: `Agenda ${tag}`, sort_order: 0 }));
+  await must(admin.from("event_agenda_items").insert({ event_id: eventId, title: `Agenda ${tag}`, sort_order: 0, photo_path: `${eventId}/agenda/photo-${tag}.png` }));
   await must(admin.from("event_locations").insert({ event_id: eventId, label: `Home ${tag}`, address: `Street ${tag}` }));
   const budget = await must(admin.from("event_budget_items").insert({ event_id: eventId, category: "other", name: `Vendor ${tag}`, paid_amount: 10 }).select("id").single());
   // 0201: a second payment on the item (the paid_amount above already became its first).
@@ -131,6 +131,7 @@ async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promi
     admin.from("event_menu_submissions").insert({
       event_id: eventId, sent_by: "Младенците", counts: { [menu.id]: 1 }, menu_titles: { [menu.id]: `Menu ${tag}` }, total: 1,
       seen_at: new Date().toISOString(), seen_by: `Manager ${tag}`,
+      allergy_summary: `Gluten ${tag}`, allergy_notes: [{ guestName: `Guest ${tag}`, text: `Gluten ${tag}` }], allergy_key: `key-${tag}`,
     }),
   );
   const tableType = await must(
@@ -176,8 +177,55 @@ async function seedEvent(v: Venue, tag: string, eventDate = "2027-06-01"): Promi
       event_id: eventId, storage_path: albumPath, bytes: 8, mime: "image/png", uploader_name: `Uploader ${tag}`, consent_at: new Date().toISOString(),
     }),
   );
-  await must(admin.from("event_greetings").insert({ event_id: eventId, first_name: "Greeter", last_name: tag, message: `Greeting ${tag}` }));
-  return { eventId, tag, invitationPath, oldInvitationPath, showcasePath, albumPath, checklistId: checklist.id };
+  // A greeting with a video, so a signed link would have been made for it before.
+  const greetingVideoPath = `${eventId}/greetings/1.mp4`;
+  await put("event-media", greetingVideoPath);
+  await must(
+    admin.from("event_greetings").insert({
+      event_id: eventId, first_name: "Greeter", last_name: tag, message: `Greeting ${tag}`, video_path: greetingVideoPath, video_bytes: 8,
+    }),
+  );
+  return { eventId, tag, invitationPath, oldInvitationPath, showcasePath, albumPath, greetingVideoPath, checklistId: checklist.id };
+}
+
+/** The venue's export holds nothing that identifies a guest: no list, answers, per-guest menu picks, seat names, allergy texts. */
+function expectNoGuestData(data: unknown, e: { tag: string }) {
+  const json = JSON.stringify(data);
+  for (const text of [`Guest ${e.tag}`, `Allergy ${e.tag}`, `Seated ${e.tag}`, `Gluten ${e.tag}`, `071-${e.tag}`, `key-${e.tag}`, "allergy_notes", "allergy_summary", "allergy_key", "guest_id"]) {
+    expect(json, text).not.toContain(text);
+  }
+  const events = (data as { events: { guests: unknown[]; rsvp_answers: unknown[]; seat_assignments: unknown[] }[] }).events;
+  for (const ev of events) {
+    expect(ev.guests).toEqual([]);
+    expect(ev.rsvp_answers).toEqual([]);
+    expect(ev.seat_assignments).toEqual([]);
+  }
+}
+
+/** The venue's export holds none of the couples' planning content: no notes, budget, payments, checklist, agenda, locations, invitation (text, photo), co-organizers. */
+function expectNoPlanningData(data: unknown, e: { tag: string; invitationPath: string }) {
+  const json = JSON.stringify(data);
+  for (const text of [
+    `Content ${e.tag}`, `Note ${e.tag}`, `Agenda ${e.tag}`, `Home ${e.tag}`, `Street ${e.tag}`, `Vendor ${e.tag}`, `Payer ${e.tag}`, `Receipt ${e.tag}`, `Subtask ${e.tag}`,
+    `Welcome ${e.tag}`, e.invitationPath, "invitation-photos", `photo-${e.tag}`, `co-${e.tag}`,
+  ]) {
+    expect(json, text).not.toContain(text);
+  }
+  const events = (data as { events: Record<string, unknown>[] }).events;
+  for (const ev of events) {
+    for (const key of ["notes", "agenda", "locations", "budget", "checklist", "co_organizers"]) expect(ev[key], key).toEqual([]);
+    expect(ev.invitation).toBeNull();
+  }
+}
+
+/** The export holds nothing of the guests' album or greetings: no keys, rows, file paths, texts or signed links. */
+function expectNoGuestMedia(data: unknown, e: { tag: string; albumPath: string; greetingVideoPath: string }) {
+  const json = JSON.stringify(data);
+  expect(json).not.toContain('"album_photos"');
+  expect(json).not.toContain('"greetings"');
+  for (const text of [e.albumPath, e.greetingVideoPath, `Uploader ${e.tag}`, `Greeting ${e.tag}`, "event-media", "/object/sign/", "token="]) {
+    expect(json, text).not.toContain(text);
+  }
 }
 
 async function auditRows(filter: Record<string, string>) {
@@ -248,28 +296,34 @@ describe("export (DATA-005)", () => {
     );
 
     await must(
-      admin.rpc("create_co_organizer", { p_event_id: eventA.eventId, p_side: "bride", p_username: `co-${eventA.tag}`, p_password: "long-enough-password" }),
+      admin.rpc("create_event_organizer", { p_event_id: eventA.eventId, p_full_name: `Organizer ${eventA.tag}`, p_email: `org-${eventA.tag}@couple.test`, p_phone: "", p_party: "", p_username: `co-${eventA.tag}`, p_password: "long-enough-password" }),
     );
 
+    await must(admin.from("venues").update({ contact_email: `info-${stamp}@venue.test`, website: `https://venue-${stamp}.test` }).eq("id", a.venueId));
     const data = await exportVenueData(a.venueId, { actorId: staff.userId, managerName: "Горан" });
     const json = JSON.stringify(data);
+    // 0215: the venue's own contact e-mail and website are the venue's data, so they are in its export.
+    expect(data!.venue).toMatchObject({ contact_email: `info-${stamp}@venue.test`, website: `https://venue-${stamp}.test` });
     for (const text of [
-      `Couple ${eventA.tag}`, `${eventA.tag}@couple.test`, `user-${eventA.tag}`, `Guest ${eventA.tag}`, `Allergy ${eventA.tag}`,
-      `Content ${eventA.tag}`, `Agenda ${eventA.tag}`, `Street ${eventA.tag}`, `Vendor ${eventA.tag}`, `Subtask ${eventA.tag}`,
-      `Welcome ${eventA.tag}`, `Menu ${eventA.tag}`, `Manager ${eventA.tag}`, `Table ${eventA.tag}`, `Seated ${eventA.tag}`, eventA.invitationPath, eventA.showcasePath,
-      `Booker ${stamp}`, staff.email, a.name, `co-${eventA.tag}`,
-      eventA.albumPath, `Uploader ${eventA.tag}`, `Greeting ${eventA.tag}`, `Payer ${eventA.tag}`, `Receipt ${eventA.tag}`,
+      `Couple ${eventA.tag}`, `${eventA.tag}@couple.test`, `user-${eventA.tag}`,
+      `Menu ${eventA.tag}`, `Manager ${eventA.tag}`, `Table ${eventA.tag}`, eventA.showcasePath,
+      `Booker ${stamp}`, staff.email, a.name,
     ]) {
       expect(json, text).toContain(text);
     }
-    expect(data!.events[0].invitation?.photo_url).toContain(`/invitation-photos/${eventA.invitationPath}`);
-    expect(data!.events[0].album_photos[0].photo_url).toContain(`/event-media/${eventA.albumPath}`);
-    // 0201: a budget item comes with its payments.
-    expect(data!.events[0].budget).toEqual([
-      expect.objectContaining({ name: `Vendor ${eventA.tag}`, paid_amount: 15, payments: [expect.objectContaining({ amount: 10 }), expect.objectContaining({ amount: 5, note: `Receipt ${eventA.tag}` })] }),
-    ]);
+    // The couples' planning content is theirs alone: the venue's staff cannot see it in the panel, so the owner's export is no back door to it.
+    expectNoPlanningData(data, eventA);
+    expect(json).not.toContain(`co-${eventA.tag}`);
+    // The venue has no access to the guests' album and greetings, so the export
+    // carries neither their rows nor links (signed or not) to their files.
+    expectNoGuestMedia(data, eventA);
+    // The guests are the couples' data: nothing identifying them is in the venue's export,
+    // only the note saying so and the sums per menu.
+    expectNoGuestData(data, eventA);
+    // What the venue records itself stays: the event row with its prices.
+    expect(data!.events[0].event).toEqual(expect.objectContaining({ id: eventA.eventId, couple_names: `Couple ${eventA.tag}` }));
     expect(data!.events[0].guest_menu_counts).toEqual([
-      expect.objectContaining({ event_id: eventA.eventId, count: 1, menu_templates: { name: `Menu ${eventA.tag}` } }),
+      { event_id: eventA.eventId, menu_template_id: expect.any(String), count: 1, menu_templates: { name: `Menu ${eventA.tag}` } },
     ]);
     expect(data!.events[0].menu_submissions).toEqual([expect.objectContaining({ total: 1, seen_by: `Manager ${eventA.tag}` })]);
     expect(json).not.toContain(`eb${stamp}`);
@@ -283,6 +337,8 @@ describe("export (DATA-005)", () => {
     expect(guests!.length).toBeGreaterThan(0);
     for (const g of guests!) expect(json).not.toContain(g.invite_token);
     expect(json).not.toContain("invite_token");
+    expect(data!.note_guest_data).toContain("младенците");
+    expect(data!.note_guest_data).toContain("планирањето");
 
     const [row] = await auditRows({ venue_id: a.venueId, action: "privacy_export" });
     expect(row).toMatchObject({ actor_type: "staff", actor_id: staff.userId, manager_name: "Горан" });
@@ -328,9 +384,18 @@ describe("export (DATA-005)", () => {
     await seedEvent(v, `two${stamp}`);
     const data = await exportEventData(one.eventId);
     const json = JSON.stringify(data);
+    // Positive control: the couple-side export still holds the guests that the venue's export leaves out.
     expect(json).toContain(`Guest one${stamp}`);
+    expect(json).toContain(`Seated one${stamp}`);
+    expect(json).toContain(`Gluten one${stamp}`);
     expect(json).toContain(`Subtask one${stamp}`);
+    // Positive control for the venue-export planning assertions: the same sentinels ARE here.
+    for (const text of [`Content one${stamp}`, `Agenda one${stamp}`, `Street one${stamp}`, `Vendor one${stamp}`, `Payer one${stamp}`, `Receipt one${stamp}`, `Welcome one${stamp}`, one.invitationPath]) {
+      expect(json, text).toContain(text);
+    }
     expect(json).not.toContain(`two${stamp}`);
+    // The same rule per event: no album or greetings, no links to their files.
+    expectNoGuestMedia(data, one);
     expect(await exportEventData(randomUUID())).toBeNull();
   });
 });
@@ -355,6 +420,7 @@ describe("event erasure (DATA-005)", () => {
     expect(await objectExists("invitation-photos", target.oldInvitationPath)).toBe(false);
     expect(await objectExists("event-showcase-photos", target.showcasePath)).toBe(false);
     expect(await objectExists("event-media", target.albumPath)).toBe(false);
+    expect(await objectExists("event-media", target.greetingVideoPath)).toBe(false);
 
     // The other event is untouched.
     expect(await remainingPersonalData(other.eventId, other.checklistId)).toContain("event_guests");
@@ -619,7 +685,10 @@ describe("venue privacy routes (DATA-006)", () => {
     expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="podatoci-\d{4}-\d{2}-\d{2}\.json"$/);
     const body = await res.json();
     expect(body.venue.id).toBe(v.venueId);
-    expect(JSON.stringify(body)).toContain(`Guest ${seeded.tag}`);
+    // The guests are the couples' data: the owner's export does not carry them (the couple-side export does, see above).
+    expect(JSON.stringify(body)).not.toContain(`Guest ${seeded.tag}`);
+    expectNoGuestData(body, seeded);
+    expect(JSON.stringify(body)).toContain(`Couple ${seeded.tag}`);
     const [row] = await auditRows({ venue_id: v.venueId, action: "privacy_export" });
     expect(row.manager_name).toBe("Власник");
   });

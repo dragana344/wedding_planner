@@ -1,0 +1,329 @@
+/* The guided organisation steps: StepIntro, StepBar, the optional badge, the
+ * Google Maps help and the thank-you screen. Ivory/gold tokens come from
+ * components/seating/couple-seating.css (.cs-page). */
+
+.vp .st-intro {
+  margin: 0 0 20px;
+  padding: 16px 20px;
+  background: var(--cs-gold-tint, #faf3e2);
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-radius: 16px;
+}
+.vp .st-intro-k {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--cs-gold-dark, #86671f);
+}
+.vp .st-intro-t {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--cs-ink, #2e2617);
+}
+
+/* ---------- bottom bar ---------- */
+.vp .st-bar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin: 28px 0 8px;
+  padding: 18px 20px;
+  background: var(--cs-card, #fffdf8);
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(46, 38, 23, 0.05);
+}
+.vp .st-bar-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.vp .st-bar-count {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cs-gold-dark, #86671f);
+}
+.vp .st-dots {
+  display: flex;
+  gap: 7px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vp .st-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ece4d1;
+}
+.vp .st-dot.is-past {
+  background: var(--cs-gold, #c9a24a);
+}
+.vp .st-dot.is-now {
+  background: var(--cs-gold-dark, #86671f);
+  box-shadow: 0 0 0 3px var(--cs-gold-tint, #faf3e2), 0 0 0 4px var(--cs-gold, #c9a24a);
+}
+.vp .st-dot.is-skipped {
+  opacity: 0.35;
+}
+.vp .st-bar-btns {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vp .st-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.vp .st-btn-back {
+  background: transparent;
+  color: var(--cs-gold-dark, #86671f);
+  border: 1px solid var(--cs-line, #eaddbf);
+}
+.vp .st-btn-back:hover {
+  border-color: var(--cs-gold, #c9a24a);
+}
+.vp .st-btn-next {
+  background: linear-gradient(180deg, #d4b05a, #b8862b);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 18px -10px rgba(134, 103, 31, 0.9);
+}
+.vp .st-btn-next:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.vp .st-btn-next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.vp .st-blocked {
+  margin: 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--cs-muted, #756a54);
+}
+@media (max-width: 640px) {
+  .vp .st-bar-btns .st-btn {
+    flex: 1;
+    padding: 0 12px;
+  }
+}
+
+/* ---------- optional badge ---------- */
+.vp .st-opt {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--cs-line, #eaddbf);
+  background: var(--cs-gold-tint, #faf3e2);
+  color: var(--cs-gold-dark, #86671f);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  vertical-align: middle;
+}
+
+/* ---------- Google Maps help ---------- */
+.vp .st-field-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.vp .st-field-row .fld {
+  flex: 1;
+  min-width: 0;
+}
+.vp .st-info {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--cs-gold, #c9a24a);
+  background: var(--cs-card, #fffdf8);
+  color: var(--cs-gold-dark, #86671f);
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vp .st-info:hover {
+  background: var(--cs-gold-tint, #faf3e2);
+}
+.vp .st-warn {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #8a5a12;
+}
+.vp .st-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(46, 38, 23, 0.45);
+}
+.vp .st-modal-card {
+  width: min(460px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 22px;
+  background: var(--cs-card, #fffdf8);
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vp .st-modal-t {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--cs-gold-dark, #86671f);
+}
+.vp .st-modal-p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.vp .st-howto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vp .st-howto li {
+  display: grid;
+  grid-template-columns: 26px 48px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.vp .st-howto-n {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cs-gold-tint, #faf3e2);
+  border: 1px solid var(--cs-gold, #c9a24a);
+  color: var(--cs-gold-dark, #86671f);
+  font-weight: 800;
+  font-size: 13px;
+}
+.vp .st-howto-art {
+  color: var(--cs-gold-dark, #86671f);
+  display: flex;
+}
+.vp .st-modal-card .st-btn {
+  align-self: flex-end;
+}
+
+/* ---------- save status ---------- */
+.vp .st-save {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--cs-muted, #756a54);
+}
+.vp .st-save b {
+  color: var(--cs-gold-dark, #86671f);
+}
+
+/* ---------- thank-you screen ---------- */
+.vp .st-thanks {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 36px 24px;
+  text-align: center;
+  background: var(--cs-card, #fffdf8);
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-radius: 22px;
+  box-shadow: 0 2px 14px rgba(46, 38, 23, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.vp .st-thanks h1 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--cs-gold-dark, #86671f);
+}
+.vp .st-thanks p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+.vp .st-thanks-venue {
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--cs-line, #eaddbf);
+}
+.vp .st-thanks-venue b {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.vp .st-thanks-wish {
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cs-gold-dark, #86671f);
+}
+.vp .st-thanks .st-btn {
+  min-height: 54px;
+  padding: 0 34px;
+  font-size: 15px;
+}
+
+/* ---------- Почетна: the start button ---------- */
+.vp .st-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  margin: 0 0 22px;
+}
+.vp .st-start .st-btn {
+  min-height: 58px;
+  padding: 0 36px;
+  font-size: 15px;
+  text-align: center;
+}
+.vp .st-start-link {
+  font-size: 13.5px;
+  color: var(--cs-gold-dark, #86671f);
+}
+
+/* The checklist page stacks the intro and the bar around its own .cs-page. */
+.vp .cs-page.st-wrap-top {
+  padding-bottom: 0;
+}
+.vp .cs-page.st-wrap-bottom {
+  padding-top: 0;
+}

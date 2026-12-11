@@ -37,7 +37,7 @@ async function invitationFiles(eventId: string): Promise<KeepsakeMediaFile[]> {
   return [{ name: `${MEDIA_FOLDERS.invitation}/Покана.${extension(path)}`, bytes, kind: "invitation", open: () => openObjectStream(path, INVITATION_PHOTO_BUCKET) }];
 }
 
-async function greetingVideos(eventId: string, before?: string): Promise<KeepsakeMediaFile[]> {
+async function greetingVideos(eventId: string, before?: string, folder: string | null = MEDIA_FOLDERS.greetings): Promise<KeepsakeMediaFile[]> {
   let query = createServiceRoleClient()
     .from("event_greetings")
     .select("first_name, last_name, video_path, video_bytes")
@@ -52,11 +52,20 @@ async function greetingVideos(eventId: string, before?: string): Promise<Keepsak
   const rows = (data ?? []) as { first_name: string; last_name: string; video_path: string; video_bytes: number }[];
   const names = uniqueFileNames(rows.map((r) => `${safeFileName(`${r.first_name} ${r.last_name}`, "Гостин")}.${extension(r.video_path)}`));
   return rows.map((r, i) => ({
-    name: `${MEDIA_FOLDERS.greetings}/${names[i]}`,
+    name: folder ? `${folder}/${names[i]}` : names[i],
     bytes: Number(r.video_bytes),
     kind: "greeting",
     open: () => openObjectStream(r.video_path),
   }));
+}
+
+/**
+ * The visible video greetings only, named by guest, without a folder: what
+ * the greetings page's "ZIP" download packs (hidden ones stay out, like in
+ * the keepsake). `before` pins the list as for the other downloads.
+ */
+export async function listGreetingVideoFiles(eventId: string, before?: string): Promise<KeepsakeMediaFile[]> {
+  return greetingVideos(eventId, before, null);
 }
 
 async function albumFiles(eventId: string, before?: string): Promise<KeepsakeMediaFile[]> {

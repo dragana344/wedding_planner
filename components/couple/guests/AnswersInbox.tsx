@@ -6,6 +6,7 @@ import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { formatVenueDateTime } from "@/lib/date";
 import { REVIEW_REASON_LABELS, SOURCE_LABELS, describeChanges, overInvited, overInvitedLabel, type InboxAnswer } from "@/lib/couple/rsvp-answer-view";
+import { isStrongSuggestion } from "@/lib/couple/rsvp-match";
 
 const ANSWER_LABELS: Record<InboxAnswer["status"], string> = STATUS_LABELS;
 
@@ -53,7 +54,15 @@ function PendingAnswer({
 }) {
   const suggested = new Set(answer.suggestions.map((s) => s.id));
   const others = guests.filter((g) => !suggested.has(g.id)).sort((a, b) => a.full_name.localeCompare(b.full_name, "mk"));
-  const [guestId, setGuestId] = useState(answer.suggestions[0]?.id ?? "");
+  // Until the couple picks, the one guest it surely is — also one added while
+  // this card was already open (the same person answered twice). A partial
+  // likeness is only listed, never preselected.
+  const [picked, setPicked] = useState<string | null>(null);
+  // A guest the list does not hold yet is judged by the suggested name alone.
+  const strong = answer.suggestions.filter((s) =>
+    isStrongSuggestion(answer.fullName, answer.phone, guests.find((g) => g.id === s.id) ?? { full_name: s.fullName, phone: null }),
+  );
+  const guestId = picked ?? (strong.length === 1 ? strong[0].id : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 0184: the chosen guest already has a newer answer — the couple decides.
@@ -92,9 +101,13 @@ function PendingAnswer({
           {answer.fullName}
         </p>
         {answer.reviewReason ? (
-          <p className="cg-over" style={{ margin: "2px 0 4px" }}>
+          <p className="cg-over" style={{ margin: "2px 0 4px", whiteSpace: "normal" }}>
             {REVIEW_REASON_LABELS[answer.reviewReason]}
           </p>
+        ) : strong.length === 0 ? (
+          <p className="cg-meta">Ова име не е на листата. Ако е запишано поинаку, изберете го гостинот во „Ова е“, а ако не е, додајте го како нов гостин.</p>
+        ) : strong.length > 1 ? (
+          <p className="cg-meta">Повеќе гости одговараат на ова име. Изберете кој е.</p>
         ) : null}
         <AnswerDetails answer={answer} menus={menus} />
         <div className="ca-actions">
@@ -105,7 +118,7 @@ function PendingAnswer({
               className="fld"
               value={guestId}
               onChange={(e) => {
-                setGuestId(e.target.value);
+                setPicked(e.target.value);
                 setConflict(null);
               }}
             >
@@ -131,7 +144,13 @@ function PendingAnswer({
           <button type="button" className="btn btn-gold" disabled={busy || !guestId} onClick={() => void resolve({ action: "guest", guest_id: guestId })}>
             Потврди
           </button>
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void resolve({ action: "new" })}>
+          <button type="button" className="btn btn-ghost" disabled={busy}
+            onClick={() => {
+              // A guest by this name is already listed: a second one would be counted twice.
+              if (strong.length > 0 && !window.confirm(`„${strong[0].fullName}“ веќе е на листата. Сепак да додадете нов гостин?`)) return;
+              void resolve({ action: "new" });
+            }}
+          >
             Нов гостин
           </button>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void resolve({ action: "ignore" })}>
@@ -173,7 +192,9 @@ function AppliedAnswer({ answer, menus }: { answer: InboxAnswer; menus: { id: st
   const linked = answer.reviewState === "linked";
   const changes = answer.reviewState === "ignored" || linked ? [] : describeChanges(answer.before, answer.after, menus);
   const over = overInvited(answer.status, answer.partySize, answer.invitedPartySize);
-  const isNew = answer.match === "new";
+  // A guest added from this answer: by the couple's "Нов гостин" (the only way
+  // an applied answer has no "before"), or by the link itself (older rows).
+  const isNew = answer.match === "new" || (answer.reviewState === "applied" && answer.before === null);
   return (
     <div className="cg-row">
       <div className="cg-main" style={{ gridColumn: "1 / -1" }}>
@@ -194,8 +215,8 @@ function AppliedAnswer({ answer, menus }: { answer: InboxAnswer; menus: { id: st
 
 /**
  * 0179 "Одговори": every answer the guests (or the couple) gave, newest
- * first, with the "Да се провери" queue on top — shared-link answers the
- * matching was unsure about, resolved with one tap.
+ * first, with the "Да се провери" queue on top — shared-link answers from a
+ * name that is not on the list, or that the matching was unsure about.
  */
 export function AnswersInbox({
   guests,
@@ -252,7 +273,7 @@ export function AnswersInbox({
             Да се провери ({pending.length})
           </h2>
           <p className="cg-meta" style={{ margin: 0 }}>
-            Не е јасно чии се — изберете гостин.
+            Изберете го гостинот, додајте го како нов или игнорирајте.
           </p>
           {pending.map((a) => (
             <PendingAnswer key={a.id} answer={a} guests={guests} menus={menus} onResolved={handleResolved} />

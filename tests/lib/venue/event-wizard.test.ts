@@ -5,6 +5,8 @@ import {
   validateStep,
   wizardWho,
   wizardStepTitles,
+  wizardOrganizers,
+  emptyOrganizerDraft,
   WIZARD_STEP_COUNT,
   type WizardState,
 } from "@/lib/venue/event-wizard";
@@ -107,12 +109,37 @@ describe("validateStep", () => {
     expect(validateStep(7, state())).toBeNull();
   });
 
-  it("step 8 requires a username and a password of at least 10 characters", () => {
-    expect(validateStep(8, state())).toBe("Внесете корисничко име");
-    expect(validateStep(8, state({ username: "ana-petar", password: "short" }))).toBe(
-      "Лозинката мора да има најмалку 10 знаци.",
+  const org1 = { orgName: "Ана Петрова", orgEmail: "ana@example.com", username: "ana-petar", password: "a-strong-password" };
+
+  it("step 8 requires the organizer's name and e-mail, a username and a password of at least 10 characters", () => {
+    expect(validateStep(8, state())).toBe("Внесете име и презиме.");
+    expect(validateStep(8, state({ orgName: "Ана" }))).toBe("Внесете е-пошта.");
+    expect(validateStep(8, state({ orgName: "Ана", orgEmail: "not-an-email" }))).toBe("Внесете валидна е-пошта.");
+    expect(validateStep(8, state({ orgName: "Ана", orgEmail: "ana@example.com" }))).toBe("Внесете корисничко име");
+    expect(validateStep(8, state({ ...org1, password: "short" }))).toBe("Лозинката мора да има најмалку 10 знаци.");
+    expect(validateStep(8, state(org1))).toBeNull();
+  });
+
+  it("step 8 checks the optional second organizer too: required fields, distinct username, distinct role", () => {
+    const second = { ...emptyOrganizerDraft(), fullName: "Петар", email: "petar@example.com", username: "petar", password: "another-strong-pw" };
+    expect(validateStep(8, state({ ...org1, organizer2: emptyOrganizerDraft() }))).toBe("Втор организатор: внесете име и презиме.");
+    expect(validateStep(8, state({ ...org1, organizer2: second }))).toBeNull();
+    expect(validateStep(8, state({ ...org1, organizer2: { ...second, username: "Ana-Petar" } }))).toBe(
+      "Двајцата организатори мора да имаат различно корисничко име.",
     );
-    expect(validateStep(8, state({ username: "ana-petar", password: "a-strong-password" }))).toBeNull();
+    expect(validateStep(8, state({ ...org1, orgParty: "bride", organizer2: { ...second, party: "bride" } }))).toBe("Оваа улога е веќе зафатена.");
+    expect(validateStep(8, state({ ...org1, orgParty: "bride", organizer2: { ...second, party: "groom" } }))).toBeNull();
+  });
+
+  it("wizardOrganizers builds the request: phone only when given, role only for weddings", () => {
+    const second = { ...emptyOrganizerDraft(), fullName: " Петар ", email: "petar@example.com", phone: "070", party: "groom" as const, username: "petar", password: "another-strong-pw" };
+    expect(wizardOrganizers(state({ ...org1, type: "wedding", orgParty: "bride", organizer2: second }))).toEqual([
+      { full_name: "Ана Петрова", email: "ana@example.com", party: "bride", username: "ana-petar", password: "a-strong-password" },
+      { full_name: "Петар", email: "petar@example.com", phone: "070", party: "groom", username: "petar", password: "another-strong-pw" },
+    ]);
+    expect(wizardOrganizers(state({ ...org1, type: "birthday", orgParty: "bride" }))).toEqual([
+      { full_name: "Ана Петрова", email: "ana@example.com", username: "ana-petar", password: "a-strong-password" },
+    ]);
   });
 
   it("step 9 requires a working email and phone (A21), reusing parseCoupleContacts' messages", () => {
@@ -146,14 +173,14 @@ describe("wizardStepTitles", () => {
   it("wording the name/credentials/contact steps around 'the couple' for weddings", () => {
     const [, , nameStep, , , , , , credentialsStep, contactStep] = wizardStepTitles("wedding");
     expect(nameStep[0]).toBe("Кои се младенците?");
-    expect(credentialsStep[0]).toContain("младенците");
+    expect(credentialsStep[0]).toBe("Организатор");
     expect(contactStep[1]).toContain("младенците");
   });
 
   it("wording those same steps around 'the organizers' for non-wedding types", () => {
     const [, , nameStep, , , , , , credentialsStep, contactStep] = wizardStepTitles("birthday");
     expect(nameStep[0]).toBe("Како се вика прославата?");
-    expect(credentialsStep[0]).toContain("организаторите");
+    expect(credentialsStep[0]).toBe("Организатор");
     expect(contactStep[1]).toContain("организаторите");
   });
 });

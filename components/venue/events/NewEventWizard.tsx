@@ -13,7 +13,6 @@ import { PackageBuilder } from "@/components/venue/dashboard/PackageBuilder";
 import { eventTypeLabel, normalizeEventTypeLabel } from "@/lib/venue/event-display";
 import { formatMkDate, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { parseCoupleContacts } from "@/lib/venue/event-contacts";
-import { generateRandomPassword } from "@/lib/venue/credentials";
 import { Icon } from "@/components/venue/shell/Icon";
 import { MenuFlipModal } from "./MenuFlipModal";
 import type { Room } from "@/lib/venue/rooms";
@@ -24,12 +23,15 @@ import {
   initialWizardState,
   nameChanged,
   validateStep,
+  wizardOrganizers,
+  emptyOrganizerDraft,
   wizardWho,
   wizardStepTitles,
   WIZARD_STEP_COUNT,
   type WizardState,
   type SeatingMode,
 } from "@/lib/venue/event-wizard";
+import { transliterateToSlug } from "@/lib/venue/transliterate";
 import {
   EventTypeStep,
   SeatingModeStep,
@@ -41,6 +43,7 @@ import {
   PriceStep,
   CredentialsStep,
   ContactStep,
+  type OrganizerFieldsValue,
   type MenuTemplateWithItems,
 } from "./EventWizardSteps";
 import { EventWizardPreview } from "./EventWizardPreview";
@@ -75,7 +78,7 @@ export function NewEventWizard({
   const [maxStepReached, setMaxStepReached] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
+  const [created, setCreated] = useState<{ username: string; password: string }[] | null>(null);
   const [viewingMenuIndex, setViewingMenuIndex] = useState<number | null>(null);
   // Whether the plan includes the custom menu; null until known.
   const [customMenuEnabled, setCustomMenuEnabled] = useState<boolean | null>(null);
@@ -237,6 +240,36 @@ export function NewEventWizard({
     setWizard((prev) => ({ ...prev, ...patch }));
   }
 
+  // The first organizer's fields live on the wizard state itself (orgName, username, ...).
+  function updateFirstOrganizer(patch: Partial<OrganizerFieldsValue>) {
+    setWizard((prev) => {
+      const next: Partial<WizardState> = {};
+      if (patch.fullName !== undefined) {
+        next.orgName = patch.fullName;
+        // The username follows the name until the venue edits it by hand.
+        if (!prev.usernameTouched && patch.username === undefined) next.username = transliterateToSlug(patch.fullName);
+      }
+      if (patch.email !== undefined) next.orgEmail = patch.email;
+      if (patch.phone !== undefined) next.orgPhone = patch.phone;
+      if (patch.party !== undefined) next.orgParty = patch.party;
+      if (patch.username !== undefined) next.username = patch.username;
+      if (patch.usernameTouched !== undefined) next.usernameTouched = patch.usernameTouched;
+      if (patch.password !== undefined) next.password = patch.password;
+      return { ...prev, ...next };
+    });
+  }
+
+  function updateSecondOrganizer(patch: Partial<OrganizerFieldsValue>) {
+    setWizard((prev) => {
+      if (!prev.organizer2) return prev;
+      const next = { ...prev.organizer2, ...patch };
+      if (patch.fullName !== undefined && !prev.organizer2.usernameTouched && patch.username === undefined) {
+        next.username = transliterateToSlug(patch.fullName);
+      }
+      return { ...prev, organizer2: next };
+    });
+  }
+
   function resetWizard() {
     setWizard(initialWizardState(presetRoomIds));
     setStep(0);
@@ -331,7 +364,8 @@ export function NewEventWizard({
           return;
         }
       }
-      // Credentials and finance travel in the same request and are set
+      const organizers = wizardOrganizers(wizard);
+      // Organizers and finance travel in the same request and are set
       // server-side, atomically with the event row (security review fix —
       // create_event_credentials is no longer callable directly from the
       // browser; see lib/venue/events.ts's createEvent/CreateEventInput).
@@ -352,7 +386,7 @@ export function NewEventWizard({
           menu_template_ids: wizard.menuTemplateIds,
           ...(wizard.customMenu ? { custom_menu: { name: wizard.customMenu.name, item_ids: wizard.customMenu.itemIds } } : {}),
           contacts: contacts.data,
-          credentials: { username: wizard.username, password: wizard.password },
+          organizers,
           total_price: wizard.totalPrice === "" ? null : Number(wizard.totalPrice),
           deposit_paid: wizard.depositPaid === "" ? null : Number(wizard.depositPaid),
           // 0182: only while the total is still the calculator's price × guests.
@@ -364,7 +398,7 @@ export function NewEventWizard({
       );
 
       // The password is only ever visible here; show it before leaving.
-      setCreated({ username: wizard.username, password: wizard.password });
+      setCreated(organizers.map((o) => ({ username: o.username, password: o.password })));
     } catch (err) {
       setError(errorMessage(err, "Не успеа креирањето на настанот. Обидете се повторно."));
     } finally {
@@ -381,8 +415,7 @@ export function NewEventWizard({
           date={wizard.date}
           startTime={wizard.startTime}
           who={wizardWho(wizard.type)}
-          username={created.username}
-          password={created.password}
+          logins={created}
           onCreateAnother={resetWizard}
           onDone={onCreated}
         />
@@ -482,12 +515,21 @@ export function NewEventWizard({
           ) : null}
           {step === 8 ? (
             <CredentialsStep
-              username={wizard.username}
-              usernameTouched={wizard.usernameTouched}
-              password={wizard.password}
-              onUsernameChange={(username) => update({ username, usernameTouched: true })}
-              onPasswordChange={(password) => update({ password })}
-              onGenerate={() => update({ password: generateRandomPassword() })}
+              isWedding={wizard.type === "wedding"}
+              first={{
+                fullName: wizard.orgName,
+                email: wizard.orgEmail,
+                phone: wizard.orgPhone,
+                party: wizard.orgParty,
+                username: wizard.username,
+                usernameTouched: wizard.usernameTouched,
+                password: wizard.password,
+              }}
+              second={wizard.organizer2}
+              onFirstChange={updateFirstOrganizer}
+              onSecondChange={updateSecondOrganizer}
+              onAddSecond={() => update({ organizer2: emptyOrganizerDraft() })}
+              onRemoveSecond={() => update({ organizer2: null })}
             />
           ) : null}
           {step === 9 ? (

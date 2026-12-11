@@ -93,7 +93,7 @@ export type AnswerSource = "personal" | "shared" | "couple";
 export type AnswerMatch = "personal" | "exact" | "remembered" | "phone" | "new" | "review" | "couple";
 /** 'linked' (0184): tied to a guest who had a newer answer, without changing them ("Само поврзи"). */
 export type ReviewState = "none" | "pending" | "applied" | "ignored" | "linked";
-/** Why a pending answer waits besides an unsure match (0180). */
+/** Why a pending answer waits besides an unsure match (0180). Only older rows have it: the shared link no longer adds guests. */
 export type ReviewReason = "guest_limit";
 export const REVIEW_REASON_LABELS: Record<ReviewReason, string> = {
   guest_limit: "Лимитот на гости е достигнат — гостинот не можеше да се додаде.",

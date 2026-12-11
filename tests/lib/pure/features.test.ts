@@ -8,6 +8,8 @@ import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
 // constraints and effective_features()'s key list.
 const ADDED_LATER: string[] = ["venue_branding", "max_video_seconds"];
 const ADDED_IN_0151: string[] = ["max_video_seconds"];
+// Added by 0224 and removed again by 0231: only the older migrations still list it.
+const REMOVED_IN_0231 = "invitation_style";
 
 describe("feature catalogue (spec §4.1)", () => {
   it("has the 28 features with unique keys and Macedonian labels", () => {
@@ -91,5 +93,31 @@ describe("feature catalogue (spec §4.1)", () => {
     const unnest = sql.match(/select unnest\(array\[([^\]]+)\]\)/);
     expect(parseKeys(unnest![1])).toEqual(allSorted);
     expect(featureDef("max_video_seconds")).toMatchObject({ scope: "event", kind: "limit" });
+  });
+
+  it("0231 takes invitation_style out of every list and changes nothing else in 0224's", () => {
+    const sql = readFileSync("supabase/migrations/0231_invitation_style_open.sql", "utf8");
+    const before = readFileSync("supabase/migrations/0224_invitation_style_feature.sql", "utf8");
+    const parseKeys = (list: string) => list.match(/'([a-z_]+)'/g)!.map((s) => s.slice(1, -1)).sort();
+    const allSorted = [...FEATURE_KEYS].sort();
+    for (const table of ["plan_features", "venue_feature_overrides"]) {
+      const block = sql.match(new RegExp(`alter table public\\.${table} add constraint[\\s\\S]*?feature_key in \\(([^)]+)\\)`));
+      expect(block, `no feature_key check for ${table} in 0231`).not.toBeNull();
+      expect(parseKeys(block![1])).toEqual(allSorted);
+    }
+    const events = sql.match(/alter table public\.event_feature_overrides add constraint[\s\S]*?feature_key in \(([^)]+)\)/);
+    expect(parseKeys(events![1])).toEqual(FEATURES.filter((f) => f.scope === "event").map((f) => f.key).sort());
+    const unnest = sql.match(/select unnest\(array\[([^\]]+)\]\)/);
+    expect(parseKeys(unnest![1])).toEqual(allSorted);
+
+    // The rows go before the constraints that would refuse them.
+    for (const table of ["plan_features", "venue_feature_overrides", "event_feature_overrides"]) {
+      const removed = sql.indexOf(`delete from public.${table} where feature_key = '${REMOVED_IN_0231}'`);
+      expect(removed, table).toBeGreaterThan(-1);
+      expect(removed, table).toBeLessThan(sql.indexOf(`alter table public.${table} add constraint`));
+    }
+    const fn = (text: string) => text.match(/create or replace function public\.effective_features[\s\S]*?\n\$\$;/)![0];
+    expect(fn(sql)).toBe(fn(before).replace(`'${REMOVED_IN_0231}',`, ""));
+    expect(FEATURE_KEYS).not.toContain(REMOVED_IN_0231);
   });
 });

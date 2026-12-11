@@ -1,17 +1,15 @@
 // @vitest-environment node
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
+import { describe, it, expect, afterAll, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { POST as createCoOrganizerRoute } from "@/app/api/couple/co-organizers/route";
 import { POST as startPhoto } from "@/app/api/e/[token]/photos/route";
 import { POST as startVideo } from "@/app/api/e/[token]/videos/route";
 import { POST as confirmVideo } from "@/app/api/e/[token]/videos/confirm/route";
-import { createCoOrganizer } from "@/lib/couple/co-organizers";
 import { runDueReminders } from "@/lib/couple/reminders";
 import { assertQuotaFor, getOrCreateAlbumToken, getStorageUsage, QUOTA_FULL_ERROR } from "@/lib/media/album";
 
 // Session 1 follow-ups: plan entitlements on the routes and jobs Sessions 2–4
-// added (co-organizer limit, admin unlock, reminders cron, album quota and
+// added (admin unlock, reminders cron, album quota and
 // the guests' album routes). Every custom plan carries max_active_events
 // (enabled, unlimited) or its events would be refused (disabled → limit 0).
 
@@ -47,14 +45,6 @@ afterAll(async () => {
   if (planIds.length) await admin.from("plans").delete().in("id", planIds);
 });
 
-function coupleReq(eventId: string, body: unknown) {
-  return new NextRequest("http://localhost/api/couple/co-organizers", {
-    method: "POST",
-    headers: { "x-couple-event-id": eventId, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
 function guestReq(token: string, body: unknown, ip: string) {
   return new NextRequest(`http://localhost/api/e/${token}`, {
     method: "POST",
@@ -63,59 +53,15 @@ function guestReq(token: string, body: unknown, ip: string) {
   });
 }
 
-describe("co-organizer limit (0083)", () => {
-  let eventId: string;
-  beforeAll(async () => {
-    ({ eventId } = await fixture("CoOrg One", [{ feature_key: "co_organizers", enabled: true, limit_value: 1 }]));
-  });
-
-  it("allows up to the limit, then refuses with the Macedonian message", async () => {
-    await createCoOrganizer(eventId, { side: "bride", username: `coorg-a-${stamp}`, password: "long-enough-1" });
-    await expect(createCoOrganizer(eventId, { side: "groom", username: `coorg-b-${stamp}`, password: "long-enough-2" })).rejects.toThrow(
-      "Достигнат е лимитот од 1 дополнителни организатори.",
-    );
-  });
-
-  it("refuses a direct insert too (trigger, every path)", async () => {
-    const { error } = await admin
-      .from("event_co_organizers")
-      .insert({ event_id: eventId, side: "groom", username: `coorg-c-${stamp}`, password_hash: "x" });
-    expect(error?.code).toBe("P0001");
-    expect(error?.message).toBe("Достигнат е лимитот од 1 дополнителни организатори.");
-  });
-
-  it("shows the limit message to the couple through the route", async () => {
-    const res = await createCoOrganizerRoute(coupleReq(eventId, { side: "groom", username: `coorg-d-${stamp}`, password: "long-enough-3" }), {
-      params: {},
-    });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Достигнат е лимитот од 1 дополнителни организатори." });
-  });
-
-  it("the route answers 403 when co_organizers is off for the package", async () => {
-    const { eventId: lockedEvent } = await fixture("CoOrg Off", []);
-    const res = await createCoOrganizerRoute(
-      coupleReq(lockedEvent, { side: "bride", username: `coorg-e-${stamp}`, password: "long-enough-4" }),
-      { params: {} },
-    );
-    expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: LOCKED });
-  });
-
-  it("an unlimited limit (null) skips the check", async () => {
-    const { eventId: open } = await fixture("CoOrg Open", [{ feature_key: "co_organizers", enabled: true, limit_value: null }]);
-    await createCoOrganizer(open, { side: "bride", username: `coorg-f-${stamp}`, password: "long-enough-5" });
-    await createCoOrganizer(open, { side: "groom", username: `coorg-g-${stamp}`, password: "long-enough-6" });
-    const { count } = await admin.from("event_co_organizers").select("*", { count: "exact", head: true }).eq("event_id", open);
-    expect(count).toBe(2);
-  });
-});
-
-describe("admin unlock covers co-organizers (0084)", () => {
-  it("clears the couple's and every co-organizer's lockout for the event", async () => {
+describe("admin unlock covers organizers (0084)", () => {
+  it("clears the couple's and every organizer's lockout for the event", async () => {
     const { eventId } = await fixture("Unlock", [{ feature_key: "co_organizers", enabled: true, limit_value: null }]);
     await admin.rpc("create_event_credentials", { p_event_id: eventId, p_username: `unlock-main-${stamp}`, p_password: "long-enough-7" });
-    const co = await createCoOrganizer(eventId, { side: "bride", username: `unlock-co-${stamp}`, password: "long-enough-8" });
+    const { data: coId, error: coError } = await admin.rpc("create_event_organizer", {
+      p_event_id: eventId, p_full_name: "Организатор", p_email: "org@example.com", p_phone: "", p_party: "", p_username: `unlock-co-${stamp}`, p_password: "long-enough-8",
+    });
+    if (coError) throw coError;
+    const co = { id: coId as string };
     const until = new Date(Date.now() + 3600_000).toISOString();
     await admin.from("event_credentials").update({ failed_attempts: 5, locked_until: until }).eq("event_id", eventId);
     await admin.from("event_co_organizers").update({ failed_attempts: 5, locked_until: until }).eq("id", co.id);

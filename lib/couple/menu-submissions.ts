@@ -7,6 +7,7 @@ import {
   menuNumbersDiffer,
   prefillEstimate,
   sentNumbers,
+  stripAllergyNames,
   toMenuSubmission,
   withRemainingEstimate,
   type MenuNumbers,
@@ -145,7 +146,8 @@ export async function sendMenuNumbers(eventId: string, allergySummary?: string |
       estimated_people: notDone.length > 0 ? answers.unansweredPeople : null,
       allergy_key: allergyKey(eventId, allergyNotes),
       allergy_summary: trimmedSummary,
-      allergy_notes: trimmedSummary ? null : allergyNotes.length > 0 ? allergyNotes : null,
+      // The venue stores no names (0210): the notes go in without who wrote them.
+      allergy_notes: trimmedSummary ? null : allergyNotes.length > 0 ? stripAllergyNames(allergyNotes) : null,
     })
     .select(SUBMISSION_COLUMNS)
     .single();

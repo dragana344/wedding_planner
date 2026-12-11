@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type { GuestSide } from "@/lib/couple/guests";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
+import type { EventOrganizer } from "@/lib/couple/organizers";
+import { OrganizersPanel } from "@/components/couple/OrganizersPanel";
 import { SprigIcon } from "@/components/seating/couple-icons";
 import "@/components/seating/couple-seating.css";
 
-const SIDE_LABELS: Record<GuestSide, string> = { bride: "страна на невестата", groom: "страна на младоженецот" };
+const PARTY_NAMES = { bride: "Невеста", groom: "Младоженец" } as const;
 
 const PASSWORD_MISMATCH_ERROR = "Новите лозинки не се исти.";
 const PASSWORD_CHANGED_NOTICE = "Лозинката е сменета. Другите уреди се одјавени.";
@@ -15,10 +16,29 @@ const PASSWORD_CHANGED_NOTICE = "Лозинката е сменета. Друг�
 /**
  * Group D 4b: the "Сметка" page. Shows the login's username and changes its
  * password; the other devices on the same login are signed out, this one
- * stays. A co-organizer (A12) changes their own password here — the couple's
- * main login is a separate one and is not touched.
+ * stays. An organizer with their own login changes their own password here —
+ * the shared login is a separate one and is not touched.
  */
-export function AccountClient({ username, organizerSide }: { username: string; organizerSide: GuestSide | null }) {
+export function AccountClient({
+  username,
+  access = "main",
+  organizerId,
+  fullName,
+  email,
+  phone,
+  organizers = [],
+  eventType,
+}: {
+  username: string;
+  access?: "main" | "full";
+  organizerId?: string;
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  organizers?: EventOrganizer[];
+  eventType?: string;
+}) {
+  const ownParty = organizers.find((o) => o.id === organizerId)?.party ?? null;
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -66,8 +86,8 @@ export function AccountClient({ username, organizerSide }: { username: string; o
         <div>
           <div className="lab-s">Корисничко име</div>
           <strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{username}</strong>
-          {organizerSide ? (
-            <div style={{ fontSize: 13, color: "var(--cs-muted)" }}>Ко-организатор — {SIDE_LABELS[organizerSide]}</div>
+          {access === "full" ? (
+            <div style={{ fontSize: 13, color: "var(--cs-muted)" }}>Организатор — {fullName}{ownParty ? ` (${PARTY_NAMES[ownParty]})` : ""}</div>
           ) : null}
         </div>
 
@@ -142,6 +162,12 @@ export function AccountClient({ username, organizerSide }: { username: string; o
           </p>
         </form>
       </section>
+
+      <OrganizersPanel
+        initial={organizers}
+        eventType={eventType}
+        me={access === "full" && organizerId ? { id: organizerId, fullName: fullName ?? "", email: email ?? "", phone: phone ?? "", party: ownParty } : undefined}
+      />
     </div>
   );
 }

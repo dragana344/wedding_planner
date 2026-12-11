@@ -30,6 +30,7 @@ import * as menuUsageClient from "@/lib/venue/menu-usage-client";
 import * as menusLib from "@/lib/venue/menus";
 import * as customMenuClient from "@/lib/venue/custom-menu-client";
 import * as changesClient from "@/lib/venue/changes-client";
+import * as kitchenTablesClient from "@/lib/venue/kitchen-tables-client";
 import type { EventDetail } from "@/lib/venue/events";
 
 const baseEvent: EventDetail = {
@@ -60,6 +61,10 @@ function mockSupportingCalls() {
   vi.spyOn(showcase, "listShowcasePhotos").mockResolvedValue([]);
   vi.spyOn(credentials, "getEventUsername").mockResolvedValue("ana-marko");
   vi.spyOn(customMenuClient, "fetchCustomMenuEnabled").mockResolvedValue(true);
+  vi.spyOn(kitchenTablesClient, "fetchKitchenTables").mockResolvedValue({
+    tables: [], emptyTables: 0, isEmpty: true, hasSent: false, sentHeadcount: null, seatingNotice: null, sentEstimated: 0, mismatch: [],
+    totals: { seats: 0, menus: [], noMeal: 0, noChoice: 0, mixedGroups: [], allergies: [], unseatedAllergies: [] },
+  });
 }
 
 function renderForm(props: Partial<React.ComponentProps<typeof EventEditForm>> & Pick<React.ComponentProps<typeof EventEditForm>, "event" | "onClose" | "onChanged">) {
@@ -114,7 +119,7 @@ describe("EventEditForm", () => {
     expect(within(glance).getByText("Алергии: 3 без кашкавал")).toBeInTheDocument();
   });
 
-  it("falls back to a note count when there's no couple summary, and shows nothing when there's no menu sent yet", async () => {
+  it("shows no allergy pill without the couple's own summary (the venue gets no per-guest notes), and nothing when there's no menu sent yet", async () => {
     mockSupportingCalls();
     const { container } = renderForm({
       event: {
@@ -126,7 +131,7 @@ describe("EventEditForm", () => {
             numbers: { menus: [{ id: "m1", name: "Класично", count: 2 }], total: 2 },
             seenAt: null, seenBy: null, source: "couple", unanswered: null,
             allergySummary: null,
-            allergyNotes: [{ menuId: "m1", menuName: "Класично", notes: [{ guestId: "g1", guestName: "Ана", text: "без кашкавал" }] }],
+            allergyNotes: [{ menuId: "m1", menuName: "Класично", notes: [{ text: "без кашкавал" }] }],
           },
           previous: null,
         },
@@ -134,8 +139,11 @@ describe("EventEditForm", () => {
       onClose: () => {},
       onChanged: () => {},
     });
-    await screen.findByText("Алергии: 1 белешки");
+    await screen.findByText("2 порции мени");
     const glance = container.querySelector<HTMLElement>(".ev-glance")!;
+    expect(within(glance).queryByText(/Алергии/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/без кашкавал/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ана/)).not.toBeInTheDocument();
     expect(within(glance).queryByText(/^\d+ гости$/)).not.toBeInTheDocument();
   });
 
@@ -314,7 +322,7 @@ describe("EventEditForm", () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     renderForm({ event: baseEvent, onClose: () => {}, onChanged: () => {} });
     fireEvent.click(screen.getByRole("button", { name: "Генерирај нова лозинка" }));
-    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Сите што се најавени (вклучително ко-организаторите) ќе бидат одјавени."));
+    expect(confirmSpy).toHaveBeenCalledWith(expect.stringContaining("Заедничката најава ќе биде одјавена од сите уреди."));
     expect(regenerateSpy).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Генерирај нова лозинка" }));
     await waitFor(() => expect(regenerateSpy).toHaveBeenCalledWith("e1", expect.any(String), "test-manager-token"));

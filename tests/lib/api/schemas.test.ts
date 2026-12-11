@@ -25,7 +25,6 @@ import {
   changeManagerPasswordBody,
   createEventBody,
   updateEventBody,
-  coOrganizerCreateBody,
   regenerateEventPasswordBody,
 } from "@/lib/api/schemas";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
@@ -44,7 +43,6 @@ describe("one minimum password length (group A task 6)", () => {
   it.each([
     ["add manager", addManagerBody, (password: string) => ({ name: "Ана", password })],
     ["change manager password", changeManagerPasswordBody, (newPassword: string) => ({ currentPassword: "old", newPassword })],
-    ["co-organizer", coOrganizerCreateBody, (password: string) => ({ side: "bride", username: "mama", password })],
     ["couple password", regenerateEventPasswordBody, (password: string) => ({ password })],
   ] as const)("%s: refuses one character short of the minimum with the shared message, accepts the minimum", (_name, schema, body) => {
     const bad = schema.safeParse(body(short));
@@ -186,6 +184,16 @@ describe("other couple schemas", () => {
     expect(invitationBody.safeParse({ template_id: "a b", message: null }).success).toBe(false);
     expect(invitationBody.safeParse({ template_id: "x".repeat(65), message: null }).success).toBe(false);
     expect(invitationBody.safeParse({ template_id: "rustic", message: "x".repeat(301) }).success).toBe(false);
+  });
+
+  it("invitation: font and palette are only the approved ids, null (template's own) or left out (0222)", () => {
+    const ok = (extra: object) => invitationBody.safeParse({ template_id: "rustic", message: null, ...extra }).success;
+    expect(ok({})).toBe(true);
+    expect(ok({ font_id: null, palette_id: null })).toBe(true);
+    expect(ok({ font_id: "serif", palette_id: "sage" })).toBe(true);
+    expect(ok({ font_id: "Comic Sans" })).toBe(false);
+    expect(ok({ palette_id: "neon" })).toBe(false);
+    expect(ok({ font_id: "" })).toBe(false);
   });
 
   it("notes: accepts the autosave body and caps content", () => {

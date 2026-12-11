@@ -51,7 +51,7 @@ function logoRequest(token?: string) {
 }
 
 async function venue(id = venueId) {
-  const { data, error } = await admin.from("venues").select("name, address, phone, brand_color, logo_path").eq("id", id).single();
+  const { data, error } = await admin.from("venues").select("name, address, phone, contact_email, website, brand_color, logo_path").eq("id", id).single();
   if (error) throw error;
   return data;
 }
@@ -118,6 +118,28 @@ describe("PATCH /api/venue/settings", () => {
     const color = await patch({ field: "brand_color", color: "red" }, ownerToken);
     expect(color.status).toBe(400);
     expect((await color.json()).error).toBe("Изберете боја во облик #rrggbb.");
+  });
+
+  it("0215: the owner sets the optional e-mail and website; empty clears them; a bad one is explained", async () => {
+    const ok = await patch({ field: "profile", address: "ул. Прва 1", phone: "+389 70 111 222", contactEmail: " info@primer.mk ", website: "https://primer.mk/kontakt" }, ownerToken);
+    expect(ok.status).toBe(200);
+    expect(await venue()).toMatchObject({ contact_email: "info@primer.mk", website: "https://primer.mk/kontakt" });
+    // Left out = kept (an older client that only knows address and phone).
+    expect((await patch({ field: "profile", address: "ул. Прва 2", phone: "+389 70 111 222" }, ownerToken)).status).toBe(200);
+    expect(await venue()).toMatchObject({ address: "ул. Прва 2", contact_email: "info@primer.mk", website: "https://primer.mk/kontakt" });
+
+    const badEmail = await patch({ field: "profile", address: null, phone: null, contactEmail: "nema-at", website: null }, ownerToken);
+    expect(badEmail.status).toBe(400);
+    expect((await badEmail.json()).error).toBe("Внесете важечка е-пошта.");
+    for (const website of ["http://primer.mk", "primer.mk", "javascript:alert(1)", "https://nema tochka", "https:primer.mk", "https:///primer.mk"]) {
+      const bad = await patch({ field: "profile", address: null, phone: null, contactEmail: null, website }, ownerToken);
+      expect(bad.status, website).toBe(400);
+      expect((await bad.json()).error).toBe("Веб-адресата мора да почнува со https:// (на пр. https://primer.mk).");
+    }
+    expect(await venue()).toMatchObject({ contact_email: "info@primer.mk", website: "https://primer.mk/kontakt" });
+
+    expect((await patch({ field: "profile", address: null, phone: null, contactEmail: "", website: "" }, ownerToken)).status).toBe(200);
+    expect(await venue()).toMatchObject({ contact_email: null, website: null });
   });
 
   it("0180: the owner sets the guests' answer deadline (days before the event), 0..365 only", async () => {

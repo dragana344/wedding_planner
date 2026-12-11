@@ -2,8 +2,11 @@ import "@/components/seating/print/print.css";
 import "./kitchen.css";
 import { PrintButton } from "@/components/seating/print/PrintButton";
 import { formatChangedAt } from "@/lib/changes/format";
+import { COUPLE_ALLERGY_NOTE, NO_ALLERGIES_MESSAGE } from "@/lib/kitchen-tables";
 import { estimateNote, NO_MEAL_LABEL } from "@/lib/menu-numbers";
 import type { KitchenSheetData } from "@/lib/venue/kitchen-sheet";
+import { KitchenSketch } from "./KitchenSketch";
+import { KitchenAllergyList, KitchenTablesBody } from "./KitchenTables";
 
 const withEstimate = (n: number, estimated: number) => (estimated > 0 ? `${n} (${estimateNote(estimated)})` : String(n));
 
@@ -23,6 +26,8 @@ export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backH
           <h1 className="kitchen-title">Лист за кујна — {data.title}</h1>
           <p className="kitchen-sub">{sub}</p>
         </header>
+
+        <KitchenSketch rooms={data.sketch} />
 
         {!latest ? (
           <p className="kitchen-headcount">Парот сè уште не ги испратил бројките за мени.</p>
@@ -81,48 +86,23 @@ export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backH
                 <p className="kitchen-estimate">{`${latest.unanswered} гости немаа одговор при испраќањето${data.estimated > 0 ? " — нивниот дел е проценка" : ""}.`}</p>
               ) : null}
             </div>
-
-            <div className="kitchen-section">
-              <h2>Алергии</h2>
-              {data.allergySummary ? (
-                <p>{data.allergySummary}</p>
-              ) : data.allergyTables.length === 0 && data.allergyUnseated.length === 0 ? (
-                <p>Нема пријавени алергии.</p>
-              ) : (
-                <table className="kitchen-table">
-                  <thead>
-                    <tr>
-                      <th>Маса</th>
-                      <th>Гостин</th>
-                      <th>Мени</th>
-                      <th>Алергија</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.allergyTables.flatMap((t) =>
-                      t.notes.map((n, i) => (
-                        <tr key={`${t.table}-${i}`}>
-                          <td>{i === 0 ? t.table : ""}</td>
-                          <td>{n.guestName}</td>
-                          <td>{n.menuName}</td>
-                          <td>{n.text}</td>
-                        </tr>
-                      )),
-                    )}
-                    {data.allergyUnseated.map((n, i) => (
-                      <tr key={`u-${i}`}>
-                        <td>{i === 0 ? "Без место" : ""}</td>
-                        <td>{n.guestName}</td>
-                        <td>{n.menuName}</td>
-                        <td>{n.text}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
           </>
         )}
+
+        {/* Before anything is sent, an empty list is not an all-clear: say nothing. */}
+        {latest || data.tables.totals.allergies.length > 0 ? (
+          <div className="kitchen-section">
+            <h2>Алергии</h2>
+            {data.allergySummary ? <p>{`${COUPLE_ALLERGY_NOTE}: ${data.allergySummary}`}</p> : null}
+            <KitchenAllergyList view={data.tables} />
+            {!data.allergySummary && data.tables.totals.allergies.length === 0 ? <p>{NO_ALLERGIES_MESSAGE}</p> : null}
+          </div>
+        ) : null}
+
+        <div className="kitchen-section kitchen-tables-section">
+          <h2>Распоред по маса</h2>
+          <KitchenTablesBody view={data.tables} showAllergies={false} />
+        </div>
 
         <p className="kitchen-foot">
           {latest ? `Бројки испратени на ${formatChangedAt(latest.sentAt)} (${latest.sentBy}). ` : ""}

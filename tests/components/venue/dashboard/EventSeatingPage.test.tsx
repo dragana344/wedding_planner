@@ -110,6 +110,19 @@ describe("EventSeatingPage seat lists", () => {
     expect(screen.queryByRole("button", { name: "Зачувај" })).not.toBeInTheDocument();
   });
 
+  it("venue staff see taken seats as «Зафатено» and no name or flag", async () => {
+    const staffSeating: RoomSeating = {
+      tables: seating.tables,
+      seats: [{ elementId: "t1", seatNumber: 1, guestId: null, guestName: null, displayName: "Зафатено" }],
+      guests: [],
+      flags: [],
+    };
+    renderPage(actions({ saveTableSeats: undefined, getRoomSeating: vi.fn().mockResolvedValue(staffSeating) }), { seatingReadOnly: true, initialSeating: staffSeating });
+    selectTable();
+    expect((await screen.findAllByText("Зафатено")).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/Петровска/);
+  });
+
   it("shows all tables' lists and highlights the picked table on the plan", async () => {
     renderPage(actions());
     fireEvent.click(screen.getByRole("button", { name: "Сите маси" }));

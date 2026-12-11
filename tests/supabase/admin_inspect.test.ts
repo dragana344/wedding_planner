@@ -312,3 +312,31 @@ describe("authorization", () => {
     }
   });
 });
+
+// 0214: agenda items' photos (private event-media bucket, <event>/agenda/) count, only for this venue's events.
+describe("agenda photos in storage", () => {
+  it("counts the venue's agenda photos on their own line and in every total, and ignores another venue's", async () => {
+    const other = (await admin.from("venues").insert({ name: `Agenda Other ${tag}` }).select("id").single()).data!.id as string;
+    const otherEvent = (await admin.from("events").insert({ venue_id: other, couple_names: `Друг ${tag}`, event_date: "2027-05-01" }).select("id").single()).data!.id as string;
+    const mine = `${upcomingId}/agenda/${crypto.randomUUID()}.png`;
+    const theirs = `${otherEvent}/agenda/${crypto.randomUUID()}.png`;
+    try {
+      const before = await getVenueStorage(venueId);
+      for (const path of [mine, theirs]) {
+        const { error } = await admin.storage.from("event-media").upload(path, PNG, { contentType: "image/png" });
+        if (error) throw error;
+      }
+      const storage = await getVenueStorage(venueId);
+      expect(storage.agendaPhotos).toEqual({ bytes: PNG.length, count: 1 });
+      expect(storage.totalBytes).toBe(before.totalBytes + PNG.length);
+      expect(storage.photos).toEqual(before.photos);
+      expect(storage.venue).toEqual(before.venue);
+      expect((await getVenuesStorageTotals([venueId])).get(venueId)).toBe(before.totalBytes + PNG.length);
+      expect((await getVenueStorage(other)).agendaPhotos).toEqual({ bytes: PNG.length, count: 1 });
+      noSecrets(storage);
+    } finally {
+      await admin.storage.from("event-media").remove([mine, theirs]);
+      await admin.from("venues").delete().eq("id", other);
+    }
+  });
+});

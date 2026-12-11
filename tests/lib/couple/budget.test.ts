@@ -59,7 +59,7 @@ describe("lib/couple/budget", () => {
     expect(catering.name).toBe("Restaurant X");
     expect(catering.paid_amount).toBe(1000);
     expect(catering.payments).toEqual([
-      { id: expect.any(String), item_id: catering.id, amount: 1000, paid_on: "2027-01-10", paid_by: "Марко", note: null, created_at: expect.any(String) },
+      { id: expect.any(String), item_id: catering.id, amount: 1000, paid_on: "2027-01-10", paid_by: "Марко", note: null, created_at: expect.any(String), updated_at: expect.any(String) },
     ]);
     expect(flowers.payments).toEqual([]);
     expect(flowers.paid_amount).toBe(0);
@@ -279,5 +279,40 @@ describe("lib/couple/budget — two people editing one item (decision 3)", () =>
     const loaded = await addBudgetItem(eventId, { ...fields, name: "Бенд", ...unpaid });
     await updateBudgetItem(eventId, loaded.id, { ...fields, name: "Бенд 2" }, loaded.updated_at);
     expect((await updateBudgetItem(eventId, loaded.id, { ...fields, name: "Бенд 3" })).name).toBe("Бенд 3");
+  });
+});
+
+describe("lib/couple/budget — stale payment save (0225)", () => {
+  const input = { amount: 100, paid_on: null, paid_by: "Ана", note: null };
+  const fields = { category: "other", custom_label: null, estimated_amount: null, notes: null };
+
+  it("a save from an older version of the payment is refused with the line as it is now; re-applied on their version it lands", async () => {
+    const eventId = await newEvent("Stale Payment", "2027-09-20");
+    const item = await addBudgetItem(eventId, { ...fields, name: "Бенд", ...unpaid });
+    const loaded = (await addBudgetPayment(eventId, item.id, input)).payments[0];
+    expect(loaded.updated_at).toBeTruthy();
+
+    const theirs = (await updateBudgetPayment(eventId, item.id, loaded.id, { ...input, amount: 200 }, loaded.updated_at)).payments[0];
+    expect(theirs.updated_at).not.toBe(loaded.updated_at);
+
+    const mine = updateBudgetPayment(eventId, item.id, loaded.id, { ...input, amount: 300 }, loaded.updated_at);
+    await expect(mine).rejects.toBeInstanceOf(StaleError);
+    const err = (await mine.catch((e) => e)) as StaleError<{ id: string; payments: { id: string; amount: number; updated_at: string }[] }>;
+    expect(err.message).toBe(STALE_MESSAGE);
+    expect(err.current.id).toBe(item.id);
+    expect(err.current.payments[0]).toMatchObject({ id: loaded.id, amount: 200, updated_at: theirs.updated_at });
+
+    const again = await updateBudgetPayment(eventId, item.id, loaded.id, { ...input, amount: 300 }, err.current.payments[0].updated_at);
+    expect(again.payments[0].amount).toBe(300);
+  });
+
+  it("a save that sends no version is not checked, and a payment that is gone is still 'gone', not stale", async () => {
+    const eventId = await newEvent("Stale Payment None", "2027-09-21");
+    const item = await addBudgetItem(eventId, { ...fields, name: "Бенд", ...unpaid });
+    const loaded = (await addBudgetPayment(eventId, item.id, input)).payments[0];
+    await updateBudgetPayment(eventId, item.id, loaded.id, { ...input, amount: 150 }, loaded.updated_at);
+    expect((await updateBudgetPayment(eventId, item.id, loaded.id, { ...input, amount: 175 })).payments[0].amount).toBe(175);
+    await deleteBudgetPayment(eventId, item.id, loaded.id);
+    await expect(updateBudgetPayment(eventId, item.id, loaded.id, input, loaded.updated_at)).rejects.toThrow(BUDGET_PAYMENT_GONE_ERROR);
   });
 });

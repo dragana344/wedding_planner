@@ -8,6 +8,7 @@ import { MenuDetailModal } from "./MenuDetailModal";
 import { Modal } from "./Modal";
 import { PackageBuilder } from "./PackageBuilder";
 import { MenuNumbersSection } from "./MenuNumbersSection";
+import { KitchenTablesSection } from "./KitchenTablesSection";
 import { ChangeBox } from "./ChangeBox";
 import { EventSeatingOverlay } from "./EventSeatingOverlay";
 import { MiniEventTablesTab } from "./MiniEventTablesTab";
@@ -36,6 +37,7 @@ import {
 import { fetchMenuUsage } from "@/lib/venue/menu-usage-client";
 import { fetchCustomMenuEnabled, saveCustomMenuViaApi } from "@/lib/venue/custom-menu-client";
 import { LockedBanner } from "@/components/entitlements/LockedBanner";
+import { EventOrganizersPanel } from "@/components/venue/dashboard/EventOrganizersPanel";
 import { reportElevationRejected, useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { EVENT_TYPE_LABEL_MAX, STATUS_OPTIONS, TYPE_OPTIONS } from "@/lib/venue/event-display";
 import {
@@ -76,7 +78,7 @@ function PrivateLoading({ failed, onRetry }: { failed: boolean; onRetry?: () => 
 }
 
 /** Shown before a new couple password is made (decision 8). */
-const REGENERATE_WARNING = "Сите што се најавени (вклучително ко-организаторите) ќе бидат одјавени.";
+const REGENERATE_WARNING = "Заедничката најава ќе биде одјавена од сите уреди. Организаторите со свој логин остануваат најавени.";
 
 export function EventEditForm({
   event,
@@ -684,8 +686,6 @@ export function EventEditForm({
           <span className="pill p-warn ev-glance-note" title={event.menuNumbers.latest.allergySummary}>
             {`Алергии: ${event.menuNumbers.latest.allergySummary}`}
           </span>
-        ) : event.menuNumbers.latest?.allergyNotes?.length ? (
-          <span className="pill p-warn">{`Алергии: ${event.menuNumbers.latest.allergyNotes.reduce((n, g) => n + g.notes.length, 0)} белешки`}</span>
         ) : null}
       </div>
 
@@ -1052,6 +1052,8 @@ export function EventEditForm({
         onChangesSeen={handleChangesSeen}
         canConfirm={canEdit} token={managerToken} onChanged={handleNumbersChanged} />
 
+      <KitchenTablesSection eventId={event.id} />
+
       {!canEdit ? null : (
       <fieldset className="ev-fieldset">
         <legend className="lab-s">Финансии</legend>
@@ -1199,6 +1201,8 @@ export function EventEditForm({
       </fieldset>
       )}
 
+      {/* 0220: a new event's shared login is a throwaway (shared-…) that is retired at once: nothing to show or regenerate. */}
+      {username?.startsWith("shared-") ? null : (
       <fieldset className="ev-fieldset">
         <legend className="lab-s">Пристап за паровите</legend>
         <p style={{ fontSize: 13.5, margin: "0 0 8px" }}>
@@ -1216,6 +1220,9 @@ export function EventEditForm({
           </button>
         )}
       </fieldset>
+      )}
+
+      <EventOrganizersPanel eventId={event.id} managerToken={managerToken} eventType={eventType} />
 
       <fieldset className="ev-fieldset">
         <legend className="lab-s">Фотографии за промоција</legend>

@@ -59,6 +59,17 @@ describe("venue profile (0074)", () => {
     expect((await admin.from("venues").update({ logo_path: `${venueB}/logo-1.png` }).eq("id", venueA)).error?.code).toBe("23514");
   });
 
+  it("0215: the database accepts a plausible e-mail and an https website, and refuses anything else", async () => {
+    expect((await admin.from("venues").update({ contact_email: "info@primer.mk", website: "https://www.primer.mk/kontakt" }).eq("id", venueA)).error).toBeNull();
+    for (const contact_email of ["nema-at", "a b@primer.mk", "a@b", `${"x".repeat(320)}@primer.mk`]) {
+      expect((await admin.from("venues").update({ contact_email }).eq("id", venueA)).error?.code, contact_email).toBe("23514");
+    }
+    for (const website of ["http://primer.mk", "primer.mk", "ftp://primer.mk", "https://", "https://nodot", "https://a b.mk", "https:primer.mk", "https:///primer.mk", `https://primer.mk/${"x".repeat(300)}`]) {
+      expect((await admin.from("venues").update({ website }).eq("id", venueA)).error?.code, website).toBe("23514");
+    }
+    expect((await admin.from("venues").update({ contact_email: null, website: null }).eq("id", venueA)).error).toBeNull();
+  });
+
   it("staff upload no logo file themselves — the owner's signed upload does (0109)", async () => {
     const own = await staff.storage.from("event-showcase-photos").upload(`${venueA}/logo-1.png`, PNG, { contentType: "image/png" });
     expect(own.error).not.toBeNull();

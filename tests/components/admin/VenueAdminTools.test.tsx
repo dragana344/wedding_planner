@@ -31,6 +31,7 @@ describe("storage panel", () => {
           videos: { bytes: 1.5 * 1024 ** 3, count: 4 },
           greetings: { bytes: 200 * 1024 ** 2, count: 3 },
           invitations: { bytes: 20_000, count: 1 },
+          agendaPhotos: { bytes: 0, count: 0 },
           venue: {
             logo: { bytes: 200_000, count: 1 },
             showcase: { bytes: 12 * 1024 ** 2, count: 6 },
@@ -60,7 +61,7 @@ describe("storage panel", () => {
   it("says when nothing is stored yet", () => {
     const empty = { bytes: 0, count: 0 };
     const venue = { logo: empty, showcase: empty, menu: empty, pending: empty };
-    render(<VenueStorageView storage={{ totalBytes: 0, photos: empty, videos: empty, greetings: empty, invitations: empty, venue, topEvents: [], eventsWithFiles: 0 }} />);
+    render(<VenueStorageView storage={{ totalBytes: 0, photos: empty, videos: empty, greetings: empty, invitations: empty, agendaPhotos: empty, venue, topEvents: [], eventsWithFiles: 0 }} />);
     expect(screen.getByText("Ниеден настан сè уште нема датотеки.")).toBeInTheDocument();
   });
 });

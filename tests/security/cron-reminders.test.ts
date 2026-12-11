@@ -3,7 +3,9 @@ import { NextRequest } from "next/server";
 
 const reminders = vi.hoisted(() => ({ runDueReminders: vi.fn(async () => [{ eventId: "e1", sent: 3, failed: 1 }]) }));
 vi.mock("@/lib/couple/reminders", () => reminders);
-const autoSend = vi.hoisted(() => ({ runMenuAutoSend: vi.fn(async () => ({ sent: ["e1"] })) }));
+const headsUp = vi.hoisted(() => ({ runReminderHeadsUps: vi.fn(async () => [{ eventId: "e1", emailed: true }, { eventId: "e2", emailed: false }]) }));
+vi.mock("@/lib/couple/reminder-heads-up", () => headsUp);
+const autoSend = vi.hoisted(() => ({ runMenuAutoSend: vi.fn(async () => ({ sent: ["e1"], held: [] })) }));
 vi.mock("@/lib/couple/menu-auto-send", () => autoSend);
 
 import { GET } from "@/app/api/cron/reminders/route";
@@ -32,8 +34,30 @@ describe("reminders cron (A10)", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://kadesum.mk";
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1 });
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 1 });
     expect(reminders.runDueReminders).toHaveBeenCalledWith(expect.any(Date), "https://kadesum.mk");
+  });
+
+  it("emails the couples' heads-ups before the reminders, and a failure there does not stop the reminders", async () => {
+    process.env.CRON_SECRET = "s3cret";
+    process.env.NEXT_PUBLIC_SITE_URL = "https://kadesum.mk";
+    const order: string[] = [];
+    headsUp.runReminderHeadsUps.mockImplementationOnce(async () => {
+      order.push("heads-up");
+      return [];
+    });
+    reminders.runDueReminders.mockImplementationOnce(async () => {
+      order.push("reminders");
+      return [];
+    });
+    await GET(req("Bearer s3cret"));
+    expect(order).toEqual(["heads-up", "reminders"]);
+    expect(headsUp.runReminderHeadsUps).toHaveBeenLastCalledWith(expect.any(Date), "https://kadesum.mk");
+
+    headsUp.runReminderHeadsUps.mockRejectedValueOnce(new Error("boom"));
+    const res = await GET(req("Bearer s3cret"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 0 });
   });
 
   it("without a configured site, links use the Host header, never x-forwarded-host", async () => {
@@ -50,14 +74,14 @@ describe("reminders cron (A10)", () => {
   it("runs the menu auto-send, and a failure there does not stop the guest reminders", async () => {
     process.env.CRON_SECRET = "s3cret";
     expect((await GET(req("Bearer s3cret"))).status).toBe(200);
-    expect(autoSend.runMenuAutoSend).toHaveBeenCalledWith(expect.any(Date));
+    expect(autoSend.runMenuAutoSend).toHaveBeenCalledWith(expect.any(Date), expect.any(String));
     autoSend.runMenuAutoSend.mockRejectedValueOnce(new Error("boom"));
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1 });
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 1 });
   });
 
-  // Hourly on Vercel Pro; once a day while the project is on the Hobby plan.
+  // Daily (09:07 UTC) while the project is on the Hobby plan; hourly on Pro.
   it("is scheduled hourly or daily in vercel.json", () => {
     expect(vercelConfig.crons).toContainEqual({ path: "/api/cron/reminders", schedule: expect.stringMatching(/^\d+ (\*|\d+) \* \* \*$/) });
   });

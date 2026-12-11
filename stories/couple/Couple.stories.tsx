@@ -37,13 +37,6 @@ export const GuestsSendingLocked: Story = {
   args: { children: <GuestsClient initialGuests={guests} initialStats={guestStats} eventType="wedding" share={share} sendingEnabled={false} /> },
 };
 
-export const GuestsCoOrganizer: Story = {
-  name: "Гости: ко-организатор (страна на невестата)",
-  args: {
-    children: <GuestsClient initialGuests={guests.filter((g) => g.side === "bride")} initialStats={guestStats} eventType="wedding" share={share} organizerSide="bride" />,
-  },
-};
-
 export const GuestsBirthday: Story = {
   name: "Гости: роденден (без страни)",
   args: { children: <GuestsClient initialGuests={guests.map((g) => ({ ...g, side: null }))} initialStats={guestStats} eventType="birthday" share={share} /> },
@@ -70,9 +63,9 @@ export const Agenda: Story = {
     children: (
       <AgendaClient
         initialItems={[
-          { id: "a1", event_id: EVENT_ID, time: "17:00", title: "Венчавка во црква", location: "Црква Св. Климент Охридски", address: "Партизански Одреди бб, Скопје", map_url: null, notes: null, sort_order: 10 },
-          { id: "a2", event_id: EVENT_ID, time: "18:00", title: "Пречек на гости", location: "Ресторан Панорама", address: "Водно бб, Скопје", map_url: "https://www.google.com/maps/search/?api=1&query=Panorama", notes: "Музика во живо на влез", sort_order: 20 },
-          { id: "a3", event_id: EVENT_ID, time: null, title: "Торта", location: null, address: null, map_url: null, notes: null, sort_order: 30 },
+          { id: "a1", event_id: EVENT_ID, time: "17:00", title: "Венчавка во црква", location: "Црква Св. Климент Охридски", address: "Партизански Одреди бб, Скопје", map_url: null, notes: null, sort_order: 10, photo_path: null, audience: "restaurant" },
+          { id: "a2", event_id: EVENT_ID, time: "18:00", title: "Пречек на гости", location: "Ресторан Панорама", address: "Водно бб, Скопје", map_url: "https://www.google.com/maps/search/?api=1&query=Panorama", notes: "Музика во живо на влез", sort_order: 20, photo_path: null, audience: "restaurant" },
+          { id: "a3", event_id: EVENT_ID, time: null, title: "Торта", location: null, address: null, map_url: null, notes: null, sort_order: 30, photo_path: null, audience: "restaurant" },
         ]}
         coupleNames="Ана и Марко"
         eventDate="2026-10-18"
@@ -102,7 +95,7 @@ const budgetItem = (id: string, category: string, name: string, estimated_amount
   // 0201: what was paid, as one payment.
   payments:
     paid_amount > 0
-      ? [{ id: `${id}-p1`, item_id: id, amount: paid_amount, paid_on: "2026-09-05", paid_by: "Ана", note: null, created_at: "2026-09-05T10:00:00Z" }]
+      ? [{ id: `${id}-p1`, item_id: id, amount: paid_amount, paid_on: "2026-09-05", paid_by: "Ана", note: null, created_at: "2026-09-05T10:00:00Z", updated_at: "2026-09-05T10:00:00Z" }]
       : [],
 });
 

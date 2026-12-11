@@ -32,6 +32,35 @@ describe("GreetingsClient", () => {
     expect(video).toHaveAttribute("preload", "none");
   });
 
+  it("downloads one video through the same-origin route, named by the guest", () => {
+    render(<GreetingsClient initialGreetings={[greeting("g5", { videoUrl: "https://storage.test/v.mp4" }), greeting("g6")]} />);
+    const link = within(screen.getByTestId("greeting-g5")).getByRole("link", { name: "Преземи" });
+    expect(link).toHaveAttribute("href", "/api/couple/greetings/g5/download");
+    expect(link).toHaveAttribute("download");
+    // A greeting without a video has nothing to download.
+    expect(within(screen.getByTestId("greeting-g6")).queryByRole("link", { name: "Преземи" })).not.toBeInTheDocument();
+  });
+
+  it("explains the page, who can see the greetings, and quotes the team", () => {
+    render(<GreetingsClient initialGreetings={[greeting("g7")]} />);
+    expect(screen.getByText(/Секоја можете да ја преземете поединечно, или сите одеднаш како ZIP/)).toBeInTheDocument();
+    expect(screen.getByText(/ги гледаат само организаторите/)).toBeInTheDocument();
+    expect(screen.getByText(/Најубавите моменти не се само оние што ги живееме/)).toBeInTheDocument();
+    expect(screen.getByText("— Тимот на КАДЕ СИ?")).toBeInTheDocument();
+  });
+
+  it("offers the ZIP of the video greetings with a count and size, pinned to the page's moment", () => {
+    render(<GreetingsClient initialGreetings={[greeting("g8")]} zip={{ count: 3, bytes: 5 * 1024 * 1024, parts: 1, before: "2027-06-12T20:00:00.000Z" }} />);
+    const link = screen.getByRole("link", { name: "Преземи ги сите видео-честитки (ZIP)" });
+    expect(link).toHaveAttribute("href", "/api/couple/greetings/zip?part=1&before=2027-06-12T20%3A00%3A00.000Z");
+    expect(screen.getByText(/3 видеа · околу 5/)).toBeInTheDocument();
+  });
+
+  it("has no ZIP button when no greeting has a video", () => {
+    render(<GreetingsClient initialGreetings={[greeting("g9")]} zip={{ count: 0, bytes: 0, parts: 0, before: "2027-06-12T20:00:00.000Z" }} />);
+    expect(screen.queryByRole("link", { name: /ZIP/ })).not.toBeInTheDocument();
+  });
+
   it("says so, in one line, when there are none", () => {
     render(<GreetingsClient initialGreetings={[]} />);
     expect(screen.getByText("Сè уште нема честитки.")).toBeInTheDocument();

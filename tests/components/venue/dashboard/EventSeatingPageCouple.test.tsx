@@ -89,6 +89,11 @@ describe("EventSeatingPage — couple look", () => {
     expect(screen.getByRole("list", { name: "Легенда" })).toHaveTextContent("Делумно пополнета");
   });
 
+  it("shows the footer (the step bar) at the bottom of the couple look only when given", () => {
+    renderPage(actions(), { footer: <p>ЛЕНТА-ЧЕКОР</p> });
+    expect(screen.getByText("ЛЕНТА-ЧЕКОР")).toBeInTheDocument();
+  });
+
   it("adds elements and tables from the one drop-down menu", async () => {
     const a = actions();
     renderPage(a);

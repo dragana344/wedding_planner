@@ -2,7 +2,7 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isAdminHost } from "@/lib/admin/host";
-import { COUPLE_ORGANIZER_SIDE_HEADER, checkCoupleSession, validateAndRenewCoupleSession } from "@/lib/couple/session-verify";
+import { COUPLE_ORGANIZER_ID_HEADER, checkCoupleSession, validateAndRenewCoupleSession } from "@/lib/couple/session-verify";
 import { ACCESS_CLOSED_MESSAGE, ACCESS_CLOSED_REASON, COUPLE_ACCESS_PHASE_HEADER, COUPLE_VENUE_READ_ONLY_HEADER } from "@/lib/couple/access";
 import { isMaintenanceModeStale, peekMaintenanceMode, refreshMaintenanceMode } from "@/lib/platform-settings";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/env";
@@ -38,7 +38,7 @@ async function gateCouple(request: NextRequest, requestId: string): Promise<Next
 
   const headers = new Headers(request.headers);
   headers.delete("x-couple-event-id");
-  headers.delete(COUPLE_ORGANIZER_SIDE_HEADER);
+  headers.delete(COUPLE_ORGANIZER_ID_HEADER);
   headers.delete(COUPLE_ACCESS_PHASE_HEADER);
   headers.delete(COUPLE_VENUE_READ_ONLY_HEADER);
   headers.set(REQUEST_ID_HEADER, requestId);
@@ -70,8 +70,8 @@ async function gateCouple(request: NextRequest, requestId: string): Promise<Next
   headers.set(COUPLE_ACCESS_PHASE_HEADER, session.phase);
   // Group E decision 4: the venue is read-only, so the couple's panel is too.
   if (session.venueReadOnly) headers.set(COUPLE_VENUE_READ_ONLY_HEADER, "1");
-  // Session 2 (A12): a co-organizer's side of the family; absent for the couple's own login.
-  if (session.organizerSide) headers.set(COUPLE_ORGANIZER_SIDE_HEADER, session.organizerSide);
+  // Own-login organizers: who acted, for the audit trail. Id only.
+  if (session.organizerId) headers.set(COUPLE_ORGANIZER_ID_HEADER, session.organizerId);
   return NextResponse.next({ request: { headers } });
 }
 

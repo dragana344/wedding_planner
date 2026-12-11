@@ -10,6 +10,16 @@
   line-height: 1.45;
   page: s3-kitchen;
 }
+/* On a phone the sheet is read on screen: it takes the screen's width instead
+   of A4's, so nothing is cut off or scrolls sideways. Print is unaffected. */
+@media screen and (max-width: 820px) {
+  .s3-print-page.is-kitchen {
+    width: 100%;
+    min-height: 0;
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+}
 .kitchen-title {
   font-family: var(--s3-serif, "Cormorant Garamond", Georgia, serif);
   font-size: 26px;
@@ -75,7 +85,106 @@
   font-size: 11px;
   opacity: 0.75;
 }
+.kitchen-allergies-title {
+  margin: 0 0 1mm;
+  font-weight: 600;
+}
+.kitchen-allergies ul {
+  list-style: none;
+  margin: 1mm 0 4mm;
+  padding: 0;
+}
+.kitchen-allergies li {
+  margin: 0 0 2mm;
+  break-inside: avoid;
+}
+.kitchen-allergies li b {
+  display: block;
+  color: #7d1f1f;
+}
+.kitchen-tables-section {
+  /* The per-table list is long: it flows over pages, each table kept whole. */
+  break-inside: auto;
+}
+.kitchen-tables-total {
+  margin: 0 0 2mm;
+  font-size: 15px;
+}
+.kitchen-total-list {
+  margin: 0 0 4mm;
+  padding-left: 5mm;
+}
+.kitchen-note {
+  margin: 0 0 3mm;
+  padding: 2mm 3mm;
+  border: 1px solid #b8913a;
+  border-radius: 6px;
+  background: #faf3e2;
+  color: #5a4a1e;
+}
+.kitchen-note.is-warn {
+  border-color: #b13a3a;
+  color: #7d1f1f;
+  background: #fff6f4;
+}
+.kitchen-empty {
+  margin: 0;
+  padding: 4mm 0;
+  font-style: italic;
+  color: #7a5a1e;
+}
+.kitchen-table-block {
+  margin: 0 0 4mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.kitchen-table-block h3 {
+  margin: 0 0 1mm;
+  font-size: 14px;
+  color: #2e2617;
+  border-bottom: 1px solid #e6dfd2;
+}
+.kitchen-table-count {
+  font-weight: 400;
+  color: #7a5a1e;
+}
+.kitchen-table-summary {
+  margin: 0 0 1mm;
+  font-weight: 600;
+}
+.kitchen-mixed {
+  margin: 1mm 0 0;
+  padding-left: 5mm;
+}
+.kitchen-table-allergy {
+  margin: 1mm 0 0;
+  color: #7d1f1f;
+}
 @page s3-kitchen {
   size: A4 portrait;
   margin: 0;
+}
+
+/* The compact hall sketch at the top of the sheet: tables by number. */
+.kitchen-sketch h2 {
+  margin-bottom: 2mm;
+}
+.kitchen-sketch p {
+  margin: 0 0 2mm;
+  font-size: 12px;
+}
+.kitchen-sketch-room {
+  margin: 0 0 3mm;
+  break-inside: avoid;
+}
+.kitchen-sketch-room figcaption {
+  font-size: 12px;
+  text-align: center;
+  color: #7a5a1e;
+}
+.kitchen-sketch-svg {
+  display: block;
+  width: 100%;
+  max-height: 85mm;
+  background: #fffdf8;
 }

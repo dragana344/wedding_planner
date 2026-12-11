@@ -78,3 +78,59 @@ export async function updateEventFinanceViaApi(eventId: string, input: EventFina
 export async function regenerateEventPasswordViaApi(eventId: string, password: string, managerToken: string | null): Promise<void> {
   await post(`/api/venue/events/${eventId}/regenerate-password`, "POST", { password }, managerToken);
 }
+
+// 0217: the couple's organizers, managed by the venue only.
+export interface EventOrganizerRow {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  party?: "bride" | "groom" | null;
+  username: string;
+  created_at: string;
+}
+
+export async function listEventOrganizersViaApi(eventId: string, managerToken: string | null): Promise<EventOrganizerRow[]> {
+  const data = await post<{ organizers: EventOrganizerRow[] }>(`/api/venue/events/${eventId}/organizers`, "GET", undefined, managerToken);
+  return data.organizers;
+}
+
+export async function resetOrganizerPasswordViaApi(eventId: string, organizerId: string, password: string, managerToken: string | null): Promise<void> {
+  await post(`/api/venue/events/${eventId}/organizers/${organizerId}`, "PATCH", { password }, managerToken);
+}
+
+export async function removeOrganizerViaApi(eventId: string, organizerId: string, managerToken: string | null): Promise<void> {
+  await post(`/api/venue/events/${eventId}/organizers/${organizerId}`, "DELETE", undefined, managerToken);
+}
+
+// 0220: the shared old couple login (retired or active) next to the organizers.
+export interface SharedLoginState {
+  username: string;
+  retired: boolean;
+}
+
+export async function loadEventOrganizersViaApi(
+  eventId: string,
+  managerToken: string | null,
+): Promise<{ organizers: EventOrganizerRow[]; shared: SharedLoginState | null }> {
+  const data = await post<{ organizers: EventOrganizerRow[]; shared?: SharedLoginState | null }>(`/api/venue/events/${eventId}/organizers`, "GET", undefined, managerToken);
+  return { organizers: data.organizers, shared: data.shared ?? null };
+}
+
+export interface NewOrganizerInput {
+  full_name: string;
+  email: string;
+  phone?: string;
+  party?: "bride" | "groom" | "";
+  username: string;
+  password: string;
+}
+
+export async function createOrganizerViaApi(eventId: string, input: NewOrganizerInput, managerToken: string | null): Promise<EventOrganizerRow> {
+  const data = await post<{ organizer: EventOrganizerRow }>(`/api/venue/events/${eventId}/organizers`, "POST", input, managerToken);
+  return data.organizer;
+}
+
+export async function setSharedLoginRetiredViaApi(eventId: string, retired: boolean, managerToken: string | null): Promise<void> {
+  await post(`/api/venue/events/${eventId}/organizers/shared-login`, "POST", { retired }, managerToken);
+}

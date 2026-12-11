@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { guestsEmailBody } from "@/lib/api/schemas";
 import { sendInvitationEmails } from "@/lib/couple/invitation-sending";
-import { organizerSide } from "@/lib/couple/organizer-side";
 import { resolveOrigin } from "@/lib/origin";
 
 // A9: email guests their personal invitation links through Resend. Links
@@ -11,8 +10,7 @@ import { resolveOrigin } from "@/lib/origin";
 export const POST = withCoupleEvent(
   async ({ request, eventId, body }) => {
     const origin = resolveOrigin((name) => request.headers.get(name), process.env.NEXT_PUBLIC_SITE_URL);
-    // A co-organizer emails only their own side's guests (A12).
-    return NextResponse.json(await sendInvitationEmails(eventId, body.guest_ids, origin, organizerSide(request)));
+    return NextResponse.json(await sendInvitationEmails(eventId, body.guest_ids, origin));
   },
   { feature: "personal_invite_links", body: guestsEmailBody, fallbackError: "Не успеа праќањето на поканите." },
 );

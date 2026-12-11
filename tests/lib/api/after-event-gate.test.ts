@@ -74,6 +74,7 @@ const ALLOWED_AFTER_EVENT: Record<string, string> = {
   "app/api/couple/greetings/[id]/route.ts": "deleting a guest's greeting",
   "app/api/couple/changes/seen/route.ts": "a read marker the screens send on their own",
   "app/api/couple/account/password/route.ts": "changing the login's own password: account safety, not planning",
+  "app/api/couple/organizers/me/route.ts": "an organizer's own contact details: the account, not planning data",
 };
 
 describe("after-event allow-list", () => {

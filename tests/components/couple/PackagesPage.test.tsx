@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { FEATURE_KEYS, type FeatureMap } from "@/lib/entitlements/features";
+import { FEATURES, FEATURE_KEYS, type FeatureMap } from "@/lib/entitlements/features";
 
 function fullMap(overrides: Partial<FeatureMap>): FeatureMap {
   const base = Object.fromEntries(FEATURE_KEYS.map((k) => [k, { enabled: true, limit: null }])) as FeatureMap;
@@ -9,6 +9,7 @@ function fullMap(overrides: Partial<FeatureMap>): FeatureMap {
 
 // The page reads the event id from the request and the couple's names for its header.
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-couple-event-id": "e1" }) }));
+vi.mock("@/lib/couple/step-flow-server", () => ({ getStepFlow: vi.fn(async () => []) }));
 vi.mock("@/lib/couple/couple-names", () => ({ getCoupleNames: vi.fn(async () => "Ана и Марко") }));
 
 vi.mock("@/lib/entitlements/packages", () => ({
@@ -56,5 +57,21 @@ describe("packages page (couple, read-only)", () => {
 
     expect(screen.queryByRole("button", { name: /плати|купи/i })).toBeNull();
     expect(screen.getByText("За активирање контактирајте го вашиот ресторан.")).toBeInTheDocument();
+  });
+
+  it("does not list the retired co-organizers feature, in the rows or the count (0226)", async () => {
+    const { container } = render(await PackagesPage());
+
+    expect(screen.queryByText("Дополнителни организатори")).toBeNull();
+    const listed = FEATURES.filter((f) => f.scope === "event").length - 1;
+    // PREMIUM has everything on.
+    expect(container.querySelectorAll("summary")[1].textContent).toContain(`(${listed} од ${listed})`);
+    expect(container.querySelectorAll("ul")[1].children).toHaveLength(listed);
+  });
+
+  it("lists no invitation font and colour feature: every package has it", async () => {
+    render(await PackagesPage());
+
+    expect(screen.queryByText("Фонт и бои на поканата")).toBeNull();
   });
 });

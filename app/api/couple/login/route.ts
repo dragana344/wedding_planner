@@ -80,7 +80,7 @@ async function login(request: NextRequest) {
   const { error: firstLoginError } = await createServiceRoleClient().rpc("record_couple_first_login", { p_event_id: result.eventId });
   if (firstLoginError) log("error", "couple_first_login_record_failed", { event_id: result.eventId, ...errorFields(firstLoginError) });
 
-  logSecurityEvent("couple_login_succeeded", { event_id: result.eventId, ...(result.side ? { organizer_side: result.side } : {}) });
+  logSecurityEvent("couple_login_succeeded", { event_id: result.eventId });
 
   const { token, expiresAt } = await createCoupleSession(result.eventId, result.organizerId);
   const response = NextResponse.json({ ok: true });

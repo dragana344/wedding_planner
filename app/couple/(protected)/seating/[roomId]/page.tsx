@@ -10,6 +10,8 @@ import { getRoomSeating } from "@/lib/seating/seats";
 import { effectiveSeatingSelfEditEnabled, SEATING_SELF_EDIT_DISABLED_NOTICE } from "@/lib/seating/self-edit";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
+import { StepBar } from "@/components/couple/steps/StepBar";
+import { getStepFlow } from "@/lib/couple/step-flow-server";
 
 export default async function CoupleSeatingPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
@@ -46,6 +48,9 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
   const tableTypes = await listTableTypes(room.id, client);
   const canPrintQr = await eventHasFeature(eventId, "print_qr");
   const logoUrl = await getVenueLogoUrl(event.venue_id, client);
+  // Step 4 of the organisation steps: the same ВРАТИ НАЗАД / ПОНАТАМУ bar as the other steps (the plan itself is untouched).
+  const flow = await getStepFlow(eventId).catch(() => null);
+  const stepBar = flow ? <StepBar n={3} flow={flow} /> : null;
 
   if (!selfEditEnabled) {
     // §4: no draft, no reset-to-baseline, read-only — the current live
@@ -70,6 +75,7 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
         backLabel="← Назад кон почетна"
         logoUrl={logoUrl}
         look="couple"
+        footer={stepBar}
       />
     );
   }
@@ -97,6 +103,7 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
       backLabel="← Назад кон почетна"
       logoUrl={logoUrl}
       look="couple"
+      footer={stepBar}
     />
   );
 }

@@ -29,6 +29,8 @@ import { COUPLE_EVENT_HEADER, type RouteHandler } from "@/lib/api/handler";
 
 import * as agendaRoute from "@/app/api/couple/agenda/route";
 import * as agendaIdRoute from "@/app/api/couple/agenda/[id]/route";
+import * as agendaPhotoRoute from "@/app/api/couple/agenda/[id]/photo/route";
+import * as agendaPhotoConfirmRoute from "@/app/api/couple/agenda/[id]/photo/confirm/route";
 import * as budgetRoute from "@/app/api/couple/budget/route";
 import * as budgetIdRoute from "@/app/api/couple/budget/[id]/route";
 import * as budgetPaymentsRoute from "@/app/api/couple/budget/[id]/payments/route";
@@ -39,6 +41,7 @@ import * as subtasksRoute from "@/app/api/couple/checklist/[id]/subtasks/route";
 import * as subtaskIdRoute from "@/app/api/couple/checklist/[id]/subtasks/[subtaskId]/route";
 import * as contactInfoRoute from "@/app/api/couple/contact-info/route";
 import * as guestCountRoute from "@/app/api/couple/guest-count/route";
+import * as themeRoute from "@/app/api/couple/theme/route";
 import * as guestsRoute from "@/app/api/couple/guests/route";
 import * as guestsIdRoute from "@/app/api/couple/guests/[id]/route";
 import * as guestsSeatRoute from "@/app/api/couple/guests/[id]/seat/route";
@@ -47,14 +50,18 @@ import * as guestsAnswersRoute from "@/app/api/couple/guests/[id]/answers/route"
 import * as rsvpAnswersRoute from "@/app/api/couple/rsvp-answers/route";
 import * as rsvpAnswerIdRoute from "@/app/api/couple/rsvp-answers/[id]/route";
 import * as guestsExportRoute from "@/app/api/couple/guests/export/route";
+import * as guestsExportXlsxRoute from "@/app/api/couple/guests/export/xlsx/route";
 import * as guestsImportRoute from "@/app/api/couple/guests/import/route";
+import * as guestsGroupRoute from "@/app/api/couple/guests/group/route";
 import * as guestsSentRoute from "@/app/api/couple/guests/sent/route";
 import * as guestsEmailRoute from "@/app/api/couple/guests/email/route";
 import * as accountPasswordRoute from "@/app/api/couple/account/password/route";
 import { hashSessionToken } from "@/lib/couple/session-hash";
-import * as coOrganizersRoute from "@/app/api/couple/co-organizers/route";
-import * as coOrganizerIdRoute from "@/app/api/couple/co-organizers/[id]/route";
+import * as organizersRoute from "@/app/api/couple/organizers/route";
+import * as organizersMeRoute from "@/app/api/couple/organizers/me/route";
 import * as reminderRoute from "@/app/api/couple/reminder/route";
+import * as reminderConfirmRoute from "@/app/api/couple/reminder/confirm/route";
+import * as reminderSendNowRoute from "@/app/api/couple/reminder/send-now/route";
 import * as invitationRoute from "@/app/api/couple/invitation/route";
 import * as invitationPhotoRoute from "@/app/api/couple/invitation/photo/route";
 import * as invitationPhotoConfirmRoute from "@/app/api/couple/invitation/photo/confirm/route";
@@ -83,6 +90,9 @@ import * as downloadBookRoute from "@/app/api/couple/download/book/route";
 import * as downloadTablesRoute from "@/app/api/couple/download/tables/route";
 import * as downloadMediaRoute from "@/app/api/couple/download/media/route";
 import * as greetingIdRoute from "@/app/api/couple/greetings/[id]/route";
+import * as greetingDownloadRoute from "@/app/api/couple/greetings/[id]/download/route";
+import * as greetingsZipRoute from "@/app/api/couple/greetings/zip/route";
+import * as albumPhotoDownloadRoute from "@/app/api/couple/album/photos/[id]/download/route";
 import * as menuNumbersRoute from "@/app/api/couple/menu-numbers/route";
 import * as changesRoute from "@/app/api/couple/changes/route";
 import * as changesSeenRoute from "@/app/api/couple/changes/seen/route";
@@ -204,7 +214,7 @@ async function createEventFixture(tag: "A" | "B"): Promise<EventFixture> {
     label: text("confirmed table"),
   });
 
-  const [guest] = await insert<{ id: string }>("event_guests", { event_id: event.id, full_name: text("guest") });
+  const [guest] = await insert<{ id: string }>("event_guests", { event_id: event.id, full_name: text("guest"), group_name: `${RUN} family` });
   // The room has a draft, so its tables are the seatable ones.
   await insert("event_seat_assignments", {
     event_id: event.id, room_id: room.id, layout_element_id: draftElementId, seat_number: 1, guest_id: guest.id,
@@ -452,13 +462,16 @@ async function aEvent(): Promise<Row> {
 
 type MethodTests = Record<string, () => Promise<void>>;
 
-/** Event B's co-organizer (A12), created on first use. */
+/** Event B's full organizer (0217), created on first use. */
 let bCoOrganizerId: string | null = null;
 async function bCoOrganizer(): Promise<string> {
   if (!bCoOrganizerId) {
-    const { data, error } = await admin.rpc("create_co_organizer", {
+    const { data, error } = await admin.rpc("create_event_organizer", {
       p_event_id: B.eventId,
-      p_side: "bride",
+      p_full_name: `${RUN} B Co`,
+      p_email: "bco@example.com",
+      p_party: "",
+      p_phone: "",
       p_username: `${RUN}-b-co`,
       p_password: "b-co-password-1",
     });
@@ -508,6 +521,48 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         expect(await adminRow("event_agenda_items", B.agendaIds[0])).not.toBeNull();
         expect((await call(agendaIdRoute.DELETE, { id: A.agendaIds[1] }, "DELETE")).status).toBe(200);
         expect(await adminRow("event_agenda_items", A.agendaIds[1])).toBeNull();
+      },
+    },
+  },
+  "agenda/[id]/photo/route.ts": {
+    module: agendaPhotoRoute,
+    methods: {
+      POST: async () => {
+        // D2: no signed upload for B's item; A's own item gets one in A's staging folder only.
+        for (const id of B.agendaIds) expect((await call(agendaPhotoRoute.POST, { id }, "POST")).status).toBe(400);
+        const own = await call(agendaPhotoRoute.POST, { id: A.agendaIds[0] }, "POST");
+        expect(own.status).toBe(200);
+        expect((own.json as { path: string }).path.startsWith(`pending/${A.eventId}/`)).toBe(true);
+      },
+      GET: async () => {
+        // B's item is refused (no redirect, no signed link) even when it really has a photo, so 400 is not a 404 in disguise.
+        await admin.from("event_agenda_items").update({ photo_path: `${B.eventId}/agenda/${RUN}-real.png` }).eq("id", B.agendaIds[0]);
+        for (const id of B.agendaIds) {
+          const res = await call(agendaPhotoRoute.GET, { id }, "GET");
+          expect(res.status).toBe(400);
+        }
+        await admin.from("event_agenda_items").update({ photo_path: null }).eq("id", B.agendaIds[0]);
+        expect((await call(agendaPhotoRoute.GET, { id: A.agendaIds[0] }, "GET")).status).toBe(404);
+      },
+      DELETE: async () => {
+        for (const id of B.agendaIds) expect((await call(agendaPhotoRoute.DELETE, { id }, "DELETE")).status).toBe(400);
+        const own = await call(agendaPhotoRoute.DELETE, { id: A.agendaIds[0] }, "DELETE");
+        expect(own.status).toBe(200);
+      },
+    },
+  },
+  "agenda/[id]/photo/confirm/route.ts": {
+    module: agendaPhotoConfirmRoute,
+    methods: {
+      POST: async () => {
+        // A cannot attach a file to B's item, nor one from B's staging folder to its own.
+        const aPath = `pending/${A.eventId}/00000000-0000-4000-8000-000000000000`;
+        const bPath = `pending/${B.eventId}/00000000-0000-4000-8000-000000000000`;
+        for (const id of B.agendaIds) {
+          expect((await call(agendaPhotoConfirmRoute.POST, { id }, "POST", { body: { path: aPath } })).status).toBe(400);
+        }
+        expect((await call(agendaPhotoConfirmRoute.POST, { id: A.agendaIds[0] }, "POST", { body: { path: bPath } })).status).toBe(400);
+        for (const id of B.agendaIds) expect((await adminRow("event_agenda_items", id))!.photo_path).toBeNull();
       },
     },
   },
@@ -665,6 +720,19 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       },
     },
   },
+  "theme/route.ts": {
+    module: themeRoute,
+    methods: {
+      PATCH: async () => {
+        const res = await call(themeRoute.PATCH, NONE, "PATCH", { body: { theme_id: "sage", event_id: B.eventId } });
+        expect(res.status).toBe(200);
+        expect((await aEvent()).theme_id).toBe("sage");
+        // The body's event_id is ignored: the other couple's event is untouched.
+        const { data: other } = await admin.from("events").select("theme_id").eq("id", B.eventId).single();
+        expect(other!.theme_id).toBeNull();
+      },
+    },
+  },
   "guests/route.ts": {
     module: guestsRoute,
     methods: {
@@ -770,6 +838,30 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       },
     },
   },
+  "guests/export/xlsx/route.ts": {
+    module: guestsExportXlsxRoute,
+    methods: {
+      GET: async () => {
+        const res = await call(guestsExportXlsxRoute.GET, NONE, "GET");
+        expect(res.status).toBe(200);
+        // The file is a zip: it starts with "PK" and never carries another event's guests.
+        expect(res.text.startsWith("PK")).toBe(true);
+      },
+    },
+  },
+  "guests/group/route.ts": {
+    module: guestsGroupRoute,
+    methods: {
+      PATCH: async () => {
+        // Both events' seeded guests share the group name: A's answer reaches only A's guests.
+        const group = `${RUN} family`;
+        const res = await call(guestsGroupRoute.PATCH, NONE, "PATCH", { body: { group, attendance: "restaurant_only", event_id: B.eventId } });
+        expect(res.json).toEqual({ count: 1 });
+        expect((await adminRow("event_guests", A.guestId))!.attendance).toBe("restaurant_only");
+        expect((await adminRow("event_guests", B.guestId))!.attendance).toBe("all_day");
+      },
+    },
+  },
   "guests/import/route.ts": {
     module: guestsImportRoute,
     methods: {
@@ -779,25 +871,6 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         expect(res.json).toEqual({ imported: 1, skipped: 0, skippedNames: [] });
         const { data } = await admin.from("event_guests").select("event_id").eq("full_name", `${RUN} imported guest`);
         expect(data).toEqual([{ event_id: A.eventId }]);
-      },
-    },
-  },
-  "co-organizers/route.ts": {
-    module: coOrganizersRoute,
-    methods: {
-      GET: async () => {
-        await bCoOrganizer();
-        const res = await call(coOrganizersRoute.GET, NONE, "GET");
-        expect(res.status).toBe(200);
-        expect(res.text).not.toContain(`${RUN}-b-co`);
-      },
-      POST: async () => {
-        const res = await call(coOrganizersRoute.POST, NONE, "POST", {
-          body: { side: "groom", username: `${RUN}-a-co`, password: "a-co-password-1", event_id: B.eventId },
-        });
-        expect(res.status).toBe(200);
-        const { data } = await admin.from("event_co_organizers").select("event_id").eq("username", `${RUN}-a-co`).single();
-        expect(data!.event_id).toBe(A.eventId);
       },
     },
   },
@@ -831,19 +904,35 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       },
     },
   },
-  "co-organizers/[id]/route.ts": {
-    module: coOrganizerIdRoute,
+  "organizers/route.ts": {
+    module: organizersRoute,
     methods: {
-      PATCH: async () => {
-        const id = await bCoOrganizer();
-        const before = await adminRow("event_co_organizers", id);
-        expect((await call(coOrganizerIdRoute.PATCH, { id }, "PATCH", { body: { password: "hijacked-password" } })).status).toBe(400);
-        expect((await adminRow("event_co_organizers", id))!.password_hash).toBe(before!.password_hash);
+      GET: async () => {
+        await admin.rpc("create_event_organizer", { p_event_id: B.eventId, p_full_name: `${RUN} B Org`, p_email: `${RUN}-b@example.com`, p_party: "", p_phone: "070 123 456", p_username: `${RUN}-b-org`, p_password: "b-org-password-1" });
+        const res = await call(organizersRoute.GET, NONE, "GET");
+        expect(res.status).toBe(200);
+        expect(res.text).not.toContain(`${RUN}-b-org`);
+        expect(res.text).not.toContain(`${RUN} B Org`);
       },
-      DELETE: async () => {
-        const id = await bCoOrganizer();
-        await call(coOrganizerIdRoute.DELETE, { id }, "DELETE");
-        expect(await adminRow("event_co_organizers", id)).not.toBeNull();
+      POST: async () => {
+        const res = await call(organizersRoute.POST, NONE, "POST", {
+          body: { full_name: `${RUN} A Org`, email: "a-org@example.com", username: `${RUN}-a-org`, password: "a-org-password-1", event_id: B.eventId },
+        });
+        expect(res.status).toBe(200);
+        const { data } = await admin.from("event_co_organizers").select("event_id, access").eq("username", `${RUN}-a-org`).single();
+        expect(data).toEqual({ event_id: A.eventId, access: "full" });
+      },
+    },
+  },
+  "organizers/me/route.ts": {
+    module: organizersMeRoute,
+    methods: {
+      // The row edited comes from the session's organizer id, never the request: the shared login has none.
+      PATCH: async () => {
+        const res = await call(organizersMeRoute.PATCH, NONE, "PATCH", { body: { full_name: "Хакер", email: "h@example.com", phone: "" } });
+        expect(res.status).toBe(403);
+        const { data } = await admin.from("event_co_organizers").select("full_name").eq("event_id", B.eventId).eq("access", "full");
+        for (const r of data ?? []) expect(r.full_name).not.toBe("Хакер");
       },
     },
   },
@@ -860,6 +949,28 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         });
         expect(res.status).toBe(200);
         expect((await admin.from("event_reminders").select("status").eq("event_id", A.eventId).single()).data!.status).toBe("cancelled");
+        expect((await admin.from("event_reminders").select("event_id").eq("event_id", B.eventId)).data).toEqual([]);
+      },
+    },
+  },
+  "reminder/confirm/route.ts": {
+    module: reminderConfirmRoute,
+    methods: {
+      POST: async () => {
+        // Outside the heads-up window (or switched off) nothing changes; the other event is never touched.
+        const res = await call(reminderConfirmRoute.POST, NONE, "POST");
+        expect(res.status).toBe(200);
+        expect((await admin.from("event_reminders").select("event_id").eq("event_id", B.eventId)).data).toEqual([]);
+      },
+    },
+  },
+  "reminder/send-now/route.ts": {
+    module: reminderSendNowRoute,
+    methods: {
+      POST: async () => {
+        // Nothing is on hold for event A: refused (400), and the other event is never touched.
+        const res = await call(reminderSendNowRoute.POST, NONE, "POST");
+        expect(res.status).toBe(400);
         expect((await admin.from("event_reminders").select("event_id").eq("event_id", B.eventId)).data).toEqual([]);
       },
     },
@@ -1349,6 +1460,16 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       },
     },
   },
+  "album/photos/[id]/download/route.ts": {
+    module: albumPhotoDownloadRoute,
+    methods: {
+      GET: async () => {
+        expect((await call(albumPhotoDownloadRoute.GET, { id: B.photoIds[0] }, "GET")).status).toBe(404);
+        const own = await call(albumPhotoDownloadRoute.GET, { id: A.photoIds[0] }, "GET");
+        expect(own.status).toBe(200);
+      },
+    },
+  },
   "album/zip/route.ts": {
     module: albumZipRoute,
     methods: {
@@ -1389,6 +1510,24 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         const res = await call(downloadMediaRoute.GET, NONE, "GET", { query: { part: "1" } });
         expect(res.status).toBe(200);
         expect(res.text.startsWith("PK")).toBe(true);
+      },
+    },
+  },
+  // The fixture's greetings have no video: nothing to download, for B's or A's.
+  "greetings/[id]/download/route.ts": {
+    module: greetingDownloadRoute,
+    methods: {
+      GET: async () => {
+        expect((await call(greetingDownloadRoute.GET, { id: B.greetingId }, "GET")).status).toBe(404);
+        expect((await call(greetingDownloadRoute.GET, { id: A.greetingId }, "GET")).status).toBe(404);
+      },
+    },
+  },
+  "greetings/zip/route.ts": {
+    module: greetingsZipRoute,
+    methods: {
+      GET: async () => {
+        expect((await call(greetingsZipRoute.GET, NONE, "GET", { query: { part: "1" } })).status).toBe(400);
       },
     },
   },
@@ -1472,5 +1611,52 @@ describe("couple API cross-event authorization (TEST-002)", () => {
   it("rejects a request with no event header (middleware did not authenticate)", async () => {
     const res = await guestsRoute.GET(new NextRequest("http://localhost/api/couple/guests"), { params: NONE });
     expect(res.status).toBe(401);
+  });
+  // 0217: two equal organizers on ONE event. Neither may reset, remove or edit the other.
+  it("an organizer edits only their own row, never the other organizer's of the same event", async () => {
+    // Make room: the POST case above already added one (the cap is two per event).
+    await admin.from("event_co_organizers").delete().eq("event_id", A.eventId).eq("access", "full");
+    const mk = async (n: string) => {
+      const { data, error } = await admin.rpc("create_event_organizer", {
+        p_event_id: A.eventId, p_full_name: `${RUN} ${n}`, p_email: "o@example.com", p_party: "", p_phone: "", p_username: `${RUN}-pair-${n}`, p_password: "pair-password-1",
+      });
+      if (error) throw error;
+      return data as string;
+    };
+    const one = await mk("one");
+    const two = await mk("two");
+    const asOne = (url: string, method: string, body?: unknown) =>
+      new NextRequest(`http://localhost${url}`, {
+        method,
+        headers: { [COUPLE_EVENT_HEADER]: A.eventId, "x-couple-organizer-id": one, "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    const before = await adminRow("event_co_organizers", two);
+    expect(before).not.toBeNull();
+
+    // /organizers/me edits only the caller's own row (the old per-id /co-organizers routes no longer exist).
+    const me = await organizersMeRoute.PATCH(asOne("/api/couple/organizers/me", "PATCH", { full_name: `${RUN} renamed`, email: "r@example.com", phone: "" }), { params: NONE });
+    expect(me.status).toBe(200);
+    expect((await adminRow("event_co_organizers", one))!.full_name).toBe(`${RUN} renamed`);
+    const afterTwo = await adminRow("event_co_organizers", two);
+    expect(afterTwo).not.toBeNull();
+    expect(afterTwo!.full_name).toBe(before!.full_name);
+    expect(afterTwo!.password_hash).toBe(before!.password_hash);
+    expect(afterTwo!.email).toBe(before!.email);
+    expect(afterTwo!.phone).toBe(before!.phone);
+
+    // A forged id from another event finds no row.
+    // (Event B already has two organizers: the cap is two per event.)
+    const bId = await bCoOrganizer();
+    const forged = await organizersMeRoute.PATCH(
+      new NextRequest("http://localhost/api/couple/organizers/me", {
+        method: "PATCH",
+        headers: { [COUPLE_EVENT_HEADER]: A.eventId, "x-couple-organizer-id": bId, "content-type": "application/json" },
+        body: JSON.stringify({ full_name: "Хакер", email: "h@example.com", phone: "" }),
+      }),
+      { params: NONE },
+    );
+    expect(forged.status).toBe(403);
+    expect((await adminRow("event_co_organizers", bId))!.full_name).toBe(`${RUN} B Co`);
   });
 });

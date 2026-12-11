@@ -6,10 +6,27 @@ import { recordAudit } from "@/lib/audit";
 // DATA-005: export every personal-data table for a venue account or a single
 // event (docs/production/DATA-MAP.md). Never exported: credentials and
 // session secrets (event_credentials.password_hash, couple_sessions,
-// venues.layout_lock_password_hash), contact_submissions (not venue data)
-// and the support tickets between the venue or a couple and the platform
+// venues.layout_lock_password_hash), the guests' greetings and album photos
+// (event_greetings, event_photos: the venue has no access to them, so they
+// reach it neither as rows nor as signed links) and the agenda items' photos
+// (event_agenda_items.photo_path, 0211: the couple's own, in the private
+// event-media bucket; no path and no link in the export), contact_submissions (not
+// venue data) and the support tickets between the venue or a couple and the platform
 // team — only a couple's tickets that went to the venue (0206) are the
 // venue's data and come with their event.
+//
+// Guests are the couples' data, not the venue's: the venue OWNER's export
+// (exportVenueData) carries no guest-identifying data at all (no guest list,
+// RSVP answers, per-guest menu picks, seat names, allergy texts); only
+// aggregates (menu counts per menu, headcounts) and a note saying so. The same
+// goes for the couples' PLANNING content (notes, budget with payments,
+// checklist with subtasks, agenda, locations, invitation text and photo,
+// co-organizer logins): the venue's staff cannot see it in the venue panel, so
+// the owner's export must not be a back door to it. What stays is the venue's
+// own business record (events, halls, prices, the deposit and payments the
+// venue records, menu totals and sendings, the changes between the two
+// sides). The per-event export (exportEventData, a couple's access request)
+// still holds all of it.
 
 /**
  * Public tables whose rows reach the export, per subject. The privacy guard
@@ -38,8 +55,6 @@ export const EXPORTED_TABLES = [
   "event_showcase_photos",
   "event_layout_elements",
   "event_seat_assignments",
-  "event_photos",
-  "event_greetings",
   "event_changes",
   "event_change_seen",
   "event_couple_reminders",
@@ -47,6 +62,32 @@ export const EXPORTED_TABLES = [
   // 0206: only a couple's tickets routed to the venue, and their threads.
   "support_tickets",
   "support_ticket_messages",
+] as const;
+
+/**
+ * The subset of EXPORTED_TABLES that holds guests' personal data: only the
+ * per-event export (exportEventData, a couple's access request) reads them.
+ * The venue's export leaves them out (menu counts come as sums per menu,
+ * menu submissions without the allergy texts).
+ */
+export const GUEST_ONLY_EXPORT_TABLES = ["event_guests", "event_rsvp_answers", "event_seat_assignments", "event_guest_menu_counts"] as const;
+
+/**
+ * The subset of EXPORTED_TABLES that is the couples' private planning content
+ * (not the venue's business record): left out of the venue's export like the
+ * guest tables, read only by the per-event export. The money the venue itself
+ * records (events.total_price / deposit_paid / amount_paid) is not here.
+ */
+export const PLANNING_ONLY_EXPORT_TABLES = [
+  "event_notes",
+  "event_agenda_items",
+  "event_locations",
+  "event_budget_items",
+  "event_budget_payments",
+  "event_checklist_items",
+  "event_checklist_subtasks",
+  "event_invitations",
+  "event_co_organizers",
 ] as const;
 
 const PAGE = 1000;
@@ -57,7 +98,7 @@ type Row = Record<string, unknown>;
 export type EventExport = {
   event: Row;
   couple_login: { username: string; created_at: string } | null;
-  /** Second logins per side of the family (A12); never their password hash. */
+  /** The couple's organizer logins (0217; retired side rows may remain); never their password hash. */
   co_organizers: Row[];
   guests: Row[];
   notes: Row[];
@@ -74,10 +115,6 @@ export type EventExport = {
   showcase_photos: (Row & { photo_url: string })[];
   seating_labels: Row[];
   seat_assignments: Row[];
-  /** Guests' album photos (Session 4); `photo_url` is a signed link valid for 7 days. */
-  album_photos: (Row & { photo_url: string | null })[];
-  /** Guests' greetings; `video_url` is a signed link valid for 7 days. */
-  greetings: (Row & { video_url: string | null })[];
   /** Changes to the event's details and who made them (0125); contact values included. */
   change_log: Row[];
   /** How far each side has seen the changes, and who pressed "Видено". */
@@ -92,8 +129,17 @@ export type EventExport = {
   support_tickets: (Row & { messages: Row[] })[];
 };
 
+/** Why the venue's export holds no guests and no planning content (shown in the file itself). */
+export const VENUE_EXPORT_GUEST_NOTE =
+  "Личните податоци на гостите (имиња, телефони, е-пошта, одговори на поканата, алергии, коментари и распоред по места) и личната содржина од планирањето на младенците " +
+  "(белешки, буџет и плаќања, чеклиста, програма, локации, текст и фотографија на поканата, придружни организатори) ги чуваат младенците, а не локалот. " +
+  "Затоа не се дел од податоците на локалот и не се во овој извоз. Тука се само деловните податоци на локалот: настаните, салите, цените, договорената цена и уплатите што ги евидентира локалот, " +
+  "како и збирните броеви (број на гости и број на менија).";
+
 export type VenueExport = {
   exported_at: string;
+  /** Explains that the guests' personal data and the couples' planning content are held by the couples, not the venue. */
+  note_guest_data: string;
   venue: Row;
   staff: { user_id: string; email: string | null; created_at: string | null; last_sign_in_at: string | null }[];
   reservations: Row[];
@@ -107,13 +153,23 @@ export type ExportActor = { actorId?: string | null; requestId?: string | null; 
 const EVENT_COLUMNS =
   "id, venue_id, couple_names, event_date, start_time, end_time, event_type, status, guest_count_estimate, " +
   "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, amount_paid, created_at, personal_data_erased_at";
-const VENUE_COLUMNS = "id, name, address, phone, logo_path, created_at";
-// Without uploader_device (0200): a server-side hash of the album page's device
-// cookie, of use only for matching that cookie (lib/media/device.ts).
-const PHOTO_COLUMNS = "id, event_id, storage_path, bytes, mime, width, height, uploader_name, consent_at, hidden_at, created_at";
+const VENUE_COLUMNS = "id, name, address, phone, contact_email, website, logo_path, created_at";
 // Without the queue flags and the admin's user id (platform staff, not the venue's data).
 const TICKET_COLUMNS = "id, event_id, name, problem, description, status, routed_to, forwarded_at, forwarded_by, created_at, resolved_at";
 const TICKET_MESSAGE_COLUMNS = "id, ticket_id, author, author_name, body, created_at";
+
+type ExportMode = { guests: boolean; planning: boolean };
+
+const none = () => Promise.resolve([] as Row[]);
+
+/** The per-guest columns of a menu submission (names and allergy texts, and the keyed hash derived from them): never in the venue's export. */
+function withoutAllergyData(row: Row): Row {
+  const copy = { ...row };
+  delete copy.allergy_notes;
+  delete copy.allergy_summary;
+  delete copy.allergy_key;
+  return copy;
+}
 
 /** A guest row minus its personal invite token (the link opens that guest's RSVP). */
 function withoutInviteToken(guest: Row): Row {
@@ -158,17 +214,11 @@ function groupBy(rows: Row[], key: string): Map<string, Row[]> {
   return map;
 }
 
-const SIGNED_EXPORT_SECONDS = 7 * 24 * 60 * 60;
-
-/** Signed links for private event-media objects, keyed by path. */
-async function signedUrls(client: SupabaseClient, paths: string[]): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  for (let i = 0; i < paths.length; i += PAGE) {
-    const { data, error } = await client.storage.from("event-media").createSignedUrls(paths.slice(i, i + PAGE), SIGNED_EXPORT_SECONDS);
-    if (error) throw error;
-    for (const item of data ?? []) if (item.path && item.signedUrl) map.set(item.path, item.signedUrl);
-  }
-  return map;
+/** An agenda item's photo is the couple's alone (private event-media bucket, 0211): the export carries neither its path nor a link. */
+function withoutAgendaPhoto(row: Row): Row {
+  const copy = { ...row };
+  delete copy.photo_path;
+  return copy;
 }
 
 function publicUrl(client: SupabaseClient, bucket: string, path: unknown): string | null {
@@ -176,33 +226,74 @@ function publicUrl(client: SupabaseClient, bucket: string, path: unknown): strin
   return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-async function exportEvents(client: SupabaseClient, events: Row[]): Promise<EventExport[]> {
+/** Each guest's menu counts, tagged with the guest's event (couple-side export). */
+async function guestMenuCounts(client: SupabaseClient, guests: Row[]): Promise<Row[]> {
+  const guestEvent = new Map(guests.map((guest) => [String(guest.id), guest.event_id]));
+  return (
+    await selectIn(
+      client,
+      "event_guest_menu_counts",
+      "guest_id, menu_template_id, count, menu_templates(name)",
+      "guest_id",
+      Array.from(guestEvent.keys()),
+      ["guest_id", "menu_template_id"],
+    )
+  ).map((row) => ({ event_id: guestEvent.get(String(row.guest_id)), ...row }));
+}
+
+/** The venue's view: how many of each menu per event, summed over the guests, with no guest id. */
+async function menuCountsPerMenu(client: SupabaseClient, eventIds: string[]): Promise<Row[]> {
+  const guests = await selectIn(client, "event_guests", "id, event_id", "event_id", eventIds, ["id"]);
+  const guestEvent = new Map(guests.map((guest) => [String(guest.id), String(guest.event_id)]));
+  const rows = await selectIn(
+    client,
+    "event_guest_menu_counts",
+    "guest_id, menu_template_id, count, menu_templates(name)",
+    "guest_id",
+    Array.from(guestEvent.keys()),
+    ["guest_id", "menu_template_id"],
+  );
+  const totals = new Map<string, Row>();
+  for (const row of rows) {
+    const eventId = guestEvent.get(String(row.guest_id));
+    if (!eventId) continue;
+    const key = `${eventId}|${String(row.menu_template_id)}`;
+    const existing = totals.get(key);
+    if (existing) existing.count = Number(existing.count) + Number(row.count);
+    else totals.set(key, { event_id: eventId, menu_template_id: row.menu_template_id, count: Number(row.count), menu_templates: row.menu_templates });
+  }
+  return Array.from(totals.values());
+}
+
+async function exportEvents(client: SupabaseClient, events: Row[], mode: ExportMode): Promise<EventExport[]> {
   const ids = events.map((e) => String(e.id));
   if (ids.length === 0) return [];
   const byEvent = "event_id";
 
-  const [credentials, coOrganizers, guests, notes, agenda, locations, budget, checklist, invitations, submissions, showcase, layout, seats, photos, greetings, changeLog, changeSeen, reminders, seatingProposals, rsvpAnswers] =
+  const [credentials, coOrganizers, guests, notes, agenda, locations, budget, checklist, invitations, submissions, showcase, layout, seats, changeLog, changeSeen, reminders, seatingProposals, rsvpAnswers] =
     await Promise.all([
       selectIn(client, "event_credentials", "event_id, username, created_at", byEvent, ids, [byEvent]),
-      selectIn(client, "event_co_organizers", "event_id, side, username, created_at", byEvent, ids, [byEvent, "side"]),
-      selectIn(client, "event_guests", "*", byEvent, ids, ["created_at", "id"]).then((rows) => rows.map(withoutInviteToken)),
-      selectIn(client, "event_notes", "*", byEvent, ids, ["created_at", "id"]),
-      selectIn(client, "event_agenda_items", "*", byEvent, ids, ["sort_order", "id"]),
-      selectIn(client, "event_locations", "*", byEvent, ids, ["sort_order", "id"]),
-      selectIn(client, "event_budget_items", "*", byEvent, ids, ["created_at", "id"]),
-      selectIn(client, "event_checklist_items", "*", byEvent, ids, ["created_at", "id"]),
-      selectIn(client, "event_invitations", "*", byEvent, ids, [byEvent]),
-      selectIn(client, "event_menu_submissions", "*", byEvent, ids, ["sent_at", "id"]),
+      mode.planning ? selectIn(client, "event_co_organizers", "event_id, access, side, full_name, email, phone, username, created_at", byEvent, ids, [byEvent, "created_at"]) : none(),
+      mode.guests
+        ? selectIn(client, "event_guests", "*", byEvent, ids, ["created_at", "id"]).then((rows) => rows.map(withoutInviteToken))
+        : Promise.resolve([] as Row[]),
+      mode.planning ? selectIn(client, "event_notes", "*", byEvent, ids, ["created_at", "id"]) : none(),
+      mode.planning ? selectIn(client, "event_agenda_items", "*", byEvent, ids, ["sort_order", "id"]).then((rows) => rows.map(withoutAgendaPhoto)) : none(),
+      mode.planning ? selectIn(client, "event_locations", "*", byEvent, ids, ["sort_order", "id"]) : none(),
+      mode.planning ? selectIn(client, "event_budget_items", "*", byEvent, ids, ["created_at", "id"]) : none(),
+      mode.planning ? selectIn(client, "event_checklist_items", "*", byEvent, ids, ["created_at", "id"]) : none(),
+      mode.planning ? selectIn(client, "event_invitations", "*", byEvent, ids, [byEvent]) : none(),
+      selectIn(client, "event_menu_submissions", "*", byEvent, ids, ["sent_at", "id"]).then((rows) => (mode.guests ? rows : rows.map(withoutAllergyData))),
       selectIn(client, "event_showcase_photos", "*", byEvent, ids, ["created_at", "id"]),
       selectIn(client, "event_layout_elements", "id, event_id, room_id, element_type, label", byEvent, ids, ["id"]),
-      selectIn(client, "event_seat_assignments", "event_id, room_id, layout_element_id, seat_number, guest_id, guest_name", byEvent, ids, ["layout_element_id", "seat_number"]),
-      selectIn(client, "event_photos", PHOTO_COLUMNS, byEvent, ids, ["created_at", "id"]),
-      selectIn(client, "event_greetings", "*", byEvent, ids, ["created_at", "id"]),
+      mode.guests
+        ? selectIn(client, "event_seat_assignments", "event_id, room_id, layout_element_id, seat_number, guest_id, guest_name", byEvent, ids, ["layout_element_id", "seat_number"])
+        : Promise.resolve([] as Row[]),
       selectIn(client, "event_changes", "*", byEvent, ids, ["changed_at", "id"]),
       selectIn(client, "event_change_seen", "*", byEvent, ids, ["viewer", "section"]),
       selectIn(client, "event_couple_reminders", "*", byEvent, ids, ["reminded_at", "id"]),
       selectIn(client, "event_seating_proposals", "*", byEvent, ids, ["created_at", "id"]),
-      selectIn(client, "event_rsvp_answers", "*", byEvent, ids, ["created_at", "id"]),
+      mode.guests ? selectIn(client, "event_rsvp_answers", "*", byEvent, ids, ["created_at", "id"]) : Promise.resolve([] as Row[]),
     ]);
 
   // A couple's ticket from before 0206 went to the platform team only and
@@ -225,24 +316,12 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
     ["created_at", "id"],
   );
   const messagesByTicket = groupBy(ticketMessages, "ticket_id");
-  const mediaUrls = await signedUrls(client, [
-    ...photos.map((p) => String(p.storage_path)),
-    ...greetings.filter((gr) => gr.video_path).map((gr) => String(gr.video_path)),
-  ]);
 
-  // Counts hang off the guest, not the event: tag each with its guest's event.
-  const guestEvent = new Map(guests.map((guest) => [String(guest.id), guest.event_id]));
-  const menuCounts = (
-    await selectIn(
-      client,
-      "event_guest_menu_counts",
-      "guest_id, menu_template_id, count, menu_templates(name)",
-      "guest_id",
-      Array.from(guestEvent.keys()),
-      ["guest_id", "menu_template_id"],
-    )
-  ).map((row) => ({ event_id: guestEvent.get(String(row.guest_id)), ...row }));
+  // Counts hang off the guest, not the event. The couple-side export tags each
+  // with its guest's event; the venue's gets only the sum per menu (no guest id).
+  const menuCounts = mode.guests ? await guestMenuCounts(client, guests) : await menuCountsPerMenu(client, ids);
 
+  // Planning tables (couples' private content) are read only for the couple-side export; `checklist` is empty otherwise.
   const subtasks = await selectIn(
     client,
     "event_checklist_subtasks",
@@ -253,7 +332,7 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
   );
   const subtasksByItem = groupBy(subtasks, "checklist_item_id");
 
-  const payments = await selectIn(client, "event_budget_payments", "*", byEvent, ids, ["paid_on", "created_at", "id"]);
+  const payments = mode.planning ? await selectIn(client, "event_budget_payments", "*", byEvent, ids, ["paid_on", "created_at", "id"]) : [];
   const paymentsByItem = groupBy(payments, "item_id");
 
   const g = {
@@ -271,8 +350,6 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
     showcase: groupBy(showcase, byEvent),
     labels: groupBy(layout.filter((r) => r.label), byEvent),
     seats: groupBy(seats, byEvent),
-    photos: groupBy(photos, byEvent),
-    greetings: groupBy(greetings, byEvent),
     changeLog: groupBy(changeLog, byEvent),
     changeSeen: groupBy(changeSeen, byEvent),
     reminders: groupBy(reminders, byEvent),
@@ -304,11 +381,6 @@ async function exportEvents(client: SupabaseClient, events: Row[]): Promise<Even
       })),
       seating_labels: g.labels.get(id) ?? [],
       seat_assignments: g.seats.get(id) ?? [],
-      album_photos: (g.photos.get(id) ?? []).map((p) => ({ ...p, photo_url: mediaUrls.get(String(p.storage_path)) ?? null })),
-      greetings: (g.greetings.get(id) ?? []).map((gr) => ({
-        ...gr,
-        video_url: gr.video_path ? (mediaUrls.get(String(gr.video_path)) ?? null) : null,
-      })),
       change_log: g.changeLog.get(id) ?? [],
       change_seen: g.changeSeen.get(id) ?? [],
       couple_reminders: g.reminders.get(id) ?? [],
@@ -328,7 +400,7 @@ export async function exportEventData(eventId: string, actor: ExportActor = {}):
   const { data: event, error } = await client.from("events").select(EVENT_COLUMNS).eq("id", eventId).maybeSingle();
   if (error) throw error;
   if (!event) return null;
-  const [result] = await exportEvents(client, [event as unknown as Row]);
+  const [result] = await exportEvents(client, [event as unknown as Row], { guests: true, planning: true });
   await recordAudit({
     action: "privacy_export",
     actorType: actor.actorId ? "staff" : "system",
@@ -343,7 +415,7 @@ export async function exportEventData(eventId: string, actor: ExportActor = {}):
   return result;
 }
 
-/** Everything personal held for a venue account: the venue, its staff logins, reservations and every event. */
+/** Everything held for a venue account: the venue, its staff logins, reservations and every event, without the guests and the couples' planning content (the couples' data). */
 export async function exportVenueData(venueId: string, actor: ExportActor = {}): Promise<VenueExport | null> {
   const client = createServiceRoleClient();
   const { data: venue, error } = await client.from("venues").select(VENUE_COLUMNS).eq("id", venueId).maybeSingle();
@@ -371,10 +443,11 @@ export async function exportVenueData(venueId: string, actor: ExportActor = {}):
 
   const result: VenueExport = {
     exported_at: new Date().toISOString(),
+    note_guest_data: VENUE_EXPORT_GUEST_NOTE,
     venue: venue as unknown as Row,
     staff,
     reservations,
-    events: await exportEvents(client, events),
+    events: await exportEvents(client, events, { guests: false, planning: false }),
   };
 
   await recordAudit({

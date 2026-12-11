@@ -1,15 +1,15 @@
 import { headers } from "next/headers";
 import { CoupleHeader } from "@/components/couple/CoupleHeader";
-import { listGuests, getGuestStats } from "@/lib/couple/guests";
+import { listGuests, getGuestStats, listGuestSeats } from "@/lib/couple/guests";
 import { getEventSummary } from "@/lib/couple/dashboard";
 import { getInvitation } from "@/lib/couple/invitations";
 import { emailConfigured } from "@/lib/email";
+import { StepBar } from "@/components/couple/steps/StepBar";
+import { StepIntro } from "@/components/couple/steps/StepIntro";
+import { getStepFlow } from "@/lib/couple/step-flow-server";
 import { GuestsClient } from "@/components/couple/GuestsClient";
-import { CoOrganizersPanel } from "@/components/couple/guests/CoOrganizersPanel";
 import { ReminderPanel } from "@/components/couple/guests/ReminderPanel";
 import { getReminder } from "@/lib/couple/reminders";
-import { listCoOrganizers } from "@/lib/couple/co-organizers";
-import { COUPLE_ORGANIZER_SIDE_HEADER } from "@/lib/couple/session-verify";
 import { getEventFeatures } from "@/lib/entitlements/server";
 import { loadCoupleMarks } from "@/lib/couple/change-marks";
 import { countPendingAnswers } from "@/lib/couple/rsvp-answers";
@@ -22,9 +22,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
   const { menu } = await searchParams;
   const requestHeaders = await headers();
   const eventId = requestHeaders.get("x-couple-event-id")!;
-  // A12: set by proxy.ts for a co-organizer's session only.
-  const sideHeader = requestHeaders.get(COUPLE_ORGANIZER_SIDE_HEADER);
-  const organizerSide = sideHeader === "bride" || sideHeader === "groom" ? sideHeader : null;
+  const flow = await getStepFlow(eventId).catch(() => null);
   const [guests, stats, summary, invitation, reminder, features, newReplies, pendingAnswers] = await Promise.all([
     listGuests(eventId),
     getGuestStats(eventId),
@@ -45,13 +43,19 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
       return 0;
     }),
   ]);
+  // Pack D: the table filter's data (null = no seating in the package) — a hint too, the list works without it.
+  const seatsByGuest = features.seating.enabled
+    ? await listGuestSeats(eventId).catch((e) => {
+        console.error("Could not load the guests' tables", e);
+        return null;
+      })
+    : null;
   const newGuestIds = [...new Set(newReplies.flatMap((r) => (r.guestId ? [r.guestId] : [])))];
   // Newest first; the box clears up to this one.
   const newestReplyAt = newReplies[0]?.at ?? null;
   // What the package includes (the routes refuse the rest; this only hides it).
   const sendingEnabled = features.personal_invite_links.enabled;
   const remindersEnabled = features.reminders.enabled;
-  const coOrganizersEnabled = features.co_organizers.enabled && features.co_organizers.limit !== 0;
   const share = {
     slug: invitation?.public_slug ?? null,
     coupleNames: summary.couple_names,
@@ -61,20 +65,20 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     emailEnabled: emailConfigured(),
     menuCount: stats.menus.length,
   };
-  const coOrganizers =
-    !organizerSide && coOrganizersEnabled && summary.event_type === "wedding" ? await listCoOrganizers(eventId) : null;
   return (
     <main>
       <div className="cs-page">
         <CoupleHeader coupleNames={summary.couple_names} title="Гости" subtitle="Список на гости и потврди" />
+        <StepIntro n={5} />
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <GuestsClient
         initialGuests={guests}
         initialStats={stats}
+        seatsByGuest={seatsByGuest}
         eventType={summary.event_type}
         share={share}
-        organizerSide={organizerSide}
         sendingEnabled={sendingEnabled}
+        personalLinks={features.personal_invite_links.enabled}
         greetingsEnabled={features.guest_greetings.enabled}
         newGuestIds={newGuestIds}
         newestReplyAt={newestReplyAt}
@@ -83,9 +87,9 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
         // 0181: the home page's "Менијата се променети" warning links here.
         initialMenuFilter={menu === "none" ? "none" : ""}
       />
-      {remindersEnabled ? <ReminderPanel initial={reminder} guests={guests} share={share} organizerSide={organizerSide} /> : null}
-      {coOrganizers ? <CoOrganizersPanel initial={coOrganizers} /> : null}
+      {remindersEnabled ? <ReminderPanel initial={reminder} guests={guests} share={share} /> : null}
         </div>
+        {flow ? <StepBar flow={flow} /> : null}
       </div>
     </main>
   );

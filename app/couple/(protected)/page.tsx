@@ -9,6 +9,7 @@ import { formatBytes, storageBreakdown } from "@/lib/media/limits";
 import { todayIn } from "@/lib/date";
 import { coupleDeadlineText } from "@/lib/rsvp-deadline";
 import { ChangeNotice } from "@/components/couple/ChangeNotice";
+import { ReminderHeadsUpSlot } from "@/components/couple/ReminderHeadsUpSlot";
 import { coupleNotice } from "@/lib/changes/couple-notice";
 import { loadCoupleMarks, NO_MARKS } from "@/lib/couple/change-marks";
 import { eventStartInstant, eventEndInstant } from "@/lib/couple/event-hero";
@@ -18,6 +19,8 @@ import { getEventFeatures } from "@/lib/entitlements/server";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
 import { getHomeCounts, EMPTY_HOME_COUNTS } from "@/lib/couple/home-counts";
 import { buildHomeSteps } from "@/lib/couple/home-steps";
+import { firstOpenStep, THANKS_HREF } from "@/lib/couple/step-flow";
+import "@/components/couple/steps/steps.css";
 import "./home.css";
 import { menusChangedText } from "@/lib/couple/guest-menus";
 
@@ -72,8 +75,6 @@ export default async function CoupleDashboardPage() {
   const home = buildHomeSteps({
     agendaCount: summary.agendaCount,
     hasInvitation: summary.hasInvitation,
-    isWedding: summary.event_type === "wedding",
-    coOrganizerCount: counts.coOrganizerCount,
     guestTotal: summary.guestStats.total,
     invitationsSent: summary.guestStats.invitationsSent,
     confirmedPeople,
@@ -86,6 +87,7 @@ export default async function CoupleDashboardPage() {
     greetingCount: counts.greetingCount,
     lockedFeatures,
   });
+  const start = firstOpenStep(home.steps);
   const space = storage ? storageBreakdown(storage) : null;
 
   return (
@@ -94,6 +96,7 @@ export default async function CoupleDashboardPage() {
         {notices.map((n) => (
           <ChangeNotice key={n.section} {...n} />
         ))}
+        {!readOnly ? <ReminderHeadsUpSlot eventId={eventId} /> : null}
         <EventHeroCard
           coupleNames={summary.couple_names}
           eventDate={summary.event_date}
@@ -110,6 +113,7 @@ export default async function CoupleDashboardPage() {
           endTime={summary.end_time}
           venueName={summary.venue_name}
           guestCount={summary.guest_count_estimate}
+          guestCountUpdatedAt={summary.guest_count_updated_at}
           confirmed={
             guestStats
               ? {
@@ -151,10 +155,16 @@ export default async function CoupleDashboardPage() {
         ) : null}
 
         <section className="hd-stats" aria-label="Бројки">
-          <div className="hd-stat hd-stat-done">
+          <div
+            className="hd-stat hd-stat-done"
+            title="Чекорите 6, 7 и 9 не се бројат: зависат од гостите и пакетот, а не од вашата работа."
+          >
             <Icon name="check" />
             <span className="hd-stat-k">Завршени чекори</span>
-            <span className="hd-stat-v">
+            <span
+              className="hd-stat-v"
+              aria-label={`${home.doneCount} од ${home.countedTotal} завршени чекори. Чекорите 6, 7 и 9 не се бројат.`}
+            >
               {home.doneCount} / {home.countedTotal}
             </span>
           </div>
@@ -173,7 +183,7 @@ export default async function CoupleDashboardPage() {
           </Link>
           <Link href="/couple/greetings" className="hd-stat">
             <Icon name="gift" />
-            <span className="hd-stat-k">Честитки</span>
+            <span className="hd-stat-k">Видео-честитки</span>
             <span className="hd-stat-v">{counts.greetingCount}</span>
           </Link>
           {storage && space ? (
@@ -187,6 +197,15 @@ export default async function CoupleDashboardPage() {
             </Link>
           ) : null}
         </section>
+
+        <div className="st-start">
+          <Link href={start.href} className="st-btn st-btn-next">
+            {start.started ? "ПРОДОЛЖИ СО ОРГАНИЗАЦИЈАТА" : "ЗАПОЧНИ СО ОРГАНИЗИРАЊЕ НА НАСТАНОТ"}
+          </Link>
+          <Link href={THANKS_HREF} className="st-start-link">
+            Порака за благодарност →
+          </Link>
+        </div>
 
         <section className="hd-steps" aria-labelledby="hd-steps-title">
           <div className="hd-steps-head">

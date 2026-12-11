@@ -213,8 +213,8 @@ export async function sendInvitationGreeting(
  * Anything else — a name nobody has, namesakes, a match only across
  * scripts, a phone with a name that doesn't fit — creates nothing and gets
  * the very same "answer the invitation first" error, so the box never tells
- * whether a name or phone is on the list (the answer then finds or creates
- * the guest, or goes to the couple to check). Returns null for a blank
+ * whether a name or phone is on the list (the answer then finds the guest,
+ * or goes to the couple to check). Returns null for a blank
  * name, an unknown invitation, or an event without greetings — none of
  * which depend on the list.
  */

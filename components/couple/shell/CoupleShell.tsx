@@ -26,6 +26,7 @@ export function CoupleShell({
   dots,
   brand,
   access,
+  theme,
   children,
 }: {
   /** The hosting venue's logo and accent colour (0087), when its plan includes branding. */
@@ -42,6 +43,8 @@ export function CoupleShell({
   /** The access life cycle (group A task 2): "memories" makes the panel
    * read-only and shows the banner. Defaults to active, nothing shown. */
   access?: { phase: Exclude<CoupleAccessPhase, "closed">; end: string; cancelled: boolean; isWedding: boolean; venueReadOnly?: boolean };
+  /** The couple's colour theme: its --ct-* values, and whether it replaces the gold family (not ivory/gold). */
+  theme?: { vars: Record<string, string>; recolor: boolean };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -55,7 +58,9 @@ export function CoupleShell({
   // needs its own heading instead of borrowing Почетна's.
   const heading = pathname.startsWith("/couple/packages")
     ? { title: "ПАКЕТИ", subtitle: "Што вклучува секој пакет" }
-    : { title: active?.title ?? "", subtitle: active?.subtitle ?? "" };
+    : pathname.startsWith("/couple/thanks")
+      ? { title: "БЛАГОДАРНОСТ", subtitle: "Ви благодариме" }
+      : { title: active?.title ?? "", subtitle: active?.subtitle ?? "" };
   const isLocked = (feature?: FeatureKey) => Boolean(feature && lockedFeatures.includes(feature));
   const tabHrefs = [
     { href: "/couple", label: "Почетна" },
@@ -70,7 +75,11 @@ export function CoupleShell({
   const moreDot = navItems.some((i) => i.dot && !tabs.some((t) => t.href === i.href));
 
   return (
-    <div className={`vp app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
+    <div
+      className={`vp app${mini ? " mini" : ""}${theme ? " cs-themed" : ""}`}
+      data-cs-recolor={theme ? String(theme.recolor) : undefined}
+      style={(theme || brand?.vars ? { ...brand?.vars, ...theme?.vars } : undefined) as React.CSSProperties | undefined}
+    >
       <IconSprite />
 
       <button

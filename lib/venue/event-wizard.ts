@@ -10,6 +10,23 @@ export const WIZARD_STEP_COUNT = 10;
 
 export type SeatingMode = "full" | "mini";
 
+export type OrganizerParty = "" | "bride" | "groom";
+
+/** The second (optional) organizer's fields; the first organizer's live on WizardState itself. */
+export interface OrganizerDraft {
+  fullName: string;
+  email: string;
+  phone: string;
+  party: OrganizerParty;
+  username: string;
+  usernameTouched: boolean;
+  password: string;
+}
+
+export function emptyOrganizerDraft(): OrganizerDraft {
+  return { fullName: "", email: "", phone: "", party: "", username: "", usernameTouched: false, password: "" };
+}
+
 export interface WizardState {
   type: EventType | null;
   /** The venue's own name for a "Друго" event, e.g. "Прослава за 20 години брак" (optional). */
@@ -34,6 +51,14 @@ export interface WizardState {
   /** 0182: set by the per-guest calculator; dropped on save when the total no longer matches it. */
   perGuest?: { price: number; guests: number } | null;
   depositPaid: string;
+  /** 0217: the first organizer's contact details (the login fields below are theirs too). */
+  orgName: string;
+  orgEmail: string;
+  orgPhone: string;
+  /** Weddings: which of the two organizers this is (a label). */
+  orgParty: OrganizerParty;
+  /** The optional second organizer; null while the venue has not added one. */
+  organizer2: OrganizerDraft | null;
   username: string;
   /** Once the venue edits the username by hand, typing in the name field stops overwriting it. */
   usernameTouched: boolean;
@@ -60,6 +85,11 @@ export function initialWizardState(presetRoomIds: string[] = []): WizardState {
     customMenu: null,
     totalPrice: "",
     depositPaid: "",
+    orgName: "",
+    orgEmail: "",
+    orgPhone: "",
+    orgParty: "",
+    organizer2: null,
     username: "",
     usernameTouched: false,
     password: "",
@@ -73,6 +103,40 @@ export function initialWizardState(presetRoomIds: string[] = []): WizardState {
 /** The name field drives the username suggestion until the venue types into the username field itself. */
 export function nameChanged(state: WizardState, name: string): Pick<WizardState, "name" | "username"> {
   return { name, username: state.usernameTouched ? state.username : transliterateToSlug(name) };
+}
+
+const ORGANIZER_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The first problem with one organizer's required fields (name, e-mail, username, password), or null. */
+function organizerStepError(o: { fullName: string; email: string; username: string; password: string }): string | null {
+  if (!o.fullName.trim()) return "Внесете име и презиме.";
+  if (!o.email.trim()) return "Внесете е-пошта.";
+  if (!ORGANIZER_EMAIL.test(o.email.trim())) return "Внесете валидна е-пошта.";
+  if (!o.username.trim()) return "Внесете корисничко име";
+  if (o.password.length < MIN_PASSWORD_LENGTH) return PASSWORD_LENGTH_ERROR;
+  return null;
+}
+
+/** The organizers the create request carries: the first, plus the second when added. */
+export function wizardOrganizers(state: WizardState): {
+  full_name: string;
+  email: string;
+  phone?: string;
+  party?: "bride" | "groom";
+  username: string;
+  password: string;
+}[] {
+  const forWedding = state.type === "wedding";
+  const one = (o: { fullName: string; email: string; phone: string; party: OrganizerParty; username: string; password: string }) => ({
+    full_name: o.fullName.trim(),
+    email: o.email.trim(),
+    ...(o.phone.trim() ? { phone: o.phone.trim() } : {}),
+    ...(forWedding && o.party ? { party: o.party } : {}),
+    username: o.username.trim(),
+    password: o.password,
+  });
+  const first = one({ fullName: state.orgName, email: state.orgEmail, phone: state.orgPhone, party: state.orgParty, username: state.username, password: state.password });
+  return state.organizer2 ? [first, one(state.organizer2)] : [first];
 }
 
 /**
@@ -109,10 +173,17 @@ export function validateStep(step: number, state: WizardState): string | null {
     // case 6 (menu) has no required fields — a staff member may decide the menu later.
     case 7:
       return depositExceedsTotal(state.totalPrice, state.depositPaid) ? DEPOSIT_OVER_TOTAL_ERROR : null;
-    case 8:
-      if (!state.username.trim()) return "Внесете корисничко име";
-      if (state.password.length < MIN_PASSWORD_LENGTH) return PASSWORD_LENGTH_ERROR;
+    case 8: {
+      const first = organizerStepError({ fullName: state.orgName, email: state.orgEmail, username: state.username, password: state.password });
+      if (first) return first;
+      const second = state.organizer2;
+      if (!second) return null;
+      const secondError = organizerStepError(second);
+      if (secondError) return `Втор организатор: ${secondError[0].toLowerCase()}${secondError.slice(1)}`;
+      if (state.username.trim().toLowerCase() === second.username.trim().toLowerCase()) return "Двајцата организатори мора да имаат различно корисничко име.";
+      if (state.orgParty && state.orgParty === second.party) return "Оваа улога е веќе зафатена.";
       return null;
+    }
     case 9: {
       const result = parseCoupleContacts({
         contact_email: state.contactEmail,
@@ -144,7 +215,7 @@ export function wizardStepTitles(type: EventType | null): [string, string][] {
     ["Каде ќе биде настанот?", "Изберете простории и распоред на маси"],
     ["Што ќе се служи?", "Изберете мени за гостите"],
     ["Колку чини настанот?", "Опционално, за да го следите плаќањето"],
-    [`Пристап за ${who}`, `Со овие податоци ${who} се најавуваат и го планираат настанот`],
+    ["Организатор", `Со овие податоци организаторот се најавува и го планира настанот${isWedding ? " (младенците)" : ""}`],
     ["Како да ги контактираме?", `Контакт на ${who}`],
   ];
 }

@@ -145,6 +145,8 @@ export async function createEventWithCouple(
   menuNames: string[] = [],
   /** Also builds the event's own menu in the form's popup, from these dish ids. */
   customMenu?: { name: string; dishIds: string[] },
+  /** 0220: also adds the optional second organizer (the groom; the first becomes the bride). */
+  secondOrganizer?: { name: string; email: string; username: string; password: string },
 ): Promise<CoupleAccount> {
   const id = uniqueId();
   const couple = {
@@ -191,8 +193,21 @@ export async function createEventWithCouple(
   // click one step short, hanging on a "Прескокни" that wasn't there yet.
   await expect(page.getByRole("heading", { name: "Колку чини настанот?" })).toBeVisible();
   await page.getByRole("button", { name: "Прескокни" }).click(); // price: optional
+  // 0217: the credentials step is now the first organizer (own name, e-mail
+  // and login); the returned username/password log in as that organizer.
+  await page.getByLabel("Име и презиме").fill(`Ана ${id}`);
+  await page.getByLabel(/^Е-пошта/).fill(`e2e-couple-${id}@example.com`);
   await page.getByLabel("Корисничко име").fill(couple.username);
   await page.getByLabel("Лозинка").fill(couple.password);
+  if (secondOrganizer) {
+    await page.locator("#ev-wiz-party").selectOption({ label: "Невеста" });
+    await page.getByRole("button", { name: "Додади втор организатор (по желба)" }).click();
+    await page.locator("#ev-wiz-o2-name").fill(secondOrganizer.name);
+    await page.locator("#ev-wiz-o2-email").fill(secondOrganizer.email);
+    await page.locator("#ev-wiz-o2-party").selectOption({ label: "Младоженец" });
+    await page.locator("#ev-wiz-o2-username").fill(secondOrganizer.username);
+    await page.locator("#ev-wiz-o2-password").fill(secondOrganizer.password);
+  }
   await page.getByRole("button", { name: "Понатаму" }).click();
   await page.getByLabel(/^Е-пошта/).fill(`${couple.username}@example.mk`);
   await page.getByLabel(/^Телефон/).fill("070 123 456");

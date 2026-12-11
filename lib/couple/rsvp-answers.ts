@@ -24,9 +24,9 @@ import { StaleError } from "@/lib/api/stale";
 // a guest's personal link, from the shared link, or typed by the couple for a
 // guest who answered by phone. One apply path for all of them
 // (`applyAnswer`), so the guest row, the menu counts and the before/after
-// history always change the same way. Shared-link answers the matching is
-// unsure about are stored 'pending' and applied only when the couple says
-// whose they are (`resolveAnswer`).
+// history always change the same way. Shared-link answers from a name that is
+// not listed, or that the matching is unsure about, are stored 'pending' and
+// applied only when the couple says whose they are (`resolveAnswer`).
 
 export type AnswerStatus = "confirmed" | "declined" | "later";
 /** What an answer row may hold: a guest's answer, or (0184) any status the couple set themselves. */
@@ -63,7 +63,7 @@ export const ANSWER_NOT_FOUND_ERROR = "Одговорот не е пронајд
 export const ANSWER_ALREADY_RESOLVED_ERROR = "Овој одговор е веќе решен.";
 export const GUEST_NOT_FOUND_ERROR = "Гостинот не е пронајден.";
 
-/** Who resolved a pending answer: the couple's own login or a co-organizer's side. */
+/** Who resolved a pending answer: the couple's own login ("bride"/"groom" remain in old rows). */
 export type Resolver = "couple" | "bride" | "groom";
 
 /** Trimmed text, or null when blank. */
@@ -483,6 +483,13 @@ export async function resolveAnswer(eventId: string, answerId: string, resolutio
   }
   const linkOnly = resolution.kind === "guest" && resolution.mode === "link";
   const fitted = await fitToCurrentMenus(eventId, preparedFromRow(answer));
+  // An answer that left allergies empty (the shared form never shows what is on
+  // file) must not wipe the note already written for the listed guest.
+  if (resolution.kind === "guest" && !fitted.answer.allergies) {
+    const { data: known, error: knownError } = await client.from("event_guests").select("allergies").eq("id", resolution.guestId).maybeSingle();
+    if (knownError) throw knownError;
+    fitted.answer.allergies = known?.allergies ?? null;
+  }
   const applied = await applyAnswer(
     eventId,
     resolution.kind === "new" ? { newGuestName: answer.full_name } : { guestId: resolution.guestId },

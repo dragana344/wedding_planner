@@ -79,7 +79,14 @@ export function venueSeatingClientActions(eventId: string, managerToken: string 
     captureSnapshot: async () => {},
     undo: (_eventId, roomId) => op({ op: "undo", room_id: roomId }),
     redo: (_eventId, roomId) => op({ op: "redo", room_id: roomId }),
-    getHistoryState: reads.getHistoryState,
+    // The undo snapshots hold seat names and are not staff-readable (0210): the database answers only "can undo / can redo".
+    getHistoryState: async (eventId2, roomId) => {
+      const { data, error } = await resolveSupabaseClient().rpc("event_layout_history_state", { p_event_id: eventId2, p_room_id: roomId });
+      // A hint only: a failed read leaves undo and redo off.
+      if (error) return { canUndo: false, canRedo: false };
+      const row = (data as { can_undo: boolean; can_redo: boolean }[] | null)?.[0];
+      return { canUndo: Boolean(row?.can_undo), canRedo: Boolean(row?.can_redo) };
+    },
     group: (_eventId, roomId, elementIds) => op({ op: "group", room_id: roomId, element_ids: elementIds }),
     ungroup: (_eventId, roomId, groupId) => op({ op: "ungroup", room_id: roomId, group_id: groupId }),
     getRoomSeating: reads.getRoomSeating,

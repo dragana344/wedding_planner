@@ -1,10 +1,11 @@
 import "server-only";
+import { eventAsksAllergies } from "@/lib/couple/rsvp-event-type";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { recordAudit } from "@/lib/audit";
 import { pseudonymize } from "@/lib/security/pseudonym";
 import { decideSharedMatch } from "@/lib/couple/rsvp-match";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
-import { RSVP_GUEST_LIMIT_ERROR, RSVP_NOT_FOUND_ERROR, RSVP_REQUIRED_ERROR } from "@/lib/api/schemas";
+import { RSVP_NOT_FOUND_ERROR, RSVP_REQUIRED_ERROR } from "@/lib/api/schemas";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { log } from "@/lib/log";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
@@ -12,7 +13,7 @@ import { eventHasFeature } from "@/lib/entitlements/server";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import type { MenuCounts } from "@/lib/couple/guest-menus";
 import type { AnswerMatch } from "@/lib/couple/rsvp-answer-view";
-import { applyAnswer, insertAnswer, prepareAnswer, type ApplyTarget } from "@/lib/couple/rsvp-answers";
+import { applyAnswer, insertAnswer, prepareAnswer } from "@/lib/couple/rsvp-answers";
 import { issueRememberToken, readRememberToken } from "@/lib/couple/rsvp-remember";
 import { assertGuestCanAnswer } from "@/lib/couple/rsvp-window";
 
@@ -55,6 +56,8 @@ export interface Invitee {
   rsvpComment: string | null;
   /** Names of the people coming with them, from their last answer (0179). */
   householdNames?: string[];
+  /** 0211: which part of the day the guest is invited to; decides which agenda items the page shows. */
+  attendance?: "all_day" | "restaurant_only";
   /**
    * When they last answered (0180): their newest answer, or for a guest the
    * couple marked themselves, when the guest was added. Compared with a
@@ -86,7 +89,7 @@ export async function getInviteeByToken(slug: string, token: string): Promise<In
 
   const { data: guest, error } = await client
     .from("event_guests")
-    .select("full_name, rsvp_status, party_size, children_count, no_meal_count, id, allergies, rsvp_comment, household_names, rsvp_changed_via_link_at, created_at")
+    .select("full_name, rsvp_status, party_size, children_count, no_meal_count, id, allergies, rsvp_comment, household_names, rsvp_changed_via_link_at, created_at, attendance")
     .eq("event_id", invitation.event_id)
     .eq("invite_token", token)
     .maybeSingle();
@@ -118,6 +121,8 @@ export async function getInviteeByToken(slug: string, token: string): Promise<In
     allergies: guest.allergies,
     rsvpComment: guest.rsvp_comment,
     householdNames: (guest.household_names as string[] | null) ?? [],
+    // Closed: an unknown value is "restaurant_only" (sees less).
+    attendance: guest.attendance === "all_day" ? "all_day" : "restaurant_only",
     answeredAt: answeredAt ?? guest.created_at,
   };
 }
@@ -141,12 +146,6 @@ export interface RsvpResult {
   remember: string | null;
 }
 
-/** The package's guest limit trigger (0086/0122), the one P0001 a new guest can hit. */
-function isGuestLimitError(err: unknown): boolean {
-  const e = err as { code?: unknown; message?: unknown } | null;
-  return e?.code === "P0001" && typeof e.message === "string" && e.message.startsWith("Достигнат е лимитот од ") && e.message.includes("гости");
-}
-
 /**
  * Public RSVP entry point, reached from the invitation link (no couple
  * session — the slug itself is the access token). Every answer is kept in
@@ -155,18 +154,18 @@ function isGuestLimitError(err: unknown): boolean {
  * A personal link's token names the guest directly; one from another event,
  * or an unknown one, is rejected. On the shared link `decideSharedMatch`
  * picks the guest: the one this browser remembers, the one with the typed
- * phone, or the one with exactly the typed name; nobody close → a new
- * guest. Anything unsure (namesakes, a match only across scripts, phone and
- * name pointing at different guests) is stored for the couple to resolve
- * and changes nobody — the guest is thanked the same way either way, and
- * never told about other guests.
+ * phone, or the one with exactly the typed name. Anything else — nobody on
+ * the list named so, or unsure (namesakes, a match only across scripts,
+ * phone and name pointing at different guests) — is stored for the couple to
+ * resolve and changes nobody; it never adds a guest. The guest is thanked
+ * the same way either way, and never told about other guests.
  */
 export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester: RsvpRequester = {}): Promise<RsvpResult> {
   const client = createServiceRoleClient();
 
   const { data: invitation, error: invitationError } = await client
     .from("event_invitations")
-    .select("event_id, events(venue_id, contact_email)")
+    .select("event_id, events(venue_id, contact_email, event_type)")
     .eq("public_slug", slug)
     .maybeSingle();
   if (invitationError) throw invitationError;
@@ -184,7 +183,10 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   // Checked before anything is written (children, menus for 2+).
   const answer = await prepareAnswer(eventId, input);
 
-  const eventInfo = invitation.events as unknown as { venue_id: string; contact_email: string | null } | null;
+  const eventInfo = invitation.events as unknown as { venue_id: string; contact_email: string | null; event_type: string | null } | null;
+  // A wedding invitation has no allergy question: whatever a client sends is dropped.
+  const asksAllergies = eventAsksAllergies(eventInfo?.event_type);
+  if (!asksAllergies) answer.allergies = null;
   const audit = (guestId: string | null, previousStatus: string | null, review = false) =>
     recordAudit({
       action: "public_rsvp",
@@ -201,7 +203,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       },
     });
 
-  let target: { to: ApplyTarget; match: AnswerMatch };
+  let target: { guestId: string; match: AnswerMatch };
   if (input.guestToken) {
     if (!INVITE_TOKEN_RE.test(input.guestToken)) throw new Error(RSVP_NOT_FOUND_ERROR);
     if (!(await eventHasFeature(eventId, "personal_invite_links"))) throw new Error(RSVP_NOT_FOUND_ERROR);
@@ -213,7 +215,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       .maybeSingle();
     if (error) throw error;
     if (!guest) throw new Error(RSVP_NOT_FOUND_ERROR);
-    target = { to: { guestId: guest.id }, match: "personal" };
+    target = { guestId: guest.id, match: "personal" };
   } else {
     const { data: guests, error: guestsError } = await client
       .from("event_guests")
@@ -226,7 +228,9 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       phone: input.phone,
       rememberedGuestId: readRememberToken(eventId, input.remember),
     });
-    if (decision.kind === "review") {
+    // Unsure, or ("new") a name that is not on the list: the shared link never
+    // adds a guest by itself — the organizers decide in "Да се провери".
+    if (decision.kind !== "apply") {
       const answerId = await insertAnswer({
         eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
         match: "review", reviewState: "pending", reviewReason: null, before: null, after: null,
@@ -234,32 +238,27 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
       await audit(null, null, true);
       return { eventId, guestId: null, answerId, remember: null };
     }
-    target = decision.kind === "new" ? { to: { newGuestName: fullName }, match: "new" } : { to: { guestId: decision.guestId }, match: decision.match };
+    target = { guestId: decision.guestId, match: decision.match };
+  }
+
+  // The shared form starts empty (it doesn't know the guest yet), so an empty
+  // field there is not "no allergy": a listed guest keeps the note already on
+  // file. The personal link shows that note, so clearing it there counts.
+  if (!input.guestToken && !answer.allergies && answer.status === "confirmed") {
+    const { data: known, error: knownError } = await client.from("event_guests").select("allergies").eq("id", target.guestId).maybeSingle();
+    if (knownError) throw knownError; // a failed read must not wipe the couple's note
+    answer.allergies = known?.allergies ?? null;
   }
 
   // SEC-021: anyone with the link can answer for a listed guest (guests may
   // change their mind), so every change is recorded with what it replaced.
-  // One transaction (0184): a new guest, the answer and its row together.
+  // One transaction (0184): the answer and its row together.
   const shared = !input.guestToken;
-  let applied;
-  try {
-    applied = await applyAnswer(eventId, target.to, answer, {
-      viaLink: true,
-      phone: shared ? input.phone : null,
-      record: { source: shared ? "shared" : "personal", fullName: shared ? fullName : null, phone: shared ? (input.phone ?? null) : null, match: target.match },
-    });
-  } catch (err) {
-    if (!("newGuestName" in target.to) || !isGuestLimitError(err)) throw err;
-    // 0180: the package's guest limit. Nothing was created; the answer is
-    // kept for the couple ("Да се провери", with the reason) and the guest
-    // gets a neutral message.
-    await insertAnswer({
-      eventId, guestId: null, source: "shared", fullName, phone: input.phone ?? null, answer,
-      match: "review", reviewState: "pending", reviewReason: "guest_limit", before: null, after: null,
-    });
-    await audit(null, null, true);
-    throw new Error(RSVP_GUEST_LIMIT_ERROR);
-  }
+  const applied = await applyAnswer(eventId, { guestId: target.guestId }, answer, {
+    viaLink: true,
+    phone: shared ? input.phone : null,
+    record: { source: shared ? "shared" : "personal", fullName: shared ? fullName : null, phone: shared ? (input.phone ?? null) : null, match: target.match },
+  });
   const answerId = applied.answerId;
   const previous = applied.before?.status ?? null;
   await audit(applied.guestId, previous);

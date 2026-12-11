@@ -74,4 +74,40 @@ describe("buildPrintGuestGroups", () => {
     expect(row.status).toBe("Потврден");
     expect(row.allergies).toBe("ореви");
   });
+
+  it("carries each guest's table, seat and whether they were added by hand", () => {
+    const seen = buildPrintGuestGroups([{ ...base, added_manually: true }, { ...base, id: "g2", full_name: "Друг" }], menus, false, { g1: [{ table: "Маса 4", seat: 2 }] });
+    expect(seen[0].rows.map((r) => [r.table, r.seat, r.manual])).toEqual([["Маса 4", "2", true], ["", "", false]]);
+  });
+});
+
+describe("restaurant-only mark (D4)", () => {
+  it("flags only restaurant_only guests", () => {
+    const groups = buildPrintGuestGroups([{ ...base, attendance: "restaurant_only" }, { ...base, id: "g2", full_name: "Друг" }], menus, false);
+    expect(groups[0].rows.map((r) => r.restaurantOnly)).toEqual([true, false]);
+  });
+});
+
+describe("buildPrintGuestGroups: shared side and groups", () => {
+  it("adds 'Заедничка' after the two sides only when someone is on it, before 'Недоделени'", () => {
+    const shared: Guest = { ...base, id: "g4", side: "shared" };
+    const none: Guest = { ...base, id: "g5", side: null };
+    const groups = buildPrintGuestGroups([base, shared, none], menus, true);
+    expect(groups.map((g) => g.label)).toEqual(["Страна на невестата", "Страна на младоженецот", "Заедничка", "Недоделени"]);
+    expect(buildPrintGuestGroups([base, shared], menus, true).map((g) => g.label)).toEqual(["Страна на невестата", "Страна на младоженецот", "Заедничка"]);
+  });
+
+  it("never drops a guest, even one with an unknown side", () => {
+    const odd = { ...base, id: "g6", side: "weird" } as unknown as Guest;
+    const all = [base, { ...base, id: "g2", side: "groom" as const }, { ...base, id: "g4", side: "shared" as const }, { ...base, id: "g5", side: null }, odd];
+    const groups = buildPrintGuestGroups(all, menus, true);
+    expect(groups.flatMap((g) => g.rows).map((r) => r.id).sort()).toEqual(all.map((g) => g.id).sort());
+  });
+
+  it("keeps the same group_name adjacent within a side and exposes it on the row", () => {
+    const mk = (id: string, group: string | null): Guest => ({ ...base, id, side: "shared", group_name: group });
+    const [, , shared] = buildPrintGuestGroups([mk("a", "Б"), mk("b", null), mk("c", "А"), mk("d", "Б"), base], menus, true);
+    expect(shared.rows.map((r) => r.id)).toEqual(["c", "a", "d", "b"]);
+    expect(shared.rows.map((r) => r.group)).toEqual(["А", "Б", "Б", null]);
+  });
 });

@@ -57,6 +57,7 @@ export const nextConfig = {
   // task 7); the file tracer cannot see a path built with path.join.
   outputFileTracingIncludes: {
     "/api/couple/download/book": ["./assets/fonts/*.ttf"],
+    "/api/venue/events/*/kitchen-tables/pdf":["./assets/fonts/*.ttf"],
   },
   // PERF-001: pages may use next/image for photos served from Supabase Storage.
   images: supabaseOrigin

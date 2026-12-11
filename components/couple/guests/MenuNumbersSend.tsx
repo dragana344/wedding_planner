@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { diffMenuNumbers, estimateNote, NO_MEAL_LABEL, sentHeadcount, sentMenus, type AllergyNoteGroup, type MenuNumbers, type MenuSubmission } from "@/lib/menu-numbers";
+import { diffMenuNumbers, estimateNote, NO_MEAL_LABEL, sentHeadcount, sentMenus, type AllergyNoteGuestGroup, type MenuNumbers, type MenuSubmission } from "@/lib/menu-numbers";
 import { formatVenueDateTime } from "@/lib/date";
 import type { TimelineStage } from "@/lib/menu-timeline";
 
@@ -12,7 +12,7 @@ type State = {
   answers?: { answeredGuests: number; answeredPeople: number; unansweredGuests: number; unansweredPeople: number };
   prefill?: Record<string, number>;
   /** Done, confirmed guests' allergy notes by menu — reference for the summary box below. */
-  allergyNotes: AllergyNoteGroup[];
+  allergyNotes: AllergyNoteGuestGroup[];
   latest: MenuSubmission | null;
   changedSinceLatest: boolean;
   /** 0184: what moved per menu, a sent estimate's remaining part counted in (older servers: left out). */

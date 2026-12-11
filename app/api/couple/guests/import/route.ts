@@ -3,15 +3,14 @@ import { withCoupleEvent } from "@/lib/api/handler";
 import { guestImportBody } from "@/lib/api/schemas";
 import { parseGuestCsv } from "@/lib/couple/guest-csv";
 import { importGuests } from "@/lib/couple/guests";
-import { coupleChangerName } from "@/lib/changes/server";
-import { organizerSide } from "@/lib/couple/organizer-side";
+import { coupleActorName } from "@/lib/changes/server";
 import { noteNumbersChange } from "@/lib/couple/numbers-changes";
 
 // A20: add guests from a CSV. All or nothing: any bad line imports no one, so
 // fixing the file and uploading it again cannot half-duplicate the list.
 export const POST = withCoupleEvent(
   async ({ request, eventId, body }) => {
-    const { rows, errors } = parseGuestCsv(body.csv);
+    const { rows, errors, warnings } = parseGuestCsv(body.csv);
     if (errors.length > 0) {
       const message = errors
         .slice(0, 5)
@@ -21,8 +20,10 @@ export const POST = withCoupleEvent(
     }
     if (rows.length === 0) return NextResponse.json({ error: "Датотеката нема гости." }, { status: 400 });
     const result = await importGuests(eventId, rows);
-    await noteNumbersChange(eventId, coupleChangerName(organizerSide(request)));
-    return NextResponse.json(result);
+    await noteNumbersChange(eventId, await coupleActorName(request, eventId));
+    // Lines with a cell that was not understood (e.g. an unknown "Присуство") went in with the default.
+    const warningTexts = (warnings ?? []).slice(0, 5).map((w) => `Ред ${w.line}: ${w.message}`);
+    return NextResponse.json(warningTexts.length > 0 ? { ...result, warnings: warningTexts, warningCount: warnings!.length } : result);
   },
   { body: guestImportBody, fallbackError: "Не успеа увозот на гостите." },
 );
