@@ -68,7 +68,7 @@ describe("venue code never reads guests by name", () => {
       pattern: /\bevent_guests\b/,
       allow: {
         // Counts only (party sizes, no names): the manager's per-guest price total.
-        "lib/venue/events.ts": "confirmed party sizes and no-meal counts for the manager's price total, no names",
+        "lib/venue/event-reads.ts": "confirmed party sizes and no-meal counts for the manager's price total, no names",
         // Counts only: how many guests chose each menu; ids never leave the route.
         "app/api/venue/events/[eventId]/menu-usage/route.ts": "per-menu guest counts, no names",
       },
@@ -99,7 +99,7 @@ describe("venue code never reads guests by name", () => {
       allow: {
         "components/venue/dashboard/EventOrganizersPanel.tsx": "the couple's organizer accounts (0217), not guests: the venue resets or removes their login",
         "lib/venue/event-wizard.ts": "the first/second organizer typed in the new-event wizard (0220), not guests",
-        "lib/venue/events.ts": "the organizers created together with a new event (0220), not guests",
+        "lib/venue/event-types.ts": "the organizers created together with a new event (0220), not guests",
         "lib/venue/events-client.ts": "type of the organizer rows the venue's organizer panel lists (not guests)",
       },
     },
