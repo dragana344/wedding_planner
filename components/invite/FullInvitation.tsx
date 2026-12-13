@@ -11,6 +11,7 @@ import {
 } from "next/font/google";
 import { useState } from "react";
 import { RsvpForm } from "./RsvpForm";
+import { InvitationPhoto } from "./InvitationPhoto";
 import { AlbumQr } from "./AlbumQr";
 import type { Invitee } from "@/lib/couple/rsvp";
 import type { InvitationPhase } from "@/lib/rsvp-deadline";
@@ -353,10 +354,9 @@ export function FullInvitation({
 
         {photoUrl ? (
           // The arch: a doorway the couple stands in, the page's one flourish.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <InvitationPhoto
             src={photoUrl}
-            alt=""
+            preload={!preview}
             style={{
               display: "block",
               width: `min(62${unit}, 220px)`,
