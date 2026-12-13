@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { EventEditForm } from "./EventEditForm";
+import { LazyEventEditForm, preloadEventEditForm, usePreloadEventEditForm } from "./lazyEventEditForm";
 import { useEventPrivateDetails } from "./useEventPrivateDetails";
 import { ChangeMark } from "./ChangeMark";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -115,6 +115,7 @@ export function EventsClient({
   /** `?event=<id>` (e.g. from Известувања) opens that event. */
   initialEventId?: string;
 }) {
+  usePreloadEventEditForm();
   const { token } = useManagerElevation();
   const [filter, setFilter] = useState<Filter>(initialFilter);
   const [events, setEvents] = useState(initialEvents);
@@ -299,7 +300,7 @@ export function EventsClient({
   const awaitingPrivate = Boolean(token) && !privateDetails.loaded && !privateDetails.failed;
 
   return (
-    <div className="wrap evp">
+    <div className="wrap evp" onPointerOver={preloadEventEditForm} onFocus={preloadEventEditForm}>
       <div className="actions">
         <Link className="btn btn-gold" href="/venue/events/new">
           <Icon name="plus" />
@@ -551,7 +552,7 @@ export function EventsClient({
             // been clicked or typed in between.
             <p className="ev-hint" role="status">Се вчитува...</p>
           ) : (
-          <EventEditForm
+          <LazyEventEditForm
             // Remounts when the manager-only details are dropped (the manager
             // login ended) or come back, so the fields start from the right values.
             key={`${editing.id}:${privateDetails.loaded}`}
