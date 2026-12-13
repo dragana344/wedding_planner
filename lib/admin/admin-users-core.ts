@@ -1,9 +1,8 @@
 import "server-only";
 import { randomBytes } from "crypto";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { requireAdmin, type AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { db, revalidatePathSafe, adminEmail as email } from "@/lib/admin/action-kit";
 import { passwordResetRedirectTo } from "@/lib/admin/reset-redirect";
 import { emailDomain } from "@/lib/admin/inspect-format";
 import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
@@ -17,14 +16,6 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
 // admin always stays. Kept apart from the "use server" module so a DB test
 // can call it.
 
-const db = () => createServiceRoleClient();
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 
 export const ADMIN_ROLE = "platform_admin";
 export const ALREADY_ADMIN_ERROR = "Оваа е-пошта веќе е администратор.";
@@ -34,7 +25,6 @@ export const REMOVE_SELF_ERROR = "Не можете да се отстранит
 export const LAST_ADMIN_ERROR = "Ова е последниот администратор и не може да се отстрани.";
 export const NOT_ADMIN_ERROR = "Корисникот не е администратор.";
 
-const email = z.string({ error: "Внесете важечка е-пошта." }).trim().toLowerCase().email("Внесете важечка е-пошта.").max(320, "Е-поштата е предолга.");
 
 export const adminUserSchemas = {
   // The address typed twice: the strong confirmation behind giving someone

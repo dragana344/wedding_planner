@@ -4,6 +4,7 @@
 // Part of the request schemas behind "@/lib/api/schemas" (SEC-004); see the header there.
 
 import { z } from "zod";
+import { isCalendarDate } from "@/lib/date";
 import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR } from "@/lib/venue/event-finance";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "@/lib/venue/event-end";
 import { NAME_MAX, uuid, newPassword, timeOfDay } from "@/lib/api/schemas/primitives";
@@ -42,8 +43,7 @@ export const EVENT_DATE_INVALID_ERROR = "Внесете важечки дату�
 // generic "couldn't save" message that never says why.
 const eventDate = z.string({ error: EVENT_INPUT_REQUIRED_ERROR }).refine((v) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d = new Date(`${v}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  return isCalendarDate(v);
 }, { error: EVENT_DATE_INVALID_ERROR });
 
 // A room's starting table layout, resolved by the manager in the wizard

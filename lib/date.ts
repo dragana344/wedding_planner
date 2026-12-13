@@ -102,3 +102,9 @@ export function formatVenueDatePadded(iso: string): string {
 export function formatSkopjeDateTime(iso: string): string {
   return new Date(iso).toLocaleString("mk-MK", { timeZone: VENUE_TIME_ZONE, hourCycle: "h23" });
 }
+
+/** "2027-02-31" passes the YYYY-MM-DD pattern but is no day (Postgres would refuse it). */
+export function isCalendarDate(value: string): boolean {
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
