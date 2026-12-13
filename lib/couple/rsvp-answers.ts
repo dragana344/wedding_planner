@@ -122,24 +122,7 @@ const APPLY_ERRORS: Record<string, string> = {
 
 export type ApplyTarget = { guestId: string } | { newGuestName: string };
 
-/**
- * A shared-link "new guest" was decided on a guest list that changed since
- * (0235, RA004): someone else's answer may have just created that guest. The
- * caller reads the list again and decides again.
- */
-export class StaleGuestListError extends Error {
-  constructor() {
-    super("The guest list changed since the answer was matched.");
-    this.name = "StaleGuestListError";
-  }
-}
-
 export type ApplyOptions = {
-  /**
-   * Shared link, new guest: how many guests the match was decided on. The
-   * guest is then created only if the list is unchanged (0235).
-   */
-  seenGuests?: number;
   /** Through the invitation (SEC-021's last-change time and previous status). */
   viaLink: boolean;
   /** Typed on the shared link: fills an empty guest phone, never replaces one. */
@@ -180,7 +163,6 @@ function answerPayload(answer: PreparedAnswer) {
  * again).
  */
 export async function applyAnswer(eventId: string, target: ApplyTarget, answer: PreparedAnswer, opts: ApplyOptions): Promise<ApplyResult> {
-  if ("newGuestName" in target && opts.seenGuests !== undefined) return applySharedNewGuest(eventId, target.newGuestName, answer, opts, opts.seenGuests);
   const { data, error } = await createServiceRoleClient().rpc("apply_rsvp_answer", {
     p_event_id: eventId,
     p_guest_id: "guestId" in target ? target.guestId : null,
@@ -196,26 +178,6 @@ export async function applyAnswer(eventId: string, target: ApplyTarget, answer: 
     p_resolved_by: opts.resolve?.by ?? null,
     p_link_only: opts.resolve?.linkOnly ?? false,
   });
-  return applyResult(data, error);
-}
-
-/** 0235: the shared link's new guest, created only on an unchanged guest list. */
-async function applySharedNewGuest(eventId: string, newGuestName: string, answer: PreparedAnswer, opts: ApplyOptions, seenGuests: number): Promise<ApplyResult> {
-  const { data, error } = await createServiceRoleClient().rpc("apply_shared_new_guest_answer", {
-    p_event_id: eventId,
-    p_new_name: newGuestName,
-    p_answer: answerPayload(answer),
-    p_phone: cleanText(opts.phone),
-    p_record: opts.record
-      ? { source: opts.record.source, full_name: opts.record.fullName, phone: cleanText(opts.record.phone), match: opts.record.match }
-      : null,
-    p_seen_guests: seenGuests,
-  });
-  if (error?.code === "RA004") throw new StaleGuestListError();
-  return applyResult(data, error);
-}
-
-function applyResult(data: unknown, error: { code: string } | null): ApplyResult {
   if (error) {
     const message = APPLY_ERRORS[error.code];
     if (message) throw new Error(message);
