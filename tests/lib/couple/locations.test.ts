@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { listLocations, addLocation, updateLocation, deleteLocation } from "@/lib/couple/locations";
+import { listLocations, addLocation, updateLocation, deleteLocation, LOCATION_GONE_ERROR } from "@/lib/couple/locations";
+import { StaleError } from "@/lib/api/stale";
 
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -44,6 +45,30 @@ describe("lib/couple/locations", () => {
     await deleteLocation(eventB!.id, location.id);
     expect(await listLocations(eventA!.id)).toHaveLength(1);
 
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("a save from an older version is refused with the location as it is now; no version means no check (0225)", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Locations Stale Venue" }).select().single();
+    const { data: event } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: "Stale", event_date: "2027-03-04" }).select().single();
+    const loaded = await addLocation(event!.id, { label: "Црква", address: null, map_url: null });
+    expect(loaded.updated_at).toBeTruthy();
+
+    const theirs = await updateLocation(event!.id, loaded.id, { label: "Нивна", address: null, map_url: null }, loaded.updated_at);
+    expect(theirs.updated_at).not.toBe(loaded.updated_at);
+
+    const mine = updateLocation(event!.id, loaded.id, { label: "Моја", address: null, map_url: null }, loaded.updated_at);
+    await expect(mine).rejects.toBeInstanceOf(StaleError);
+    const err = (await mine.catch((e) => e)) as StaleError<{ label: string; updated_at: string }>;
+    expect(err.current).toMatchObject({ label: "Нивна", updated_at: theirs.updated_at });
+    expect((await listLocations(event!.id))[0].label).toBe("Нивна");
+
+    const again = await updateLocation(event!.id, loaded.id, { label: "Моја", address: null, map_url: null }, err.current.updated_at);
+    expect(again.label).toBe("Моја");
+    expect((await updateLocation(event!.id, loaded.id, { label: "Без верзија", address: null, map_url: null })).label).toBe("Без верзија");
+
+    await deleteLocation(event!.id, loaded.id);
+    await expect(updateLocation(event!.id, loaded.id, { label: "x", address: null, map_url: null }, loaded.updated_at)).rejects.toThrow(LOCATION_GONE_ERROR);
     await admin.from("venues").delete().eq("id", venue!.id);
   });
 });

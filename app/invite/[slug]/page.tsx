@@ -3,12 +3,16 @@ import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getInvitationBySlug, getInvitationPhotoUrl } from "@/lib/couple/invitations";
+import { invitationForGuest, inviteeForClient } from "@/lib/couple/invitation-program";
 import { getInviteeByToken } from "@/lib/couple/rsvp";
 import { getSeatByToken } from "@/lib/couple/guest-page";
 import { getInvitationGreetingState } from "@/lib/couple/invite-greetings";
+import { getInvitationAlbumPath } from "@/lib/couple/invite-album";
 import { getInvitationRsvpState } from "@/lib/couple/rsvp-window";
 import { needsReconfirm } from "@/lib/rsvp-deadline";
 import { FullInvitation } from "@/components/invite/FullInvitation";
+import { getEventThemeIdBySlug } from "@/lib/couple/event-theme-server";
+import { invitationPaletteFor } from "@/lib/couple/event-theme";
 
 // One read per request, shared by the metadata and the page.
 const loadInvitation = cache(getInvitationBySlug);
@@ -78,19 +82,31 @@ export default async function PublicInvitationPage({
       }
     : null;
 
+  // After a yes the guest sees a QR to the photo album (only if the package has one).
+  const albumPath = await getInvitationAlbumPath(slug).catch(() => null);
+
   const photoUrl = getInvitationPhotoUrl(invitation.photo_path);
+
+  // The couple's colour for the event recolours the invitation with the same
+  // palette the editor offers, unless they chose a palette (or the design's own
+  // colours) for the invitation itself. Not tied to a package: which parts are
+  // premium is decided with the final packages. If the colour can't be read the
+  // invitation is as it was saved.
+  const eventTheme = await getEventThemeIdBySlug(slug).catch(() => null);
+  const shown = { ...invitation, palette_id: invitationPaletteFor(invitation.palette_id, eventTheme?.themeId) };
 
   return (
     <>
       <FullInvitation
         slug={slug}
-        invitation={invitation}
+        invitation={invitationForGuest(shown, invitee ? (invitee.attendance ?? "restaurant_only") : null)}
         photoUrl={photoUrl}
-        invitee={invitee}
+        invitee={invitee ? inviteeForClient(invitee) : null}
         guestToken={invitee ? guestToken : undefined}
         mySeat={mySeat}
         greeting={greeting}
         rsvp={rsvp}
+        albumPath={albumPath}
       />
       {/* COMP-001: guests are data subjects too. */}
       <p style={{ textAlign: "center", fontSize: 12, padding: "16px 0 24px", margin: 0 }}>

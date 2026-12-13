@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { upsertInvitation } from "@/lib/couple/invitations";
 import { getInviteeByToken, submitRsvpBySlug } from "@/lib/couple/rsvp";
+import { resolveAnswer } from "@/lib/couple/rsvp-answers";
 
 const admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -39,17 +40,21 @@ describe("lib/couple/rsvp: submitRsvpBySlug", () => {
     await admin.from("venues").delete().eq("id", venueId);
   });
 
-  it("creates a new guest when no name matches", async () => {
+  it("adds nobody when no name matches: the answer waits for the couple", async () => {
     const { venueId, eventId, slug } = await makeEventWithInvitation("Unmatched Couple");
 
-    await submitRsvpBySlug(slug, { fullName: "Petar Petrovski", status: "confirmed", partySize: 2 });
+    const result = await submitRsvpBySlug(slug, { fullName: "Petar Petrovski", status: "confirmed", partySize: 2 });
+    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: null });
 
-    const { data: guests } = await admin.from("event_guests").select("*").eq("event_id", eventId);
-    expect(guests).toHaveLength(1);
-    expect(guests![0].full_name).toBe("Petar Petrovski");
-    expect(guests![0].rsvp_status).toBe("confirmed");
-    expect(guests![0].party_size).toBe(2);
-    expect(guests![0].side).toBeNull();
+    const { data: guests } = await admin.from("event_guests").select("id").eq("event_id", eventId);
+    expect(guests).toEqual([]);
+    const { data: answers } = await admin
+      .from("event_rsvp_answers")
+      .select("full_name, guest_id, status, party_size, match, review_state, review_reason")
+      .eq("event_id", eventId);
+    expect(answers).toEqual([
+      { full_name: "Petar Petrovski", guest_id: null, status: "confirmed", party_size: 2, match: "review", review_state: "pending", review_reason: null },
+    ]);
 
     await admin.from("venues").delete().eq("id", venueId);
   });
@@ -94,7 +99,8 @@ describe("lib/couple/rsvp: submitRsvpBySlug", () => {
   it("sets a new declined guest's party size to 1, respecting the party_size > 0 constraint", async () => {
     const { venueId, eventId, slug } = await makeEventWithInvitation("New Decline Couple");
 
-    await submitRsvpBySlug(slug, { fullName: "Someone Else", status: "declined", partySize: 5 });
+    const { answerId } = await submitRsvpBySlug(slug, { fullName: "Someone Else", status: "declined", partySize: 5 });
+    await resolveAnswer(eventId, answerId!, { kind: "new" }, "couple");
 
     const { data: guests } = await admin.from("event_guests").select("*").eq("event_id", eventId);
     expect(guests![0].rsvp_status).toBe("declined");
@@ -126,14 +132,15 @@ describe("lib/couple/rsvp: personal invite links (A1)", () => {
   it("finds the guest a token belongs to, only within that invitation's event", async () => {
     const mine = await makeEventWithInvitation("Token Couple");
     const other = await makeEventWithInvitation("Other Token Couple");
-    const guest = await addGuest(mine.eventId, { party_size: 3, side: "groom" });
+    const guest = await addGuest(mine.eventId, { party_size: 3, side: "shared", group_name: "Тајна група" });
     const stranger = await addGuest(other.eventId);
 
     const invitee = await getInviteeByToken(mine.slug, guest.invite_token);
     expect(invitee).toMatchObject({ fullName: "Петар Петровски", rsvpStatus: "invited", partySize: 3 });
-    // Only what the guest's own page needs: no id, token, side or notes.
+    // Only what the guest's own page needs: no id, token, side, group (0229) or notes.
+    expect(JSON.stringify(invitee)).not.toContain("Тајна група");
     expect(Object.keys(invitee!).sort()).toEqual(
-      ["allergies", "answeredAt", "childrenCount", "fullName", "householdNames", "menuCounts", "noMealCount", "partySize", "rsvpComment", "rsvpStatus"].sort(),
+      ["allergies", "answeredAt", "attendance", "childrenCount", "fullName", "householdNames", "menuCounts", "noMealCount", "partySize", "rsvpComment", "rsvpStatus"].sort(),
     );
 
     expect(await getInviteeByToken(mine.slug, stranger.invite_token)).toBeNull();
@@ -254,7 +261,8 @@ describe("lib/couple/rsvp: full answers (A2-A5)", () => {
     const { data } = await admin.from("event_guests").select("*").eq("id", guest.id).single();
     expect(data).toMatchObject({ rsvp_status: "declined", rsvp_comment: "Жал ни е", party_size: 3, children_count: 2 });
 
-    await submitRsvpBySlug(slug, { fullName: "Нов Гостин", status: "confirmed", partySize: 2, childrenCount: 1 });
+    const unlisted = await submitRsvpBySlug(slug, { fullName: "Нов Гостин", status: "confirmed", partySize: 2, childrenCount: 1 });
+    await resolveAnswer(eventId, unlisted.answerId!, { kind: "new" }, "couple");
     const { data: created } = await admin.from("event_guests").select("*").eq("event_id", eventId).eq("full_name", "Нов Гостин").single();
     expect(created).toMatchObject({ rsvp_status: "confirmed", party_size: 2, children_count: 1 });
 
@@ -386,8 +394,9 @@ describe("lib/couple/rsvp: menu counts", () => {
     await submitRsvpBySlug(slug, { guestToken: guest.invite_token, status: "confirmed", partySize: 2, menuCounts: { [b]: 2 } });
     expect(await storedCounts(guest.id)).toEqual({ [b]: 2 });
 
-    // A new guest by name.
-    await submitRsvpBySlug(slug, { fullName: "Нов Гостин", status: "confirmed", partySize: 2, menuCounts: { [a]: 1, [b]: 1 } });
+    // A name that is not listed, added by the couple: the split comes with it.
+    const unlisted = await submitRsvpBySlug(slug, { fullName: "Нов Гостин", status: "confirmed", partySize: 2, menuCounts: { [a]: 1, [b]: 1 } });
+    await resolveAnswer(eventId, unlisted.answerId!, { kind: "new" }, "couple");
     const { data: created } = await admin.from("event_guests").select("id").eq("event_id", eventId).eq("full_name", "Нов Гостин").single();
     expect(await storedCounts(created!.id)).toEqual({ [a]: 1, [b]: 1 });
     await admin.from("venues").delete().eq("id", venueId);

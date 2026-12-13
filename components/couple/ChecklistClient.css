@@ -301,6 +301,20 @@
   display: flex;
   gap: 8px;
 }
+.ck .ck-stale {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.ck .ck-subtask-edit {
+  flex-wrap: wrap;
+}
+.ck .ck-subtask-edit .fld {
+  flex: 1;
+  font-size: 13.5px;
+}
 
 /* Subtasks (open under a row) */
 .ck .ck-subtasks {

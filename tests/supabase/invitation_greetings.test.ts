@@ -8,6 +8,7 @@ import { POST as startVideo } from "@/app/api/invite/[slug]/greetings/video/rout
 import { POST as identify } from "@/app/api/invite/[slug]/greetings/identify/route";
 import { issueGreetingTicket, readGreetingTicket, getInvitationGreetingState } from "@/lib/couple/invite-greetings";
 import { listGreetingsForGuest } from "@/lib/couple/guest-greetings";
+import { listAnswers, resolveAnswer } from "@/lib/couple/rsvp-answers";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
 // 0151: greetings come back with the invitation. After an RSVP — any answer —
@@ -86,13 +87,16 @@ describe("greetings from the invitation", () => {
     expect((await call(greet, slug, { guest_token: anaToken, message: "И уште" })).status).toBe(400);
   });
 
-  it("a guest added by their answer (single-word name) gets their own greeting", async () => {
+  it("a name that is not listed (single word): the greeting waits with the answer and moves to the guest the couple adds", async () => {
     const ticket = await answer(`Мила${stamp}`, "later");
     const res = await call(greet, slug, { ticket: ticket.ticket, message: "Се гледаме!" });
     expect(res.status).toBe(200);
-    const { data: row } = await admin.from("event_greetings").select("guest_id, first_name, last_name").eq("id", (await res.json()).id).single();
-    const { data: mila } = await admin.from("event_guests").select("id").eq("event_id", eventId).eq("full_name", `Мила${stamp}`).single();
-    expect(row).toEqual({ guest_id: mila!.id, first_name: `Мила${stamp}`, last_name: "" });
+    const id = (await res.json()).id;
+    const stored = async () => (await admin.from("event_greetings").select("guest_id, first_name, last_name").eq("id", id).single()).data;
+    expect(await stored()).toEqual({ guest_id: null, first_name: `Мила${stamp}`, last_name: "" });
+    const pending = (await listAnswers(eventId)).find((a) => a.fullName === `Мила${stamp}`)!;
+    const mila = await resolveAnswer(eventId, pending.id, { kind: "new" }, "couple");
+    expect(await stored()).toEqual({ guest_id: mila!.id, first_name: `Мила${stamp}`, last_name: "" });
   });
 
   it("refuses a greeting without a valid ticket or token: forged, from another invitation, or none", async () => {
@@ -157,10 +161,13 @@ describe("greetings from the invitation", () => {
       const { count: none } = await admin.from("event_guests").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("full_name", name);
       expect(none).toBe(0);
 
-      // Answering creates the guest; identify then finds them (exact name), and the remember token works too.
-      const answered = await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 });
-      const { remember } = await answered.json();
-      const { data: created } = await admin.from("event_guests").select("id").eq("event_id", eventId).eq("full_name", name).single();
+      // Answering alone does not list them; once the couple adds them, identify finds them (exact name),
+      // and the remember token of their next answer works too.
+      expect((await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 })).status).toBe(200);
+      expect((await call(identify, slug, { full_name: name })).status).toBe(400);
+      const pending = (await listAnswers(eventId)).find((a) => a.fullName === name)!;
+      const created = await resolveAnswer(eventId, pending.id, { kind: "new" }, "couple");
+      const { remember } = await (await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 })).json();
       const byName = await (await call(identify, slug, { full_name: name })).json();
       const greetRes = await call(greet, slug, { ticket: byName.ticket, message: "Однапред честитки!" });
       expect(greetRes.status).toBe(200);

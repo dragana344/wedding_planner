@@ -7,6 +7,7 @@ import {
   listChecklistItems,
   addChecklistItem,
   updateChecklistItem,
+  updateSubtask,
   toggleChecklistItem,
   deleteChecklistItem,
   getChecklistStats,
@@ -15,6 +16,7 @@ import {
   toggleSubtask,
   deleteSubtask,
 } from "@/lib/couple/checklist";
+import { StaleError } from "@/lib/api/stale";
 import { STARTER_CHECKLIST_TITLES } from "@/lib/couple/checklist-templates";
 
 const admin = createClient(
@@ -91,16 +93,16 @@ describe("lib/couple/checklist", () => {
     // The Skopje day, as computeChecklistStats uses — not the UTC one, which is a day behind just after midnight.
     const today = todayIn();
     const items = [
-      { id: "1", event_id: "e", title: "a", due_date: "2020-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", subtasks: [] },
-      { id: "2", event_id: "e", title: "b", due_date: "2099-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", subtasks: [] },
-      { id: "3", event_id: "e", title: "c", due_date: null, is_done: true, created_at: "2020-01-01T00:00:00Z", subtasks: [] },
+      { id: "1", event_id: "e", title: "a", due_date: "2020-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
+      { id: "2", event_id: "e", title: "b", due_date: "2099-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
+      { id: "3", event_id: "e", title: "c", due_date: null, is_done: true, created_at: "2020-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     expect(computeChecklistStats(items)).toEqual({ total: 3, open: 2, done: 1, overdue: 1 });
     expect(computeChecklistStats([])).toEqual({ total: 0, open: 0, done: 0, overdue: 0 });
     // sanity: overdue boundary is strictly before today, not including today
     expect(
       computeChecklistStats([
-        { id: "4", event_id: "e", title: "d", due_date: today, is_done: false, created_at: "2020-01-01T00:00:00Z", subtasks: [] },
+        { id: "4", event_id: "e", title: "d", due_date: today, is_done: false, created_at: "2020-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
       ]).overdue
     ).toBe(0);
   });
@@ -223,6 +225,45 @@ describe("lib/couple/checklist", () => {
 
     const stillThere = await admin.from("event_checklist_subtasks").select("id").eq("id", subtask.id).single();
     expect(stillThere.data).not.toBeNull();
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("refuses an item or subtask rename made from an older version (StaleError), and a toggle never is stale", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Checklist Stale Venue" }).select().single();
+    const { data: event } = await admin
+      .from("events")
+      .insert({ venue_id: venue!.id, couple_names: "Stale Couple", event_date: "2027-10-08" })
+      .select()
+      .single();
+    const item = await addChecklistItem(event!.id, { title: "Original", due_date: null });
+    expect(item.updated_at).toBeTruthy();
+
+    // The other person saves first.
+    const theirs = await updateChecklistItem(event!.id, item.id, { title: "Theirs", due_date: null }, item.updated_at);
+    expect(theirs.updated_at).not.toBe(item.updated_at);
+
+    const stale = await updateChecklistItem(event!.id, item.id, { title: "Mine", due_date: null }, item.updated_at).catch((e) => e);
+    expect(stale).toBeInstanceOf(StaleError);
+    expect((stale as StaleError<{ title: string }>).current.title).toBe("Theirs");
+    const { data: row } = await admin.from("event_checklist_items").select("title").eq("id", item.id).single();
+    expect(row!.title).toBe("Theirs");
+
+    // No version sent (old tab): last write wins. Ticking the box does not move the version.
+    await updateChecklistItem(event!.id, item.id, { title: "Old tab", due_date: null });
+    const current = await toggleChecklistItem(event!.id, item.id, true);
+    expect(current.title).toBe("Old tab");
+    const afterToggle = await updateChecklistItem(event!.id, item.id, { title: "Mine", due_date: null }, current.updated_at);
+    expect(afterToggle.title).toBe("Mine");
+
+    const sub = await addSubtask(event!.id, item.id, "Sub");
+    expect(sub.updated_at).toBeTruthy();
+    const subTheirs = await updateSubtask(event!.id, item.id, sub.id, "Sub theirs", sub.updated_at);
+    const subStale = await updateSubtask(event!.id, item.id, sub.id, "Sub mine", sub.updated_at).catch((e) => e);
+    expect(subStale).toBeInstanceOf(StaleError);
+    expect((subStale as StaleError<{ title: string }>).current.title).toBe("Sub theirs");
+    const subToggled = await toggleSubtask(event!.id, item.id, sub.id, true);
+    expect(subToggled.updated_at).toBe(subTheirs.updated_at);
 
     await admin.from("venues").delete().eq("id", venue!.id);
   });

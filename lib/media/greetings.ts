@@ -118,3 +118,25 @@ export async function deleteGreeting(eventId: string, id: string): Promise<void>
   if (error) throw error;
   await drainStorageCleanupQueue().catch(() => {});
 }
+
+/** One greeting's video for the couple's single download; null when the id is not this event's or it has no video. */
+export async function getGreetingVideo(
+  eventId: string,
+  id: string,
+): Promise<{ path: string; firstName: string; lastName: string; extension: string } | null> {
+  const { data, error } = await createServiceRoleClient()
+    .from("event_greetings")
+    .select("first_name, last_name, video_path")
+    .eq("event_id", eventId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.video_path) return null;
+  const path = data.video_path as string;
+  return { path, firstName: data.first_name, lastName: data.last_name, extension: path.slice(path.lastIndexOf(".") + 1) };
+}
+
+/** Content type of a stored greeting video, from its extension (the upload sniffed it). */
+export function videoContentType(extension: string): string {
+  return ({ mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" } as Record<string, string>)[extension.toLowerCase()] ?? "application/octet-stream";
+}

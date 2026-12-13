@@ -138,6 +138,11 @@ export function CoupleNotificationsList({
                   <span className="nf-body">
                     <b>{n.title}</b>
                     {n.detail ? <span>{n.detail}</span> : null}
+                    {n.href ? (
+                      <Link href={n.href} className="nf-link">
+                        {n.linkLabel ?? (n.title.includes("на чекање") ? "Одлучи →" : "Помести или исклучи →")}
+                      </Link>
+                    ) : null}
                   </span>
                   {n.unseen && n.kind === "venue_change" ? (
                     <span className="notif-unseen">

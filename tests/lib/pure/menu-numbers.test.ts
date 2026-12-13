@@ -91,7 +91,9 @@ describe("menu numbers", () => {
       allergy_notes: [{ menuId: "a", menuName: "Класично", notes: [{ guestId: "g1", guestName: "Ана", text: "без кашкавал" }] }],
     });
     expect(withRawNotes.allergySummary).toBeNull();
-    expect(withRawNotes.allergyNotes).toEqual([{ menuId: "a", menuName: "Класично", notes: [{ guestId: "g1", guestName: "Ана", text: "без кашкавал" }] }]);
+    // The venue never gets who wrote a note (0210): names and ids are dropped even from an old row.
+    expect(withRawNotes.allergyNotes).toEqual([{ menuId: "a", menuName: "Класично", notes: [{ text: "без кашкавал" }] }]);
+    expect(JSON.stringify(withRawNotes)).not.toContain("Ана");
   });
 
   it("0181: the children without a meal are a line of their own, compared and diffed like a menu", () => {

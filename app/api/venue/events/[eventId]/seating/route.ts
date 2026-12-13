@@ -126,5 +126,12 @@ export const POST = withPublic(
       return errorResponse(err, "Распоредот не можеше да се зачува.", request);
     }
   },
-  { invalidJsonError: INVALID_JSON_ERROR, body: seatingOpBody, params: paramsSchema, invalidBodyError: "Неважечки податоци за распоредот." },
+  {
+    invalidJsonError: INVALID_JSON_ERROR,
+    body: seatingOpBody,
+    params: paramsSchema,
+    invalidBodyError: "Неважечки податоци за распоредот.",
+    // Opening a room's plan copies the standard layout in: a read-only venue still views it.
+    readOnlyAllowed: (body) => body.op === "initialize",
+  },
 );

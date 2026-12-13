@@ -186,8 +186,13 @@ describe("0105 — plain staff are read-only on event seating through RLS", () =
     expect(await must(staffClient.from("event_layout_elements").select("id").eq("event_id", eventId))).toHaveLength(2);
     const { error: seatsError } = await staffClient.from("event_seat_assignments").select("id").eq("event_id", eventId);
     expect(seatsError).toBeNull();
+    // 0210: the history jsonb (seat names inside) is no longer staff-readable;
+    // undo/redo availability comes from a name-free function.
     const { error: historyError } = await staffClient.from("events").select("layout_history").eq("id", eventId).single();
-    expect(historyError).toBeNull();
+    expect(historyError).not.toBeNull();
+    const state = await staffClient.rpc("event_layout_history_state", { p_event_id: eventId, p_room_id: roomId });
+    expect(state.error).toBeNull();
+    expect(state.data).toEqual([{ can_undo: expect.any(Boolean), can_redo: expect.any(Boolean) }]);
   });
 
   it("refuses direct inserts, updates and deletes of layout elements", async () => {

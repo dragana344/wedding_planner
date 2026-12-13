@@ -14,6 +14,10 @@ export interface AgendaItem {
   map_url: string | null;
   notes: string | null;
   sort_order: number;
+  /** 0211: a file in the private event-media bucket (`<event>/agenda/<id>.<ext>`); read only through the couple's photo route. */
+  photo_path: string | null;
+  /** 0211: 'restaurant' = every guest sees it; 'all_day' = only guests who are with the couple all day. */
+  audience: "restaurant" | "all_day";
   /** 0202: the item's version — sent back with an edit, so a stale save is refused. Reordering does not move it. */
   updated_at?: string;
 }
@@ -25,9 +29,11 @@ export interface AgendaItemInput {
   address: string | null;
   map_url: string | null;
   notes: string | null;
+  /** Left out = 'restaurant' on a new item, unchanged on an edit. */
+  audience?: "restaurant" | "all_day";
 }
 
-const COLUMNS = "id, event_id, time, title, location, address, map_url, notes, sort_order, updated_at";
+export const COLUMNS = "id, event_id, time, title, location, address, map_url, notes, sort_order, photo_path, audience, updated_at";
 
 export const AGENDA_ITEM_GONE_ERROR = "Ставката повеќе не постои.";
 

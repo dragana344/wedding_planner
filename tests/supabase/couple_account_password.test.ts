@@ -9,7 +9,7 @@ import { validateAndRenewCoupleSession } from "@/lib/couple/session-verify";
 
 // Group D 4b (0203): the couple changes their own password on "Сметка".
 // change_couple_password checks the current one like a login (same lockout),
-// ends every other session of that login and keeps the co-organizers' ones.
+// ends every other session of that login and keeps the organizers' ones.
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: { persistSession: false },
@@ -27,7 +27,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-/** A fresh event with a main login and a bride's-side co-organizer. */
+/** A fresh event with a main login and a full organizer. */
 async function newEvent(tag: string) {
   const { data: event } = await admin
     .from("events")
@@ -38,7 +38,9 @@ async function newEvent(tag: string) {
   const username = `${RUN}-${tag}`;
   const made = await admin.rpc("create_event_credentials", { p_event_id: eventId, p_username: username, p_password: MAIN_PASSWORD });
   if (made.error) throw made.error;
-  const co = await admin.rpc("create_co_organizer", { p_event_id: eventId, p_side: "bride", p_username: `${username}-co`, p_password: CO_PASSWORD });
+  const co = await admin.rpc("create_event_organizer", {
+    p_event_id: eventId, p_full_name: "Марија Петрова", p_email: "marija@example.com", p_phone: "", p_party: "", p_username: `${username}-co`, p_password: CO_PASSWORD,
+  });
   if (co.error) throw co.error;
   return { eventId, username, coUsername: `${username}-co`, organizerId: co.data as string };
 }
@@ -71,7 +73,7 @@ async function auditActions(eventId: string) {
 }
 
 describe("0203: change_couple_password", () => {
-  it("changes the main password, keeps this session, ends the login's other sessions and leaves the co-organizer signed in", async () => {
+  it("changes the main password, keeps this session, ends the login's other sessions and leaves the organizer signed in", async () => {
     const e = await newEvent("ok");
     await session(e.eventId, `${RUN}-ok-here`);
     await session(e.eventId, `${RUN}-ok-phone`);
@@ -84,7 +86,7 @@ describe("0203: change_couple_password", () => {
     expect(await tokens(e.eventId)).toEqual([`${RUN}-ok-co`, `${RUN}-ok-here`].sort());
     expect(await loginRow(e.username, "brand-new-password")).toMatchObject({ event_id: e.eventId, error_code: null });
     expect(await loginRow(e.username, MAIN_PASSWORD)).toMatchObject({ event_id: null, error_code: "invalid" });
-    // The co-organizer's own password is a separate login.
+    // The organizer's own password is a separate login.
     expect(await loginRow(e.coUsername, CO_PASSWORD)).toMatchObject({ event_id: e.eventId, organizer_id: e.organizerId });
 
     const { data: cred } = await admin.from("event_credentials").select("password_hash").eq("event_id", e.eventId).single();
@@ -98,8 +100,8 @@ describe("0203: change_couple_password", () => {
     await change(e.eventId, null, MAIN_PASSWORD, "brand-new-password", `${RUN}-audit-here`);
 
     const rows = await auditActions(e.eventId);
-    expect(rows.map((r) => r.action)).toEqual(["couple_credentials_created", "couple_password_changed"]);
-    expect(rows[1]).toEqual({
+    expect(rows.map((r) => r.action)).toEqual(["couple_credentials_created", "couple_organizer_added", "couple_password_changed"]);
+    expect(rows[2]).toEqual({
       action: "couple_password_changed",
       actor_type: "couple",
       target_id: e.eventId,
@@ -140,7 +142,7 @@ describe("0203: change_couple_password", () => {
     expect(cred!.failed_attempts).toBe(0);
   });
 
-  it("lets a co-organizer change only their own password, ending only their own other sessions", async () => {
+  it("lets an organizer change only their own password, ending only their own other sessions", async () => {
     const e = await newEvent("co");
     await session(e.eventId, `${RUN}-co-main`);
     await session(e.eventId, `${RUN}-co-here`, e.organizerId);
@@ -157,7 +159,7 @@ describe("0203: change_couple_password", () => {
     expect(last).toMatchObject({ action: "couple_password_changed", actor_type: "couple", target_id: e.organizerId, details: { login: "co_organizer", other_sessions_ended: 1 } });
   });
 
-  it("answers invalid for a co-organizer of another event or an event without a login", async () => {
+  it("answers invalid for an organizer of another event or an event without a login", async () => {
     const a = await newEvent("mixa");
     const b = await newEvent("mixb");
     expect((await change(a.eventId, b.organizerId, CO_PASSWORD, "brand-new-password", null)).data).toBe("invalid");
@@ -165,7 +167,7 @@ describe("0203: change_couple_password", () => {
     expect((await change(bare!.id, null, MAIN_PASSWORD, "brand-new-password", null)).data).toBe("invalid");
   });
 
-  it("the venue's new password still overrides: it works after the couple's change, ends every session and is audited as regenerated", async () => {
+  it("the venue's new password still overrides: it works after the couple's change, ends the shared login's sessions and is audited as regenerated", async () => {
     const e = await newEvent("venue");
     await session(e.eventId, `${RUN}-venue-here`);
     await change(e.eventId, null, MAIN_PASSWORD, "brand-new-password", `${RUN}-venue-here`);
@@ -220,8 +222,10 @@ describe("POST /api/couple/account/password", () => {
     const phone = await signIn(e.username, MAIN_PASSWORD);
     const co = await signIn(e.coUsername, CO_PASSWORD);
 
-    expect(await getCoupleAccount(e.eventId, here)).toEqual({ username: e.username, organizerSide: null });
-    expect(await getCoupleAccount(e.eventId, co)).toEqual({ username: e.coUsername, organizerSide: "bride" });
+    expect(await getCoupleAccount(e.eventId, here)).toEqual({ username: e.username, access: "main" });
+    expect(await getCoupleAccount(e.eventId, co)).toEqual({
+      username: e.coUsername, access: "full", organizerId: e.organizerId, fullName: "Марија Петрова", email: "marija@example.com", phone: null,
+    });
 
     const res = await changePassword(req(e.eventId, here, { current_password: MAIN_PASSWORD, new_password: "brand-new-password" }), ctx);
     expect(res.status).toBe(200);
@@ -262,7 +266,7 @@ describe("POST /api/couple/account/password", () => {
     expect(await res.json()).toEqual({ error: "Премногу неуспешни обиди. Обидете се повторно за 15 минути." });
   });
 
-  it("a co-organizer changes their own password; the couple's stays", async () => {
+  it("an organizer changes their own password; the couple's stays", async () => {
     const e = await newEvent("routeco");
     const main = await signIn(e.username, MAIN_PASSWORD);
     const co = await signIn(e.coUsername, CO_PASSWORD);

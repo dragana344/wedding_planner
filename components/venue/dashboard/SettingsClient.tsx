@@ -24,7 +24,7 @@ import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/passw
 type SettingsData = {
   venueName: string;
   email: string;
-  profile?: { address: string | null; phone: string | null; logoUrl: string | null };
+  profile?: { address: string | null; phone: string | null; contactEmail?: string | null; website?: string | null; logoUrl: string | null };
   branding?: { color: string | null; enabled: boolean };
   coupleSeatingSelfEditEnabled: boolean;
   /** 0180: guests can answer until this many days before the event. */
@@ -332,7 +332,7 @@ export function SettingsClient() {
             <h2 className="panel-t">Профил на локалот</h2>
           </div>
           <div style={{ padding: 20 }}>
-            <VenueProfileForm managerToken={managerToken} address={data.profile.address} phone={data.profile.phone} logoUrl={data.profile.logoUrl} />
+            <VenueProfileForm managerToken={managerToken} address={data.profile.address} phone={data.profile.phone} contactEmail={data.profile.contactEmail ?? null} website={data.profile.website ?? null} logoUrl={data.profile.logoUrl} />
           </div>
         </section>
       ) : null}
@@ -489,7 +489,7 @@ export function SettingsClient() {
         </div>
         <div className="ev-form" style={{ padding: "16px 20px" }}>
           <p className="ev-hint" style={{ margin: 0 }}>
-            Преземете ги сите податоци што ги чуваме за вашиот локал: настани, парови, гости, резервации и фотографии.
+            Преземете ги податоците на вашиот локал: настани, парови и резервации. Личните податоци на гостите и содржината од планирањето на младенците (белешки, буџет, чеклиста, програма, покана) ги чуваат младенците и не се во овој извоз.
           </p>
           {exportStatus ? <p className="muted" style={{ margin: 0 }}>{exportStatus}</p> : null}
           <button type="button" className="btn btn-ghost" onClick={handleExport} disabled={isExporting}>

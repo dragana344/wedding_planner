@@ -6,7 +6,7 @@ import { logSecurityEvent } from "@/lib/log";
 import { RATE_LIMITS, checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/security/rate-limit";
 
 // Group D 4b: "Смени лозинка" on the Сметка page. The session's own login
-// only — the couple's main login, or a co-organizer changing theirs. Every
+// only — the couple's main login, or an organizer changing theirs. Every
 // other device signed in with that login is signed out; this one stays.
 // Stays open in the read-only period after the event: it protects the
 // account, it is not planning data.

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Great_Vibes,
   Cormorant_Garamond,
   Marck_Script,
   Playfair_Display,
@@ -12,21 +11,22 @@ import {
 } from "next/font/google";
 import { useState } from "react";
 import { RsvpForm } from "./RsvpForm";
+import { AlbumQr } from "./AlbumQr";
 import type { Invitee } from "@/lib/couple/rsvp";
 import type { InvitationPhase } from "@/lib/rsvp-deadline";
 import type { InvitationGreetingState } from "@/lib/couple/invite-greetings";
 import { CountdownTimer, DayBanner, formatMkDate, formatMkWeekday } from "./countdown";
-import { SeatFinder, seatText, type SeatView } from "./SeatFinder";
+import { SeatFinder, SeatDisplay, type SeatView } from "./SeatFinder";
 import { COURSE_LABELS, COURSE_ORDER, mapsHref } from "@/lib/couple/invitation-program";
 import { FloralCorner, FloralHeart, SwanHeart, GoldFrameCorner, MinimalRule, WatercolorWash, RusticSprig } from "./motifs";
 import type { PublicInvitation } from "@/lib/couple/invitations";
+import { getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
 
 // Every display/body font below is chosen for confirmed Cyrillic glyph
 // support (checked against next/font/google's subset typings) — couple
 // names, venue names, and messages are routinely Macedonian Cyrillic, and a
 // latin-only font silently falls back to a generic system face for those
 // characters instead of erroring, which is easy to miss without checking.
-const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400" });
 const cormorant = Cormorant_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });
 const marckScript = Marck_Script({ subsets: ["latin", "cyrillic"], weight: "400" });
 const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["500", "600"], style: ["italic", "normal"] });
@@ -143,7 +143,7 @@ const THEMES: Record<string, InvitationTheme> = {
     background: "linear-gradient(180deg, #4F5D3A 0%, #3E4A2C 100%)",
     bodyFont: cormorant.style.fontFamily,
     numeralFont: playfair.style.fontFamily,
-    displayFontClass: greatVibes.className,
+    displayFontClass: marckScript.className,
     displayFontSize: 58,
     displayGlyphEm: 0.56,
     textColor: "#F3EEDF",
@@ -162,11 +162,50 @@ const THEMES: Record<string, InvitationTheme> = {
  * word (a hyphen is a place to break) fits on one line of the 480px column.
  * Without it a long surname is cut mid-word or runs into the screen edge.
  */
-function namesFontSize(names: string, theme: InvitationTheme): string {
+function namesFontSize(names: string, theme: InvitationTheme, unit: "vw" | "cqw"): string {
   const words = names.split(/\s+/).flatMap((word) => word.split(/(?<=-)/));
   const longest = Math.max(1, ...words.map((word) => [...word].length));
-  const fits = `calc(min(100vw - 40px, 480px) / ${(longest * theme.displayGlyphEm).toFixed(2)})`;
-  return `max(20px, min(clamp(34px, 11vw, ${theme.displayFontSize}px), ${fits}))`;
+  const fits = `calc(min(100${unit} - ${unit === "cqw" ? "0px" : "40px"}, 480px) / ${(longest * theme.displayGlyphEm).toFixed(2)})`;
+  return `max(20px, min(clamp(34px, 11${unit}, ${theme.displayFontSize}px), ${fits}))`;
+}
+
+// The faces a couple may pick (lib/couple/invitation-style.ts) as classes of
+// the fonts loaded above. Same ids, so the editor and the public page agree.
+export const INVITATION_FONT_CLASSES: Record<string, string> = {
+  script: marckScript.className,
+  serif: `${playfair.className} italic`,
+  classic: ebGaramond.className,
+  modern: manrope.className,
+  hand: amaticSc.className,
+};
+
+/**
+ * The template with the couple's own font and palette laid over it. Either
+ * choice being null (or an id that no longer exists) leaves the template's
+ * own, so older invitations look as they always did.
+ */
+function resolveTheme(templateId: string, fontId: string | null | undefined, paletteId: string | null | undefined): InvitationTheme {
+  const base = THEMES[templateId] ?? THEMES["romantic-floral"];
+  const font = getInvitationFont(fontId);
+  const palette = getInvitationPalette(paletteId);
+  return {
+    ...base,
+    ...(font
+      ? { displayFontClass: INVITATION_FONT_CLASSES[font.id], displayFontSize: font.displayFontSize, displayGlyphEm: font.displayGlyphEm }
+      : {}),
+    ...(palette
+      ? {
+          background: palette.background,
+          textColor: palette.textColor,
+          mutedColor: palette.mutedColor,
+          lineColor: palette.lineColor,
+          cardBg: palette.cardBg,
+          rsvpAccent: palette.rsvpAccent,
+          // The template's closing stripe (royal) takes the card's colour, as it does in its own palette.
+          bottomStripe: base.bottomStripe ? palette.cardBg : undefined,
+        }
+      : {}),
+  };
 }
 
 /** "12.06.2027" */
@@ -196,6 +235,8 @@ export function FullInvitation({
   mySeat,
   greeting = null,
   rsvp = null,
+  albumPath = null,
+  preview = false,
 }: {
   slug: string;
   invitation: PublicInvitation;
@@ -209,12 +250,21 @@ export function FullInvitation({
   greeting?: InvitationGreetingState | null;
   /** 0180: whether guests can answer, the deadline, a moved date, and whether this guest should confirm again. */
   rsvp?: { phase: InvitationPhase; deadline: string; postponedTo: string | null; reconfirm: boolean } | null;
+  /** "/e/<token>" of the event's photo album; null when the package has none. */
+  albumPath?: string | null;
+  /**
+   * The couple's live preview: the same page, but inert (nothing in it can be
+   * pressed or sent), sized by its own box rather than the window, and not a
+   * second <main> landmark.
+   */
+  preview?: boolean;
 }) {
   // The guest's answer as it is now on this page: the seat section follows
   // a change made in the form below without a reload.
   const [answer, setAnswer] = useState(invitee?.rsvpStatus ?? null);
   const cancelled = rsvp?.phase === "cancelled";
-  const theme = THEMES[invitation.template_id] ?? THEMES["romantic-floral"];
+  const theme = resolveTheme(invitation.template_id, invitation.font_id, invitation.palette_id);
+  const unit = preview ? "cqw" : "vw";
   const target = new Date(`${invitation.event_date}T${invitation.start_time ?? "00:00:00"}`);
   const TopMotif = theme.topMotif;
   const BottomMotif = theme.bottomMotif;
@@ -225,7 +275,6 @@ export function FullInvitation({
     { id: "pokana", label: "Покана" },
     ...(personal && mySeat && seating ? [{ id: "moja-masa", label: "Мојата маса" }] : []),
     ...(invitation.agenda.length > 0 ? [{ id: "programa", label: "Програма" }] : []),
-    ...(invitation.locations.length > 0 ? [{ id: "lokacii", label: "Локации" }] : []),
     { id: "potvrda", label: "Потврда" },
   ];
   const menuBlocks = invitation.menus.map((menu) => ({
@@ -236,10 +285,18 @@ export function FullInvitation({
     ),
   }));
 
+  const Root = preview ? "div" : "main";
   return (
-    <main
+    <Root
+      inert={preview || undefined}
+      aria-hidden={preview || undefined}
+      data-preview={preview ? "" : undefined}
+      data-invitation-template={invitation.template_id}
+      data-invitation-font={getInvitationFont(invitation.font_id)?.id ?? "template"}
+      data-invitation-palette={getInvitationPalette(invitation.palette_id)?.id ?? "template"}
       style={{
-        minHeight: "100vh",
+        minHeight: preview ? undefined : "100vh",
+        ...(preview ? { containerType: "inline-size" as const } : {}),
         background: theme.background,
         fontFamily: theme.bodyFont,
         color: theme.textColor,
@@ -296,7 +353,7 @@ export function FullInvitation({
             alt=""
             style={{
               display: "block",
-              width: "min(62vw, 220px)",
+              width: `min(62${unit}, 220px)`,
               aspectRatio: "3 / 4",
               objectFit: "cover",
               borderRadius: "999px 999px 10px 10px",
@@ -318,7 +375,7 @@ export function FullInvitation({
 
         <p
           className={theme.displayFontClass}
-          style={{ color: theme.textColor, fontSize: namesFontSize(invitation.couple_names, theme), margin: "10px 0 14px", lineHeight: 1.1, overflowWrap: "anywhere" }}
+          style={{ color: theme.textColor, fontSize: namesFontSize(invitation.couple_names, theme, unit), margin: "10px 0 14px", lineHeight: 1.1, overflowWrap: "anywhere" }}
         >
           {invitation.couple_names}
         </p>
@@ -356,17 +413,21 @@ export function FullInvitation({
         ) : null}
 
         <DayBanner eventDate={invitation.event_date} color={theme.textColor} fontFamily={theme.numeralFont} />
-        <CountdownTimer target={target} color={theme.textColor} fontFamily={theme.numeralFont} />
+        <CountdownTimer target={target} color={theme.textColor} fontFamily={theme.numeralFont} unit={unit} />
 
         {personal && mySeat && seating ? (
           <Section id="moja-masa" title="Мојата маса" theme={theme}>
-            <p style={{ fontSize: 20, margin: 0 }}>
-              {answer === "declined"
-                ? "Одговоривте дека нема да присуствувате."
-                : mySeat.seat
-                  ? seatText(mySeat.seat)
+            {answer !== "declined" && mySeat.seat ? (
+              <p style={{ margin: 0 }}>
+                <SeatDisplay seat={mySeat.seat} color={theme.textColor} mutedColor={theme.mutedColor} />
+              </p>
+            ) : (
+              <p style={{ fontSize: 20, margin: 0 }}>
+                {answer === "declined"
+                  ? "Одговоривте дека нема да присуствувате."
                   : "Распоредот на маси уште не е готов. Проверете повторно неколку дена пред настанот."}
-            </p>
+              </p>
+            )}
           </Section>
         ) : null}
 
@@ -402,42 +463,22 @@ export function FullInvitation({
                         ) : null}
                       </span>
                     ) : null}
+                    {item.photo && item.id && !preview ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- private file behind a 307 to a short signed link
+                      <img
+                        src={`/api/invite/${slug}/agenda/${item.id}/photo${guestToken ? `?g=${encodeURIComponent(guestToken)}` : ""}`}
+                        alt={item.title}
+                        loading="lazy"
+                        width={96}
+                        height={96}
+                        style={{ display: "block", marginTop: 8, width: 96, height: 96, objectFit: "cover", borderRadius: 8 }}
+                      />
+                    ) : null}
                   </span>
                 </li>
               ))}
             </ol>
           </Section>
-        ) : null}
-
-        {invitation.locations.length > 0 ? (
-          <section id="lokacii" aria-label="Локации" style={{ margin: "36px 0 0", scrollMarginTop: 64 }}>
-            <h2 className={theme.displayFontClass} style={{ color: theme.textColor, fontSize: 30, fontWeight: 400, margin: "0 0 14px" }}>
-              Локации
-            </h2>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              {invitation.locations.map((location, i) => {
-                const href = mapsHref(location);
-                const body = (
-                  <>
-                    <span style={{ display: "block", fontSize: 19, color: theme.textColor }}>{location.label}</span>
-                    {location.address ? <span style={{ display: "block", fontSize: 16, color: theme.mutedColor }}>{location.address}</span> : null}
-                    {href ? <span style={{ display: "block", fontSize: 15, color: theme.textColor, textDecoration: "underline", marginTop: 2 }}>Отвори мапа</span> : null}
-                  </>
-                );
-                return (
-                  <li key={i}>
-                    {href ? (
-                      <a href={href} target="_blank" rel="noopener noreferrer" style={{ display: "block", padding: "6px 0", textDecoration: "none" }}>
-                        {body}
-                      </a>
-                    ) : (
-                      <div style={{ padding: "6px 0" }}>{body}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
         ) : null}
 
         {menuBlocks.length > 0 ? (
@@ -487,6 +528,7 @@ export function FullInvitation({
             venueName={invitation.venue_name}
             invitee={invitee}
             guestToken={guestToken}
+            eventType={invitation.event_type}
             menus={invitation.menus.map(({ id, name }) => ({ id, name }))}
             greeting={greeting?.enabled ? greeting : null}
             phase={rsvp?.phase ?? "open"}
@@ -496,9 +538,13 @@ export function FullInvitation({
             onSaved={setAnswer}
           />
         </div>
+
+        {albumPath && answer === "confirmed" && !cancelled ? (
+          <AlbumQr albumPath={albumPath} color={theme.rsvpAccent} mutedColor={theme.rsvpAccent} lineColor={theme.lineColor} cardBg={theme.cardBg} />
+        ) : null}
       </div>
 
       {theme.bottomStripe ? <div style={{ width: "100%", height: 28, background: theme.bottomStripe, opacity: 0.9, position: "relative", zIndex: 1 }} /> : null}
-    </main>
+    </Root>
   );
 }

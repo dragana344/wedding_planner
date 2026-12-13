@@ -1,0 +1,296 @@
+/* The couple's colour theme (lib/couple/event-theme.ts).
+ *
+ * CoupleShell puts `cs-themed` and the theme's --ct-* values on the panel's
+ * root. The page tokens (--cs-*, declared on .cs-page in couple-seating.css)
+ * are re-pointed at them here with one more class of specificity, so this is
+ * the single place a theme reaches the look: no page CSS had to change.
+ * Ivory/gold keeps the tokens' own values and its bright gold buttons, now
+ * with dark text on them; a few quiet gold texts are one step darker than
+ * before so that they pass WCAG AA.
+ *
+ * Only the couple's panel is themed. The venue's panel never gets `cs-themed`
+ * and the sidebar keeps the venue's own colours. */
+
+.vp.cs-themed {
+  --canvas: var(--ct-canvas);
+  --surface: var(--ct-card);
+  --line: var(--ct-line);
+}
+.cs-themed .cs-page {
+  --cs-gold: var(--ct-gold);
+  --cs-gold-dark: var(--ct-gold-dark);
+  --cs-gold-tint: var(--ct-gold-tint);
+  --cs-ink: var(--ct-ink);
+  --cs-muted: var(--ct-muted);
+  --cs-line: var(--ct-line);
+  --cs-card: var(--ct-card);
+}
+.vp.cs-themed .top {
+  background: var(--ct-card);
+}
+.vp.cs-themed .main {
+  background: var(--ct-canvas);
+}
+/* The phone's bottom bar sits outside .main. */
+.vp.cs-themed .tabbar {
+  --muted: var(--ct-muted);
+  background: var(--ct-card);
+}
+
+/* Places that spelled the default gold out instead of reading the tokens. */
+.cs-themed .cs-page .cs-btn-primary,
+.cs-themed .cs-page .cs-views button[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--ct-btn-from), var(--ct-btn-to));
+  color: var(--ct-on-btn);
+}
+.cs-themed .cs-page .cs-btn-primary {
+  border-color: var(--ct-gold-dark);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ct-btn-to) 30%, transparent);
+}
+.cs-themed .cs-page .cs-btn-primary:hover:not(:disabled) {
+  border-color: var(--ct-btn-to);
+}
+.cs-themed .cs-page .cs-guest-count,
+.cs-themed .agenda-location,
+.cs-themed .agenda-place-auto {
+  color: var(--ct-gold-dark);
+}
+.cs-themed .agenda-dot,
+.cs-themed .invite-frame,
+.cs-themed .menu-template-card:hover {
+  border-color: var(--ct-gold);
+}
+.cs-themed .bg .bg-bar span,
+.cs-themed .bg .bg-row-track span,
+.vp.cs-themed .cs-page.home .hd-progress-bar span,
+.cs-themed .ck .ck-bar span {
+  background: linear-gradient(90deg, var(--ct-gold), var(--ct-btn-to));
+}
+.cs-themed .invite-divider::before,
+.cs-themed .invite-divider::after {
+  background: var(--ct-line);
+}
+.cs-themed .invite-diamond,
+.cs-themed .cm-divider i {
+  background: var(--ct-gold);
+}
+.cs-themed .cm-divider span {
+  background: var(--ct-line);
+}
+.cs-themed .cm-card,
+.cs-themed .menu-filter-pill {
+  border-color: var(--ct-line);
+}
+.cs-themed .cm-card,
+.cs-themed .invite-card {
+  background: var(--ct-card);
+}
+.cs-themed .cm-twig {
+  color: var(--ct-gold);
+}
+.cs-themed .cm-badge:not(.cm-badge-alt),
+.cs-themed .cm-dish-icon {
+  background: var(--ct-gold-tint);
+  color: var(--ct-gold-dark);
+}
+.cs-themed .event-hero {
+  --hero-bg: var(--ct-card);
+  --hero-border: var(--ct-line);
+  --hero-divider: var(--ct-line);
+  --hero-gold: var(--ct-gold);
+  --hero-gold-label: var(--ct-gold-dark);
+  --hero-gold-unit: var(--ct-gold-dark);
+  --hero-ink: var(--ct-ink);
+  --hero-ink-soft: var(--ct-ink);
+  --hero-muted: var(--ct-muted);
+  --hero-muted-2: var(--ct-muted);
+}
+.vp.cs-themed .panel.couple-card {
+  border-color: var(--ct-line);
+}
+.vp.cs-themed .panel.couple-card .panel-t {
+  color: var(--ct-gold-dark);
+}
+.vp.cs-themed .panel.couple-card .panel-t .i {
+  color: var(--ct-gold);
+}
+
+/* The checklist's big score number was the decorative gold (2.4:1 on the card
+   at the standard); it takes the button's end colour, 3:1 or more for large text. */
+.cs-themed .ck .ck-score-total {
+  color: var(--ct-btn-to);
+}
+
+/* Anything but ivory/gold also replaces the shell's gold family inside the
+   content (buttons, tabs, focus rings, progress bars), so no gold survives
+   another colour, a venue's accent included. The sidebar is not touched. */
+.vp.cs-themed[data-cs-recolor="true"] .main,
+.vp.cs-themed[data-cs-recolor="true"] .tabbar {
+  --gold: var(--ct-btn-from);
+  --gold-hi: var(--ct-btn-from);
+  --gold-lo: var(--ct-btn-to);
+  --gold-text: var(--ct-gold-dark);
+  --gold-tint: var(--ct-gold-tint);
+  --gold-tint-2: var(--ct-gold-tint);
+  --on-gold: var(--ct-on-btn);
+  --on-gold-soft: var(--ct-on-btn);
+}
+.vp.cs-themed[data-cs-recolor="true"] .agenda-link,
+.vp.cs-themed[data-cs-recolor="true"] .cs-page.home a[href^="/couple/guests"]:not(.hd-stat):not(.hd-step-btn) {
+  color: var(--ct-gold-dark) !important;
+}
+
+/* Small greys and golds that were spelled out in a few cards (3 to 4:1 on the
+   card, below AA): they follow the theme's muted and accent text colours. */
+.vp.cs-themed .stat-summary-eyebrow {
+  color: var(--ct-gold-dark);
+}
+.vp.cs-themed .stat-summary-sub,
+.vp.cs-themed .guests-donut-manual,
+.vp.cs-themed .invite-sub,
+.vp.cs-themed .agenda-empty {
+  color: var(--ct-muted);
+}
+/* The "locked" and hint lines inside the invitation's tiles read --gold-lo. */
+.vp.cs-themed .ev p {
+  --gold-lo: var(--ct-gold-dark);
+}
+.vp.cs-themed .main {
+  --warn: #8a5a12;
+}
+
+/* The step pages' "next" button was white on gold (2 to 3:1). */
+.vp.cs-themed .st-btn-next {
+  background: linear-gradient(180deg, var(--ct-btn-from), var(--ct-btn-to));
+  color: var(--ct-on-btn);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--ct-btn-to) 90%, transparent);
+}
+
+/* ---------- the picker (Сметка → Боја на настанот) ---------- */
+.ct-picker {
+  display: grid;
+  gap: 14px;
+}
+.ct-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.ct-swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--cs-line);
+  border-radius: 14px;
+  background: var(--cs-card);
+  color: var(--cs-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.ct-swatch:hover {
+  border-color: var(--cs-gold);
+}
+.ct-swatch:focus-visible {
+  outline: 2px solid var(--cs-gold-dark);
+  outline-offset: 2px;
+}
+.ct-swatch[aria-checked="true"] {
+  border-color: var(--cs-gold-dark);
+  background: var(--cs-gold-tint);
+  font-weight: 600;
+}
+.ct-dots {
+  display: inline-flex;
+  flex: none;
+}
+.ct-dots i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.ct-dots i + i {
+  margin-left: -6px;
+}
+.ct-std {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cs-muted);
+}
+.ct-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ct-hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--cs-muted);
+}
+.ct-preview {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--pv-line);
+  border-radius: 16px;
+  background: var(--pv-canvas);
+}
+.ct-preview-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--pv-line);
+  border-radius: 14px;
+  background: var(--pv-card);
+}
+.ct-preview-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--pv-gold-dark);
+}
+.ct-preview-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--pv-ink);
+}
+.ct-preview-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--pv-muted);
+}
+.ct-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ct-preview-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pv-tint);
+  border: 1px solid var(--pv-line);
+  font-size: 13px;
+  color: var(--pv-gold-dark);
+}
+.ct-preview-btn {
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--pv-btn-from), var(--pv-btn-to));
+  color: var(--pv-on-btn);
+  font-size: 14px;
+  font-weight: 600;
+}

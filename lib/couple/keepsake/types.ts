@@ -9,6 +9,8 @@ import { getBudgetCategoryLabel } from "@/lib/couple/budget-categories";
 export type KeepsakeGuest = {
   fullName: string;
   side: GuestSide | null;
+  /** 0229: the group / family name; null when none. */
+  groupName?: string | null;
   status: RsvpStatus;
   partySize: number;
   childrenCount: number;
@@ -38,6 +40,8 @@ export type KeepsakeData = {
   roomNames: string[];
   invitation: {
     templateId: string;
+    /** 0222: the couple's own palette on top of the template (colours only; the PDF has its own faces). */
+    paletteId?: string | null;
     message: string | null;
     /** JPEG or PNG bytes (the PDF format supports only those); null otherwise. */
     photo: { data: Buffer; format: "jpg" | "png" } | null;

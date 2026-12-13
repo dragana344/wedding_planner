@@ -49,7 +49,7 @@ async function seedEvent(tag: string, eventDate = "2027-06-01"): Promise<Seeded>
   const eventId = event.id as string;
   await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
   await must(admin.rpc("create_event_credentials", { p_event_id: eventId, p_username: `cov-${tag}`, p_password: "long-enough-password" }));
-  await must(admin.rpc("create_co_organizer", { p_event_id: eventId, p_side: "bride", p_username: `cov-co-${tag}`, p_password: "long-enough-password" }));
+  await must(admin.rpc("create_event_organizer", { p_event_id: eventId, p_full_name: `Organizer ${tag}`, p_email: `org-${tag}@couple.test`, p_phone: "", p_party: "", p_username: `cov-co-${tag}`, p_password: "long-enough-password" }));
   await must(admin.from("couple_sessions").insert({ token: `cov-tok-${tag}`, event_id: eventId, expires_at: new Date(Date.now() + 86_400_000).toISOString() }));
   const guest = await must(
     admin.from("event_guests").insert({ event_id: eventId, full_name: `Guest ${tag}`, phone: `071-${tag}`, notes: `Allergy ${tag}` }).select("id").single(),
@@ -109,12 +109,15 @@ async function seedEvent(tag: string, eventDate = "2027-06-01"): Promise<Seeded>
   // 0180: a greeting sent with that pending answer, under a one-word name.
   await must(admin.from("event_greetings").insert({ event_id: eventId, rsvp_answer_id: unsure.id, first_name: `Unsure${tag}`, last_name: "", message: `Pending ${tag}` }));
   // 0171: a support ticket the couple sent, with a reply in its thread.
+  // 0206: routed to the venue, forwarded by a named manager, answered by the venue.
   const ticket = await must(
     admin.from("support_tickets").insert({
       venue_id: venueId, event_id: eventId, submitted_by: "couple", name: `Couple ${tag}`, problem: `Problem ${tag}`, description: `Details ${tag}`,
+      routed_to: "admin", forwarded_at: new Date().toISOString(), forwarded_by: `Manager ${tag}`,
     }).select("id").single(),
   );
   await must(admin.from("support_ticket_messages").insert({ ticket_id: ticket.id, author: "requester", body: `Reply ${tag}` }));
+  await must(admin.from("support_ticket_messages").insert({ ticket_id: ticket.id, author: "venue", author_name: `Manager ${tag}`, body: `Venue ${tag}` }));
   return { eventId, checklistId: checklist.id, tag, ticketId: ticket.id as string };
 }
 

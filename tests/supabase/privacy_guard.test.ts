@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { Client } from "pg";
-import { EXPORTED_TABLES } from "@/lib/privacy/export";
+import { EXPORTED_TABLES, GUEST_ONLY_EXPORT_TABLES, PLANNING_ONLY_EXPORT_TABLES } from "@/lib/privacy/export";
 import { COLUMN_CLASSIFICATION } from "./privacy-classification";
 
 // DATA-005 guard: every column of every public table is classified in
@@ -12,13 +12,14 @@ import { COLUMN_CLASSIFICATION } from "./privacy-classification";
 const NOT_EXPORTED: Record<string, string> = {
   contact_submissions: "platform sales enquiries, not venue data; handled by the retention purge (DATA-007)",
   couple_sessions: "session secrets only",
+  event_photos: "the guests' album: the venue has no access to it, so it is not in the venue export (not even as signed links); the couple's keepsake export holds it",
+  event_greetings: "the guests' greetings: the venue has no access to them, so they are not in the venue export (not even as signed links); the couple's keepsake export holds them",
   deleted_event_records: "a deleted event's nameless business record (date, type, halls, money) kept for the venue's reports; it no longer belongs to any couple's event",
   event_reminders: "when the reminder email goes out, no one's data; each guest's reminder_sent_at is exported with the guest",
   audit_log: "append-only security trail; holds user ids, never names or contact data",
   venue_feature_overrides: "platform-admin entitlement records; the note is the admin's own justification, not venue data",
   event_feature_overrides: "platform-admin entitlement records; the note is the admin's own justification, not venue data",
-  support_ticket_messages: "the replies under a support_tickets row — same reason as support_tickets",
-  support_tickets: "platform support correspondence with the team (like contact_submissions), not venue planning data — erasing a couple's event must not silently destroy an open ticket the team still needs to resolve",
+  venue_payments: "the platform's own billing records about the venue (payments the admin recorded); the note is the admin's own text, not venue data",
   venue_managers: "the venue's own account-access configuration (who can elevate to manager), not planning data belonging to a couple or event",
   venue_manager_elevations: "short-lived session secrets only, like couple_sessions",
 };
@@ -89,5 +90,15 @@ describe("personal-data guard (DATA-005)", () => {
       .map(([table]) => table)
       .filter((table) => !exported.has(table) && !NOT_EXPORTED[table]);
     expect(missing).toEqual([]);
+  });
+
+  it("the guest-only tables (left out of the venue's export) are all in the per-event export", () => {
+    const exported = new Set<string>(EXPORTED_TABLES);
+    expect(GUEST_ONLY_EXPORT_TABLES.filter((table) => !exported.has(table))).toEqual([]);
+  });
+
+  it("the planning-only tables (the couples' private content, left out of the venue's export) are all in the per-event export", () => {
+    const exported = new Set<string>(EXPORTED_TABLES);
+    expect(PLANNING_ONLY_EXPORT_TABLES.filter((table) => !exported.has(table))).toEqual([]);
   });
 });

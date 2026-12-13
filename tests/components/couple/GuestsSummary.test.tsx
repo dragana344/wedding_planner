@@ -120,7 +120,7 @@ describe("GuestsSummary send numbers", () => {
     expect(screen.getByRole("button", { name: "Испрати повторно" })).toBeEnabled();
   });
 
-  it("co-organizers get no send area and no request", async () => {
+  it("without canSendNumbers there is no send area and no request", async () => {
     global.fetch = vi.fn();
     render(<GuestsSummary stats={stats} />);
     await waitFor(() => expect(global.fetch).not.toHaveBeenCalled());

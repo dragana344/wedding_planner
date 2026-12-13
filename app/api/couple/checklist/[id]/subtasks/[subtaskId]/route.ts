@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { subtaskParams, subtaskUpdateBody } from "@/lib/api/schemas";
-import { toggleSubtask, deleteSubtask } from "@/lib/couple/checklist";
+import { refuseStale } from "@/lib/api/stale";
+import { toggleSubtask, updateSubtask, deleteSubtask } from "@/lib/couple/checklist";
 
 export const PATCH = withCoupleEvent(
   async ({ eventId, params, body }) => {
-    const updated = await toggleSubtask(eventId, params.id, params.subtaskId, body.is_done);
-    return NextResponse.json(updated);
+    if ("is_done" in body) {
+      return NextResponse.json(await toggleSubtask(eventId, params.id, params.subtaskId, body.is_done));
+    }
+    // Group D decision 3: a rename from an older version gets a 409 with the subtask as it is now.
+    return refuseStale(async () => NextResponse.json(await updateSubtask(eventId, params.id, params.subtaskId, body.title, body.updated_at)));
   },
   { feature: "checklist", params: subtaskParams, body: subtaskUpdateBody, fallbackError: "Не успеа ажурирањето на подзадачата." },
 );

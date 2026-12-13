@@ -3,6 +3,18 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { unitTestFiles } from "./vitest.config";
 
+// The reminders cron handles every due reminder in the database, so a file that
+// runs it would claim another file's reminders mid-test. These run after all the
+// others, one at a time.
+const reminderTestFiles = [
+  "tests/supabase/0062_event_reminders.test.ts",
+  "tests/supabase/0203_reminder_follows_date.test.ts",
+  "tests/supabase/0216_reminder_heads_up.test.ts",
+  "tests/supabase/0219_reminder_resend.test.ts",
+  "tests/supabase/0223_reminder_atomic_and_delivery.test.ts",
+  "tests/supabase/entitlement_followups.test.ts",
+];
+
 // Tests that need a running local Supabase (`supabase start`). Run with
 // `npm run test:db`, which first writes .env.test.local from `supabase status`.
 export default defineConfig({
@@ -16,8 +28,21 @@ export default defineConfig({
     // keys before vitest.setup.ts fills in placeholders for anything unset.
     setupFiles: ["./vitest.db.setup.ts", "./vitest.setup.ts"],
     globals: true,
-    include: ["tests/supabase/**/*.test.ts", "tests/lib/**/*.test.ts"],
-    exclude: unitTestFiles,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "db",
+          include: ["tests/supabase/**/*.test.ts", "tests/lib/**/*.test.ts"],
+          exclude: [...unitTestFiles, ...reminderTestFiles],
+          sequence: { groupOrder: 0 },
+        },
+      },
+      {
+        extends: true,
+        test: { name: "reminders", include: reminderTestFiles, fileParallelism: false, sequence: { groupOrder: 1 } },
+      },
+    ],
     // CI: every file shares one local Supabase on a small runner. With a
     // worker per core the gateway and storage sometimes answer a request
     // with an error under the load ("invalid response from the upstream

@@ -5,10 +5,13 @@ import { getVenueAccess } from "@/lib/venue/venue-access";
 import { getVenueFeatures } from "@/lib/entitlements/server";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
 import { BlockedScreen } from "@/components/venue/BlockedScreen";
+import { BlockedSupport } from "@/components/venue/BlockedSupport";
+import { listVenueSupportTickets } from "@/lib/venue/support";
 import { PanelShell } from "@/components/venue/shell/PanelShell";
 import { getVenueBranding } from "@/lib/venue/branding";
 import { listUnseenSections } from "@/lib/venue/unseen-changes";
 import { listVenueNotifications } from "@/lib/venue/notifications";
+import { countVenueUnreadCoupleTickets } from "@/lib/support/venue-couple-tickets";
 import { errorFields, log } from "@/lib/log";
 import { onboardingStep, termsUpdatePending, venueOwnerName } from "@/lib/venue/onboarding";
 import { LEGAL_VERSION } from "@/lib/legal/facts";
@@ -28,13 +31,30 @@ export default async function VenueLayout({ children }: { children: React.ReactN
   const access = await getVenueAccess(supabase);
 
   // Admin spec D8: a blocked venue's staff get BlockedScreen, not the panel
-  // (and never /login — they *are* staff, just blocked).
-  // 0172: a scheduled deletion still shows its date there, with the owner's
-  // data export (the panel's banner and Поставки are out of reach).
+  // (and never /login — they *are* staff, just blocked). Group E decision 4:
+  // the owner's data export and the support tickets stay there (the panel's
+  // Поставки and Поддршка are out of reach). 0172: a scheduled deletion
+  // still shows its date.
   if (access.status === "blocked") {
-    // A failed lookup only hides the export form (the screen says to contact us).
-    const hasOwner = access.deletionScheduledFor ? (await venueOwnerName(access.venueId).catch(() => null)) !== null : false;
-    return <BlockedScreen reason={access.reason} deletionScheduledFor={access.deletionScheduledFor} hasOwner={hasOwner} />;
+    // A failed lookup only hides the export form / the earlier tickets.
+    const [hasOwner, tickets, unreadCoupleTickets] = await Promise.all([
+      venueOwnerName(access.venueId)
+        .then((name) => name !== null)
+        .catch(() => false),
+      listVenueSupportTickets(access.venueId).catch((err) => {
+        log("error", "blocked_venue_tickets_read_failed", { venue_id: access.venueId, ...errorFields(err) });
+        return [];
+      }),
+      countVenueUnreadCoupleTickets(access.venueId).catch(() => 0),
+    ]);
+    return (
+      <BlockedScreen
+        reason={access.reason}
+        deletionScheduledFor={access.deletionScheduledFor}
+        hasOwner={hasOwner}
+        support={<BlockedSupport tickets={tickets} unreadCoupleTickets={unreadCoupleTickets} />}
+      />
+    );
   }
   if (access.status === "none") {
     redirect("/login");
@@ -91,14 +111,24 @@ export default async function VenueLayout({ children }: { children: React.ReactN
     hasUnseenNotifications = false;
   }
 
+  // Couples' support tickets with something new for the venue (decision 7,
+  // 0206). A count only — the tickets themselves are manager only.
+  let supportBadge = 0;
+  try {
+    supportBadge = await countVenueUnreadCoupleTickets(access.venue.id);
+  } catch (err) {
+    log("error", "venue_support_badge_failed", { venue_id: access.venue.id, ...errorFields(err) });
+  }
+
   return (
     <PanelShell
       venueName={access.venue.name}
       deletionScheduledFor={venueRow?.deletion_scheduled_for ?? null}
       termsUpdatePending={termsUpdatePending(termsVersion)}
+      restriction={{ level: access.restriction ?? "none", reason: access.restrictionReason ?? null }}
       lockedFeatures={lockedFeatures}
       brand={brand}
-      badges={{ "/venue/events": eventsBadge }}
+      badges={{ "/venue/events": eventsBadge, "/venue/support": supportBadge }}
       dots={{ "/venue/notifications": hasUnseenNotifications }}
     >
       {children}

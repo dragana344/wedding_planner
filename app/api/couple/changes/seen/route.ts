@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR } from "@/lib/api/schemas";
-import { coupleChangerName, markSeen } from "@/lib/changes/server";
-import { organizerSide } from "@/lib/couple/organizer-side";
+import { coupleActorName, markSeen } from "@/lib/changes/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 const SECTIONS = ["date_time", "rooms", "menus", "guest_count", "contact", "finance", "menu_numbers", "guest_replies"] as const;
@@ -15,7 +14,7 @@ const SECTIONS = ["date_time", "rooms", "menus", "guest_count", "contact", "fina
 // string: JS dates lose microseconds.
 export const POST = withCoupleEvent(
   async ({ request, eventId, body }) => {
-    await markSeen(eventId, "couple", body.section, body.up_to, coupleChangerName(organizerSide(request)));
+    await markSeen(eventId, "couple", body.section, body.up_to, await coupleActorName(request, eventId));
     const client = createServiceRoleClient();
     let query;
     if (body.section === "menu_numbers") {

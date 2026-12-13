@@ -4,13 +4,13 @@ import { ChecklistClient } from "@/components/couple/ChecklistClient";
 import type { ChecklistItem } from "@/lib/couple/checklist";
 
 const items: ChecklistItem[] = [
-  { id: "c1", event_id: "e1", title: "Book photographer", due_date: null, is_done: false, created_at: "2026-01-01", subtasks: [] },
+  { id: "c1", event_id: "e1", title: "Book photographer", due_date: null, is_done: false, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
 ];
 const stats = { total: 1, open: 1, done: 0, overdue: 0 };
 
 describe("ChecklistClient", () => {
   it("renders the stat tile and tasks, and adds a new task", async () => {
-    const newItem = { id: "c2", event_id: "e1", title: "Send invitations", due_date: "2027-01-01", is_done: false, created_at: "2026-01-02", subtasks: [] };
+    const newItem = { id: "c2", event_id: "e1", title: "Send invitations", due_date: "2027-01-01", is_done: false, created_at: "2026-01-02", updated_at: "2026-01-01T00:00:00Z", subtasks: [] };
     global.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
       if (init?.method === "POST") {
         return { ok: true, json: async () => newItem };
@@ -77,6 +77,53 @@ describe("ChecklistClient", () => {
     await waitFor(() => expect(screen.getByText("Book photographer (booked!)")).toBeInTheDocument());
   });
 
+  it("sends the loaded updated_at with an edit, and on a 409 shows the other version and keeps the typed text", async () => {
+    const theirs = { ...items[0], title: "Нивна верзија", updated_at: "2026-02-02T00:00:00Z" };
+    const patches: Array<Record<string, unknown>> = [];
+    let refused = true;
+    global.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        patches.push(JSON.parse(init.body as string));
+        if (refused) return { ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) };
+        return { ok: true, status: 200, json: async () => ({ ...theirs, title: "Мој наслов" }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ items: [theirs], stats: { total: 1, open: 1, done: 0, overdue: 0 } }) };
+    });
+    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /измени book photographer/i }));
+    fireEvent.change(screen.getByLabelText("Наслов на задачата"), { target: { value: "Мој наслов" } });
+    fireEvent.click(screen.getByRole("button", { name: /зачувај/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Некој друг го измени ова во меѓувреме");
+    expect(alert).toHaveTextContent("Нивна верзија");
+    expect(patches[0]).toMatchObject({ title: "Мој наслов", updated_at: "2026-01-01T00:00:00Z" });
+    expect(screen.getByLabelText("Наслов на задачата")).toHaveValue("Мој наслов");
+
+    refused = false;
+    fireEvent.click(screen.getByRole("button", { name: "Задржи го моето" }));
+    await waitFor(() => expect(patches).toHaveLength(2));
+    expect(patches[1]).toMatchObject({ title: "Мој наслов", updated_at: "2026-02-02T00:00:00Z" });
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("takes their version: the form shows it and the conflict box goes away", async () => {
+    const theirs = { ...items[0], title: "Нивна верзија", updated_at: "2026-02-02T00:00:00Z" };
+    global.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") return { ok: false, status: 409, json: async () => ({ error: "x", current: theirs }) };
+      return { ok: true, status: 200, json: async () => ({ items: [theirs], stats: { total: 1, open: 1, done: 0, overdue: 0 } }) };
+    });
+    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    fireEvent.click(screen.getByRole("button", { name: /измени book photographer/i }));
+    fireEvent.change(screen.getByLabelText("Наслов на задачата"), { target: { value: "Мој наслов" } });
+    fireEvent.click(screen.getByRole("button", { name: /зачувај/i }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Земи ја нивната" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Наслов на задачата")).toHaveValue("Нивна верзија");
+  });
+
   it("deletes a task", async () => {
     global.fetch = vi.fn().mockImplementation(async (_url: string, init?: RequestInit) => {
       if (init?.method === "DELETE") {
@@ -100,7 +147,7 @@ describe("ChecklistClient", () => {
   it("deletes neither a task nor a subtask when the confirmation is cancelled", () => {
     global.fetch = vi.fn();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    const withSubtask = { ...items[0], subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03" }] };
+    const withSubtask = { ...items[0], subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03", updated_at: "2026-01-01T00:00:00Z" }] };
     render(<ChecklistClient coupleNames="Марко и Ана" initialItems={[withSubtask]} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /избриши book photographer/i }));
@@ -118,11 +165,11 @@ describe("ChecklistClient", () => {
   it("adds, toggles, and deletes a subtask under a task", async () => {
     const withSubtask = {
       ...items[0],
-      subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03" }],
+      subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03", updated_at: "2026-01-01T00:00:00Z" }],
     };
     const withToggledSubtask = {
       ...items[0],
-      subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: true, created_at: "2026-01-03" }],
+      subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: true, created_at: "2026-01-03", updated_at: "2026-01-01T00:00:00Z" }],
     };
     let currentItems = items;
     global.fetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
@@ -178,7 +225,7 @@ describe("ChecklistClient", () => {
 
   it("visually flags an overdue task", () => {
     const overdueItems = [
-      { id: "c3", event_id: "e1", title: "Confirm florist", due_date: "2020-01-01", is_done: false, created_at: "2026-01-01", subtasks: [] },
+      { id: "c3", event_id: "e1", title: "Confirm florist", due_date: "2020-01-01", is_done: false, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     const overdueStats = { total: 1, open: 1, done: 0, overdue: 1 };
     global.fetch = vi.fn();
@@ -191,7 +238,7 @@ describe("ChecklistClient", () => {
   it("shows the couple's names in the header and filters by status and search", () => {
     const mixed: ChecklistItem[] = [
       items[0],
-      { id: "c4", event_id: "e1", title: "Order cake", due_date: null, is_done: true, created_at: "2026-01-01", subtasks: [] },
+      { id: "c4", event_id: "e1", title: "Order cake", due_date: null, is_done: true, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     global.fetch = vi.fn();
     render(<ChecklistClient coupleNames="Марко и Ана" initialItems={mixed} initialStats={{ total: 2, open: 1, done: 1, overdue: 0 }} />);
@@ -229,7 +276,7 @@ describe("ChecklistClient", () => {
 
   it("links a task whose title matches a vendor category to the marketplace, pre-filtered", () => {
     const withVendorMatch: ChecklistItem[] = [
-      { id: "c5", event_id: "e1", title: "Нарачај цвеќе за црквата", due_date: null, is_done: false, created_at: "2026-01-01", subtasks: [] },
+      { id: "c5", event_id: "e1", title: "Нарачај цвеќе за црквата", due_date: null, is_done: false, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     global.fetch = vi.fn();
     render(<ChecklistClient coupleNames="Марко и Ана" initialItems={withVendorMatch} initialStats={{ total: 1, open: 1, done: 0, overdue: 0 }} />);

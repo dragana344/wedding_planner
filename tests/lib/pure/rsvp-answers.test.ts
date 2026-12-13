@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decideSharedMatch, nameFitsGuest, normalizePhone, suggestGuests } from "@/lib/couple/rsvp-match";
+import { decideSharedMatch, isStrongSuggestion, nameFitsGuest, normalizePhone, suggestGuests } from "@/lib/couple/rsvp-match";
 import {
   CHILDREN_OVER_PARTY_ERROR,
   checkPartyNumbers,
@@ -74,7 +74,7 @@ describe("decideSharedMatch (matching order)", () => {
     expect(decideSharedMatch(guests, { fullName: "Јана Јанева", phone: "075 000 000" })).toEqual({ kind: "apply", guestId: "jana", match: "exact" });
   });
 
-  it("4. nobody even loosely named so: a new guest", () => {
+  it("4. nobody even loosely named so: not on the list (\"new\"; the couple decides)", () => {
     expect(decideSharedMatch(guests, { fullName: "Петар Петровски" })).toEqual({ kind: "new" });
     expect(decideSharedMatch([], { fullName: "Петар Петровски", phone: "070 111 222" })).toEqual({ kind: "new" });
   });
@@ -151,5 +151,15 @@ describe("describeChanges (before → after)", () => {
     expect(describeChanges(null, after, menus)).toContain("Деца без оброк: 1");
     // A "no" keeps the choice (0181): only the status line.
     expect(describeChanges(before, { ...before, status: "declined" }, menus)).toEqual(["Потврден → Одбиен"]);
+  });
+});
+
+describe("which suggestion may be preselected", () => {
+  const guest = { full_name: "Петар Петровски", phone: "070 111 222" };
+  it("needs the whole name or the phone, never just a shared surname", () => {
+    expect(isStrongSuggestion("Марко Петровски", null, guest)).toBe(false);
+    expect(isStrongSuggestion("Петар", null, guest)).toBe(false);
+    expect(isStrongSuggestion("Petrovski Petar", null, guest)).toBe(true);
+    expect(isStrongSuggestion("Марко Петровски", "+389 70 111 222", guest)).toBe(true);
   });
 });

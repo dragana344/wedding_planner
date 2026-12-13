@@ -75,7 +75,7 @@ export async function GET(request: Request) {
       return NextResponse.json({
         venueName: profile.name,
         email: user?.email ?? "",
-        profile: { address: profile.address, phone: profile.phone, logoUrl: venueLogoUrl(supabase, profile.logo_path) },
+        profile: { address: profile.address, phone: profile.phone, contactEmail: profile.contact_email, website: profile.website, logoUrl: venueLogoUrl(supabase, profile.logo_path) },
         branding: branding ?? undefined,
         coupleSeatingSelfEditEnabled: seatingRow.couple_seating_self_edit_enabled as boolean,
         rsvpDeadlineDays: seatingRow.rsvp_deadline_days as number,
@@ -88,7 +88,13 @@ export async function GET(request: Request) {
 
 const settingsBody = z.discriminatedUnion("field", [
   z.object({ field: z.literal("name"), name: z.string().trim().min(1).max(NAME_MAX) }),
-  z.object({ field: z.literal("profile"), address: z.string().max(300).nullable(), phone: z.string().max(50).nullable() }),
+  z.object({
+    field: z.literal("profile"),
+    address: z.string().max(300).nullable(),
+    phone: z.string().max(50).nullable(),
+    contactEmail: z.string().max(320).nullable().optional(),
+    website: z.string().max(300).nullable().optional(),
+  }),
   z.object({ field: z.literal("brand_color"), color: z.string().max(20).nullable() }),
   z.object({ field: z.literal("layout_password"), password: z.string().min(1).max(200) }),
   // Final review finding: the shared login's own email/password went
@@ -141,7 +147,7 @@ export const PATCH = withPublic(
       await updateVenueName(venueId, body.name, client);
       await audit("venue_name_updated");
     } else if (body.field === "profile") {
-      await updateVenueProfile(venueId, { address: body.address, phone: body.phone }, client);
+      await updateVenueProfile(venueId, { address: body.address, phone: body.phone, contactEmail: body.contactEmail, website: body.website }, client);
       await audit("venue_profile_updated");
     } else if (body.field === "brand_color") {
       await updateVenueBrandColor(venueId, body.color, client);

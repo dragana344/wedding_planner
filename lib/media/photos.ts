@@ -264,3 +264,19 @@ export async function listPhotoFiles(eventId: string, before?: string): Promise<
     if ((data ?? []).length < PAGE) return files;
   }
 }
+
+/** One album file for the couple's single download; null when the id is not this event's. */
+export async function getPhotoFile(
+  eventId: string,
+  id: string,
+): Promise<{ path: string; mime: string; uploaderName: string | null; createdAt: string } | null> {
+  const { data, error } = await createServiceRoleClient()
+    .from("event_photos")
+    .select("storage_path, mime, uploader_name, created_at")
+    .eq("event_id", eventId)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return { path: data.storage_path, mime: data.mime, uploaderName: data.uploader_name, createdAt: data.created_at };
+}

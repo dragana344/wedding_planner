@@ -66,9 +66,9 @@ describe("couple login → middleware → logout", () => {
   });
 });
 
-describe("co-organizer login (A12)", () => {
-  const coUsername = "session-flow-groom";
-  const coPassword = "Groom-side-pass-1";
+describe("organizer login (0217)", () => {
+  const orgUsername = "session-flow-organizer";
+  const orgPassword = "Organizer-pass-123";
 
   async function loginAs(user: string, pass: string) {
     const res = await login(
@@ -82,26 +82,32 @@ describe("co-organizer login (A12)", () => {
     return res.cookies.get("couple_session")!.value;
   }
 
-  it("signs the co-organizer into the same event and tells the app their side", async () => {
-    const { data: id, error } = await admin.rpc("create_co_organizer", { p_event_id: eventId, p_side: "groom", p_username: coUsername, p_password: coPassword });
+  it("signs the organizer into the same event and tells the app their id", async () => {
+    const { data: id, error } = await admin.rpc("create_event_organizer", {
+      p_event_id: eventId, p_full_name: "Организатор", p_email: "org@example.com", p_phone: "", p_party: "", p_username: orgUsername, p_password: orgPassword,
+    });
     expect(error).toBeNull();
 
-    const cookie = await loginAs(coUsername, coPassword);
+    const cookie = await loginAs(orgUsername, orgPassword);
     const gated = await middleware(couplePageRequest(cookie));
     expect(gated.headers.get("x-middleware-request-x-couple-event-id")).toBe(eventId);
-    expect(gated.headers.get("x-middleware-request-x-couple-organizer-side")).toBe("groom");
+    expect(gated.headers.get("x-middleware-request-x-couple-organizer-id")).toBe(id);
 
     const { data: session } = await admin.from("couple_sessions").select("organizer_id").eq("organizer_id", id);
     expect(session).toHaveLength(1);
   });
 
-  it("gives the couple's own login no side, and ignores a side header sent by the browser", async () => {
+  it("gives the couple's own login no organizer id, and ignores organizer headers sent by the browser", async () => {
     const cookie = await loginAs(username, password);
     const request = new NextRequest("http://localhost:3000/api/couple/guests", {
-      headers: { host: "localhost:3000", cookie: `couple_session=${cookie}`, "x-couple-organizer-side": "bride" },
+      headers: {
+        host: "localhost:3000",
+        cookie: `couple_session=${cookie}`,
+        "x-couple-organizer-id": "22222222-2222-4222-8222-222222222222",
+      },
     });
     const gated = await middleware(request);
     expect(gated.headers.get("x-middleware-request-x-couple-event-id")).toBe(eventId);
-    expect(gated.headers.get("x-middleware-request-x-couple-organizer-side")).toBeNull();
+    expect(gated.headers.get("x-middleware-request-x-couple-organizer-id")).toBeNull();
   });
 });

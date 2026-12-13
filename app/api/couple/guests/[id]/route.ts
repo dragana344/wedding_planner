@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { guestUpdateBody, idParams } from "@/lib/api/schemas";
-import { updateGuest, updateGuestStatus, updateGuestSide, updateGuestInvited, setGuestMenuCounts, deleteGuest, assertGuestOnSide } from "@/lib/couple/guests";
-import { organizerSide } from "@/lib/couple/organizer-side";
-import { coupleChangerName } from "@/lib/changes/server";
+import { updateGuest, updateGuestStatus, updateGuestSide, updateGuestInvited, setGuestMenuCounts, deleteGuest, getGuest } from "@/lib/couple/guests";
+import { coupleActorName } from "@/lib/changes/server";
 import { noteNumbersChange } from "@/lib/couple/numbers-changes";
 import { trackCoupleEdit } from "@/lib/couple/rsvp-answers";
 import { refuseStale } from "@/lib/api/stale";
 
 // After a write that can move the menu numbers: flag it to the venue if they were already sent (0182).
 async function numbersMoved(request: Request, eventId: string) {
-  await noteNumbersChange(eventId, coupleChangerName(organizerSide(request)));
+  await noteNumbersChange(eventId, await coupleActorName(request, eventId));
 }
 
 export const PATCH = withCoupleEvent(
@@ -21,9 +20,6 @@ export const PATCH = withCoupleEvent(
       await numbersMoved(request, eventId);
       return NextResponse.json(guest);
     }
-    // Moving a guest between sides, editing or deleting one: a co-organizer
-    // only for their own side (recording an answer above stays open to both).
-    await assertGuestOnSide(eventId, params.id, organizerSide(request));
     if (body.type === "menus") {
       const guest = await trackCoupleEdit(eventId, params.id, () => setGuestMenuCounts(eventId, params.id, body.counts, body.no_meal_count));
       await numbersMoved(request, eventId);
@@ -38,6 +34,8 @@ export const PATCH = withCoupleEvent(
     // Group D decision 3: the plain edit made from an older version of the
     // guest gets a 409 with the guest as they are now (the quick toggles above don't check).
     return refuseStale(async () => {
+      // Only the attendance (and nothing that counts) changed: the venue's numbers did not move.
+      const before = body.attendance ? await getGuest(eventId, params.id) : null;
       const updated = await trackCoupleEdit(eventId, params.id, () =>
         updateGuest(
           eventId,
@@ -50,11 +48,13 @@ export const PATCH = withCoupleEvent(
             notes: body.notes || null,
             side: body.side || null,
             invited_party_size: body.invited_party_size,
+            ...(body.attendance ? { attendance: body.attendance } : {}),
+            ...(body.group_name !== undefined ? { group_name: body.group_name } : {}),
           },
           body.updated_at,
         ),
       );
-      await numbersMoved(request, eventId);
+      if (!before || (body.party_size ?? 1) !== before.party_size) await numbersMoved(request, eventId);
       return NextResponse.json(updated);
     });
   },
@@ -63,7 +63,6 @@ export const PATCH = withCoupleEvent(
 
 export const DELETE = withCoupleEvent(
   async ({ request, eventId, params }) => {
-    await assertGuestOnSide(eventId, params.id, organizerSide(request));
     await deleteGuest(eventId, params.id);
     await numbersMoved(request, eventId);
     return NextResponse.json({ ok: true });

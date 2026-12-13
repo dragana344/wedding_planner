@@ -258,3 +258,23 @@ describe("greetings sent with an answer that waits for the couple (0180)", () =>
     expect((await admin.from("event_greetings").select("guest_id, last_name").eq("event_id", eventId)).data).toEqual([{ guest_id: null, last_name: "" }]);
   });
 });
+
+// Every invitation asks about allergies, but the shared form starts empty: an
+// empty answer there must not wipe what the couple wrote for a listed guest.
+describe("allergies on a wedding answer", () => {
+  const note = async (id: string) => (await admin.from("event_guests").select("allergies").eq("id", id).single()).data!.allergies;
+
+  it("stores what the guest writes; the shared link keeps the note when left empty; the personal link can clear it", async () => {
+    const { eventId, slug } = await setup("Allergy", day(60), {}, { event_type: "wedding" });
+    const g = await guest(eventId, { full_name: "Ристе", allergies: "ореви" });
+
+    await submitRsvpBySlug(slug, { fullName: "Ристе", status: "confirmed", partySize: 1 });
+    expect(await note(g.id)).toBe("ореви");
+
+    await submitRsvpBySlug(slug, { fullName: "Ристе", status: "confirmed", partySize: 1, allergies: "глутен" });
+    expect(await note(g.id)).toBe("глутен");
+
+    await submitRsvpBySlug(slug, { guestToken: g.invite_token, status: "confirmed", partySize: 1, allergies: null });
+    expect(await note(g.id)).toBeNull();
+  });
+});

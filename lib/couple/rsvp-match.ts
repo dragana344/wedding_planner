@@ -35,8 +35,7 @@ export function looseNameKey(name: string): string {
 
 /**
  * The single guest whose name matches, or null when there is no match or more
- * than one: an ambiguous name must never update the wrong person, so it
- * becomes a new guest instead. An exact match (ignoring case and extra
+ * than one: an ambiguous name must never update the wrong person. An exact match (ignoring case and extra
  * spaces) wins; only when nobody matches exactly is the name compared across
  * scripts with looseNameKey.
  */
@@ -89,6 +88,7 @@ export function normalizePhone(phone: string | null | undefined): string | null 
 
 export type SharedMatch =
   | { kind: "apply"; guestId: string; match: "remembered" | "phone" | "exact" }
+  /** Nobody on the list is named so. The couple decides; no guest is added by itself. */
   | { kind: "new" }
   /** Unsure: the couple decides. `candidateIds` are the guests it could be, best first. */
   | { kind: "review"; candidateIds: string[] };
@@ -101,7 +101,8 @@ export type SharedMatch =
  *      that fits someone else, or nobody, is unsure — a phone alone never
  *      decides, so it can't be used to answer for (or find) a listed guest;
  *   3. the one guest with exactly this name (ignoring case and spaces);
- *   4. nobody even loosely (across scripts) named so: a new guest;
+ *   4. nobody even loosely (across scripts) named so: not on the list ("new"),
+ *      which also waits for the couple;
  *   5. anything else — several exact namesakes, or only a loose or
  *      cross-script match — is unsure and goes to the couple.
  * Never guesses: an answer applied to the wrong guest silently changes
@@ -146,6 +147,22 @@ export function nameFitsGuest(typed: string, guestName: string): boolean {
   return typedWords.every((w) => guestWords.has(w));
 }
 
+/**
+ * Whether a suggestion is sure enough to be preselected for the couple: the
+ * same phone, or the same whole name (across scripts, in any word order). A
+ * shared surname alone is not — one tap would overwrite a relative.
+ */
+export function isStrongSuggestion(typed: string, phone: string | null, guest: { full_name: string; phone: string | null }): boolean {
+  const norm = normalizePhone(phone);
+  if (norm && normalizePhone(guest.phone) === norm) return true;
+  const words = sortedWords(looseNameKey(typed));
+  return words !== "" && words === sortedWords(looseNameKey(guest.full_name));
+}
+
+function sortedWords(key: string): string {
+  return key.split(" ").sort().join(" ");
+}
+
 function unique(ids: string[]): string[] {
   return [...new Set(ids)];
 }
@@ -163,7 +180,8 @@ export function suggestGuests<T extends GuestMatchRow>(guests: readonly T[], ful
   const score = (g: T): number => {
     if (norm && normalizePhone(g.phone) === norm) return 4;
     if (tidyName(g.full_name) === tidy) return 3;
-    if (looseNameKey(g.full_name) === key) return 2;
+    // The same words in another order is the same name, not just a shared surname.
+    if (sortedWords(looseNameKey(g.full_name)) === sortedWords(key)) return 2;
     return looseNameKey(g.full_name)
       .split(" ")
       .some((w) => words.has(w))

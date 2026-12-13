@@ -4,6 +4,8 @@ import { listAgendaItems } from "@/lib/couple/agenda";
 import { listLocations } from "@/lib/couple/locations";
 import { getEventMenuNames, getGuestStats, listGuests } from "@/lib/couple/guests";
 import { getInvitation, getInvitationPhotoUrl } from "@/lib/couple/invitations";
+import { invitationPaletteFor } from "@/lib/couple/event-theme";
+import { getEventThemeId } from "@/lib/couple/event-theme-server";
 import { getEventMenus } from "@/lib/couple/menu";
 import { listMenuSubmissions } from "@/lib/couple/menu-submissions";
 import { sentHeadcount } from "@/lib/menu-numbers";
@@ -97,7 +99,9 @@ export async function loadKeepsake(eventId: string): Promise<KeepsakeData> {
     venueName: venue.data?.name ?? "",
     roomNames: rooms.map((r) => r.name),
     invitation: invitation
-      ? { templateId: invitation.template_id, message: invitation.message, photo: await invitationPhoto(invitation.photo_path) }
+      ? { templateId: invitation.template_id,
+          // As the guests saw it, the event's colour included.
+          paletteId: invitationPaletteFor(invitation.palette_id, await getEventThemeId(eventId).catch(() => null)), message: invitation.message, photo: await invitationPhoto(invitation.photo_path) }
       : null,
     agenda: agenda.map((a) => ({ time: a.time ? a.time.slice(0, 5) : null, title: a.title, location: a.location, notes: a.notes })),
     locations: locations.map((l) => ({ label: l.label, address: l.address, mapUrl: l.map_url })),
@@ -106,6 +110,7 @@ export async function loadKeepsake(eventId: string): Promise<KeepsakeData> {
       .map((g) => ({
         fullName: g.full_name,
         side: g.side,
+        groupName: g.group_name ?? null,
         status: g.rsvp_status,
         partySize: g.party_size,
         childrenCount: g.children_count,

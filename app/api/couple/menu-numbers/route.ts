@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, menuNumbersSendBody } from "@/lib/api/schemas";
-import { organizerSide } from "@/lib/couple/organizer-side";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { coupleReminderDue, timelineStage } from "@/lib/menu-timeline";
 import { changedSince, changesSince, currentMenuNumbers, listMenuSubmissions, sendMenuNumbers } from "@/lib/couple/menu-submissions";
-
-export const CO_ORGANIZER_SEND_ERROR = "Само главната најава на младенците може да ги испрати бројките.";
 
 export const GET = withCoupleEvent(
   async ({ eventId }) => {
@@ -47,8 +44,7 @@ export const GET = withCoupleEvent(
 );
 
 export const POST = withCoupleEvent(
-  async ({ request, eventId, body }) => {
-    if (organizerSide(request) !== null) return NextResponse.json({ error: CO_ORGANIZER_SEND_ERROR }, { status: 403 });
+  async ({ eventId, body }) => {
     return NextResponse.json(await sendMenuNumbers(eventId, body.allergy_summary, body.estimate));
   },
   { fallbackError: "Не успеа испраќањето на бројките.", invalidJsonError: INVALID_JSON_ERROR, body: menuNumbersSendBody },

@@ -8,7 +8,7 @@ import { ProposalAlreadyRespondedError } from "@/lib/seating/proposals";
 // Project A §5: the couple's side of send/approve/reject. Sending stays on
 // the existing /api/couple/seating/confirm route (coupleSeatingActionsFor's
 // `confirm`); this route lists the room's history and answers a venue-sent
-// proposal — any organizer/co-organizer may do either, no elevation gate.
+// proposal — any organizer may do either, no elevation gate.
 
 const proposalActionBody = z.object({ proposal_id: uuid, action: z.enum(["approve", "reject"]), note: z.string().max(2000).nullable().optional() });
 

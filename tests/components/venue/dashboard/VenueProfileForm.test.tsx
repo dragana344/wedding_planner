@@ -28,13 +28,35 @@ beforeEach(() => {
 describe("VenueProfileForm (B10)", () => {
   it("saves address and phone", async () => {
     render(<VenueProfileForm managerToken="owner-token" address={null} phone={null} logoUrl={null} />);
-    fireEvent.change(screen.getByLabelText("Адреса"), { target: { value: "ул. Маршал Тито 1, Радовиш" } });
+    fireEvent.change(screen.getByLabelText("Адреса", { exact: true }), { target: { value: "ул. Маршал Тито 1, Радовиш" } });
     fireEvent.change(screen.getByLabelText("Телефон"), { target: { value: "+389 70 111 222" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај профил" }));
     await waitFor(() =>
-      expect(lib.saveVenueProfile).toHaveBeenCalledWith({ address: "ул. Маршал Тито 1, Радовиш", phone: "+389 70 111 222" }, "owner-token"),
+      expect(lib.saveVenueProfile).toHaveBeenCalledWith(
+        { address: "ул. Маршал Тито 1, Радовиш", phone: "+389 70 111 222", contactEmail: "", website: "" },
+        "owner-token",
+      ),
     );
     expect(await screen.findByText("Зачувано.")).toBeInTheDocument();
+  });
+
+  it("0215: shows the saved e-mail and website, and saves edited ones", async () => {
+    render(<VenueProfileForm managerToken="owner-token" address={null} phone={null} contactEmail="info@primer.mk" website="https://primer.mk" logoUrl={null} />);
+    expect(screen.getByLabelText("Контакт е-пошта")).toHaveValue("info@primer.mk");
+    expect(screen.getByLabelText("Веб-адреса", { exact: true })).toHaveValue("https://primer.mk");
+    fireEvent.change(screen.getByLabelText("Контакт е-пошта"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Веб-адреса", { exact: true }), { target: { value: "https://novo.mk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај профил" }));
+    await waitFor(() =>
+      expect(lib.saveVenueProfile).toHaveBeenCalledWith({ address: "", phone: "", contactEmail: "", website: "https://novo.mk" }, "owner-token"),
+    );
+  });
+
+  it("0215: shows the explanation when the server refuses a bad e-mail or website", async () => {
+    lib.saveVenueProfile.mockRejectedValue(new Error("Внесете важечка е-пошта."));
+    render(<VenueProfileForm managerToken="owner-token" address={null} phone={null} logoUrl={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Зачувај профил" }));
+    expect(await screen.findByText("Внесете важечка е-пошта.")).toBeInTheDocument();
   });
 
   it("uploads a logo and shows it", async () => {

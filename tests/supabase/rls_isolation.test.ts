@@ -285,6 +285,8 @@ const CASES: TableCase[] = [
   {
     // 0119: staff read their venue's submissions; only the service role writes.
     table: "event_menu_submissions",
+    // 0210: staff may not read allergy_notes (guest names), so no select("*").
+    columns: "id, event_id, sent_by",
     key: (f) => ({ id: f.menuSubmissionId }),
     update: () => ({ seen_by: "hijacked" }),
     inserts: (_own, other) => [{ event_id: other.eventId, sent_by: "stray", counts: {}, menu_titles: {}, total: 0 }],
@@ -335,6 +337,8 @@ const CASES: TableCase[] = [
   },
   {
     table: "event_seat_assignments",
+    // 0210: staff may not read guest_name / guest_id, so no select("*").
+    columns: "id, event_id, room_id, layout_element_id, seat_number",
     key: (f) => ({ id: f.seatAssignmentId }),
     update: () => ({ guest_name: "hijacked" }),
     inserts: (own, other) => [
@@ -427,8 +431,12 @@ describe("RLS isolation (TEST-003)", () => {
     await db.connect();
     try {
       const { rows } = await db.query<{ table_name: string }>(`
-        select distinct table_name from information_schema.role_table_grants
-        where table_schema = 'public' and grantee = 'authenticated' order by 1`);
+        select table_name from information_schema.role_table_grants
+          where table_schema = 'public' and grantee = 'authenticated'
+        union
+        select table_name from information_schema.column_privileges
+          where table_schema = 'public' and grantee = 'authenticated'
+        order by 1`);
       // audit_log is select-only for staff (no CRUD to isolate); its venue
       // scoping is tested in audit_log.test.ts.
       const READ_ONLY_TESTED_ELSEWHERE = new Set(["audit_log"]);

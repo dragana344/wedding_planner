@@ -3,12 +3,34 @@
 import { todayIn } from "@/lib/date";
 
 export interface ProgramItem {
+  /** Only needed to ask for the item's photo (`/api/invite/<slug>/agenda/<id>/photo`). */
+  id?: string;
+  /** The item has a photo the viewer may see; the file's path never leaves the server. */
+  photo?: boolean;
   time: string | null;
   title: string;
   /** 0156: the place (name, address, map link) the item takes place at. */
   location: string | null;
   address: string | null;
   map_url: string | null;
+  /** 0211: 'restaurant' = every guest sees it; 'all_day' = only guests who are with the couple all day. */
+  audience?: ProgramAudience;
+}
+
+export type ProgramAudience = "restaurant" | "all_day";
+export type GuestAttendance = "all_day" | "restaurant_only";
+
+/**
+ * D4: the agenda items one guest may see. A personal link whose guest is
+ * 'all_day' sees everything; a 'restaurant_only' guest, and the shared link
+ * (`null`: nobody is known), only the 'restaurant' items. Closed by default:
+ * an unknown attendance is treated as 'restaurant_only' and an unknown audience
+ * is hidden. (A missing audience on a hand-built item is 'restaurant', the
+ * column's default; loaded items always carry it.)
+ */
+export function programFor<T extends { audience?: ProgramAudience }>(items: T[], attendance: GuestAttendance | null | undefined): T[] {
+  if (attendance === "all_day") return items;
+  return items.filter((item) => (item.audience ?? "restaurant") === "restaurant");
 }
 
 export interface ProgramLocation {
@@ -36,6 +58,33 @@ export function placesOf(items: { location: string | null; address: string | nul
     places.push({ label, address, map_url: mapUrl });
   }
   return places;
+}
+
+/**
+ * D4: the invitation as one guest may see it. The agenda is cut to the items
+ * for that guest and "Локации" is rebuilt from what is left, so a hidden item's
+ * address never leaves the server. `attendance` is null for the shared link.
+ * Done on the server, before anything reaches a client component.
+ */
+export function invitationForGuest<T extends { agenda: ProgramItem[]; locations: ProgramLocation[] }>(
+  invitation: T,
+  attendance: GuestAttendance | null | undefined,
+): T {
+  const visible = programFor(invitation.agenda, attendance);
+  // The client gets no audience: what is hidden must not be inferable from it.
+  const agenda = visible.map((item) => {
+    const rest = { ...item };
+    delete rest.audience;
+    return rest;
+  });
+  return { ...invitation, agenda, locations: placesOf(visible) };
+}
+
+/** The guest as the browser may see them: without which part of the day they attend. */
+export function inviteeForClient<T extends { attendance?: GuestAttendance }>(invitee: T): Omit<T, "attendance"> {
+  const rest = { ...invitee };
+  delete rest.attendance;
+  return rest;
 }
 
 export interface ProgramDish {

@@ -5,6 +5,8 @@ import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { errorFields, log } from "@/lib/log";
 import { autoSendWaitsForDeadline, daysUntil, timelineStage } from "@/lib/menu-timeline";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-deadline";
+import { stripAllergyNames } from "@/lib/menu-numbers";
+import { countWaitingConfirmed, holdApplies, notifyAutoSendHeld } from "@/lib/couple/menu-auto-hold";
 
 /**
  * Sends the final menu numbers for events 15 days out (or less) that the
@@ -16,7 +18,7 @@ import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-de
  *
  * A later RSVP deadline moves the send (autoSendWaitsForDeadline).
  */
-export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
+export async function runMenuAutoSend(now: Date, origin = ""): Promise<{ sent: string[]; held: string[] }> {
   const client = createServiceRoleClient();
   const today = todayIn(VENUE_TIME_ZONE, now);
   const horizon = new Date(`${today}T00:00:00Z`);
@@ -24,7 +26,7 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
 
   const { data, error } = await client
     .from("events")
-    .select("id, event_date, created_at, rsvp_deadline, venues(rsvp_deadline_days), event_menu_submissions(id)")
+    .select("id, event_date, created_at, rsvp_deadline, event_menu_submissions(id), venues(rsvp_deadline_days, restriction)")
     .is("personal_data_erased_at", null)
     .neq("status", "cancelled")
     .gte("event_date", today)
@@ -33,6 +35,7 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
   if (error) throw error;
 
   const sent: string[] = [];
+  const held: string[] = [];
   for (const event of data ?? []) {
     const submissions = event.event_menu_submissions as { id: string }[] | null;
     const stage = timelineStage({
@@ -42,13 +45,20 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
       sent: (submissions ?? []).length > 0,
     });
     if (stage !== "auto_send" || daysUntil(event.event_date, today) < 0) continue;
-    const venue = event.venues as unknown as { rsvp_deadline_days: number | null } | null;
+    const venue = event.venues as unknown as { rsvp_deadline_days: number | null; restriction: string } | null;
     const deadline = effectiveRsvpDeadline(event.event_date, event.rsvp_deadline, venue?.rsvp_deadline_days ?? DEFAULT_RSVP_DEADLINE_DAYS);
     if (autoSendWaitsForDeadline({ eventDate: event.event_date, deadline, today })) continue;
 
     try {
       const { numbers, notDone, allergyNotes, prefill, answers } = await currentMenuNumbers(event.id);
       if (numbers.menus.length === 0) continue;
+      // A "yes" still under "Да се провери" is in no count yet: wait for the couple.
+      const waiting = holdApplies(venue?.restriction) ? await countWaitingConfirmed(event.id) : 0;
+      if (waiting > 0) {
+        held.push(event.id);
+        if (origin) await notifyAutoSendHeld(event.id, waiting, origin);
+        continue;
+      }
       const estimatedTotal = notDone.length > 0 ? Object.values(prefill).reduce((a, b) => a + b, 0) : 0;
       const { data: inserted, error: insertError } = await client.rpc("insert_auto_menu_submission", {
         p_event_id: event.id,
@@ -59,7 +69,7 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
         // An auto-send means the couple never finished, so there's no couple
         // summary to speak of — only ever the raw fallback, same as a manual
         // send the couple left blank.
-        p_allergy_notes: allergyNotes.length > 0 ? allergyNotes : null,
+        p_allergy_notes: allergyNotes.length > 0 ? stripAllergyNames(allergyNotes) : null,
         p_no_meal: numbers.noMeal ?? 0,
         p_estimated_counts: notDone.length > 0 ? prefill : null,
         p_estimated_total: estimatedTotal,
@@ -72,5 +82,5 @@ export async function runMenuAutoSend(now: Date): Promise<{ sent: string[] }> {
       log("error", "menu_auto_send_failed", { event_id: event.id, ...errorFields(err) });
     }
   }
-  return { sent };
+  return { sent, held };
 }

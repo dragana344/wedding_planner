@@ -6,7 +6,8 @@ import { STATUS_OPTIONS } from "@/lib/venue/event-display";
 import { formatDen } from "@/lib/money";
 import { formatPrice } from "@/lib/venue/menu-display";
 import type { EventType, EventStatus } from "@/lib/venue/events";
-import type { SeatingMode } from "@/lib/venue/event-wizard";
+import type { SeatingMode, OrganizerParty } from "@/lib/venue/event-wizard";
+import { generateRandomPassword } from "@/lib/venue/credentials";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuTemplate, MenuItem } from "@/lib/venue/menus";
 import { LockedBanner } from "@/components/entitlements/LockedBanner";
@@ -539,52 +540,107 @@ export function PriceStep({
   );
 }
 
-export function CredentialsStep({
-  username,
-  usernameTouched,
-  password,
-  onUsernameChange,
-  onPasswordChange,
-  onGenerate,
-}: {
+/** One organizer's fields in the "Организатор" step (the same shape for the first and the optional second). */
+export interface OrganizerFieldsValue {
+  fullName: string;
+  email: string;
+  phone: string;
+  party: OrganizerParty;
   username: string;
   usernameTouched: boolean;
   password: string;
-  onUsernameChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
-  onGenerate: () => void;
+}
+
+function OrganizerFields({
+  prefix,
+  value,
+  showParty,
+  takenParty,
+  onChange,
+}: {
+  /** Element-id prefix; the first organizer keeps the original "ev-wiz-username"/"ev-wiz-password" ids. */
+  prefix: string;
+  value: OrganizerFieldsValue;
+  showParty: boolean;
+  /** The role the other organizer already has, hidden here. */
+  takenParty: OrganizerParty;
+  onChange: (patch: Partial<OrganizerFieldsValue>) => void;
 }) {
-  const passwordLength = password.length;
+  const passwordLength = value.password.length;
   return (
     <div>
-      <label className="lab-s" htmlFor="ev-wiz-username">
+      <label className="lab-s" htmlFor={`${prefix}-name`}>
+        Име и презиме <span className="req">*</span>
+      </label>
+      <input
+        id={`${prefix}-name`}
+        className="fld"
+        value={value.fullName}
+        onChange={(e) => onChange({ fullName: e.target.value })}
+        autoComplete="off"
+      />
+      <label className="lab-s" htmlFor={`${prefix}-email`} style={{ marginTop: 14, display: "block" }}>
+        Е-пошта <span className="req">*</span>
+      </label>
+      <input
+        id={`${prefix}-email`}
+        className="fld"
+        type="email"
+        value={value.email}
+        onChange={(e) => onChange({ email: e.target.value })}
+        autoComplete="off"
+      />
+      <label className="lab-s" htmlFor={`${prefix}-phone`} style={{ marginTop: 14, display: "block" }}>
+        Телефон (по желба)
+      </label>
+      <input
+        id={`${prefix}-phone`}
+        className="fld"
+        type="tel"
+        value={value.phone}
+        onChange={(e) => onChange({ phone: e.target.value })}
+        autoComplete="off"
+      />
+      {showParty ? (
+        <>
+          <label className="lab-s" htmlFor={`${prefix}-party`} style={{ marginTop: 14, display: "block" }}>
+            Улога
+          </label>
+          <select id={`${prefix}-party`} className="fld" value={value.party} onChange={(e) => onChange({ party: e.target.value as OrganizerParty })}>
+            <option value="">Без ознака</option>
+            {takenParty !== "bride" ? <option value="bride">Невеста</option> : null}
+            {takenParty !== "groom" ? <option value="groom">Младоженец</option> : null}
+          </select>
+        </>
+      ) : null}
+      <label className="lab-s" htmlFor={`${prefix}-username`} style={{ marginTop: 14, display: "block" }}>
         Корисничко име <span className="req">*</span>
       </label>
       <input
-        id="ev-wiz-username"
+        id={`${prefix}-username`}
         className="fld"
         style={{ fontFamily: "var(--data)" }}
-        value={username}
-        onChange={(e) => onUsernameChange(e.target.value)}
+        value={value.username}
+        onChange={(e) => onChange({ username: e.target.value, usernameTouched: true })}
         placeholder="пр. ivana-marko"
         autoComplete="off"
       />
       <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "5px 0 16px" }}>
-        {!usernameTouched && username ? "Предлог од името, може да се смени" : " "}
+        {!value.usernameTouched && value.username ? "Предлог од името, може да се смени" : " "}
       </p>
-      <label className="lab-s" htmlFor="ev-wiz-password">
+      <label className="lab-s" htmlFor={`${prefix}-password`}>
         Лозинка <span className="req">*</span>
       </label>
       <div style={{ display: "flex", gap: 10 }}>
         <input
-          id="ev-wiz-password"
+          id={`${prefix}-password`}
           className="fld"
           style={{ fontFamily: "var(--data)" }}
-          value={password}
-          onChange={(e) => onPasswordChange(e.target.value)}
+          value={value.password}
+          onChange={(e) => onChange({ password: e.target.value })}
           autoComplete="off"
         />
-        <button type="button" className="btn btn-ghost" onClick={onGenerate}>
+        <button type="button" className="btn btn-ghost" onClick={() => onChange({ password: generateRandomPassword() })}>
           <Icon name="wand" size="sm" /> Генерирај
         </button>
       </div>
@@ -597,6 +653,46 @@ export function CredentialsStep({
           `Најмалку ${MIN_PASSWORD_LENGTH} знаци${passwordLength ? ` (уште ${MIN_PASSWORD_LENGTH - passwordLength})` : ""}`
         )}
       </p>
+    </div>
+  );
+}
+
+/** Step "Организатор": the required first organizer and an optional second one (for a wedding: the bride and the groom). */
+export function CredentialsStep({
+  isWedding,
+  first,
+  second,
+  onFirstChange,
+  onSecondChange,
+  onAddSecond,
+  onRemoveSecond,
+}: {
+  isWedding: boolean;
+  first: OrganizerFieldsValue;
+  second: OrganizerFieldsValue | null;
+  onFirstChange: (patch: Partial<OrganizerFieldsValue>) => void;
+  onSecondChange: (patch: Partial<OrganizerFieldsValue>) => void;
+  onAddSecond: () => void;
+  onRemoveSecond: () => void;
+}) {
+  return (
+    <div>
+      <OrganizerFields prefix="ev-wiz" value={first} showParty={isWedding} takenParty={second?.party ?? ""} onChange={onFirstChange} />
+      {second ? (
+        <fieldset style={{ border: 0, borderTop: "1px solid var(--line, #e7dfcf)", margin: "22px 0 0", padding: "16px 0 0" }}>
+          <legend className="lab-s" style={{ padding: "0 8px 0 0" }}>
+            Втор организатор
+          </legend>
+          <OrganizerFields prefix="ev-wiz-o2" value={second} showParty={isWedding} takenParty={first.party} onChange={onSecondChange} />
+          <button type="button" className="btn btn-ghost" style={{ paddingLeft: 0, marginTop: 8 }} onClick={onRemoveSecond}>
+            Отстрани го вториот организатор
+          </button>
+        </fieldset>
+      ) : (
+        <button type="button" className="btn btn-ghost" style={{ paddingLeft: 0, marginTop: 18, color: "var(--gold-text)" }} onClick={onAddSecond}>
+          <Icon name="plus" size="sm" /> Додади втор организатор (по желба)
+        </button>
+      )}
     </div>
   );
 }

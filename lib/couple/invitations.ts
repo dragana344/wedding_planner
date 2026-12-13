@@ -14,6 +14,9 @@ export interface Invitation {
   event_id: string;
   template_id: string;
   message: string | null;
+  /** 0222: the couple's own font / palette on top of the template; null is the template's own. */
+  font_id?: string | null;
+  palette_id?: string | null;
   photo_path: string | null;
   public_slug: string;
   /** 0202: the version of the design and message — sent back with a save, so a stale one is refused. The photo does not move it. */
@@ -23,9 +26,12 @@ export interface Invitation {
 export interface InvitationInput {
   template_id: string;
   message: string | null;
+  /** Left out: unchanged. null: back to the template's own. */
+  font_id?: string | null;
+  palette_id?: string | null;
 }
 
-const COLUMNS = "event_id, template_id, message, photo_path, public_slug, updated_at";
+const COLUMNS = "event_id, template_id, message, font_id, palette_id, photo_path, public_slug, updated_at";
 export const INVITATION_PHOTO_BUCKET = "invitation-photos";
 const BUCKET = INVITATION_PHOTO_BUCKET;
 
@@ -175,8 +181,15 @@ export interface PublicInvitation {
   room_names: string[];
   template_id: string;
   message: string | null;
+  /** 0222: the couple's font / palette on top of the template (null: the template's own). */
+  font_id?: string | null;
+  palette_id?: string | null;
   photo_path: string | null;
-  /** A14: the programme guests see (agenda without the couple's notes). */
+  /**
+   * A14: the programme guests see (agenda without the couple's notes). As
+   * loaded it holds every item; the page narrows it for the guest with
+   * `invitationForGuest` before it reaches a client component (D4).
+   */
   agenda: ProgramItem[];
   locations: ProgramLocation[];
   /** Each of the event's menus with its dishes (A14). */
@@ -191,12 +204,46 @@ export async function getInvitationBySlug(slug: string): Promise<PublicInvitatio
   const client = createServiceRoleClient();
   const { data: invitation, error } = await client
     .from("event_invitations")
-    .select("event_id, template_id, message, photo_path")
+    .select("event_id, template_id, message, font_id, palette_id, photo_path")
     .eq("public_slug", slug)
     .maybeSingle();
   if (error) throw error;
   if (!invitation) return null;
+  return buildPublicInvitation(invitation);
+}
 
+/**
+ * The invitation exactly as guests get it, for the couple's live preview: the
+ * saved design if there is one, the default template before the first save.
+ * Narrow it with `invitationForGuest(…, null)` before it reaches the browser.
+ */
+export async function getInvitationPreviewBase(eventId: string): Promise<PublicInvitation | null> {
+  const saved = await getInvitation(eventId);
+  return buildPublicInvitation({
+    event_id: eventId,
+    template_id: saved?.template_id ?? "romantic-floral",
+    message: saved?.message ?? null,
+    font_id: saved?.font_id ?? null,
+    palette_id: saved?.palette_id ?? null,
+    photo_path: saved?.photo_path ?? null,
+  });
+}
+
+/** Where the invitation photos are served from, so the editor can show a photo as soon as it is uploaded. */
+export function getInvitationPhotoUrlPrefix(): string {
+  const { data } = createServiceRoleClient().storage.from(BUCKET).getPublicUrl("x");
+  return data.publicUrl.slice(0, -1);
+}
+
+async function buildPublicInvitation(invitation: {
+  event_id: string;
+  template_id: string;
+  message: string | null;
+  font_id: string | null;
+  palette_id: string | null;
+  photo_path: string | null;
+}): Promise<PublicInvitation | null> {
+  const client = createServiceRoleClient();
   const { data: event } = await client
     .from("events")
     .select("couple_names, event_date, start_time, event_type, venue_id, event_rooms(rooms(name))")
@@ -210,7 +257,7 @@ export async function getInvitationBySlug(slug: string): Promise<PublicInvitatio
     .filter((n): n is string => Boolean(n));
 
   const [agenda, menus, seatingEnabled, branding] = await Promise.all([
-    client.from("event_agenda_items").select("time, title, location, address, map_url").eq("event_id", invitation.event_id).order("sort_order").limit(100),
+    client.from("event_agenda_items").select("id, time, title, location, address, map_url, audience, photo_path").eq("event_id", invitation.event_id).order("sort_order").limit(100),
     getEventMenus(invitation.event_id),
     eventHasFeature(invitation.event_id, "seating"),
     getVenueBranding(event.venue_id),
@@ -222,13 +269,18 @@ export async function getInvitationBySlug(slug: string): Promise<PublicInvitatio
     start_time: event.start_time,
     event_type: event.event_type,
     agenda: agenda.data.map((item) => ({
+      id: item.id,
+      photo: Boolean(item.photo_path), // never the path itself
       time: item.time ? String(item.time).slice(0, 5) : null,
       title: item.title,
       location: item.location,
       address: item.address,
       map_url: item.map_url,
+      // Closed: anything but "restaurant" (unknown value) is hidden from restricted viewers.
+      audience: item.audience === "restaurant" ? "restaurant" : "all_day",
     })),
-    locations: placesOf(agenda.data),
+    // Safe default: places of the restaurant items only (see invitationForGuest).
+    locations: placesOf(agenda.data.filter((item) => item.audience === "restaurant")),
     menus: menus.map(({ id, name, dishes }) => ({ id, name, dishes })),
     seating_enabled: seatingEnabled,
     venue_name: venue?.name ?? "",
@@ -236,6 +288,8 @@ export async function getInvitationBySlug(slug: string): Promise<PublicInvitatio
     room_names: roomNames,
     template_id: invitation.template_id,
     message: invitation.message,
+    font_id: invitation.font_id,
+    palette_id: invitation.palette_id,
     photo_path: invitation.photo_path,
   };
 }

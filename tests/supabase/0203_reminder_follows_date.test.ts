@@ -35,7 +35,7 @@ async function moveDate(eventId: string, eventDate: string) {
 }
 
 async function row(eventId: string) {
-  const { data } = await admin.from("event_reminders").select("send_at, status, date_change_note, sent_at").eq("event_id", eventId).maybeSingle();
+  const { data } = await admin.from("event_reminders").select("send_at, status, date_change_note, sent_at, sent_count").eq("event_id", eventId).maybeSingle();
   return data ? { ...data, send_at: new Date(data.send_at).toISOString() } : null;
 }
 
@@ -143,16 +143,26 @@ describe("0203: the reminder follows the event date", () => {
     expect(await getReminder(id)).toMatchObject({ sendAt: "2099-09-05T08:00:00.000Z", isDefault: true, dateChange: null });
   });
 
-  it("leaves a sent or sending reminder alone, so nothing is sent twice", async () => {
-    const sent = await newEvent("2099-08-20");
-    await admin.from("event_reminders").insert({ event_id: sent, send_at: "2099-08-05T08:00:00Z", status: "sent", sent_at: "2099-08-05T08:05:00Z", sent_count: 7 });
+  it("leaves a sending reminder, and a sent one nobody was emailed by, alone, so nothing is sent twice", async () => {
+    const sentNobody = await newEvent("2099-08-20");
+    await admin.from("event_reminders").insert({ event_id: sentNobody, send_at: "2099-08-05T08:00:00Z", status: "sent", sent_at: "2099-08-05T08:05:00Z", sent_count: 0 });
     const sending = await newEvent("2099-08-20");
     await admin.from("event_reminders").insert({ event_id: sending, send_at: "2099-08-05T08:00:00Z", status: "sending" });
 
-    await moveDate(sent, "2099-09-20");
+    await moveDate(sentNobody, "2099-09-20");
     await moveDate(sending, "2099-09-20");
-    expect(await row(sent)).toMatchObject({ send_at: "2099-08-05T08:00:00.000Z", status: "sent", date_change_note: null });
+    expect(await row(sentNobody)).toMatchObject({ send_at: "2099-08-05T08:00:00.000Z", status: "sent", date_change_note: null });
     expect(await row(sending)).toMatchObject({ send_at: "2099-08-05T08:00:00.000Z", status: "sending", date_change_note: null });
+    const { data: due } = await admin.rpc("due_event_reminders", { p_now: "2099-09-10T08:00:00Z" });
+    expect((due as { event_id: string }[]).map((r) => r.event_id)).not.toContain(sentNobody);
+  });
+
+  it("holds a reminder that was already sent (0219): not sent again by itself", async () => {
+    const sent = await newEvent("2099-08-20");
+    await admin.from("event_reminders").insert({ event_id: sent, send_at: "2099-08-05T08:00:00Z", status: "sent", sent_at: "2099-08-05T08:05:00Z", sent_count: 7 });
+    await moveDate(sent, "2099-09-20");
+    expect(await row(sent)).toMatchObject({ send_at: "2099-09-05T08:00:00.000Z", status: "cancelled", date_change_note: "moved_after_sent", sent_count: 7 });
+    expect(await getReminder(sent)).toMatchObject({ status: "cancelled", dateChange: "moved_after_sent", sentCount: 7 });
     const { data: due } = await admin.rpc("due_event_reminders", { p_now: "2099-09-10T08:00:00Z" });
     expect((due as { event_id: string }[]).map((r) => r.event_id)).not.toContain(sent);
   });

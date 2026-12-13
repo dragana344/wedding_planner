@@ -22,11 +22,13 @@ type Outcome<O> = { data: O; audit?: Omit<AuditEntry, "actorType" | "actorId" | 
 export function adminAction<I, O>(
   schema: ZodType<I>,
   run: (input: I, ctx: AdminContext) => Promise<Outcome<O>>,
+  /** Only the first-password action: runs while the admin still has to set their password. */
+  options: { allowFirstPassword?: boolean } = {},
 ): (input: unknown) => Promise<ActionResult<O>> {
   return async (raw: unknown): Promise<ActionResult<O>> => {
     let ctx: AdminContext;
     try {
-      ctx = await requireAdmin();
+      ctx = await requireAdmin({ allowFirstPassword: options.allowFirstPassword });
     } catch (err) {
       if (err instanceof AdminAccessError) return { ok: false, error: "Потребна е админ најава." };
       throw err;

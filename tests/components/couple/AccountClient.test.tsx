@@ -17,19 +17,19 @@ beforeEach(() => {
 
 describe("AccountClient", () => {
   it("shows the username and three password fields, none of them readable", () => {
-    render(<AccountClient username="ana-i-marko" organizerSide={null} />);
+    render(<AccountClient username="ana-i-marko" />);
     expect(screen.getByRole("heading", { name: "Сметка" })).toBeInTheDocument();
     expect(screen.getByText("ana-i-marko")).toBeInTheDocument();
     expect(screen.queryByText(/Ко-организатор/)).not.toBeInTheDocument();
     for (const label of ["Тековна лозинка", "Нова лозинка", "Повторете ја новата лозинка"]) {
       expect(screen.getByLabelText(label)).toHaveAttribute("type", "password");
     }
-    expect(screen.getByText("Најмалку 10 знаци.")).toBeInTheDocument();
+    expect(screen.getAllByText("Најмалку 10 знаци.").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Смени лозинка" })).toBeDisabled();
   });
 
   it("refuses a new password under 10 characters without calling the server", () => {
-    render(<AccountClient username="ana-i-marko" organizerSide={null} />);
+    render(<AccountClient username="ana-i-marko" />);
     fill("old-password-1", "short", "short");
     submit();
     expect(screen.getByRole("alert")).toHaveTextContent("Лозинката мора да има најмалку 10 знаци.");
@@ -37,7 +37,7 @@ describe("AccountClient", () => {
   });
 
   it("refuses when the two new passwords differ, without calling the server", () => {
-    render(<AccountClient username="ana-i-marko" organizerSide={null} />);
+    render(<AccountClient username="ana-i-marko" />);
     fill("old-password-1", "brand-new-password", "brand-new-passwort");
     submit();
     expect(screen.getByRole("alert")).toHaveTextContent("Новите лозинки не се исти.");
@@ -46,7 +46,7 @@ describe("AccountClient", () => {
 
   it("shows the server's message for a wrong current password and keeps what was typed", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, json: async () => ({ error: "Тековната лозинка не е точна." }) });
-    render(<AccountClient username="ana-i-marko" organizerSide={null} />);
+    render(<AccountClient username="ana-i-marko" />);
     fill("wrong-password", "brand-new-password", "brand-new-password");
     submit();
     expect(await screen.findByRole("alert")).toHaveTextContent("Тековната лозинка не е точна.");
@@ -55,7 +55,7 @@ describe("AccountClient", () => {
   });
 
   it("sends the current and the new password, then says the other devices were signed out and empties the form", async () => {
-    render(<AccountClient username="ana-i-marko" organizerSide={null} />);
+    render(<AccountClient username="ana-i-marko" />);
     fill("old-password-1", "brand-new-password", "brand-new-password");
     submit();
     await waitFor(() =>
@@ -70,9 +70,9 @@ describe("AccountClient", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("tells a co-organizer it is their own login, and changes their own password the same way", async () => {
-    render(<AccountClient username="majka-na-nevestata" organizerSide="bride" />);
-    expect(screen.getByText("Ко-организатор — страна на невестата")).toBeInTheDocument();
+  it("tells an organizer with their own login who they are, and changes their own password the same way", async () => {
+    render(<AccountClient username="ana-petrova" access="full" organizerId="o1" fullName="Ана Петрова" />);
+    expect(screen.getByText("Организатор — Ана Петрова")).toBeInTheDocument();
     fill("co-password-123", "co-new-password-1", "co-new-password-1");
     submit();
     expect(await screen.findByRole("status")).toHaveTextContent("Лозинката е сменета. Другите уреди се одјавени.");

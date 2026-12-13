@@ -1,17 +1,26 @@
 import { headers } from "next/headers";
 import { listAgendaItems } from "@/lib/couple/agenda";
 import { getEventSummary } from "@/lib/couple/dashboard";
+import { getStepFlow } from "@/lib/couple/step-flow-server";
+import { eventHasFeature } from "@/lib/entitlements/server";
 import { AgendaClient } from "@/components/couple/AgendaClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function AgendaPage() {
   const eventId = (await headers()).get("x-couple-event-id")!;
-  const [items, summary] = await Promise.all([listAgendaItems(eventId), getEventSummary(eventId)]);
+  const [items, summary, personalLinks] = await Promise.all([
+    listAgendaItems(eventId),
+    getEventSummary(eventId),
+    eventHasFeature(eventId, "personal_invite_links"),
+  ]);
+  const flow = await getStepFlow(eventId, summary);
   return (
     <main>
       <AgendaClient
         initialItems={items}
+        flow={flow}
+        personalLinks={personalLinks}
         coupleNames={summary.couple_names}
         eventDate={summary.event_date}
         venue={{

@@ -159,7 +159,12 @@ describe("RsvpForm greeting before answering (0152)", () => {
     expect(screen.getByText(/Сакате да испратите честитка пред да одговорите/)).toBeInTheDocument();
 
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ticket: "a.b.c", sent: false }) });
-    fireEvent.change(screen.getByLabelText("Вашето име"), { target: { value: "Марија Марковска" } });
+    // The name is asked once: the RSVP form's own field, no second one.
+    expect(screen.queryByLabelText("Вашето име")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Прво внесете го вашето име");
+    expect(global.fetch).toHaveBeenCalledTimes(0);
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Марија Марковска" } });
     fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
 
     await waitFor(() =>

@@ -21,6 +21,7 @@ export const PATCH = withCoupleEvent(
           address: body.address || null,
           map_url: body.map_url?.trim() || null,
           notes: body.notes || null,
+          ...(body.audience ? { audience: body.audience } : {}),
         },
         body.updated_at,
       );

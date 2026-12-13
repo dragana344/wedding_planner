@@ -20,6 +20,8 @@ import { ManagerElevationProvider } from "./ManagerElevationContext";
 import { PasswordResetNotice } from "./PasswordResetNotice";
 import { VenueDeletionBanner } from "./VenueDeletionBanner";
 import { TermsUpdateBanner, VENUE_TERMS_HREF } from "./TermsUpdateBanner";
+import { VenueRestrictionBanner } from "./VenueRestrictionBanner";
+import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 
 const MK_MONTHS = [
   "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
@@ -58,8 +60,15 @@ export function PanelShell({
   brand,
   deletionScheduledFor,
   termsUpdatePending,
+  restriction,
   children,
 }: {
+  /**
+   * Group E decision 4: the admin's warning or read-only level and its
+   * reason. Shows VenueRestrictionBanner; read-only also hides the add forms
+   * (the API refuses the changes either way).
+   */
+  restriction?: { level: "none" | "warning" | "read_only"; reason: string | null };
   /** A newer Terms version than the venue accepted: a banner for the owner, never blocking. */
   termsUpdatePending?: boolean;
   /** 0172: when the admin-scheduled deletion of this venue runs; shows VenueDeletionBanner. */
@@ -185,10 +194,13 @@ export function PanelShell({
           </div>
         </header>
 
+        <VenueRestrictionBanner level={restriction?.level} reason={restriction?.reason} />
         <VenueDeletionBanner scheduledFor={deletionScheduledFor} />
         <TermsUpdateBanner pending={termsUpdatePending} onTermsPage={pathname === VENUE_TERMS_HREF} />
         <PasswordResetNotice />
-        {isLocked(active.feature) ? <LockedContent audience="venue">{children}</LockedContent> : children}
+        <ReadOnlyProvider value={restriction?.level === "read_only"}>
+          {isLocked(active.feature) ? <LockedContent audience="venue">{children}</LockedContent> : children}
+        </ReadOnlyProvider>
       </div>
 
       <BottomTabBar

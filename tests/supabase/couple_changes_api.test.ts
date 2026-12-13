@@ -46,14 +46,14 @@ async function change(eventId: string, section: string, side: "venue" | "couple"
   return data.id as string;
 }
 
-function req(method: string, eventId: string, body?: unknown, side?: string) {
+function req(method: string, eventId: string, body?: unknown, organizerId?: string) {
   const headers: Record<string, string> = { "x-couple-event-id": eventId };
-  if (side) headers["x-couple-organizer-side"] = side;
+  if (organizerId) headers["x-couple-organizer-id"] = organizerId;
   if (body !== undefined) headers["content-type"] = "application/json";
   return new NextRequest("http://localhost/api/couple/changes", { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
 const getChanges = async (e: string) => (await GET(req("GET", e), { params: {} })).json();
-const seen = (e: string, section: string, up_to: string, side?: string) => seenRoute(req("POST", e, { section, up_to }, side), { params: {} });
+const seen = (e: string, section: string, up_to: string, organizerId?: string) => seenRoute(req("POST", e, { section, up_to }, organizerId), { params: {} });
 
 beforeAll(async () => {
   venueId = (await admin.from("venues").insert({ name: `CoupleChanges ${Date.now()}` }).select("id").single()).data!.id;
@@ -118,9 +118,9 @@ describe("POST /api/couple/changes/seen", () => {
     expect((await seen(e, "rooms", "yesterday")).status).toBe(400);
   });
 
-  it("a co-organizer can press Видено", async () => {
-    const e = await newEvent("Ко-орг");
-    expect((await seen(e, "rooms", new Date().toISOString(), "bride")).status).toBe(200);
+  it("an organizer can press Видено", async () => {
+    const e = await newEvent("Организатор");
+    expect((await seen(e, "rooms", new Date().toISOString(), "33333333-3333-4333-8333-333333333333")).status).toBe(200);
     expect(Object.keys(await getSeen(e, "couple"))).toEqual(["rooms"]);
   });
 

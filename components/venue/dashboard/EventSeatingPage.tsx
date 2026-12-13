@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { VENUE_TIME_ZONE } from "@/lib/date";
 import { FloorPlanCanvas, PX_PER_CM, type CanvasElement, type CanvasGroup } from "./FloorPlanCanvas";
@@ -139,6 +139,7 @@ export function EventSeatingPage({
   guestCountEstimate = null,
   logoUrl = null,
   look = "venue",
+  footer = null,
 }: {
   eventId: string;
   eventName: string;
@@ -173,6 +174,8 @@ export function EventSeatingPage({
    * toolbar with drop-down menus, plan card and a Гости / Детали за маса
    * sidebar (couple-seating.css). Same actions and behaviour either way. */
   look?: "venue" | "couple";
+  /** Couple look only: shown at the very bottom of the page (the organisation steps' ВРАТИ НАЗАД / ПОНАТАМУ bar). Does not touch the editor. */
+  footer?: ReactNode;
 }) {
   const [fixedElements] = useState(initialFixedElements);
   const [layoutElements, setLayoutElements] = useState(initialLayoutElements);
@@ -1491,6 +1494,7 @@ export function EventSeatingPage({
               );
             })()
           : null}
+        {footer}
       </div>
     );
   }

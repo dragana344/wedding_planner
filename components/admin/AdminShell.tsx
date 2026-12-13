@@ -10,9 +10,9 @@ import { ADMIN_NAV, matchAdminNav } from "./nav";
 import { useDrawer } from "@/components/venue/shell/useDrawer";
 import { BottomTabBar } from "@/components/shared/BottomTabBar";
 
-const TAB_ITEMS: { href: string; label: string; badge?: "inbox" | "tasks" }[] = [
+const TAB_ITEMS: { href: string; label: string; badge?: "inbox" | "tasks" | "overdue" }[] = [
   { href: "/admin", label: "Преглед" },
-  { href: "/admin/venues", label: "Локали" },
+  { href: "/admin/venues", label: "Локали", badge: "overdue" },
   { href: "/admin/messages", label: "Пораки", badge: "inbox" },
   { href: "/admin/support", label: "Тикети", badge: "tasks" },
 ];

@@ -13,6 +13,7 @@ import {
   listFullyBookedDatesByRoom,
   PastEventError,
 } from "@/lib/venue/events";
+import { finishEventOrganizers } from "@/lib/venue/event-organizers-server";
 import { checkSpace } from "@/lib/venue/space";
 import { todayIn } from "@/lib/date";
 
@@ -923,6 +924,78 @@ describe("events data layer: past-event write lock (security review fix; decisio
     ).resolves.toBeUndefined();
     await expect(updateEventFinance(event.id, venue!.id, { total_price: 1000, deposit_paid: 200 })).resolves.toBeUndefined();
 
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+});
+
+describe("events data layer: createEvent with organizers (0217)", () => {
+  const base = {
+    event_date: "2099-10-01",
+    start_time: "18:00",
+    end_time: "23:00",
+    room_ids: [] as string[],
+    menu_template_ids: [] as string[],
+    contacts: { contact_email: "couple@example.mk", contact_phone: "070 123 456" },
+  };
+  // The API route's two steps: createEvent (throwaway shared login), then finishEventOrganizers.
+  async function createWithOrganizers(input: Parameters<typeof createEvent>[0]) {
+    const event = await createEvent(input);
+    await finishEventOrganizers(event.id, input.venue_id, input.organizers!, input.managerName ?? null, admin);
+    return event;
+  }
+  const organizer = (n: string, extra: object = {}) => ({
+    full_name: `Организатор ${n}`,
+    email: `org-${n}@example.mk`,
+    username: `org-${n}-${Date.now()}`,
+    password: "a-strong-password-1",
+    ...extra,
+  });
+
+  it("creates both organizers and retires the throwaway shared login", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Organizers Create Venue" }).select().single();
+    const bride = organizer("bride", { party: "bride", phone: "070 111 111" });
+    const groom = organizer("groom", { party: "groom" });
+    const event = await createWithOrganizers({ ...base, venue_id: venue!.id, couple_names: "Org Couple", event_type: "wedding", organizers: [bride, groom], managerName: "Менаџер" });
+
+    const { data: rows } = await admin.from("event_co_organizers").select("full_name, email, phone, party, username, access").eq("event_id", event.id).order("created_at");
+    expect(rows).toEqual([
+      { full_name: bride.full_name, email: bride.email, phone: "070 111 111", party: "bride", username: bride.username, access: "full" },
+      { full_name: groom.full_name, email: groom.email, phone: null, party: "groom", username: groom.username, access: "full" },
+    ]);
+    const { data: shared } = await admin.from("event_credentials").select("username, retired_at").eq("event_id", event.id).single();
+    expect(shared!.username).toMatch(/^shared-/);
+    expect(shared!.retired_at).not.toBeNull();
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("refuses bad organizers before creating the event", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Organizers Validation Venue" }).select().single();
+    const a = organizer("a", { party: "bride" });
+    const create = (organizers: object[]) =>
+      createEvent({ ...base, venue_id: venue!.id, couple_names: "Never Created", organizers: organizers as never });
+
+    await expect(create([])).rejects.toThrow("Додадете организатор.");
+    await expect(create([{ ...a, email: "" }])).rejects.toThrow("Внесете е-пошта.");
+    await expect(create([a, { ...organizer("b"), username: a.username.toUpperCase() }])).rejects.toThrow("различно корисничко име");
+    await expect(create([a, organizer("c", { party: "bride" })])).rejects.toThrow("Оваа улога е веќе зафатена.");
+
+    const { data: events } = await admin.from("events").select("id").eq("venue_id", venue!.id);
+    expect(events).toEqual([]);
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("removes the event again when an organizer cannot be created (username taken elsewhere)", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Organizers Compensate Venue" }).select().single();
+    const taken = organizer("taken");
+    await createWithOrganizers({ ...base, venue_id: venue!.id, couple_names: "First Couple", organizers: [taken] });
+
+    await expect(
+      createWithOrganizers({ ...base, venue_id: venue!.id, couple_names: "Second Couple", organizers: [organizer("fresh"), { ...organizer("dupe"), username: taken.username }] }),
+    ).rejects.toThrow("Корисничкото име е зафатено.");
+
+    const { data: events } = await admin.from("events").select("couple_names").eq("venue_id", venue!.id);
+    expect(events).toEqual([{ couple_names: "First Couple" }]);
     await admin.from("venues").delete().eq("id", venue!.id);
   });
 });

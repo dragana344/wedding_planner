@@ -1,5 +1,5 @@
 // One minimum password length for every password in the app: the venue's
-// sign-in, managers and the owner, couples and co-organizers. Safe to import
+// sign-in, managers and the owner, couples and organizers. Safe to import
 // from client components. The database checks the same number
 // (0034/0045/0061/0133 for couples, 0176 for managers), Supabase Auth has it
 // as minimum_password_length (supabase/config.toml), and the legal texts

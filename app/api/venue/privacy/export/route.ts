@@ -53,11 +53,10 @@ const WRONG_PASSWORD = "Неточна лозинка на сопственик�
 
 /**
  * POST: the export from BlockedScreen. A block cuts every staff capability
- * (DECISIONS.md), with one exception: when the admin has also scheduled the
- * venue's deletion (0172), the venue was told to download its data first —
- * so its owner can still export, proving who they are with the owner's
- * manager password (rate limit and lockout as an elevation). Any other
- * venue uses GET from Поставки.
+ * (DECISIONS.md) except the data export and the support tickets (group E
+ * decision 4; before it, only while a deletion was scheduled, 0172). The
+ * owner proves who they are with the owner's manager password (rate limit
+ * and lockout as an elevation). Any other venue uses GET from Поставки.
  */
 export const POST = withPublic(
   async ({ request, body }) => {
@@ -66,7 +65,7 @@ export const POST = withPublic(
 
     const supabase = await createServerSupabaseClient();
     const access = await getVenueAccess(supabase);
-    if (access.status !== "blocked" || !access.deletionScheduledFor) {
+    if (access.status !== "blocked") {
       return NextResponse.json({ error: NOT_AUTHENTICATED_ERROR }, { status: 401 });
     }
     const {

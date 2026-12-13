@@ -33,6 +33,7 @@ export function EventHeroCard({
   endTime,
   venueName,
   guestCount,
+  guestCountUpdatedAt = null,
   confirmed = null,
 }: {
   coupleNames: string;
@@ -44,6 +45,8 @@ export function EventHeroCard({
   endTime: string | null;
   venueName: string;
   guestCount: number | null;
+  /** The estimate's version when the page loaded (0225): a save over a newer one is refused. */
+  guestCountUpdatedAt?: string | null;
   /** 0181: the real count next to the typed estimate — confirmed people, and how many of them are children. */
   confirmed?: { people: number; children: number } | null;
 }) {
@@ -123,7 +126,7 @@ export function EventHeroCard({
         ) : null}
         <li>
           <Icon name="users" size="sm" className="event-hero__icon" />
-          <GuestCountInlineEdit initialValue={guestCount} />
+          <GuestCountInlineEdit initialValue={guestCount} initialUpdatedAt={guestCountUpdatedAt} />
         </li>
         {confirmed ? (
           <li>

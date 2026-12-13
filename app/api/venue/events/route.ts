@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { createEventWithCustomMenu } from "@/lib/venue/event-custom-menu";
+import { finishEventOrganizers } from "@/lib/venue/event-organizers-server";
 import { requireManagerElevation } from "@/lib/venue/manager-guard";
 import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { getVenueFeatures } from "@/lib/entitlements/server";
@@ -31,11 +32,14 @@ export const POST = withPublic(
       // The elevation check above is the real authorization now; RLS limits
       // the signed-in staff session's own writes to a few unguarded columns
       // (migration 0096), so the actual write uses the service-role client.
+      const serviceClient = createServiceRoleClient();
       const event = await createEventWithCustomMenu(
-        createServiceRoleClient(),
+        serviceClient,
         { ...input, venue_id: venueId, managerName: manager.managerName },
         customMenu ? { name: customMenu.name, itemIds: customMenu.item_ids } : null,
       );
+      // 0217: the organizers are the event's real logins (the shared one was a throwaway).
+      if (input.organizers) await finishEventOrganizers(event.id, venueId, input.organizers, manager.managerName, serviceClient);
       return NextResponse.json(event);
     } catch (err) {
       return errorResponse(err, "Настанот не можеше да се зачува.", request);

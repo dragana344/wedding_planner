@@ -2,7 +2,7 @@
 // the manager-elevation token, which the server re-checks is the owner's
 // (spec D4) — staff have no direct UPDATE on venues since 0107. Same split
 // as lib/venue/events-client.ts. No "server-only": imported from client components.
-import { isPhoneNumber, VENUE_PHONE_ERROR } from "@/lib/venue/venue-profile";
+import { venueProfileError } from "@/lib/venue/venue-profile";
 import { uploadVenuePhoto } from "@/lib/venue/photo-upload-client";
 import { reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 
@@ -30,9 +30,13 @@ export async function saveVenueName(name: string, managerToken: string | null): 
   await patch({ field: "name", name }, managerToken);
 }
 
-export async function saveVenueProfile(input: { address: string | null; phone: string | null }, managerToken: string | null): Promise<void> {
+export async function saveVenueProfile(
+  input: { address: string | null; phone: string | null; contactEmail?: string | null; website?: string | null },
+  managerToken: string | null,
+): Promise<void> {
   // Checked here too so a typo is explained without a round trip.
-  if (input.phone?.trim() && !isPhoneNumber(input.phone.trim())) throw new Error(VENUE_PHONE_ERROR);
+  const problem = venueProfileError(input);
+  if (problem) throw new Error(problem);
   await patch({ field: "profile", ...input }, managerToken);
 }
 
