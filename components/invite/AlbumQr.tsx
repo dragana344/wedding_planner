@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 
 /**
  * The end of the invitation for a guest who is coming: a QR code (and the
@@ -17,7 +16,9 @@ export function AlbumQr({ albumPath, color, mutedColor, lineColor, cardBg }: { a
     const full = `${window.location.origin}${albumPath}`;
     setUrl(full);
     let cancelled = false;
-    QRCode.toString(full, { type: "svg", margin: 1 })
+    // The qrcode library is fetched here, when the code is drawn, not with the invitation's first load.
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toString(full, { type: "svg", margin: 1 }))
       .then((out) => {
         if (!cancelled) setSvg(out);
       })

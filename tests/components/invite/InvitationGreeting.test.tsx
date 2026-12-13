@@ -74,7 +74,7 @@ describe("greeting after the RSVP (0151)", () => {
 
   it("personal link: a guest who answered earlier gets the form right away and can add a video", async () => {
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={GREETING} />);
-    expect(screen.getByText("Видео честитка (до 30 секунди, не е задолжително)")).toBeInTheDocument();
+    expect(await screen.findByText("Видео честитка (до 30 секунди, не е задолжително)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "СНИМИ ВИДЕО" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "ПРИКАЧИ ВИДЕО" })).toBeInTheDocument();
 
@@ -97,11 +97,11 @@ describe("greeting after the RSVP (0151)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Видеото е подолго од 30 секунди.");
   });
 
-  it("no video field when the package allows none; no form at all without greetings", () => {
+  it("no video field when the package allows none; no form at all without greetings", async () => {
     const { unmount } = render(
       <RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={{ ...GREETING, videoSeconds: 0 }} />,
     );
-    expect(screen.getByRole("button", { name: "Испрати честитка" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Испрати честитка" })).toBeInTheDocument();
     expect(screen.queryByText(/Видео честитка/)).not.toBeInTheDocument();
     unmount();
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} />);
@@ -112,7 +112,7 @@ describe("greeting after the RSVP (0151)", () => {
     const { unmount } = render(
       <RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={{ ...GREETING, sent: true }} />,
     );
-    expect(screen.getByText("Ви благодариме! Вашата честитка е испратена.")).toBeInTheDocument();
+    expect(await screen.findByText("Ви благодариме! Вашата честитка е испратена.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Испрати честитка" })).not.toBeInTheDocument();
     unmount();
 

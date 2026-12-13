@@ -15,7 +15,7 @@ import {
   type InvitationPhase,
 } from "@/lib/rsvp-deadline";
 import { eventAsksAllergies } from "@/lib/couple/rsvp-event-type";
-import { InvitationGreeting } from "./InvitationGreeting";
+import { InvitationGreeting } from "./LazyInvitationGreeting";
 
 const IDENTIFY_NAME_FIRST = "Прво внесете го вашето име и презиме во полето погоре.";
 const IDENTIFY_FAILED = "Нешто тргна наопаку. Обидете се повторно.";
