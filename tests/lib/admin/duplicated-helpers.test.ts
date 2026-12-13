@@ -43,7 +43,8 @@ const EMAILS: unknown[] = [
 const viaAdmin = (v: unknown) => adminUserSchemas.add.safeParse({ email: v, confirmEmail: typeof v === "string" ? v : "x" });
 const viaVenue = (v: unknown) => venueLoginSchemas.changeEmail.safeParse({ venueId: UUID, newEmail: v });
 
-function summary(r: ReturnType<typeof viaVenue>, key: string) {
+type Parsed = { success: true; data: unknown } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } };
+function summary(r: Parsed, key: string) {
   if (r.success) return { ok: true as const, value: (r.data as Record<string, unknown>)[key] };
   return { ok: false as const, issues: r.error.issues.filter((i) => i.path[0] === key).map((i) => i.message) };
 }
