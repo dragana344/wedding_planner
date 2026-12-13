@@ -18,6 +18,7 @@ vi.mock("@/lib/email", () => ({
 
 import { confirmReminder, getReminder, getReminderNotice, setReminder } from "@/lib/couple/reminders";
 import { headsUpMessage, runReminderHeadsUps } from "@/lib/couple/reminder-heads-up";
+import { addDaysToIso, todayIn } from "@/lib/date";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 let venueId: string;
@@ -79,7 +80,7 @@ async function claim(eventId: string, sendAt: string) {
   return data as boolean;
 }
 function daysFromNow(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return addDaysToIso(todayIn(), days);
 }
 
 // Event 2099-07-20: default send time 2099-07-05 10:00 Skopje (CEST) = 08:00Z; heads-up window opens 2099-07-02 08:00Z.
