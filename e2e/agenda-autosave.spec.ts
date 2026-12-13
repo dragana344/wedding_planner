@@ -37,11 +37,12 @@ async function expectPhotoServed(request: APIRequestContext, url: string, header
  * until every image on the given pages has finished (loaded or failed) and
  * the console messages before that point have been delivered, then drop the
  * local-image ones. Otherwise one that arrives after the drop fails the test
- * in the csp fixture's teardown.
+ * in the csp fixture's teardown. Bounded, because a lazy image below the
+ * fold never starts loading.
  */
 async function forgetLocalImageCsp(csp: { messages: { text: string }[] }, ...pages: Page[]) {
   for (const page of pages) {
-    await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete)).catch(() => {});
+    await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete), undefined, { timeout: 5_000 }).catch(() => {});
     await page.evaluate(() => undefined);
   }
   for (let i = csp.messages.length - 1; i >= 0; i--) {
