@@ -124,7 +124,7 @@ export type ApplyTarget = { guestId: string } | { newGuestName: string };
 
 /**
  * A shared-link "new guest" was decided on a guest list that changed since
- * (0208, RA004): someone else's answer may have just created that guest. The
+ * (0235, RA004): someone else's answer may have just created that guest. The
  * caller reads the list again and decides again.
  */
 export class StaleGuestListError extends Error {
@@ -137,7 +137,7 @@ export class StaleGuestListError extends Error {
 export type ApplyOptions = {
   /**
    * Shared link, new guest: how many guests the match was decided on. The
-   * guest is then created only if the list is unchanged (0208).
+   * guest is then created only if the list is unchanged (0235).
    */
   seenGuests?: number;
   /** Through the invitation (SEC-021's last-change time and previous status). */
@@ -199,7 +199,7 @@ export async function applyAnswer(eventId: string, target: ApplyTarget, answer: 
   return applyResult(data, error);
 }
 
-/** 0208: the shared link's new guest, created only on an unchanged guest list. */
+/** 0235: the shared link's new guest, created only on an unchanged guest list. */
 async function applySharedNewGuest(eventId: string, newGuestName: string, answer: PreparedAnswer, opts: ApplyOptions, seenGuests: number): Promise<ApplyResult> {
   const { data, error } = await createServiceRoleClient().rpc("apply_shared_new_guest_answer", {
     p_event_id: eventId,

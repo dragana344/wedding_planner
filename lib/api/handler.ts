@@ -115,7 +115,7 @@ export type CoupleEventHandlerContext<P, B = JsonBody> = PublicHandlerContext<P,
  * (`lib/entitlements/features.ts`), or a limit refusal, matched by the
  * prefix common to all three (only the number and noun after it vary).
  * Also passed through: the refusal to reopen an event whose personal data is
- * erased (0205, `EVENT_DATA_ERASED_MESSAGE` in lib/couple/access.ts).
+ * erased (0232, `EVENT_DATA_ERASED_MESSAGE` in lib/couple/access.ts).
  */
 const ENTITLEMENT_LIMIT_MESSAGE_PREFIX = "Достигнат е лимитот од ";
 

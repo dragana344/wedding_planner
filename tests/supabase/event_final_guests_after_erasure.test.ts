@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 
-// 0207: the reports' guest number for an event (event_final_guests, 0187)
+// 0234: the reports' guest number for an event (event_final_guests, 0187)
 // falls back to the confirmed guests when no menu numbers were sent. The
 // erasure (retention or request) deletes those guests, so the number is kept
 // on the event first and the report keeps showing it.
@@ -35,7 +35,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-describe("report guest number after erasure (0207)", () => {
+describe("report guest number after erasure (0234)", () => {
   it("before erasure: the confirmed guests count", async () => {
     const id = await eventWithGuests("Before", 100);
     expect(await finalGuests(id, 100)).toMatchObject({ guests: 5, source: "confirmed" });

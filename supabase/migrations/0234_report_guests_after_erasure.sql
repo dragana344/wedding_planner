@@ -1,4 +1,4 @@
--- 0207: an erased event keeps its confirmed guest count in the reports.
+-- 0234: an erased event keeps its confirmed guest count in the reports.
 --
 -- The reports' guest number (event_final_guests, 0187) is the last menu
 -- numbers sent, else the confirmed guests, else the venue's estimate. The
@@ -42,7 +42,7 @@ begin
     return false;
   end if;
 
-  -- 0207: the confirmed guests are deleted below; keep their number for the
+  -- 0234: the confirmed guests are deleted below; keep their number for the
   -- reports (event_final_guests) first. A count, not personal data.
   update events
   set confirmed_guests_at_erasure = (
@@ -160,7 +160,7 @@ as $$
     limit 1
   ) s on true
   left join lateral (
-    -- 0207: after the erasure the guests are gone; their kept count stands in.
+    -- 0234: after the erasure the guests are gone; their kept count stands in.
     select coalesce(
       (select nullif(sum(g.party_size), 0)::int
        from event_guests g

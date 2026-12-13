@@ -5,7 +5,7 @@ import { eventActionCore } from "@/lib/admin/event-actions-core";
 import { isUserFacingError } from "@/lib/api/handler";
 import { EVENT_DATA_ERASED_MESSAGE } from "@/lib/couple/access";
 
-// 0205: an event whose personal data is erased cannot be reopened, whichever
+// 0232: an event whose personal data is erased cannot be reopened, whichever
 // way its status is changed (venue full edit, venue status-only, admin).
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
@@ -30,7 +30,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-describe("reopening an event whose data is erased (0205)", () => {
+describe("reopening an event whose data is erased (0232)", () => {
   it("the database refuses any write that sets a live status, with the message the venue sees", async () => {
     const id = await cancelledEvent("Erased A", true);
     for (const status of ["preparation", "confirmed", "in_progress"]) {

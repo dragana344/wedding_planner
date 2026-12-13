@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { eventActionCore } from "@/lib/admin/event-actions-core";
 
-// 0206: the admin's access extension (couple_access_extended_until, 0170) is
+// 0233: the admin's access extension (couple_access_extended_until, 0170) is
 // never before the event date. Moving the event past it drops the extension,
 // so the normal end (event date + 6 months) applies again and the retention
 // cron cannot erase a future event.
@@ -36,7 +36,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-describe("access extension when the event date moves (0206)", () => {
+describe("access extension when the event date moves (0233)", () => {
   it("moving the event past the extension drops it: the normal 6-month end applies", async () => {
     const id = await extendedEvent("2027-05-01", "2027-12-31");
     await admin.from("events").update({ event_date: "2028-03-01" }).eq("id", id);

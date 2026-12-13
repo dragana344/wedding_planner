@@ -78,8 +78,8 @@ export const ACCESS_CLOSED_MESSAGE = "Пристапот до овој наст�
 export const COUPLE_DOWNLOADS_HREF = "/couple/download";
 
 /**
- * Refused by the database (0205) when an event whose personal data is erased
- * would be reopened. The SQL literal in 0205 is this string.
+ * Refused by the database (0232) when an event whose personal data is erased
+ * would be reopened. The SQL literal in 0232 is this string.
  */
 export const EVENT_DATA_ERASED_MESSAGE =
   "Податоците на овој настан се веќе избришани, па не може повторно да се отвори. Направете нов настан.";

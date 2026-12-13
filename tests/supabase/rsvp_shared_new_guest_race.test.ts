@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { submitRsvpBySlug } from "@/lib/couple/rsvp";
 
-// 0208: two answers through the shared link under the same new name at the
+// 0235: two answers through the shared link under the same new name at the
 // same moment make one guest, not two. The match is decided in the app
 // (lib/couple/rsvp-match.ts); the database refuses a "new guest" decided on a
 // guest list that changed since, and the app decides again.
@@ -24,7 +24,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-describe("shared-link answers under the same new name at once (0208)", () => {
+describe("shared-link answers under the same new name at once (0235)", () => {
   it("make one guest, every time", async () => {
     for (let round = 0; round < 8; round++) {
       const fullName = `Истовремен Гостин ${round}`;

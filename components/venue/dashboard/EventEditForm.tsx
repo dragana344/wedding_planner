@@ -453,7 +453,7 @@ export function EventEditForm({
   // so an event already sharing its hall stays editable for anything else.
   // The database refuses the save anyway when there is no space.
   const inactive = (s: EventStatus) => s === "cancelled" || s === "completed";
-  // 0205: said before saving a cancellation, since an erased event cannot be reopened.
+  // 0232: said before saving a cancellation, since an erased event cannot be reopened.
   const cancelWarning =
     status === "cancelled" && event.status !== "cancelled" ? (
       <p className="ev-hint" role="note" style={{ margin: "6px 0 0" }}>

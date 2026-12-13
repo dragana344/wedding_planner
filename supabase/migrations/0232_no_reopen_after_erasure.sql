@@ -1,4 +1,4 @@
--- 0205: an event whose personal data is erased cannot be reopened.
+-- 0232: an event whose personal data is erased cannot be reopened.
 --
 -- A cancelled event is erased by the retention cron the day after its couple
 -- access ends (0170, at most 30 days after the cancellation). Until now its

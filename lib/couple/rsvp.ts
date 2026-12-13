@@ -219,7 +219,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   // SEC-021: anyone with the link can answer for a listed guest (guests may
   // change their mind), so every change is recorded with what it replaced.
   // One transaction (0184): a new guest, the answer and its row together.
-  // 0208: a shared-link "new guest" is created only on the guest list it was
+  // 0235: a shared-link "new guest" is created only on the guest list it was
   // matched against; when another answer changed that list in between, the
   // list is read and the match decided again (it may now be that guest).
   const shared = !input.guestToken;

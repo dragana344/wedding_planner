@@ -1,4 +1,4 @@
--- 0208: two shared-link answers under the same new name make one guest.
+-- 0235: two shared-link answers under the same new name make one guest.
 --
 -- The shared link matches a typed name against the guest list in the app
 -- (lib/couple/rsvp-match.ts: scripts, loose name keys, phone), then calls

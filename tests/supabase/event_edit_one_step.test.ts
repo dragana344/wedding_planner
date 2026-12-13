@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { updateEvent } from "@/lib/venue/events";
 import { eventActionCore } from "@/lib/admin/event-actions-core";
 
-// 0209: the venue's event edit is one transaction (the date, rooms and menus
+// 0236: the venue's event edit is one transaction (the date, rooms and menus
 // with the self-edit switch, the type label and the RSVP deadline), and an
 // event moved later has its left-alone deadline reset to the venue's default
 // whoever moves it — the venue's edit and the admin's alike.
@@ -44,7 +44,7 @@ afterAll(async () => {
   await admin.from("venues").delete().eq("id", venueId);
 });
 
-describe("the venue's event edit in one step (0209)", () => {
+describe("the venue's event edit in one step (0236)", () => {
   it("a part that fails leaves the event as it was: no new date without the rest", async () => {
     const id = await newEvent("Атомично", "2028-05-10", null);
     const err = await updateEvent(
@@ -73,7 +73,7 @@ describe("the venue's event edit in one step (0209)", () => {
   });
 });
 
-describe("the admin's date change follows the same deadline rule (0209)", () => {
+describe("the admin's date change follows the same deadline rule (0236)", () => {
   it("moved later with a deadline now before the new default: reset", async () => {
     const id = await newEvent("Админ подоцна", "2028-05-12", "2028-04-20");
     await eventActionCore.update({ eventId: id, date: "2028-07-12", startTime: "18:00", endTime: "23:00", status: "confirmed" }, ctx);

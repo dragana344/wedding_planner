@@ -1,4 +1,4 @@
--- 0206: the admin's access extension follows the event date.
+-- 0233: the admin's access extension follows the event date.
 --
 -- couple_access_extended_until (0170) is an absolute date that the admin sets
 -- and that is never before the event date (lib/admin/event-actions-core.ts

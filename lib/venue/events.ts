@@ -693,7 +693,7 @@ export async function updateEvent(
   // added/removed ids (never a recomputed full list) means a menu linked or
   // unlinked elsewhere in between always survives the save (0124 — the
   // previous read-then-recompute-then-overwrite approach did not).
-  // 0209: the edit and its plain columns (Project A §4 self-edit switch, the
+  // 0236: the edit and its plain columns (Project A §4 self-edit switch, the
   // type label, the answer deadline of 0180) in one transaction, and the
   // deadline reset (0184) done by the database whenever the date moves.
   const { data, error } = await supabase.rpc("update_event_with_details", {
@@ -720,7 +720,7 @@ export async function updateEvent(
   const saved = data as { found: boolean; rsvp_deadline?: string | null; old_rsvp_deadline?: string | null } | null;
   if (!saved?.found) throw new EventNotFoundError();
 
-  // Reset by the database (0209), not changed by this save: the form says so.
+  // Reset by the database (0236), not changed by this save: the form says so.
   const oldDeadline = saved.old_rsvp_deadline ?? null;
   const changedBySave = input.rsvp_deadline !== undefined && input.rsvp_deadline !== oldDeadline;
   const rsvpDeadlineReset = oldDeadline !== null && (saved.rsvp_deadline ?? null) === null && !changedBySave;

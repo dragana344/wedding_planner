@@ -1,4 +1,4 @@
--- 0209: the venue's event edit is one transaction, and an event moved later
+-- 0236: the venue's event edit is one transaction, and an event moved later
 -- has its left-alone RSVP deadline reset whoever moves it.
 --
 -- 1. events_rsvp_deadline_follows_date: the 0184 rule ("moved later with its
