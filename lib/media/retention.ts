@@ -191,7 +191,7 @@ export async function runMediaRetention(
     cursor = albums[albums.length - 1].event_id;
   }
 
-  if (purgedEvents > 0) await drainStorageCleanupQueue().catch(() => {}); // the hourly cron retries
+  if (purgedEvents > 0) await drainStorageCleanupQueue().catch(() => {}); // the daily cron retries
   if (kept > 0) log("info", "media_retention_kept", { events: kept });
   if (unwarned > 0) log("warn", "media_retention_unwarned", { events: unwarned });
   return { noticed, purgedEvents, kept };

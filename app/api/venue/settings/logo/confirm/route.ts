@@ -41,7 +41,7 @@ export const POST = withPublic(
       await removeVenuePhoto(path).catch(() => {});
       throw err;
     }
-    await drainStorageCleanupQueue().catch(() => {}); // the replaced logo; the hourly cron retries on failure
+    await drainStorageCleanupQueue().catch(() => {}); // the replaced logo; the daily cron retries on failure
     // Logged for the audit trail only, same as the rest of Поставки (not shown in Известувања).
     await recordAudit({ action: "venue_logo_updated", actorType: "staff", venueId, managerName: owner.managerName });
     return NextResponse.json({ url: venueLogoUrl(client, path) });

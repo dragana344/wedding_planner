@@ -7,7 +7,7 @@ import { errorFields, log, logSecurityEvent } from "@/lib/log";
 // function (migration 0043), so it is all-or-nothing and writes its own audit
 // row in the same transaction. Storage objects cannot be deleted from SQL:
 // the function queues them, and they are removed here right away. If that
-// fails the hourly cleanup cron retries, so the DB erasure still stands.
+// fails the daily cleanup cron retries, so the DB erasure still stands.
 
 /** Placeholder written to events.couple_names by erase_event_personal_data. */
 export const ERASED_COUPLE_NAMES = "Избришани податоци";

@@ -22,7 +22,7 @@ function throwawaySharedPassword(): string {
 export async function validateNewEventOrganizers(organizers: NewEventOrganizer[]): Promise<NewEventOrganizer[]> {
   if (organizers.length < 1) throw new Error(ORGANIZERS_REQUIRED_ERROR);
   if (organizers.length > 2) throw new Error("Најмногу двајца организатори по настан.");
-  // Dynamic: schemas.ts imports this module, so a static import would be a cycle.
+  // Loaded on first use. lib/api/schemas does not import this module (checked: no path back here), so a static import would not be a cycle either.
   const { organizerCreateBody } = await import("@/lib/api/schemas");
   const parsed: NewEventOrganizer[] = [];
   for (const organizer of organizers) {

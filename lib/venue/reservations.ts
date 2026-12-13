@@ -1,4 +1,3 @@
-// lib/venue/reservations.ts
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
 import type { EventType } from "./events";

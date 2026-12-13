@@ -1,5 +1,3 @@
-// lib/api/schemas.ts
-//
 // Thin entry point: the schemas live in lib/api/schemas/<feature>.ts and are re-exported here
 // under their original names, so `import { ... } from "@/lib/api/schemas"` keeps working.
 // Do not add an index.ts to lib/api/schemas/: this file would then shadow it ambiguously.

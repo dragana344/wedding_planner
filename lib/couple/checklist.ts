@@ -1,4 +1,3 @@
-// lib/couple/checklist.ts
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { STARTER_CHECKLIST_TITLES } from "@/lib/couple/checklist-templates";

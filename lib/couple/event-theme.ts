@@ -1,4 +1,3 @@
-// lib/couple/event-theme.ts
 // The couple's colour theme: one colour picked from a few approved ones, and
 // the whole look (the couple's panel, the public invitation, the guest pages)
 // takes its shade. Pure data, no server-only, so the picker, the layout, the

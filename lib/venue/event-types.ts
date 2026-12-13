@@ -161,8 +161,9 @@ export interface CreateEventInput {
   /** 0182: set when the total came from the per-guest calculator (written right after the insert). */
   price_per_guest?: number | null;
   contracted_guests?: number | null;
-  /** Security review fix: the couple's login is created here, server-side,
-   * in the same call as the event row — create_event_credentials' direct
+  /** Legacy shared login (0217: optional once `organizers` is sent, and then
+   * ignored). Security review fix: it is created here, server-side, in the
+   * same call as the event row — create_event_credentials' direct
    * `authenticated` grant was revoked (0111) since it let any staff session
    * mint a couple login with a password of their own choosing. */
   credentials?: { username: string; password: string };

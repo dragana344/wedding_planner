@@ -1,4 +1,3 @@
-// lib/couple/menu.ts
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sortDishes, type ProgramDish } from "@/lib/couple/invitation-program";
