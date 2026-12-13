@@ -3,7 +3,7 @@
 // facts, and those facts match the running system (migrations, code and
 // docs/production). If a period or processor changes, this test fails until
 // the privacy policy, terms and DPA are updated in both languages.
-import { readFileSync } from "fs";
+import { readdirSync, readFileSync } from "fs";
 import path from "path";
 import { describe, it, expect } from "vitest";
 import { LEGAL_LAST_UPDATED, LEGAL_VERSION, PLACEHOLDERS, PROCESSORS, RETENTION_FACTS, SECURITY_FACTS } from "@/lib/legal/facts";
@@ -160,8 +160,13 @@ describe("stated facts match the system", () => {
     const managers = read("supabase/migrations/0176_password_min_and_ticket_retention.sql");
     expect(managers.match(new RegExp(`< ${MIN_PASSWORD_LENGTH} then`, "g"))).toHaveLength(2);
     expect(read("supabase/config.toml")).toContain(`minimum_password_length = ${MIN_PASSWORD_LENGTH}`);
+    // The schemas moved from one file into lib/api/schemas/*.ts behind the thin entry file: scan all of them.
+    const schemaModules = readdirSync(path.join(root, "lib/api/schemas")).filter((f) => f.endsWith(".ts")).map((f) => `lib/api/schemas/${f}`);
+    expect(schemaModules, "the schema modules were found").toContain("lib/api/schemas/primitives.ts");
+    expect(read("lib/api/schemas/primitives.ts")).toContain(".min(MIN_PASSWORD_LENGTH");
     for (const file of [
       "lib/api/schemas.ts",
+      ...schemaModules,
       "lib/admin/venue-actions-core.ts",
       "app/api/venue/settings/route.ts",
       "app/api/venue/managers/route.ts",
