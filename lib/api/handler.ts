@@ -1,5 +1,3 @@
-// lib/api/handler.ts
-//
 // Shared wrapper for App Router API route handlers. It owns the steps every
 // route used to hand-copy:
 //

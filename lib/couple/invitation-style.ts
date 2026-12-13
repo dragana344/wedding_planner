@@ -1,4 +1,3 @@
-// lib/couple/invitation-style.ts
 // The fonts and colour palettes a couple may pick for their invitation, on top
 // of the template. Pure data (no next/font, no server-only) so the couple's
 // editor, the public page, the API schema and the tests share one list.

@@ -1,4 +1,3 @@
-// app/api/couple/checklist/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { checklistCreateBody } from "@/lib/api/schemas";

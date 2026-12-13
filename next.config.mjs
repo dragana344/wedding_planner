@@ -15,9 +15,9 @@ const sentryOrigin = sentryDsn ? new URL(sentryDsn).origin : "";
 
 // Content-Security-Policy (SEC-001). script-src needs 'unsafe-inline' because
 // Next.js emits inline bootstrap scripts and we don't run a nonce
-// middleware; revisit after the Next.js upgrade (SEC-024). style-src needs it
-// for the inline style={{}} attributes used across the panels. Dev adds
-// 'unsafe-eval' for React Fast Refresh.
+// middleware (the Next.js 16 upgrade, SEC-024, did not change that; revisit
+// with nonces). style-src needs it for the inline style={{}} attributes used
+// across the panels. Dev adds 'unsafe-eval' for React Fast Refresh.
 export const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,

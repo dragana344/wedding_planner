@@ -1,4 +1,3 @@
-// lib/couple/checklist-templates.ts
 export const STARTER_CHECKLIST_TITLES: string[] = [
   "Резервирај фотограф",
   "Испрати покани",

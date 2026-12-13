@@ -82,7 +82,7 @@ export async function confirmAgendaPhotoUpload(eventId: string, itemId: string, 
     if (error) throw error;
     throw new Error(AGENDA_ITEM_GONE_ERROR);
   }
-  await drainStorageCleanupQueue().catch(() => {}); // the replaced file; the hourly cron retries on failure
+  await drainStorageCleanupQueue().catch(() => {}); // the replaced file; the daily cron retries on failure
   return data;
 }
 

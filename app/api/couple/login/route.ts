@@ -1,4 +1,3 @@
-// app/api/couple/login/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { INVALID_INPUT_ERROR, INVALID_JSON_ERROR, loginBody, parseInput } from "@/lib/api/schemas";
 import { verifyCoupleLogin } from "@/lib/couple/auth";

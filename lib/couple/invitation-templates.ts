@@ -1,4 +1,3 @@
-// lib/couple/invitation-templates.ts
 export interface InvitationTemplate {
   id: string;
   name: string;

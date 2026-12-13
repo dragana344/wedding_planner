@@ -1,4 +1,3 @@
-// lib/couple/invitations.ts
 import "server-only";
 import { randomBytes, randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -168,7 +167,7 @@ export async function confirmInvitationPhotoUpload(eventId: string, uploadPath: 
   if (moveError) throw moveError;
   const { error } = await client.from("event_invitations").update({ photo_path: finalPath }).eq("event_id", eventId);
   if (error) throw error;
-  await drainStorageCleanupQueue().catch(() => {}); // the replaced photo; the hourly cron retries on failure
+  await drainStorageCleanupQueue().catch(() => {}); // the replaced photo; the daily cron retries on failure
   return finalPath;
 }
 

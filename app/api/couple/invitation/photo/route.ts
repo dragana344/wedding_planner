@@ -1,4 +1,3 @@
-// app/api/couple/invitation/photo/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { createInvitationPhotoUpload } from "@/lib/couple/invitations";
