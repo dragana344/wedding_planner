@@ -27,13 +27,19 @@ import { getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation
 // names, venue names, and messages are routinely Macedonian Cyrillic, and a
 // latin-only font silently falls back to a generic system face for those
 // characters instead of erroring, which is easy to miss without checking.
-const cormorant = Cormorant_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });
-const marckScript = Marck_Script({ subsets: ["latin", "cyrillic"], weight: "400" });
-const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["500", "600"], style: ["italic", "normal"] });
-const ebGaramond = EB_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });
-const manrope = Manrope({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });
-const amaticSc = Amatic_SC({ subsets: ["latin", "cyrillic"], weight: ["400", "700"] });
-const caveat = Caveat({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"] });
+// preload: false — a template uses two or three of these seven families, but
+// next/font cannot tell which: the preload links come from the module graph,
+// so with the default every invitation preloaded all seven (16 files). The
+// @font-face rules (families, weights, styles, unicode-range subsets) are
+// unchanged; the browser now downloads only the faces the text on the page
+// actually uses.
+const cormorant = Cormorant_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
+const marckScript = Marck_Script({ subsets: ["latin", "cyrillic"], weight: "400", preload: false });
+const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["500", "600"], style: ["italic", "normal"], preload: false });
+const ebGaramond = EB_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
+const manrope = Manrope({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
+const amaticSc = Amatic_SC({ subsets: ["latin", "cyrillic"], weight: ["400", "700"], preload: false });
+const caveat = Caveat({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
 
 interface InvitationTheme {
   eyebrow: string;
