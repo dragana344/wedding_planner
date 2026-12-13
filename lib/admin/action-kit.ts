@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
@@ -29,5 +30,8 @@ export async function check<T = void>(p: PromiseLike<{ error: unknown; data?: T 
   if (error) throw error;
   return data as T;
 }
+
+/** The e-mail an admin types for an Auth account (a new admin, a venue's sign-in). */
+export const adminEmail = z.string({ error: "Внесете важечка е-пошта." }).trim().toLowerCase().email("Внесете важечка е-пошта.").max(320, "Е-поштата е предолга.");
 
 export const LIMIT_MSG = "Лимитот мора да е цел број од 0 до 1.000.000.";

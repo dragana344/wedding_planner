@@ -5,7 +5,7 @@ import type { AdminContext } from "@/lib/admin/guard";
 import { FEATURES, featureDef, type FeatureKey } from "@/lib/entitlements/features";
 import { regenerateEventPassword, generateRandomPassword } from "@/lib/venue/credentials";
 import { coupleAccessEnd, coupleAccessUntil } from "@/lib/couple/access";
-import { todayIn } from "@/lib/date";
+import { todayIn, isCalendarDate } from "@/lib/date";
 
 // Core logic for every event Server Action (task 3.5). Kept apart from
 // app/admin/(panel)/events/actions.ts so it can be exercised directly from a
@@ -20,14 +20,6 @@ import { todayIn } from "@/lib/date";
 // regenerate_event_password) rather than querying the couple credentials
 // table directly (tests/security/admin-static.test.ts bans that table name
 // anywhere under lib/admin).
-
-/** "2027-02-31" passes the YYYY-MM-DD pattern but is no day (Postgres would refuse it). */
-function isCalendarDate(value: string): boolean {
-  const d = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
-
-
 
 const NOT_FOUND = "Настанот не постои.";
 
