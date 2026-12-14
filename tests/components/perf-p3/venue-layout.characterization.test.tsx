@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- the mock block is shared by the characterization and steps files */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import { calls, data, names, resetWorld, run, settle } from "./world";
