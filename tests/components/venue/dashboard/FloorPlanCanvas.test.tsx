@@ -525,4 +525,27 @@ describe("FloorPlanCanvas background pan (touch)", () => {
     expect(scrollBy).toHaveBeenCalledWith(0, 40);
     expect(onSelect).toHaveBeenCalledWith(null);
   });
+
+  it("a second finger on the empty floor neither jumps the view nor ends the first finger's pan", () => {
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    scrollBy.mockClear();
+    render(
+      <div data-testid="scroller" style={{ overflowX: "auto" }}>
+        <FloorPlanCanvas widthCm={2000} heightCm={1500} elements={[table]} selectedElementId={null} onSelect={vi.fn()} onMoveEnd={vi.fn()} onResizeEnd={vi.fn()} onRotateEnd={vi.fn()} onDelete={vi.fn()} />
+      </div>,
+    );
+    const scroller = screen.getByTestId("scroller");
+    scroller.scrollLeft = 200;
+    const first = { pointerId: 1, isPrimary: true };
+    const second = { pointerId: 2, isPrimary: false };
+    const floor = screen.getByTestId("floor-plan-canvas");
+    fireEvent.pointerDown(floor, { ...first, clientX: 300, clientY: 300 });
+    fireEvent.pointerDown(floor, { ...second, clientX: 700, clientY: 600 });
+    fireEvent.pointerMove(window, { ...second, clientX: 720, clientY: 620 });
+    expect(scroller.scrollLeft).toBe(200);
+    expect(scrollBy).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { ...second, clientX: 720, clientY: 620 });
+    fireEvent.pointerMove(window, { ...first, clientX: 250, clientY: 300 });
+    expect(scroller.scrollLeft).toBe(250);
+  });
 });

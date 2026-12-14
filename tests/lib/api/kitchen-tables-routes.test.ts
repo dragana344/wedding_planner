@@ -37,12 +37,12 @@ function fakeStaffClient() {
     return c;
   };
   return {
-    rpc: async (fn: string) => {
+    rpc: (fn: string) => {
       upstream.calls.push(fn);
-      if (fn === "event_kitchen_seats") return { data: SEAT_ROWS, error: null };
-      if (fn === "event_kitchen_allergies") return { data: [{ allergy_text: "без глутен", total_count: 2, unseated_count: 1 }], error: null };
-      if (fn === "event_room_tables_for_staff") return { data: [{ element_id: "t1", label: null, ord: 1, capacity: 8 }], error: null };
-      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+      if (fn === "event_kitchen_seats") return chain({ data: SEAT_ROWS, error: null });
+      if (fn === "event_kitchen_allergies") return chain({ data: [{ allergy_text: "без глутен", total_count: 2, unseated_count: 1 }], error: null });
+      if (fn === "event_room_tables_for_staff") return chain({ data: [{ element_id: "t1", label: null, ord: 1, capacity: 8 }], error: null });
+      return chain({ data: null, error: { message: `unexpected rpc ${fn}` } });
     },
     from: (table: string) => {
       upstream.calls.push(`from:${table}`);

@@ -139,7 +139,7 @@ export default async function CoupleDashboardPage() {
         {deadlineText ? (
           <p className="ev-hint" style={{ margin: "0 0 16px" }}>
             {deadlineText}{" "}
-            <Link href="/couple/guests" style={{ color: "#8a6a22" }}>
+            <Link href="/couple/guests" style={{ color: "#8a6a22", fontWeight: 700 }}>
               Гости →
             </Link>
           </p>
