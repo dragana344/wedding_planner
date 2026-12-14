@@ -217,6 +217,15 @@ describe("support tickets: a couple's ticket goes to the venue first (0206)", ()
     expect(await flags(ticket.id)).toMatchObject({ status: "in_progress", venue_unread: true, awaiting_admin: false });
   });
 
+  it("the venue closing an already closed ticket again keeps when it was closed (the 6-month purge counts from it)", async () => {
+    const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Двапати затворено", description: "Детали" });
+    await setVenueCoupleTicketStatus(venueId, ticket.id, "done");
+    await admin.from("support_tickets").update({ resolved_at: "2026-01-01T00:00:00+00:00" }).eq("id", ticket.id);
+    expect(await setVenueCoupleTicketStatus(venueId, ticket.id, "done")).toMatchObject({ ok: true, ticket: { status: "done" } });
+    const row = (await admin.from("support_tickets").select("resolved_at").eq("id", ticket.id).single()).data!;
+    expect(new Date(row.resolved_at!).toISOString()).toBe("2026-01-01T00:00:00.000Z");
+  });
+
   it("forwarding: the admin sees it as new ('препратено'), the venue still reads and answers but no longer sets the status", async () => {
     const ticket = await submitCoupleSupportTicket(eventId, { name: "Ана", problem: "Препрати", description: "Детали" });
     const forwarded = await forwardCoupleTicket(venueId, ticket.id, "Горан");

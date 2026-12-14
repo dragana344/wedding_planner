@@ -216,6 +216,8 @@ export async function setVenueCoupleTicketStatus(venueId: string, ticketId: stri
   const current = await findTicket(venueId, ticketId);
   if (!current) return NOT_FOUND;
   if (current.routing !== "venue") return FORWARDED;
+  // Closing a closed ticket again keeps its resolved_at, which the 6-month purge counts from.
+  if (current.status === status) return { ok: true, ticket: current };
   const { error } = await db()
     .from("support_tickets")
     .update({ status, resolved_at: status === "done" ? new Date().toISOString() : null })
