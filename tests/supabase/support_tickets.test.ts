@@ -12,6 +12,7 @@ import {
   replyAsVenue,
   setVenueCoupleTicketStatus,
 } from "@/lib/support/venue-couple-tickets";
+import { todayIn } from "@/lib/date";
 
 const requireAdmin = vi.fn(async () => ({ adminUserId: "a", requestId: null }));
 vi.mock("@/lib/admin/guard", () => ({ requireAdmin }));
@@ -26,6 +27,39 @@ let otherVenueId: string;
 let eventId: string;
 let adminUserId: string;
 const ctx = () => ({ adminUserId, requestId: null });
+
+/** What the inbox badge counts outside this file's venue. */
+async function othersInInbox(): Promise<number> {
+  const [contacts, tickets, stale, own] = await Promise.all([
+    admin.from("contact_submissions").select("id", { count: "exact", head: true }).eq("status", "new"),
+    admin.from("support_tickets").select("id", { count: "exact", head: true }).eq("awaiting_admin", true).neq("venue_id", venueId),
+    admin.rpc("admin_stale_venue_ticket_ids", { p_today: todayIn() }),
+    admin.from("support_tickets").select("id").eq("venue_id", venueId),
+  ]);
+  for (const res of [contacts, tickets, stale, own]) if (res.error) throw res.error;
+  const ownIds = new Set(own.data!.map((t) => t.id));
+  return contacts.count! + tickets.count! + (stale.data as string[]).filter((id) => !ownIds.has(id)).length;
+}
+
+/**
+ * This file's own share of the inbox badge. The badge covers the whole
+ * platform and other test files write to it in parallel, so a reading counts
+ * only when nothing of theirs changed around it, and three in a row must agree
+ * (a row of theirs can come and go within one reading).
+ */
+async function ownInboxBadge(): Promise<number> {
+  let last: number | null = null;
+  let agreeing = 0;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const before = await othersInInbox();
+    const { inbox } = await getAdminBadgeCounts(adminUserId);
+    if ((await othersInInbox()) !== before) continue;
+    agreeing = inbox - before === last ? agreeing + 1 : 1;
+    last = inbox - before;
+    if (agreeing === 3) return last;
+  }
+  throw new Error("Gave up: the other tickets and messages never stopped changing");
+}
 
 beforeAll(async () => {
   venueId = (await admin.from("venues").insert({ name: `Support Venue ${stamp}` }).select("id").single()).data!.id;
@@ -311,11 +345,11 @@ describe("support tickets: a couple's ticket goes to the venue first (0206)", ()
     const listed = (await listInbox({ routing: "stale" })).map((r) => r.id);
     expect(listed).toContain(waiting.id);
     for (const t of [answered, closed, fresh]) expect(listed).not.toContain(t.id);
-    const before = await getAdminBadgeCounts(adminUserId);
+    const before = await ownInboxBadge();
     await replyAsVenue(venueId, waiting.id, "Извинете за доцнењето.", "Горан");
     await admin.from("support_tickets").update({ last_message_at: old }).eq("id", waiting.id);
     expect((await listInbox({ routing: "stale" })).map((r) => r.id)).not.toContain(waiting.id);
-    expect((await getAdminBadgeCounts(adminUserId)).inbox).toBeLessThanOrEqual(before.inbox - 1);
+    expect(await ownInboxBadge()).toBe(before - 1);
   });
 
   it("the database refuses a venue's own ticket routed to a venue, and a venue reply without a name", async () => {
@@ -348,7 +382,10 @@ describe("support tickets: the admin inbox", () => {
     expect((await listInbox({ source: "couple" })).every((r) => r.source === "couple")).toBe(true);
     expect((await listInbox({ status: "done" })).every((r) => r.status === "done")).toBe(true);
     // An unknown filter value falls back to "all" rather than matching nothing.
-    expect((await listInbox({ source: "bogus", status: "bogus" })).length).toBe(all.length);
+    // Compared on this file's own rows: other test files add theirs in parallel.
+    // Sorted by id: some share one activity time, and their order is not promised.
+    const ownIds = (rows: typeof all) => rows.filter((r) => r.venueName === `Support Venue ${stamp}` || r.from === `Inbox Sender ${stamp}`).map((r) => r.id).sort();
+    expect(ownIds(await listInbox({ source: "bogus", status: "bogus" }))).toEqual(ownIds(all));
 
     await admin.from("contact_submissions").delete().eq("name", `Inbox Sender ${stamp}`);
   });
@@ -366,11 +403,11 @@ describe("support tickets: the admin inbox", () => {
   });
 
   it("the inbox badge counts new public messages plus tickets waiting for an answer", async () => {
-    const before = await getAdminBadgeCounts(adminUserId);
+    const before = await ownInboxBadge();
     const ticket = await submitVenueSupportTicket(venueId, { name: "Марко", problem: "Брои", description: "Детали" });
-    expect((await getAdminBadgeCounts(adminUserId)).inbox).toBe(before.inbox + 1);
+    expect(await ownInboxBadge()).toBe(before + 1);
     await supportTicketActionCore.reply({ id: ticket.id, body: "Одговор" }, ctx());
-    expect((await getAdminBadgeCounts(adminUserId)).inbox).toBe(before.inbox);
+    expect(await ownInboxBadge()).toBe(before);
   });
 
   it("refuses the inbox when the admin guard refuses", async () => {
