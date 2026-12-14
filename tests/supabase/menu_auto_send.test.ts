@@ -291,6 +291,39 @@ describe("runMenuAutoSend and answers still under 'Да се провери'", (
     }
   });
 
+  it("tells the couple only after a later RSVP deadline: until then the deadline holds the numbers", async () => {
+    const e = await newEvent("Покасен рок", 10);
+    await guest(e, "Ана", "confirmed", { [menuA]: 2 });
+    await waiting(e, "confirmed");
+    const titles = async () => (await listCoupleNotifications(e)).map((n) => n.title);
+    const setDeadline = async (daysAway: number) => {
+      const { error } = await admin.from("events").update({ rsvp_deadline: inDays(daysAway) }).eq("id", e);
+      if (error) throw error;
+    };
+
+    for (const daysAway of [3, 0]) {
+      await setDeadline(daysAway);
+      expect(await titles()).not.toContain(AUTO_SEND_HELD_TITLE);
+      // The answer itself is still pointed out.
+      expect(await titles()).toContain("Да се провери: 1 одговор");
+    }
+    await setDeadline(-1);
+    expect(await titles()).toContain(AUTO_SEND_HELD_TITLE);
+  });
+
+  it("follows the venue's own deadline days when the event has no date of its own", async () => {
+    const e = await newEvent("Рок од салата", 10);
+    await waiting(e, "confirmed");
+    const { error } = await admin.from("venues").update({ rsvp_deadline_days: 5 }).eq("id", venueId);
+    if (error) throw error;
+    try {
+      expect((await listCoupleNotifications(e)).map((n) => n.title)).not.toContain(AUTO_SEND_HELD_TITLE);
+    } finally {
+      await admin.from("venues").update({ rsvp_deadline_days: 15 }).eq("id", venueId);
+    }
+    expect((await listCoupleNotifications(e)).map((n) => n.title)).toContain(AUTO_SEND_HELD_TITLE);
+  });
+
   it("does not wait for a 'no': it changes nobody who is coming", async () => {
     const e = await newEvent("Не доаѓа", 10);
     await guest(e, "Ана", "confirmed", { [menuA]: 2 });
