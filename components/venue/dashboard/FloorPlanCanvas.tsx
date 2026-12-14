@@ -248,6 +248,7 @@ export function FloorPlanCanvas({
   onToggleSelect,
   groups = [],
   zoom = 1,
+  parentScale = 1,
   watermarkUrl = null,
   selectionTone = "dark",
 }: {
@@ -266,6 +267,9 @@ export function FloorPlanCanvas({
   groups?: CanvasGroup[];
   /** Display scale (B4 zoom buttons); geometry stays in centimetres. */
   zoom?: number;
+  /** The CSS scale a parent puts on the whole canvas. Nothing is drawn with it;
+   * it only turns pointer distances on screen into centimetres. */
+  parentScale?: number;
   /** Project C: the venue's own logo, faint behind the floor plan. */
   watermarkUrl?: string | null;
   /** Outline of the selected element: near-black (venue) or gold (couple). */
@@ -273,6 +277,7 @@ export function FloorPlanCanvas({
 }) {
   const selectedStroke = selectionTone === "gold" ? "#c9a24a" : "#171717";
   const pxPerCm = PX_PER_CM * zoom;
+  const screenPxPerCm = pxPerCm * parentScale;
 
   // Touch: the svg is touch-none (drags need every pointer move), so a finger
   // on the empty floor pans instead — the plan's scroll box sideways, the
@@ -334,8 +339,8 @@ export function FloorPlanCanvas({
         return;
       }
 
-      const dxCm = (e.clientX - drag.startClientX) / pxPerCm;
-      const dyCm = (e.clientY - drag.startClientY) / pxPerCm;
+      const dxCm = (e.clientX - drag.startClientX) / screenPxPerCm;
+      const dyCm = (e.clientY - drag.startClientY) / screenPxPerCm;
 
       let next: LiveGeometry;
       if (drag.mode === "move") {
@@ -387,7 +392,7 @@ export function FloorPlanCanvas({
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
     };
-  }, [elements, widthCm, heightCm, onMoveEnd, onResizeEnd, onRotateEnd, pxPerCm]);
+  }, [elements, widthCm, heightCm, onMoveEnd, onResizeEnd, onRotateEnd, screenPxPerCm]);
 
   function startMove(el: CanvasElement, e: React.PointerEvent) {
     e.stopPropagation();
@@ -432,8 +437,8 @@ export function FloorPlanCanvas({
     if (el.locked) return;
     const svgRect = canvasRef.current?.getBoundingClientRect();
     if (!svgRect) return;
-    const centerPageX = svgRect.left + (el.x_cm + el.width_cm / 2) * pxPerCm;
-    const centerPageY = svgRect.top + (el.y_cm + el.height_cm / 2) * pxPerCm;
+    const centerPageX = svgRect.left + (el.x_cm + el.width_cm / 2) * screenPxPerCm;
+    const centerPageY = svgRect.top + (el.y_cm + el.height_cm / 2) * screenPxPerCm;
     const startAngleDeg = (Math.atan2(e.clientY - centerPageY, e.clientX - centerPageX) * 180) / Math.PI;
     dragRef.current = {
       mode: "rotate",

@@ -164,5 +164,5 @@ export function useRoomViewport({
     </div>
   );
 
-  return { logoUrl, refit, controls, frame };
+  return { zoom, logoUrl, refit, controls, frame };
 }
