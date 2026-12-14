@@ -280,6 +280,58 @@ describe("FloorPlanCanvas", () => {
     expect(onMoveEnd).toHaveBeenCalledWith("t1", 200, 200);
   });
 
+  // Same start for all three handles; finger 1 ends 40px right, 40px down of where it began.
+  it.each([
+    ["element", "onMoveEnd", ["t1", 200, 200]],
+    ["resize", "onResizeEnd", ["t1", 250, 250]],
+    ["rotate", "onRotateEnd", ["t1", 45]],
+  ] as const)("a second finger neither moves nor drops what the first one holds (%s)", (handle, save, saved) => {
+    const callbacks = renderCanvas({ selectedElementId: "t1", elements: [table, { ...table, id: "t2", x_cm: 900 }] });
+    const svg = screen.getByTestId("floor-plan-canvas");
+    const first = { pointerId: 1, isPrimary: true };
+    const second = { pointerId: 2, isPrimary: false };
+    fireEvent.pointerDown(screen.getByTestId(`floor-plan-${handle}-t1`), { ...first, clientX: 110, clientY: 70 });
+    fireEvent.pointerMove(window, { ...first, clientX: 130, clientY: 90 });
+    const held = svg.innerHTML;
+    callbacks.onSelect.mockClear();
+
+    // On the empty floor, then on another table.
+    for (const target of [svg, screen.getByTestId("floor-plan-element-t2")]) {
+      fireEvent.pointerDown(target, { ...second, clientX: 500, clientY: 400 });
+      fireEvent.pointerMove(window, { ...second, clientX: 520, clientY: 430 });
+      fireEvent.pointerUp(window, second);
+    }
+    expect(svg.innerHTML).toBe(held);
+    expect(callbacks.onSelect).not.toHaveBeenCalled();
+    expect(callbacks[save]).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(window, handle === "rotate" ? { ...first, clientX: 110, clientY: 110 } : { ...first, clientX: 150, clientY: 110 });
+    fireEvent.pointerUp(window, first);
+    expect(callbacks[save].mock.calls).toEqual([saved]);
+  });
+
+  it("a second finger on the delete badge does not delete the table being dragged", () => {
+    const { onDelete, onMoveEnd } = renderCanvas({ selectedElementId: "t1" });
+    fireEvent.pointerDown(screen.getByTestId("floor-plan-element-t1"), { pointerId: 1, isPrimary: true, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 340, clientY: 340 });
+    fireEvent.pointerDown(screen.getByTestId("floor-plan-delete-t1"), { pointerId: 2, isPrimary: false });
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    expect(onDelete).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    expect(onMoveEnd.mock.calls).toEqual([["t1", 200, 200]]);
+  });
+
+  it("a drag whose end never arrived does not block the next one", () => {
+    const { onMoveEnd } = renderCanvas();
+    const el = screen.getByTestId("floor-plan-element-t1");
+    fireEvent.pointerDown(el, { pointerId: 1, isPrimary: true, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 310, clientY: 310 });
+    fireEvent.pointerDown(el, { pointerId: 5, isPrimary: true, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 5, clientX: 340, clientY: 340 });
+    fireEvent.pointerUp(window, { pointerId: 5 });
+    expect(onMoveEnd.mock.calls).toEqual([["t1", 200, 200]]);
+  });
+
   it("applies a rotation transform to an element's shape group", () => {
     const rotated: CanvasElement = { ...table, id: "t4", rotationDeg: 45 };
     renderCanvas({ elements: [rotated] });

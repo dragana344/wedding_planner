@@ -325,7 +325,7 @@ export function FloorPlanCanvas({
   useEffect(() => {
     function handlePointerMove(e: PointerEvent) {
       const drag = dragRef.current;
-      if (!drag) return;
+      if (!drag || drag.pointerId !== e.pointerId) return;
       const el = elements.find((candidate) => candidate.id === drag.id);
       if (!el) return;
 
@@ -361,9 +361,9 @@ export function FloorPlanCanvas({
       setLiveGeometry(next);
     }
 
-    function handlePointerUp() {
+    function handlePointerUp(e: PointerEvent) {
       const drag = dragRef.current;
-      if (!drag) return;
+      if (!drag || drag.pointerId !== e.pointerId) return;
       if (drag.mode === "rotate") {
         const current = liveRotationRef.current;
         if (current && current.id === drag.id) {
@@ -407,8 +407,15 @@ export function FloorPlanCanvas({
     };
   }, [elements, widthCm, heightCm, onMoveEnd, onResizeEnd, onRotateEnd, screenPxPerCm]);
 
+  // A second finger (or a palm) while the first one drags. A primary pointer is
+  // never one: it starts over, so a drag whose end got lost cannot block the plan.
+  function isExtraTouch(e: React.PointerEvent): boolean {
+    return dragRef.current !== null && !e.isPrimary;
+  }
+
   function startMove(el: CanvasElement, e: React.PointerEvent) {
     e.stopPropagation();
+    if (isExtraTouch(e)) return;
     onSelect(el.id);
     if (el.locked) return;
     dragRef.current = {
@@ -426,6 +433,7 @@ export function FloorPlanCanvas({
 
   function startResize(el: CanvasElement, e: React.PointerEvent) {
     e.stopPropagation();
+    if (isExtraTouch(e)) return;
     onSelect(el.id);
     dragRef.current = {
       mode: "resize",
@@ -448,6 +456,7 @@ export function FloorPlanCanvas({
 
   function startRotate(el: CanvasElement, e: React.PointerEvent) {
     e.stopPropagation();
+    if (isExtraTouch(e)) return;
     onSelect(el.id);
     if (el.locked) return;
     const svgRect = canvasRef.current?.getBoundingClientRect();
@@ -486,6 +495,7 @@ export function FloorPlanCanvas({
       width={widthCm * pxPerCm}
       height={heightCm * pxPerCm}
       onPointerDown={(e) => {
+        if (isExtraTouch(e)) return;
         if (mode === "edit") onSelect(null);
         // Only the bare floor pans; elements stop propagation themselves.
         panRef.current = { x: e.clientX, y: e.clientY, scroller: scrollParent(canvasRef.current?.parentElement ?? null) };
@@ -700,6 +710,7 @@ export function FloorPlanCanvas({
                   style={{ cursor: "pointer" }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
+                    if (isExtraTouch(e)) return;
                     onDelete(el.id);
                   }}
                 />
