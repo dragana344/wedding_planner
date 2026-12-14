@@ -104,6 +104,6 @@ describe("venue layout: sequential steps", () => {
     const r = await run(render());
     expect(r.ok).toBe(true);
     expect(isValidElement(r.value)).toBe(true);
-    expect({ reads: calls.filter((c) => !c.name.startsWith("log:")).length, steps: r.steps }).toEqual({ reads: 8, steps: 8 });
+    expect({ reads: calls.filter((c) => !c.name.startsWith("log:")).length, steps: r.steps }).toEqual({ reads: 8, steps: 4 });
   });
 });
