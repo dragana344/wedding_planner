@@ -11,6 +11,7 @@ import { selectAllPages } from "@/lib/list-bound";
 import { createGreeting } from "@/lib/media/greetings";
 import { createVideoUpload } from "@/lib/media/videos";
 import { fitsVideoLength, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 
 // Greetings sent back with the invitation (0151, and 0152's "before
 // answering" relaxation): a guest can send the couple a message and a video
@@ -135,7 +136,7 @@ async function answerSender(eventId: string, answerId: string): Promise<Sender |
 /** The guest behind a personal token or an RSVP ticket on this invitation; null when neither names one. */
 export async function resolveGreetingSender(slug: string, who: GreetingSender): Promise<Sender | null> {
   const client = createServiceRoleClient();
-  const { data: invitation, error } = await client.from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+  const { data: invitation, error } = await lookupInvitationEvent(slug);
   if (error) throw error;
   if (!invitation) return null;
   const eventId = invitation.event_id as string;
@@ -253,7 +254,7 @@ export async function getInvitationGreetingState(slug: string, guestToken?: stri
   const sender = guestToken ? await resolveGreetingSender(slug, { guestToken }) : null;
   let eventId = sender?.eventId;
   if (!eventId) {
-    const { data, error } = await createServiceRoleClient().from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+    const { data, error } = await lookupInvitationEvent(slug);
     if (error) throw error;
     if (!data) return null;
     eventId = data.event_id as string;

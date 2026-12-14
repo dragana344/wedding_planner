@@ -82,12 +82,12 @@ describe("invite page: sequential steps", () => {
   it("shared link", async () => {
     const r = await run(render());
     expect(r.ok).toBe(true);
-    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 5, steps: 5 });
+    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 5, steps: 2 });
   });
 
   it("personal link", async () => {
     const r = await run(render(TOKEN));
     expect(r.ok).toBe(true);
-    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 7, steps: 7 });
+    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 7, steps: 4 });
   });
 });

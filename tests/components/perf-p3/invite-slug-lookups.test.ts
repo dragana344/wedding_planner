@@ -56,6 +56,6 @@ describe("invitation page: slug lookups per request (personal link)", () => {
     await quiet(getSeatByToken(slug, TOKEN));
     await quiet(getInvitationGreetingState(slug, TOKEN));
     await Promise.all([quiet(getInvitationRsvpState(slug)), quiet(getInvitationAlbumPath(slug)), quiet(getEventThemeIdBySlug(slug))]);
-    expect(count("from:event_invitations")).toBe(7);
+    expect(count("from:event_invitations")).toBe(1);
   });
 });
