@@ -40,6 +40,7 @@ export interface CanvasElement {
 interface DragInfo {
   mode: "move" | "resize" | "rotate";
   id: string;
+  pointerId: number;
   startClientX: number;
   startClientY: number;
   origXCm: number;
@@ -386,11 +387,23 @@ export function FloorPlanCanvas({
       dragRef.current = null;
     }
 
+    // The system took the touch away (a gesture, a call): back to where it was, nothing saved.
+    function handlePointerCancel(e: PointerEvent) {
+      if (dragRef.current?.pointerId !== e.pointerId) return;
+      dragRef.current = null;
+      liveGeometryRef.current = null;
+      setLiveGeometry(null);
+      liveRotationRef.current = null;
+      setLiveRotation(null);
+    }
+
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerCancel);
     };
   }, [elements, widthCm, heightCm, onMoveEnd, onResizeEnd, onRotateEnd, screenPxPerCm]);
 
@@ -401,6 +414,7 @@ export function FloorPlanCanvas({
     dragRef.current = {
       mode: "move",
       id: el.id,
+      pointerId: e.pointerId,
       startClientX: e.clientX,
       startClientY: e.clientY,
       origXCm: el.x_cm,
@@ -416,6 +430,7 @@ export function FloorPlanCanvas({
     dragRef.current = {
       mode: "resize",
       id: el.id,
+      pointerId: e.pointerId,
       startClientX: e.clientX,
       startClientY: e.clientY,
       origXCm: el.x_cm,
@@ -443,6 +458,7 @@ export function FloorPlanCanvas({
     dragRef.current = {
       mode: "rotate",
       id: el.id,
+      pointerId: e.pointerId,
       startClientX: e.clientX,
       startClientY: e.clientY,
       origXCm: el.x_cm,

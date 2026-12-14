@@ -252,6 +252,34 @@ describe("FloorPlanCanvas", () => {
     expect(onRotateEnd).toHaveBeenCalledWith("t1", 90);
   });
 
+  it.each(["element", "resize", "rotate"])("a drag the system interrupts (%s) puts the table back and saves nothing, also on the next touch", (handle) => {
+    const { onMoveEnd, onResizeEnd, onRotateEnd } = renderCanvas({ selectedElementId: "t1" });
+    const svg = screen.getByTestId("floor-plan-canvas");
+    const before = svg.innerHTML;
+    fireEvent.pointerDown(screen.getByTestId(`floor-plan-${handle}-t1`), { pointerId: 1, clientX: 120, clientY: 70 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 150, clientY: 120 });
+    expect(svg.innerHTML).not.toBe(before);
+
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    expect(svg.innerHTML).toBe(before);
+
+    fireEvent.pointerDown(svg, { pointerId: 2, clientX: 400, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 2, clientX: 420, clientY: 300 });
+    fireEvent.pointerUp(window, { pointerId: 2 });
+    expect(svg.innerHTML).toBe(before);
+    for (const save of [onMoveEnd, onResizeEnd, onRotateEnd]) expect(save).not.toHaveBeenCalled();
+  });
+
+  it("another finger being interrupted (a resting palm) does not stop the drag", () => {
+    const { onMoveEnd } = renderCanvas();
+    fireEvent.pointerDown(screen.getByTestId("floor-plan-element-t1"), { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 320, clientY: 320 });
+    fireEvent.pointerCancel(window, { pointerId: 2 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 340, clientY: 340 });
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    expect(onMoveEnd).toHaveBeenCalledWith("t1", 200, 200);
+  });
+
   it("applies a rotation transform to an element's shape group", () => {
     const rotated: CanvasElement = { ...table, id: "t4", rotationDeg: 45 };
     renderCanvas({ elements: [rotated] });
