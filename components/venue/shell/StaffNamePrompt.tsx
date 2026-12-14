@@ -78,12 +78,12 @@ export function StaffNameLine({ name, onChange }: { name: string; onChange: () =
       {name ? (
         <>
           Како: <b>{name}</b>{" "}
-          <button type="button" className="linkish" onClick={onChange} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-lo)", cursor: "pointer", font: "inherit" }}>
+          <button type="button" className="linkish" onClick={onChange} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-text)", cursor: "pointer", font: "inherit" }}>
             (промени)
           </button>
         </>
       ) : (
-        <button type="button" className="linkish" onClick={onChange} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-lo)", cursor: "pointer", font: "inherit" }}>
+        <button type="button" className="linkish" onClick={onChange} style={{ background: "none", border: 0, padding: 0, color: "var(--gold-text)", cursor: "pointer", font: "inherit" }}>
           Внесете го вашето име
         </button>
       )}

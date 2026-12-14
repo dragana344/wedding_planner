@@ -34,7 +34,7 @@
      white. Separate tokens because a venue's own accent colour (branding,
      lib/venue/brand-palette.ts) may need white text where gold needs dark. */
   --on-gold: #1b1508;
-  --on-gold-soft: #4a3a11;
+  --on-gold-soft: #3f310e; /* ≥ 4.5:1 on --gold (was #4a3a11, 4.2:1) */
   --gold-text: #8a6a22;
   /* The accent as it appears on the dark sidebar; a venue's dark colour is
      lightened there so the active item stays visible. */
