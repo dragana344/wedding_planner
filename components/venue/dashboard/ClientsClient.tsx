@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { EventEditForm } from "./EventEditForm";
+import { LazyEventEditForm, preloadEventEditForm, usePreloadEventEditForm } from "./lazyEventEditForm";
 import { Modal } from "./Modal";
 import { EventTypeFilter, type TypeFilterValue } from "./EventTypeFilter";
 import { usePaged } from "./ShowMore";
@@ -74,6 +74,7 @@ async function fetchClientsData(managerToken: string, signal?: AbortSignal): Pro
 }
 
 export function ClientsClient() {
+  usePreloadEventEditForm();
   const { managerName, token: managerToken } = useManagerElevation();
   const [data, setData] = useState<ClientsData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -326,7 +327,7 @@ export function ClientsClient() {
   }
 
   return (
-    <div className="wrap">
+    <div className="wrap" onPointerOver={preloadEventEditForm} onFocus={preloadEventEditForm}>
       <section className="tiles tiles-compact" aria-label="Преглед" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))" }}>
         <div className="tile">
           <span className="badge"><Icon name="user" size="lg" /></span>
@@ -417,7 +418,7 @@ export function ClientsClient() {
 
       {openEvent ? (
         <Modal title={openEvent.couple_names} onClose={() => setOpenEventId(null)} hideHeader>
-          <EventEditForm
+          <LazyEventEditForm
             event={openEvent}
             venueId={data?.venueId ?? ""}
             rooms={rooms}
