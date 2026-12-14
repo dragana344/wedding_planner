@@ -139,7 +139,7 @@ describe("RsvpForm on a personal link (A1, A2)", () => {
 describe("RsvpForm greeting before answering (0152)", () => {
   const greeting = { enabled: true, videoSeconds: 30, sent: false };
 
-  it("personal link: the greeting box shows immediately, before picking an answer", async () => {
+  it("personal link: the greeting box shows immediately, before picking an answer", () => {
     render(
       <RsvpForm
         slug="abc123"
@@ -149,8 +149,7 @@ describe("RsvpForm greeting before answering (0152)", () => {
         greeting={greeting}
       />,
     );
-    // The greeting box is a lazy chunk (server-rendered on the real page), so the test waits for it.
-    expect(await screen.findByText(/Испратете честитка/)).toBeInTheDocument();
+    expect(screen.getByText(/Испратете честитка/)).toBeInTheDocument();
     // No answer was picked yet.
     expect(screen.queryByText(/Ви благодариме/)).not.toBeInTheDocument();
   });
