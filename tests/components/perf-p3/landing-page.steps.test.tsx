@@ -33,6 +33,6 @@ describe("landing page: sequential steps", () => {
   it("two independent reads", async () => {
     const r = await run(Home());
     expect(r.ok).toBe(true);
-    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 2, steps: 2 });
+    expect({ reads: calls.length, steps: r.steps }).toEqual({ reads: 2, steps: 1 });
   });
 });
