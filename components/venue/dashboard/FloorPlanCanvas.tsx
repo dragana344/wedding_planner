@@ -283,11 +283,11 @@ export function FloorPlanCanvas({
   // Touch: the svg is touch-none (drags need every pointer move), so a finger
   // on the empty floor pans instead — the plan's scroll box sideways, the
   // page up and down.
-  const panRef = useRef<{ x: number; y: number; scroller: HTMLElement | null } | null>(null);
+  const panRef = useRef<{ pointerId: number; x: number; y: number; scroller: HTMLElement | null } | null>(null);
   useEffect(() => {
     function move(e: PointerEvent) {
       const pan = panRef.current;
-      if (!pan) return;
+      if (!pan || pan.pointerId !== e.pointerId) return;
       const dx = e.clientX - pan.x;
       const dy = e.clientY - pan.y;
       if (pan.scroller) pan.scroller.scrollLeft -= dx;
@@ -295,8 +295,8 @@ export function FloorPlanCanvas({
       pan.x = e.clientX;
       pan.y = e.clientY;
     }
-    function end() {
-      panRef.current = null;
+    function end(e: PointerEvent) {
+      if (panRef.current?.pointerId === e.pointerId) panRef.current = null;
     }
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
@@ -495,10 +495,10 @@ export function FloorPlanCanvas({
       width={widthCm * pxPerCm}
       height={heightCm * pxPerCm}
       onPointerDown={(e) => {
-        if (isExtraTouch(e)) return;
+        if (isExtraTouch(e) || (panRef.current && !e.isPrimary)) return;
         if (mode === "edit") onSelect(null);
         // Only the bare floor pans; elements stop propagation themselves.
-        panRef.current = { x: e.clientX, y: e.clientY, scroller: scrollParent(canvasRef.current?.parentElement ?? null) };
+        panRef.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, scroller: scrollParent(canvasRef.current?.parentElement ?? null) };
       }}
       // touch-none: on touch/tablet, pointer events drive drags; the browser must not pan.
       className="touch-none rounded-xl border border-[#e8ddc3] bg-[#faf7f0]"
