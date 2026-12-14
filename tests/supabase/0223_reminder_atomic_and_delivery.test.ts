@@ -200,6 +200,23 @@ describe("the resend notice for changed details", () => {
     expect(notice).toMatchObject({ kind: "resend", reason: "details", emailEnabled: true });
   });
 
+  it("finds the one guest with an old version among more than 1000 who have the current one", async () => {
+    const date = daysFromNow(60);
+    const id = await newEvent({ event_date: date });
+    const sentAt = new Date().toISOString();
+    await addReminder(id, { status: "sent", sent_at: sentAt, sent_count: 2500 });
+    const current = fp("Ана и Марко", date);
+    // In the middle, so that neither the first nor the last 1000 rows hold it.
+    const rows = Array.from({ length: 2500 }, (_, i) => ({
+      event_id: id, full_name: `g${i}`, email: `g${i}@0223.example.mk`, rsvp_status: "confirmed", reminder_sent_at: sentAt, reminder_sent_for: i === 1250 ? "v1-other" : current,
+    }));
+    const { error } = await admin.from("event_guests").insert(rows);
+    if (error) throw error;
+    expect(await getReminderNotice(id)).toMatchObject({ kind: "resend", reason: "details" });
+    await admin.from("event_guests").update({ reminder_sent_for: current }).eq("event_id", id).eq("full_name", "g1250");
+    expect(await getReminderNotice(id)).toBeNull();
+  });
+
   it("ignores guests who would not get the reminder, and those sent before the fingerprint", async () => {
     const date = daysFromNow(60);
     const id = await newEvent({ event_date: date });

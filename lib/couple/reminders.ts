@@ -230,14 +230,16 @@ async function loadReminderContent(client: ServiceClient, eventId: string) {
 async function hasOutOfDateGuests(client: ServiceClient, eventId: string, fingerprint: string): Promise<boolean> {
   const { data, error } = await client
     .from("event_guests")
-    .select("reminder_sent_for")
+    .select("id")
     .eq("event_id", eventId)
     .in("rsvp_status", REMIND_STATUSES)
     .or(REMIND_ORIGIN)
     .not("email", "is", null)
-    .not("reminder_sent_for", "is", null);
+    .not("reminder_sent_for", "is", null)
+    .neq("reminder_sent_for", fingerprint)
+    .limit(1);
   if (error) throw error;
-  return (data ?? []).some((g) => g.reminder_sent_for !== fingerprint);
+  return (data ?? []).length > 0;
 }
 
 /** The note for the couple's notifications and Гости page, or null. */
