@@ -99,7 +99,7 @@ export function useSeatHistory({
             {actions.redo ? (
               <button type="button" onClick={handleRedo} disabled={!history.canRedo || isRedoing} className="cs-btn" title="Shift+Ctrl+Z">
                 <Icon name="right" size="sm" />
-                Повтор
+                Повтори
               </button>
             ) : null}
     </>
@@ -108,7 +108,7 @@ export function useSeatHistory({
   /** Undo / redo as entries of the couple look's tools menu on a phone. */
   const toolItems = (separated: boolean): ToolbarMenuItem[] => [
     { key: "undo", label: "← Врати", onSelect: () => void handleUndo(), disabled: undoDisabled, separated },
-    ...(actions.redo ? [{ key: "redo", label: "Повтор →", onSelect: () => void handleRedo(), disabled: redoDisabled }] : []),
+    ...(actions.redo ? [{ key: "redo", label: "Повтори →", onSelect: () => void handleRedo(), disabled: redoDisabled }] : []),
   ];
 
   return {
