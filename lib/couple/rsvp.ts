@@ -16,6 +16,7 @@ import type { AnswerMatch } from "@/lib/couple/rsvp-answer-view";
 import { applyAnswer, insertAnswer, prepareAnswer } from "@/lib/couple/rsvp-answers";
 import { issueRememberToken, readRememberToken } from "@/lib/couple/rsvp-remember";
 import { assertGuestCanAnswer } from "@/lib/couple/rsvp-window";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 
 export type RsvpAnswer = "confirmed" | "declined" | "later";
 
@@ -77,11 +78,7 @@ export const INVITE_TOKEN_RE = /^[A-Za-z0-9_-]{22,64}$/;
 export async function getInviteeByToken(slug: string, token: string): Promise<Invitee | null> {
   if (!INVITE_TOKEN_RE.test(token)) return null;
   const client = createServiceRoleClient();
-  const { data: invitation, error: invitationError } = await client
-    .from("event_invitations")
-    .select("event_id")
-    .eq("public_slug", slug)
-    .maybeSingle();
+  const { data: invitation, error: invitationError } = await lookupInvitationEvent(slug);
   if (invitationError) throw invitationError;
   if (!invitation) return null;
   // Without the package feature a ?g= link is just the shared invitation.

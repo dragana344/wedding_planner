@@ -276,8 +276,13 @@ function Check() {
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const pricing = await getPricingCards();
-  const vendorPartners = await listVendorPartners();
+  // Independent reads, made together. Settled and rethrown in the old order
+  // (prices first) so the same error shows if both fail.
+  const [pricingResult, partnersResult] = await Promise.allSettled([getPricingCards(), listVendorPartners()]);
+  if (pricingResult.status === "rejected") throw pricingResult.reason;
+  if (partnersResult.status === "rejected") throw partnersResult.reason;
+  const pricing = pricingResult.value;
+  const vendorPartners = partnersResult.value;
   return (
     <div className={`lp ${montserrat.variable} ${nunito.variable}`}>
       <RecoveryRedirect />
