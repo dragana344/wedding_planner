@@ -21,7 +21,8 @@ export const LazyEventEditForm = dynamic(() => loadEventEditForm().then((m) => m
 
 /** Fetches the form chunk without rendering it. Safe to call repeatedly. */
 export function preloadEventEditForm() {
-  void loadEventEditForm();
+  // A failed preload costs nothing: opening the modal asks for the chunk again.
+  loadEventEditForm().catch(() => {});
 }
 
 /** Preloads the form once the browser is idle after the list mounted. */

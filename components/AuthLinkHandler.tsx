@@ -50,6 +50,10 @@ export function AuthLinkHandler() {
       void supabase.auth.getSession().then(({ data }) => {
         if (!data.session && !recovery) router.replace("/auth/link-expired");
       });
+    }, () => {
+      // The client's chunk did not load (weak signal, or a tab from before a
+      // deploy): the link cannot be finished here, so say so.
+      if (!cancelled) router.replace("/auth/link-expired");
     });
 
     return () => {
