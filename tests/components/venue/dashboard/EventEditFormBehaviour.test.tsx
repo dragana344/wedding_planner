@@ -185,6 +185,19 @@ describe("mount: order of requests and effects", () => {
     expect(customEnabledSpy).not.toHaveBeenCalled();
   });
 
+  it("the plan check runs when a read-only event becomes editable, and not again when it turns read-only", async () => {
+    const r = mount({ readOnly: true });
+    await settle();
+    expect(customEnabledSpy).not.toHaveBeenCalled();
+    r.again({ readOnly: false });
+    await settle();
+    expect(customEnabledSpy).toHaveBeenCalledTimes(1);
+    expect(customEnabledSpy).toHaveBeenCalledWith("e1", "tok");
+    r.again({ readOnly: true });
+    await settle();
+    expect(customEnabledSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("a token change refetches the changes and the plan check, not the photos or the login name", async () => {
     const r = mount();
     await settle();
