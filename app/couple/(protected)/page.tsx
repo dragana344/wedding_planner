@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import Link from "next/link";
-import { getEventSummary } from "@/lib/couple/dashboard";
+import { getEventFeaturesOnce, getEventSummaryOnce } from "@/lib/couple/page-reads";
 import { getMiniEventTables } from "@/lib/couple/mini-event";
 import { EventHeroCard } from "@/components/couple/EventHeroCard";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -15,7 +15,6 @@ import { loadCoupleMarks, NO_MARKS } from "@/lib/couple/change-marks";
 import { eventStartInstant, eventEndInstant } from "@/lib/couple/event-hero";
 import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
 import { getGuestStats } from "@/lib/couple/guests";
-import { getEventFeatures } from "@/lib/entitlements/server";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
 import { getHomeCounts, EMPTY_HOME_COUNTS } from "@/lib/couple/home-counts";
 import { buildHomeSteps } from "@/lib/couple/home-steps";
@@ -32,7 +31,7 @@ export default async function CoupleDashboardPage() {
   // Set by proxy.ts: "memories" makes the panel read-only (the cards say "Отвори").
   const readOnly = requestHeaders.get(COUPLE_ACCESS_PHASE_HEADER) === "memories";
   const [summary, storage, marks, guestStats, features, counts] = await Promise.all([
-    getEventSummary(eventId),
+    getEventSummaryOnce(eventId),
     // The space tile is optional here: if the plan cannot be read, it is left out.
     getStorageUsage(eventId).catch(() => null),
     // The boxes are a hint: the page works without them.
@@ -45,7 +44,7 @@ export default async function CoupleDashboardPage() {
       console.error("Could not load the guest numbers", e);
       return null;
     }),
-    getEventFeatures(eventId),
+    getEventFeaturesOnce(eventId),
     getHomeCounts(eventId).catch((e) => {
       console.error("Could not load the home counts", e);
       return EMPTY_HOME_COUNTS;

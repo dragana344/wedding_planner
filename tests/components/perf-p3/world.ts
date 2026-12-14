@@ -58,6 +58,7 @@ export async function run<T>(p: Promise<T>): Promise<{ steps: number; ok: boolea
     waiting = [];
     now.forEach((r) => r());
   }
+  for (const m of memoStores) m.clear(); // the request is over: nothing is kept for the next one
   return { steps, ok, value, error };
 }
 

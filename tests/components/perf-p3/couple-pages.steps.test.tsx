@@ -105,9 +105,9 @@ describe("couple layout + dashboard page: reads and steps", () => {
     const r = await run(both());
     expect(r.ok).toBe(true);
     expect({ summary: count("summary"), features: count("features"), total: calls.filter((c) => c.name !== "buildHomeSteps").length, steps: r.steps }).toEqual({
-      summary: 2,
-      features: 2,
-      total: 11,
+      summary: 1,
+      features: 1,
+      total: 9,
       steps: 1,
     });
   });
