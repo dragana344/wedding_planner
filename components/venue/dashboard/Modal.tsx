@@ -1,10 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
-// Open modals, innermost last: Escape closes only the topmost one.
-const openModals: symbol[] = [];
 import { Icon } from "@/components/venue/shell/Icon";
+import { useEscapeClose } from "./useEscapeClose";
 
 export function Modal({
   title,
@@ -25,23 +22,7 @@ export function Modal({
   /** Extra classes on the panel (e.g. a taller canvas layout). */
   className?: string;
 }) {
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-  useEffect(() => {
-    const id = Symbol("modal");
-    openModals.push(id);
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && openModals[openModals.length - 1] === id) onCloseRef.current();
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      const at = openModals.indexOf(id);
-      if (at !== -1) openModals.splice(at, 1);
-    };
-  }, []);
+  useEscapeClose(onClose);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
