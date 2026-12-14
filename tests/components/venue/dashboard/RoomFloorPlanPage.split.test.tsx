@@ -463,6 +463,27 @@ describe("RoomFloorPlanPage split guards", () => {
       expect(apiLib.updateRoomElementViaApi).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ["Намали", 0.7],
+      ["Зголеми", 1.3],
+    ])("a dragged table stays under the pointer after zooming (%s to %s)", async (button, zoom) => {
+      lib.listRoomLayoutElements.mockResolvedValue([el("t1", {})]);
+      apiLib.updateRoomElementViaApi.mockResolvedValue(undefined);
+      const { container } = renderPage([el("t1", {})]);
+      const node = await screen.findByTestId("floor-plan-element-t1");
+      fireEvent.click(screen.getByRole("button", { name: "Ресетирај зум" }));
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(container.querySelector<HTMLElement>(".qb-canvas-zoom")!.style.transform).toBe(`scale(${zoom})`);
+      // 300 cm right and 200 cm down, as they measure on screen at this zoom
+      fireEvent.pointerDown(node, { clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(window, { clientX: 300 * 0.4 * zoom, clientY: 200 * 0.4 * zoom });
+      fireEvent.pointerUp(window);
+      await waitFor(() =>
+        expect(apiLib.updateRoomElementViaApi).toHaveBeenCalledWith("r1", "t1", "movable", { x_cm: expect.closeTo(300, 6), y_cm: expect.closeTo(200, 6) }, "test-token"),
+      );
+    });
+
     it("a failed move shows its own error", async () => {
       lib.listRoomLayoutElements.mockResolvedValue([el("t1", {})]);
       apiLib.updateRoomElementViaApi.mockRejectedValueOnce({});
