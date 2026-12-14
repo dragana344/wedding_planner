@@ -229,6 +229,41 @@ describe("RoomFloorPlanPage split guards", () => {
       expect(screen.queryByText("Големината е зачувана.")).not.toBeInTheDocument();
     });
 
+    it("fits the zoom to the frame width once on open and once per size save, not again because the width changed", async () => {
+      // jsdom has no layout, so give the canvas frame a width that is read
+      // from a list: 300px on open, 600px for the fit after the save, then 200px
+      // for any further read (which a second fit would use).
+      const widths = [300, 600, 200];
+      const reads: number[] = [];
+      const proto = Element.prototype;
+      const original = Object.getOwnPropertyDescriptor(proto, "clientWidth")!;
+      Object.defineProperty(proto, "clientWidth", {
+        configurable: true,
+        get(this: Element) {
+          if (!this.classList.contains("rp-canvas-wrap")) return 0;
+          const w = widths[Math.min(reads.length, widths.length - 1)];
+          reads.push(w);
+          return w;
+        },
+      });
+      try {
+        const { container } = renderPage();
+        const scale = () => container.querySelector<HTMLElement>(".qb-canvas-zoom")!.style.transform;
+        // 20 m = 800px in 300px: 0.38
+        expect(scale()).toBe("scale(0.38)");
+        expect(reads).toEqual([300]);
+        await unlockNow();
+        fireEvent.change(screen.getByLabelText("Ширина (м)"), { target: { value: "25" } });
+        fireEvent.submit(screen.getByRole("button", { name: "Зачувај големина" }).closest("form")!);
+        expect(await screen.findByText("Големината е зачувана.")).toBeInTheDocument();
+        // 25 m = 1000px in 600px: 0.6, taken by the save and by nothing else
+        expect(scale()).toBe("scale(0.6)");
+        expect(reads).toEqual([300, 600]);
+      } finally {
+        Object.defineProperty(proto, "clientWidth", original);
+      }
+    });
+
     it("refuses invalid sizes and sizes that would leave elements outside, without a request", async () => {
       const placed = [el("t1", { x_cm: 1500, y_cm: 0 }), el("t2", { x_cm: 1000, y_cm: 0 })];
       lib.listRoomLayoutElements.mockResolvedValue(placed);
