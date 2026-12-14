@@ -115,6 +115,7 @@ export function RoomFloorPlanPage({
     refresh,
     tableTypes,
     watermarkUrl: viewport.logoUrl,
+    zoom: viewport.zoom,
   });
 
   return (

@@ -106,7 +106,8 @@ describe("AnswersInbox", () => {
   });
 
   it("'Нов гостин' and 'Игнорирај' send their own action; a server error is shown", async () => {
-    const fetchMock = respond({ answers: [makeAnswer()], pending: 1 });
+    // A name that is not on the list: one that is gets a question first.
+    const fetchMock = respond({ answers: [makeAnswer({ fullName: "Сашка" })], pending: 1 });
     fetchMock.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Овој одговор е веќе решен." }) });
     render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Нов гостин" }));
@@ -190,6 +191,32 @@ describe("AnswersInbox", () => {
 });
 
 describe("GuestsClient answers tab", () => {
+  it("the same person twice: adding both quickly still asks, before the inbox has loaded again", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const twice = [makeAnswer({ id: "t1", fullName: "Никола" }), makeAnswer({ id: "t2", fullName: "Никола" })];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return { ok: true, json: async () => ({ ok: true, guest: makeGuest({ id: "g7", full_name: "Никола" }) }) };
+      // The first load answers; the one after the first card is resolved stays on its way.
+      if (url === "/api/couple/rsvp-answers" && inboxLoads++ > 0) return new Promise(() => {});
+      return { ok: true, json: async () => (url === "/api/couple/rsvp-answers" ? { answers: twice, pending: 2 } : { stats }) };
+    });
+    let inboxLoads = 0;
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").length;
+    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" pendingAnswers={2} />);
+    fireEvent.click(screen.getByRole("button", { name: "Да се провери (2)" }));
+    const add = await screen.findAllByRole("button", { name: "Нов гостин" });
+    fireEvent.click(add[0]);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(await screen.findAllByRole("option", { name: "Никола" })).toHaveLength(2);
+    expect(posts()).toBe(1);
+
+    fireEvent.click(add[1]);
+    expect(confirm).toHaveBeenCalledWith("„Никола“ веќе е на листата. Сепак да додадете нов гостин?");
+    expect(posts()).toBe(1);
+    confirm.mockRestore();
+  });
+
   it("shows the pending count and opens the inbox; flags a guest over the invited number", async () => {
     respond({ answers: [makeAnswer()], pending: 1 });
     const over = makeGuest({ rsvp_status: "confirmed", party_size: 5, invited_party_size: 3, household_names: ["Марко", "Ива"] });

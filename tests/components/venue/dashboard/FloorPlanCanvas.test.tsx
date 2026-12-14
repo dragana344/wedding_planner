@@ -326,6 +326,49 @@ describe("FloorPlanCanvas zoom", () => {
   });
 });
 
+describe("FloorPlanCanvas inside a parent with a CSS scale", () => {
+  // t1 is 100,100 150x150 cm; one centimetre is 0.4 px times the parent's scale.
+  describe.each([0.5, 1, 1.4])("at %s", (parentScale) => {
+    const px = (cm: number) => cm * 0.4 * parentScale;
+
+    it("is drawn the same size: the parent does the scaling", () => {
+      renderCanvas({ parentScale });
+      expect(screen.getByTestId("floor-plan-canvas")).toHaveAttribute("width", String(2000 * 0.4));
+    });
+
+    it("a move follows the pointer", () => {
+      const { onMoveEnd } = renderCanvas({ parentScale });
+      fireEvent.pointerDown(screen.getByTestId("floor-plan-element-t1"), { clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(window, { clientX: px(300), clientY: px(200) });
+      fireEvent.pointerUp(window);
+      const [id, x, y] = onMoveEnd.mock.calls[0];
+      expect(id).toBe("t1");
+      expect(x).toBeCloseTo(400, 6);
+      expect(y).toBeCloseTo(300, 6);
+    });
+
+    it("a resize follows the pointer", () => {
+      const { onResizeEnd } = renderCanvas({ parentScale, selectedElementId: "t1" });
+      fireEvent.pointerDown(screen.getByTestId("floor-plan-resize-t1"), { clientX: 0, clientY: 0 });
+      fireEvent.pointerMove(window, { clientX: px(50), clientY: px(80) });
+      fireEvent.pointerUp(window);
+      const [id, w, h] = onResizeEnd.mock.calls[0];
+      expect(id).toBe("t1");
+      expect(w).toBeCloseTo(200, 6);
+      expect(h).toBeCloseTo(230, 6);
+    });
+
+    it("a rotation turns around the element's centre on screen", () => {
+      const { onRotateEnd } = renderCanvas({ parentScale, selectedElementId: "t1" });
+      const centre = px(175);
+      fireEvent.pointerDown(screen.getByTestId("floor-plan-rotate-t1"), { clientX: centre + 50, clientY: centre });
+      fireEvent.pointerMove(window, { clientX: centre, clientY: centre + 50 });
+      fireEvent.pointerUp(window);
+      expect(onRotateEnd).toHaveBeenCalledWith("t1", 90);
+    });
+  });
+});
+
 describe("FloorPlanCanvas watermark (Project C)", () => {
   it("renders the venue's logo faintly behind the plan when given one, and nothing when not", () => {
     renderCanvas({ watermarkUrl: "https://cdn.example/logo.png" });

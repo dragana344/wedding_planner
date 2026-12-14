@@ -106,6 +106,7 @@ export function useRoomElements({
   refresh,
   tableTypes,
   watermarkUrl,
+  zoom,
 }: {
   roomId: string;
   managerToken: string | null;
@@ -120,6 +121,8 @@ export function useRoomElements({
   refresh: () => Promise<void>;
   tableTypes: ReturnType<typeof useRoomTableTypes>;
   watermarkUrl: string | null;
+  /** How much the page's frame scales the canvas, so drags follow the pointer. */
+  zoom: number;
 }) {
   const [showAddTableType, setShowAddTableType] = useState(false);
   const [addMode, setAddMode] = useState<"table" | "decoration">("table");
@@ -378,6 +381,7 @@ export function useRoomElements({
       onRotateEnd={handleRotateEnd}
       onDelete={handleDelete}
       watermarkUrl={watermarkUrl}
+      parentScale={zoom}
     />
   );
 

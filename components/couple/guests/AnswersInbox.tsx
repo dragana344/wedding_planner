@@ -147,7 +147,10 @@ function PendingAnswer({
           <button type="button" className="btn btn-ghost" disabled={busy}
             onClick={() => {
               // A guest by this name is already listed: a second one would be counted twice.
-              if (strong.length > 0 && !window.confirm(`„${strong[0].fullName}“ веќе е на листата. Сепак да додадете нов гостин?`)) return;
+              // The list itself is checked too: a guest just added from another answer
+              // is in it before the suggestions are loaded again.
+              const listed = strong[0]?.fullName ?? guests.find((g) => isStrongSuggestion(answer.fullName, answer.phone, g))?.full_name;
+              if (listed && !window.confirm(`„${listed}“ веќе е на листата. Сепак да додадете нов гостин?`)) return;
               void resolve({ action: "new" });
             }}
           >
