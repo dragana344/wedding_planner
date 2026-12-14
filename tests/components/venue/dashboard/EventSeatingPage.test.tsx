@@ -547,4 +547,23 @@ describe("EventSeatingPage guest rail (fix #2)", () => {
     await screen.findByText("Ана Петровска");
     expect(screen.queryByLabelText("Пребарај гостин")).not.toBeInTheDocument();
   });
+
+  it("a read-only seating view cannot start a drag even when moveSeat and the guest list are there", async () => {
+    const a = actions({
+      listLayoutElements: vi.fn().mockResolvedValue([table, table2]),
+      getRoomSeating: vi.fn().mockResolvedValue(twoTableSeating),
+      moveSeat: vi.fn().mockResolvedValue(twoTableSeating),
+      saveTableSeats: undefined,
+    });
+    renderPage(a, {
+      seatingReadOnly: true,
+      initialLayoutElements: [table, table2],
+      initialSeating: twoTableSeating,
+    });
+    selectTable();
+    expect(await screen.findByRole("heading", { name: "Маса 1" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Повлечи / })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Пребарај гостин")).not.toBeInTheDocument();
+    expect(a.moveSeat).not.toHaveBeenCalled();
+  });
 });
