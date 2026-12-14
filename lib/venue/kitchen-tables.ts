@@ -12,6 +12,7 @@ import {
 } from "@/lib/kitchen-tables";
 import { sentHeadcount, toMenuSubmission, type MenuSubmission, type MenuSubmissionRow } from "@/lib/menu-numbers";
 import { readRoomTables } from "@/lib/seating/read";
+import { selectAllPages } from "@/lib/list-bound";
 
 // The restaurant's table-by-table view. It reads with the signed-in staff
 // client only: `event_kitchen_seats` (0210/0212) returns seats and menus and
@@ -84,7 +85,10 @@ export async function kitchenTablesView(client: SupabaseClient, eventId: string,
     .sort((a, b) => a.name.localeCompare(b.name, "mk"));
 
   const [seatRows, allergyRows, inputs] = await Promise.all([
-    client.rpc("event_kitchen_seats", { p_event_id: eventId }),
+    selectAllPages<SeatRpcRow>(
+      (from, to) => client.rpc("event_kitchen_seats", { p_event_id: eventId }).order("room_id").order("element_id").order("seat_number").range(from, to),
+      "event_kitchen_seats",
+    ),
     client.rpc("event_kitchen_allergies", { p_event_id: eventId }),
     Promise.all(
       rooms.map(async (room): Promise<KitchenRoomInput> => {
@@ -99,9 +103,8 @@ export async function kitchenTablesView(client: SupabaseClient, eventId: string,
       }),
     ),
   ]);
-  if (seatRows.error) throw seatRows.error;
   if (allergyRows.error) throw allergyRows.error;
-  return buildKitchenTables(inputs, toKitchenSeats(seatRows.data as SeatRpcRow[] | null), sent, toKitchenAllergies(allergyRows.data as AllergyRpcRow[] | null));
+  return buildKitchenTables(inputs, toKitchenSeats(seatRows), sent, toKitchenAllergies(allergyRows.data as AllergyRpcRow[] | null));
 }
 
 // Never the per-guest allergy column: the venue cannot read it any more (0210).
