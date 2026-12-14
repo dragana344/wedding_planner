@@ -10,6 +10,7 @@ import { FEATURE_KEYS, featureDef, type FeatureKey } from "@/lib/entitlements/fe
 import { changeManagerPassword, markAdminPasswordReset } from "@/lib/venue/managers";
 import { RETENTION_FACTS } from "@/lib/legal/facts";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
+import { RESTRICTION_LEVELS } from "@/lib/venue/restriction";
 
 // Core logic for every venue Server Action (task 3.3). Kept apart from
 // app/admin/(panel)/venues/actions.ts so it can be exercised directly from a
@@ -43,7 +44,7 @@ async function check<T>(p: PromiseLike<{ error: unknown; data?: T | null }>): Pr
 }
 
 /**
- * Refuses a staff action (password reset, sign-out) unless the
+ * Refuses a staff action (sign-out) unless the
  * target user id is actually staff of this venue. Without this, an admin
  * form that only carries a raw user id could be pointed at an arbitrary
  * user's id (or the admin's own), acting on an account with no relation to
@@ -82,6 +83,26 @@ function initialPassword(): string {
   return randomBytes(12).toString("base64url");
 }
 
+const isoDate = z
+  .string({ error: "Внесете датум." })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Внесете датум.")
+  .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Внесете датум.");
+const paymentFields = z.object({
+  receivedOn: isoDate,
+  amount: z
+    .number({ error: "Внесете износ." })
+    .positive("Износот мора да е поголем од 0.")
+    .max(100_000_000, "Износот е преголем.")
+    // n * 100 is not exact in floating point (4500.1 * 100 = 450010.00000000006):
+    // a number has at most 2 decimals when it is the one its 2-decimal form reads back as.
+    .refine((n) => Number(n.toFixed(2)) === n, "Износот може да има најмногу 2 децимали."),
+  periodFrom: isoDate,
+  periodTo: isoDate,
+  note: z.string().trim().max(200, "Белешката може да има најмногу 200 знаци.").optional().default(""),
+});
+const PERIOD_ORDER_ERROR = { message: "Крајот на периодот не може да е пред почетокот.", path: ["periodTo"] };
+const periodInOrder = (i: { periodFrom: string; periodTo: string }) => i.periodTo >= i.periodFrom;
+
 export const venueSchemas = {
   create: z.object({
     venueName: z.string({ error: "Внесете име на локалот." }).trim().min(1, "Внесете име на локалот.").max(200, "Името е предолго."),
@@ -117,12 +138,38 @@ export const venueSchemas = {
       .min(MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR)
       .max(200, "Лозинката може да има најмногу 200 знаци."),
   }),
-  block: z.object({ venueId: uuid, reason: z.string().trim().min(1, "Внесете причина.").max(1000) }),
-  unblock: z.object({ venueId: uuid }),
+  // Decision 4: the level and the reason the venue sees. Read-only and
+  // blocked need a reason; a warning without one shows the default text.
+  setRestriction: z
+    .object({
+      venueId: uuid,
+      level: z.enum(RESTRICTION_LEVELS, { error: "Изберете ниво." }),
+      reason: z.string().trim().max(1000, "Причината е предолга.").optional().default(""),
+    })
+    .refine((i) => !(i.level === "read_only" || i.level === "blocked") || i.reason.length > 0, {
+      message: "Внесете причина.",
+      path: ["reason"],
+    }),
+  // Decision 1: billing is manual.
+  // paidUntil is sent only when the admin changed it; absent = leave it as it
+  // is (a payment may have moved it since the form was opened).
+  setBilling: z.object({
+    venueId: uuid,
+    billingPeriod: z.enum(["monthly", "yearly"], { error: "Изберете период." }),
+    paidUntil: isoDate.nullable().optional(),
+  }),
+  addPayment: paymentFields.extend({ venueId: uuid }).refine(periodInOrder, PERIOD_ORDER_ERROR),
+  updatePayment: paymentFields.extend({ venueId: uuid, paymentId: uuid }).refine(periodInOrder, PERIOD_ORDER_ERROR),
+  deletePayment: z.object({ venueId: uuid, paymentId: uuid }),
   remove: z.object({ venueId: uuid, confirmName: z.string() }),
   scheduleRemoval: z.object({ venueId: uuid, confirmName: z.string() }),
   cancelRemoval: z.object({ venueId: uuid }),
 };
+
+/** A payment's audit details: amounts and dates are fine, the note only by its length. */
+function paymentAudit(i: { receivedOn: string; amount: number; periodFrom: string; periodTo: string; note: string }) {
+  return { amount: i.amount, received_on: i.receivedOn, period_from: i.periodFrom, period_to: i.periodTo, note_length: i.note.length };
+}
 
 /** Reads the venue's name and deletion date; a missing venue is a user-facing refusal. */
 async function venueForDeletion(venueId: string): Promise<{ name: string; deletion_scheduled_for: string | null }> {
@@ -263,20 +310,118 @@ export const venueActionCore = {
     };
   },
 
+  // Decision 4: none / warning / read-only / blocked, with the reason the
+  // venue sees. blocked_at/blocked_reason follow by trigger (0205).
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async block(i: z.infer<typeof venueSchemas.block>, _ctx: AdminContext) {
-    await updateVenueOrThrow(i.venueId, { blocked_at: new Date().toISOString(), blocked_reason: i.reason });
+  async setRestriction(i: z.infer<typeof venueSchemas.setRestriction>, _ctx: AdminContext) {
+    const before = await check<{ restriction: string } | null>(db().from("venues").select("restriction").eq("id", i.venueId).maybeSingle());
+    if (!before) throw new Error("Локалот не постои.");
+    const reason = i.level === "none" ? null : i.reason || null;
+    await updateVenueOrThrow(i.venueId, { restriction: i.level, restriction_reason: reason });
     revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    revalidatePathSafe("/admin");
     // Never put the reason's own text in the audit row (constraints.md: no
     // free text in audit details) — only its length.
-    return { data: null, audit: { action: "admin_venue_blocked", venueId: i.venueId, details: { reason_length: i.reason.length } } };
+    return {
+      data: null,
+      audit: {
+        action: "admin_venue_restriction_changed",
+        venueId: i.venueId,
+        details: { from: before.restriction, to: i.level, reason_length: reason?.length ?? 0 },
+      },
+    };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async unblock(i: z.infer<typeof venueSchemas.unblock>, _ctx: AdminContext) {
-    await updateVenueOrThrow(i.venueId, { blocked_at: null, blocked_reason: null });
+  async setBilling(i: z.infer<typeof venueSchemas.setBilling>, _ctx: AdminContext) {
+    const before = await check<{ billing_period: string; paid_until: string | null } | null>(
+      db().from("venues").select("billing_period, paid_until").eq("id", i.venueId).maybeSingle()
+    );
+    if (!before) throw new Error("Локалот не постои.");
+    const paidUntil = i.paidUntil === undefined ? before.paid_until : i.paidUntil;
+    await updateVenueOrThrow(i.venueId, { billing_period: i.billingPeriod, ...(i.paidUntil === undefined ? {} : { paid_until: i.paidUntil }) });
     revalidatePathSafe(`/admin/venues/${i.venueId}`);
-    return { data: null, audit: { action: "admin_venue_unblocked", venueId: i.venueId } };
+    revalidatePathSafe("/admin");
+    return {
+      data: null,
+      audit: {
+        action: "admin_venue_billing_updated",
+        venueId: i.venueId,
+        details: { period_from: before.billing_period, period_to: i.billingPeriod, paid_until_from: before.paid_until, paid_until_to: paidUntil },
+      },
+    };
+  },
+
+  // A payment whose period ends later moves paid_until (trigger, 0205).
+  async addPayment(i: z.infer<typeof venueSchemas.addPayment>, ctx: AdminContext) {
+    const row = await check<{ id: string } | null>(
+      db()
+        .from("venue_payments")
+        .insert({
+          venue_id: i.venueId,
+          received_on: i.receivedOn,
+          amount: i.amount,
+          period_from: i.periodFrom,
+          period_to: i.periodTo,
+          note: i.note || null,
+          created_by: ctx.adminUserId,
+        })
+        .select("id")
+        .maybeSingle()
+    ).catch((err: { code?: string }) => {
+      // 23503: the venue is gone (deleted meanwhile, or a wrong id).
+      if (err?.code === "23503") throw new Error("Локалот не постои.");
+      throw err;
+    });
+    revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    revalidatePathSafe("/admin");
+    return {
+      data: { id: row!.id },
+      audit: { action: "admin_venue_payment_added", venueId: i.venueId, targetId: row!.id, details: paymentAudit(i) },
+    };
+  },
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async updatePayment(i: z.infer<typeof venueSchemas.updatePayment>, _ctx: AdminContext) {
+    const rows = await check<{ id: string }[]>(
+      db()
+        .from("venue_payments")
+        .update({ received_on: i.receivedOn, amount: i.amount, period_from: i.periodFrom, period_to: i.periodTo, note: i.note || null })
+        .eq("id", i.paymentId)
+        .eq("venue_id", i.venueId)
+        .select("id")
+    );
+    if (!rows || rows.length === 0) throw new Error("Плаќањето не постои.");
+    revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    revalidatePathSafe("/admin");
+    return { data: null, audit: { action: "admin_venue_payment_updated", venueId: i.venueId, targetId: i.paymentId, details: paymentAudit(i) } };
+  },
+
+  // When paid_until stood on this payment's period end, it falls back to the
+  // latest end of the payments left (trigger, 0208).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async deletePayment(i: z.infer<typeof venueSchemas.deletePayment>, _ctx: AdminContext) {
+    const rows = await check<{ amount: number; received_on: string; period_from: string; period_to: string }[]>(
+      db()
+        .from("venue_payments")
+        .delete()
+        .eq("id", i.paymentId)
+        .eq("venue_id", i.venueId)
+        .select("amount, received_on, period_from, period_to")
+    );
+    if (!rows || rows.length === 0) throw new Error("Плаќањето не постои.");
+    const [gone] = rows;
+    revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    revalidatePathSafe("/admin");
+    return {
+      data: null,
+      audit: {
+        action: "admin_venue_payment_deleted",
+        venueId: i.venueId,
+        targetId: i.paymentId,
+        details: { amount: Number(gone.amount), received_on: gone.received_on, period_from: gone.period_from, period_to: gone.period_to },
+      },
+    };
   },
 
   // 0172: the admin's "delete venue" only schedules the deletion; the daily
@@ -321,17 +466,6 @@ export const venueActionCore = {
     // choice — deleteVenueAccount already wrote its own audit row for the
     // deletion itself; this one records *who* (the admin) asked for it).
     return { data: null, audit: { action: "admin_venue_deleted", details: { venue_id: i.venueId, immediate: true } } };
-  },
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  async staffPasswordReset(i: z.infer<typeof venueSchemas.staff>, _ctx: AdminContext) {
-    await requireVenueStaff(i.venueId, i.userId);
-    const { user } = await check<{ user: { email?: string | null } | null }>(db().auth.admin.getUserById(i.userId));
-    if (!user?.email) throw new Error("Корисникот нема е-пошта.");
-    const redirectTo = await passwordResetRedirectTo();
-    await check(db().auth.resetPasswordForEmail(user.email, redirectTo ? { redirectTo } : undefined));
-    revalidatePathSafe(`/admin/venues/${i.venueId}`);
-    return { data: null, audit: { action: "admin_staff_password_reset_sent", venueId: i.venueId, targetId: i.userId } };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

@@ -2,20 +2,30 @@
 
 import { useEffect, useState } from "react";
 import type { SupportTicket, TicketMessage } from "@/lib/venue/support";
+import type { TicketAuthor } from "@/lib/support/tickets";
 import { ThreadMessages, ThreadReplyForm } from "./ThreadMessages";
 
 const LOAD_ERROR = "Разговорот не можеше да се вчита.";
 const SEND_ERROR = "Пораката не се испрати. Обидете се повторно.";
+
+/** Who answered, as the requester reads it. A couple's ticket is answered by
+ * their venue or the admin (0206); a venue's own only by the team. */
+const AUTHOR_LABEL: Record<"venue" | "couple", Record<Exclude<TicketAuthor, "requester">, string>> = {
+  venue: { admin: "Тим за поддршка", venue: "Локалот" },
+  couple: { admin: "Администратор", venue: "Локалот" },
+};
 
 /** One ticket's conversation with the team, loaded on open from
  * `${endpoint}/${id}` (which also clears its "new reply" marker). The
  * ticket's own description is the conversation's first message. */
 export function SupportTicketThread({
   endpoint,
+  requester = "venue",
   ticket,
   onTicketChange,
 }: {
   endpoint: string;
+  requester?: "venue" | "couple";
   ticket: SupportTicket;
   onTicketChange: (ticket: SupportTicket) => void;
 }) {
@@ -71,7 +81,7 @@ export function SupportTicketThread({
     ...(messages ?? []).map((m) => ({
       id: m.id,
       mine: m.author === "requester",
-      author: m.author === "admin" ? "Тим за поддршка" : "Вие",
+      author: m.author === "requester" ? "Вие" : AUTHOR_LABEL[requester][m.author],
       body: m.body,
       createdAt: m.createdAt,
     })),
@@ -89,7 +99,13 @@ export function SupportTicketThread({
         <ThreadReplyForm
           id={`support-reply-${ticket.id}`}
           label="Ваш одговор"
-          placeholder={ticket.status === "done" ? "Барањето е решено — ако пишете, повторно ќе се отвори." : "Напишете порака до тимот..."}
+          placeholder={
+            ticket.status === "done"
+              ? "Барањето е решено — ако пишете, повторно ќе се отвори."
+              : requester === "couple"
+                ? "Напишете порака..."
+                : "Напишете порака до тимот..."
+          }
           onSend={send}
         />
       ) : null}

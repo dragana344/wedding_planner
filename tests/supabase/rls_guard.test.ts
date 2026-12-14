@@ -57,6 +57,8 @@ const SERVICE_ROLE_ONLY_TABLES = [
   "plans",
   "plan_features",
   "venue_feature_overrides",
+  // 0205: manual billing, written only by the admin panel (service role).
+  "venue_payments",
   "event_feature_overrides",
   "platform_settings",
   "pricing_cards",

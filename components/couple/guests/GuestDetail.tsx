@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Guest, GuestSeat, GuestSide } from "@/lib/couple/guests";
-import { CHANNEL_LABELS, SIDE_LABELS, STATUS_LABELS } from "@/lib/couple/guest-labels";
+import type { Guest, GuestSeat } from "@/lib/couple/guests";
+import { ATTENDANCE_LABELS, CHANNEL_LABELS, MANUAL_GUEST_BADGE, SIDE_LABELS, STATUS_LABELS, GROUP_LABEL } from "@/lib/couple/guest-labels";
 import { GuestSendButtons, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { isGuestDone } from "@/lib/couple/guest-menus";
-import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { overInvited, overInvitedLabel } from "@/lib/couple/rsvp-answer-view";
-import { AnswerHistory, CoupleAnswerForm, InvitedEditor } from "@/components/couple/guests/GuestAnswers";
+import { AnswerHistory, AttendanceEditor, CoupleAnswerForm, InvitedEditor } from "@/components/couple/guests/GuestAnswers";
 
 /** Mirrors lib/media/greetings `Greeting` (a server-only module). */
 interface GuestGreeting {
@@ -133,17 +133,87 @@ function MenuCountsEditor({
   );
 }
 
+/** Edits the guest's free-text group / family (empty clears it); a stale save hands up the fresh guest. */
+function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
+  const current = guest.group_name ?? "";
+  const [value, setValue] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = (await jsonOrThrow(
+        await fetch(`/api/couple/guests/${guest.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: guest.full_name,
+            phone: guest.phone,
+            email: guest.email,
+            party_size: guest.party_size,
+            notes: guest.notes,
+            side: guest.side,
+            group_name: value.trim(),
+            // Sent unchanged: it tells the API this edit moves no menu numbers.
+            attendance: guest.attendance ?? "all_day",
+            invited_party_size: guest.invited_party_size ?? null,
+            ...(guest.updated_at ? { updated_at: guest.updated_at } : {}),
+          }),
+        }),
+      )) as Guest;
+      onSaved(saved);
+    } catch (err) {
+      if (err instanceof StaleSaveError) {
+        onSaved(err.current as Guest);
+        setError("Некој друг веќе го смени гостинот. Проверете и зачувајте повторно.");
+      } else {
+        setError(err instanceof Error ? err.message : "Не успеа зачувувањето.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
+        <span>{GROUP_LABEL}</span>
+        <span style={{ display: "flex", gap: 8 }}>
+          <input
+            aria-label={GROUP_LABEL}
+            className="fld"
+            style={{ width: 160, minWidth: 0 }}
+            maxLength={60}
+            placeholder="—"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+          />
+          <button type="button" className="btn" aria-label="Зачувај група" disabled={saving || value.trim() === current} onClick={() => void save()}>
+            {saving ? "Се зачувува..." : "Зачувај"}
+          </button>
+        </span>
+      </label>
+      {error ? (
+        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** A7: everything about one guest, opened from the list. */
 export function GuestDetail({
   guest,
   showSide,
   share,
   actions,
-  sendBlockedBy = null,
   sendingEnabled = true,
+  personalLinks = true,
   greetingsEnabled = false,
   menus = [],
-  canEditMenus = true,
   onMenusSaved,
   onClose,
 }: {
@@ -151,16 +221,14 @@ export function GuestDetail({
   showSide: boolean;
   share: ShareContext | undefined;
   actions: SendActions;
-  /** A co-organizer viewing the other side's guest (A12): that side sends. */
-  sendBlockedBy?: GuestSide | null;
   /** The package includes `personal_invite_links`. */
   sendingEnabled?: boolean;
+  /** No personal links in the package: "Присуство" is not offered (it would do nothing). */
+  personalLinks?: boolean;
   /** The package includes `guest_greetings` (Session 4's greetings). */
   greetingsEnabled?: boolean;
   /** The event's menus (id, name); counts are edited here only when there are 2 or more. */
   menus?: { id: string; name: string }[];
-  /** A co-organizer edits only their own side's guests. */
-  canEditMenus?: boolean;
   /** The guest changed here (menus, invited number, an answer the couple typed in). */
   onMenusSaved?: (guest: Guest) => void;
   onClose: () => void;
@@ -214,6 +282,7 @@ export function GuestDetail({
     ["Телефон", guest.phone ?? "—"],
     ["Email", guest.email ?? "—"],
     ...(showSide ? ([["Страна", guest.side ? SIDE_LABELS[guest.side] : "—"]] as [string, string][]) : []),
+    ...(guest.group_name ? ([["Група", guest.group_name]] as [string, string][]) : []),
     [
       "Покана",
       guest.invitation_sent_at
@@ -221,6 +290,7 @@ export function GuestDetail({
         : "Не е испратена",
     ],
     ["Белешки", guest.notes ?? "—"],
+    ...(personalLinks && guest.attendance === "restaurant_only" ? ([["Присуство", ATTENDANCE_LABELS.restaurant_only]] as [string, string][]) : []),
   ];
 
   const titleId = `guest-detail-${guest.id}`;
@@ -253,6 +323,13 @@ export function GuestDetail({
             Затвори
           </button>
         </div>
+        {guest.added_manually ? (
+          <p style={{ margin: "10px 0 0" }}>
+            <span className="cg-manual" style={{ margin: 0 }}>
+              {MANUAL_GUEST_BADGE}
+            </span>
+          </p>
+        ) : null}
         <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "8px 14px", margin: "14px 0 0", fontSize: 14 }}>
           {rows.map(([label, value]) => (
             <div key={label} style={{ display: "contents" }}>
@@ -263,10 +340,12 @@ export function GuestDetail({
           <dt style={{ color: "var(--muted)" }}>Маса</dt>
           <dd style={{ margin: 0, color: "var(--ink)" }}>{seat === undefined ? "…" : seat ? seatText(seat) : "Сè уште нема маса"}</dd>
         </dl>
-        {menus.length > 1 && canEditMenus && guest.rsvp_status === "confirmed" ? (
+        {menus.length > 1 && guest.rsvp_status === "confirmed" ? (
           <MenuCountsEditor key={`${guest.id}-${guest.party_size}-${guest.no_meal_count ?? 0}-${JSON.stringify(guest.menu_counts)}`} guest={guest} menus={menus} onSaved={onMenusSaved} />
         ) : null}
-        {canEditMenus ? <InvitedEditor key={`inv-${guest.id}-${guest.invited_party_size ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} /> : null}
+        <AttendanceEditor personalLinks={personalLinks} key={`att-${guest.id}-${guest.attendance ?? "all_day"}-${guest.updated_at ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+        <GroupEditor key={`grp-${guest.id}-${guest.group_name ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+        <InvitedEditor key={`inv-${guest.id}-${guest.invited_party_size ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
         <CoupleAnswerForm key={`ans-${guest.id}-${guest.rsvp_status}-${guest.party_size}`} guest={guest} menus={menus} onSaved={(g) => onMenusSaved?.(g)} />
         <AnswerHistory key={`hist-${guest.id}-${guest.rsvp_status}-${guest.party_size}-${JSON.stringify(guest.menu_counts)}`} guestId={guest.id} menus={menus} />
         {greetingsEnabled ? (
@@ -293,10 +372,6 @@ export function GuestDetail({
         <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
         {!sendingEnabled ? (
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
-        ) : sendBlockedBy ? (
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
-            {`Поканата ја праќа страната на ${sendBlockedBy === "bride" ? "невестата" : "младоженецот"}.`}
-          </p>
         ) : (
           <GuestSendButtons guest={guest} share={share} actions={actions} />
         )}

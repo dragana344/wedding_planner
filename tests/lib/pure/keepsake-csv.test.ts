@@ -78,8 +78,8 @@ describe("toKeepsakeBudget", () => {
           id: "1", event_id: "e", category: "photography", custom_label: null, name: "Фото", estimated_amount: 100, paid_amount: 60, notes: null,
           created_at: "t", updated_at: "t",
           payments: [
-            { id: "p1", item_id: "1", amount: 40, paid_on: "2027-03-01", paid_by: "Ана", note: "Капаро", created_at: "t" },
-            { id: "p2", item_id: "1", amount: 20, paid_on: null, paid_by: null, note: null, created_at: "t" },
+            { id: "p1", item_id: "1", amount: 40, paid_on: "2027-03-01", paid_by: "Ана", note: "Капаро", created_at: "t", updated_at: "t" },
+            { id: "p2", item_id: "1", amount: 20, paid_on: null, paid_by: null, note: null, created_at: "t", updated_at: "t" },
           ],
         },
       ],

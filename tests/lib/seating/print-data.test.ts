@@ -53,7 +53,8 @@ describe("print data", () => {
     expect(data.title).toBe("Ана & Марко");
     expect(data.subtitle).toBe(`12 јуни 2027 · ${RUN} Leona`);
     expect(data.rooms).toHaveLength(1);
-    expect(data.rooms[0].items.map((i) => i.text).sort()).toEqual(["", "1", "Кумови"]);
+    // The restaurant finds a table by its number: the couple's own label ("Кумови") on table 2 is not drawn.
+    expect(data.rooms[0].items.map((i) => i.text).sort()).toEqual(["", "1", "2"]);
     expect(data.cards.map((c) => c.title)).toEqual(["Маса 1", "Кумови"]);
     expect(data.cards[0].svg.startsWith("<svg")).toBe(true);
     expect(data.qrTarget).toBe(`https://kadesum.mk/invite/${RUN}-slug#kade-sedam`);
@@ -121,5 +122,14 @@ describe("print data", () => {
     const byId = Object.fromEntries(data.rooms[0].items.map((i) => [i.id, i]));
     expect(byId[tableA.id].menuNote).toBe("Класично 3, Посно 1");
     expect(byId[tableB.id].menuNote).toBeUndefined();
+  });
+
+  it("the venue's plan data carries no guest name at all (the seat list is never read)", async () => {
+    const data = await venuePrintData(admin, eventId, "https://kadesum.mk");
+    const json = JSON.stringify(data);
+    for (const name of ["Семејство А", "Семејство Б", "Одбиен", "Семејство"]) expect(json).not.toContain(name);
+    // Control: the check can fail — the names are in the database.
+    const { data: guests } = await admin.from("event_guests").select("full_name").eq("event_id", eventId);
+    expect(guests!.some((g) => JSON.stringify({ g }).includes("Семејство"))).toBe(true);
   });
 });

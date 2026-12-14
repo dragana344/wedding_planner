@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { BudgetClient } from "@/components/couple/BudgetClient";
 import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 
-const payment = { id: "p1", item_id: "b1", amount: 1000, paid_on: "2026-03-05", paid_by: "Ана", note: "Капаро", created_at: "2026-03-05T10:00:00Z" };
+const payment = { id: "p1", item_id: "b1", amount: 1000, paid_on: "2026-03-05", paid_by: "Ана", note: "Капаро", created_at: "2026-03-05T10:00:00Z", updated_at: "2026-03-05T10:00:00.5+00:00" };
 
 const baseItem = {
   id: "b1",
@@ -330,7 +330,31 @@ describe("BudgetClient payments (0201)", () => {
 
     await waitFor(() => expect(within(list).getByText("1.200 ден")).toBeInTheDocument());
     expect(global.fetch).toHaveBeenCalledWith("/api/couple/budget/b1/payments/p1", expect.objectContaining({ method: "PATCH" }));
-    expect(jsonBody(vi.mocked(global.fetch).mock.calls[0])).toEqual({ amount: 1200, paid_on: "2026-03-05", paid_by: "Марко", note: "Капаро" });
+    expect(jsonBody(vi.mocked(global.fetch).mock.calls[0])).toEqual({ amount: 1200, paid_on: "2026-03-05", paid_by: "Марко", note: "Капаро", updated_at: "2026-03-05T10:00:00.5+00:00" });
+  });
+
+  it("a payment saved over someone else's change is refused: shows their version, keeps what was typed, and the next save applies it", async () => {
+    const theirsPayment = { ...payment, amount: 1500, paid_by: "Тие", updated_at: "2026-03-06T09:00:00+00:00" };
+    const theirs = { ...baseItem, paid_amount: 1500, payments: [theirsPayment] };
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...theirs, paid_amount: 1200, payments: [{ ...theirsPayment, amount: 1200, updated_at: "2026-03-06T09:05:00+00:00" }] }) });
+    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    const list = openPayments();
+
+    fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000 ден" }));
+    fireEvent.change(within(list).getByLabelText("Износ на плаќањето"), { target: { value: "1200" } });
+    fireEvent.click(within(list).getByRole("button", { name: "Зачувај плаќање" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Некој друг го измени ова во меѓувреме.");
+    expect(alert).toHaveTextContent("Сега е: 1.500 ден · Тие");
+    expect(within(list).getByLabelText("Износ на плаќањето")).toHaveValue(1200);
+
+    fireEvent.click(within(list).getByRole("button", { name: "Зачувај плаќање" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(jsonBody(vi.mocked(global.fetch).mock.calls[1])).toMatchObject({ amount: 1200, updated_at: "2026-03-06T09:00:00+00:00" });
   });
 
   it("deleting a payment asks first", async () => {

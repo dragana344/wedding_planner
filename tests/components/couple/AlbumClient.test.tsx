@@ -63,6 +63,14 @@ describe("AlbumClient", () => {
     expect(screen.getByTestId("photo-p1")).toBeInTheDocument();
   });
 
+  it("downloads a single photo through the same-origin route, not the cross-origin Storage URL", async () => {
+    renderAlbum();
+    await userEvent.click(screen.getByRole("button", { name: "Отвори фотографија од Вујко Ацо" }));
+    const link = within(screen.getByRole("dialog")).getByRole("link", { name: "Преземи" });
+    expect(link).toHaveAttribute("href", "/api/couple/album/photos/p2/download");
+    expect(link).toHaveAttribute("download");
+  });
+
   it("opens a preview and closes it with Escape", async () => {
     renderAlbum();
     await userEvent.click(screen.getByRole("button", { name: "Отвори фотографија од Вујко Ацо" }));

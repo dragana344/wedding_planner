@@ -214,7 +214,7 @@ export function withoutPrivateDetails<T extends EventDetail>(event: T): T {
 }
 
 const EVENT_DETAIL_COLUMNS =
-  "id, couple_names, event_date, start_time, end_time, status, event_type, event_type_label, guest_count_estimate, seating_self_edit_enabled, seating_mode, rsvp_deadline, created_at, event_rooms(room_id), event_showcase_photos(id), event_layout_elements(element_type, table_types(seats)), event_menu_templates(menu_templates(id, name, event_id, menu_template_items(menu_items(id, name, course, photo_path)))), event_menu_submissions(id, sent_at, sent_by, counts, menu_titles, total, seen_at, seen_by, source, unanswered, allergy_summary, allergy_notes, no_meal_count, estimated_counts, estimated_total)";
+  "id, couple_names, event_date, start_time, end_time, status, event_type, event_type_label, guest_count_estimate, seating_self_edit_enabled, seating_mode, rsvp_deadline, created_at, event_rooms(room_id), event_showcase_photos(id), event_layout_elements(element_type, table_types(seats)), event_menu_templates(menu_templates(id, name, event_id, menu_template_items(menu_items(id, name, course, photo_path)))), event_menu_submissions(id, sent_at, sent_by, counts, menu_titles, total, seen_at, seen_by, source, unanswered, allergy_summary, no_meal_count, estimated_counts, estimated_total)";
 
 type EventDetailRow = {
   id: string;
@@ -518,7 +518,16 @@ export interface CreateEventInput {
    * in the same call as the event row — create_event_credentials' direct
    * `authenticated` grant was revoked (0111) since it let any staff session
    * mint a couple login with a password of their own choosing. */
-  credentials: { username: string; password: string };
+  credentials?: { username: string; password: string };
+  /** 0217: the event's organizers (1 or 2; for a wedding the bride and the
+   * groom), each with their own login. The wizard always sends these. When
+   * given they are validated here and `credentials` is ignored: the event is
+   * created with a throwaway shared login. The organizers themselves are made
+   * (and the throwaway login retired) by finishEventOrganizers in
+   * lib/venue/event-organizers-server.ts, which the API route calls right
+   * after this: that part needs the server-only service-role client, so it
+   * cannot live in this module (client components import it). */
+  organizers?: NewEventOrganizer[];
   /** Which elevated manager created this event, for the couple-credentials audit row (0133). */
   managerName?: string | null;
   /** Project A §1: 'full' claims the whole room; 'mini' (Project B) shares capacity. Defaults to 'full' (see migration 0136's note on the column default). */
@@ -530,10 +539,51 @@ export interface CreateEventInput {
   room_layouts?: Record<string, SnapshotElement[]>;
 }
 
+export interface NewEventOrganizer {
+  full_name: string;
+  email: string;
+  phone?: string;
+  /** Weddings: "bride" or "groom" label; one each. */
+  party?: "bride" | "groom" | "" | null;
+  username: string;
+  password: string;
+}
+
+const ORGANIZERS_REQUIRED_ERROR = "Додадете организатор.";
+const SHARED_LOGIN_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
+
+/** A 24-character random password for the throwaway shared login; never returned, never logged. */
+function throwawaySharedPassword(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => SHARED_LOGIN_ALPHABET[b % SHARED_LOGIN_ALPHABET.length]).join("");
+}
+
+/** Validates the organizers before anything is written (the plain Error is shown to the user). */
+export async function validateNewEventOrganizers(organizers: NewEventOrganizer[]): Promise<NewEventOrganizer[]> {
+  if (organizers.length < 1) throw new Error(ORGANIZERS_REQUIRED_ERROR);
+  if (organizers.length > 2) throw new Error("Најмногу двајца организатори по настан.");
+  // Dynamic: schemas.ts imports this module, so a static import would be a cycle.
+  const { organizerCreateBody } = await import("@/lib/api/schemas");
+  const parsed: NewEventOrganizer[] = [];
+  for (const organizer of organizers) {
+    const result = organizerCreateBody.safeParse(organizer);
+    if (!result.success) throw new Error(result.error.issues[0]?.message ?? "Организаторите не можеа да се зачуваат. Обидете се повторно.");
+    parsed.push({ ...result.data, party: result.data.party || null });
+  }
+  if (parsed.length === 2) {
+    if (parsed[0].username.toLowerCase() === parsed[1].username.toLowerCase()) throw new Error("Двајцата организатори мора да имаат различно корисничко име.");
+    if (parsed[0].party && parsed[0].party === parsed[1].party) throw new Error("Оваа улога е веќе зафатена.");
+  }
+  return parsed;
+}
+
 export async function createEvent(input: CreateEventInput, client: SupabaseClient = resolveSupabaseClient()): Promise<{ id: string }> {
   const contacts = parseCoupleContacts(input.contacts);
   if (!contacts.ok) throw new Error(contacts.error);
   const supabase = client;
+  const organizers = input.organizers ? await validateNewEventOrganizers(input.organizers) : null;
+  if (!organizers && !input.credentials) throw new Error(ORGANIZERS_REQUIRED_ERROR);
 
   if (input.room_ids.length > 0) {
     const { data: rooms, error: roomsCheckError } = await supabase
@@ -569,8 +619,8 @@ export async function createEvent(input: CreateEventInput, client: SupabaseClien
     p_contact_phone: contacts.data.contact_phone,
     p_total_price: input.total_price ?? null,
     p_deposit_paid: input.deposit_paid ?? null,
-    p_username: input.credentials.username,
-    p_password: input.credentials.password,
+    p_username: organizers ? `shared-${crypto.randomUUID()}` : input.credentials!.username,
+    p_password: organizers ? throwawaySharedPassword() : input.credentials!.password,
     p_menu_template_ids: input.menu_template_ids,
     p_manager_name: input.managerName ?? null,
     p_seating_mode: input.seating_mode ?? "full",

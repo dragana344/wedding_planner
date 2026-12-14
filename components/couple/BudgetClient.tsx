@@ -92,6 +92,8 @@ interface PaymentFormState {
   paid_on: string;
   paid_by: string;
   note: string;
+  /** The payment's `updated_at` when the form opened (null for a new one). */
+  updatedAt: string | null;
 }
 
 /** "2027-06-12" → "12.06.2027". */
@@ -167,6 +169,8 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
   const [paymentsOpen, setPaymentsOpen] = useState<Set<string>>(new Set());
   const [paymentForm, setPaymentForm] = useState<PaymentFormState | null>(null);
   const [savingPayment, setSavingPayment] = useState(false);
+  // Someone else saved the payment being edited: their line, shown above the form.
+  const [paymentConflict, setPaymentConflict] = useState<{ itemId: string; paymentId: string; message: string; payment: BudgetPayment | null } | null>(null);
 
   function replaceItem(updated: BudgetItem) {
     setSummary((prev) => withItems(prev, sortBudgetItems(prev.items.map((i) => (i.id === updated.id ? updated : i)))));
@@ -306,11 +310,13 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
 
   function startAddPayment(itemId: string) {
     setItemError(null);
-    setPaymentForm({ itemId, paymentId: null, amount: "", paid_on: todayIn(), paid_by: "", note: "" });
+    setPaymentConflict(null);
+    setPaymentForm({ itemId, paymentId: null, amount: "", paid_on: todayIn(), paid_by: "", note: "", updatedAt: null });
   }
 
   function startEditPayment(payment: BudgetPayment) {
     setItemError(null);
+    setPaymentConflict(null);
     setPaymentForm({
       itemId: payment.item_id,
       paymentId: payment.id,
@@ -318,6 +324,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
       paid_on: payment.paid_on ?? "",
       paid_by: payment.paid_by ?? "",
       note: payment.note ?? "",
+      updatedAt: payment.updated_at ?? null,
     });
   }
 
@@ -338,12 +345,25 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
             paid_on: paymentForm.paid_on || null,
             paid_by: paymentForm.paid_by || null,
             note: paymentForm.note || null,
+            ...(paymentId && paymentForm.updatedAt ? { updated_at: paymentForm.updatedAt } : {}),
           }),
         })
       );
       replaceItem(updated);
+      setPaymentConflict(null);
       setPaymentForm(null);
     } catch (err) {
+      if (paymentId && err instanceof StaleSaveError) {
+        // Someone else saved this payment meanwhile. Their line goes into the
+        // list and above the form; what was typed stays, and the next save
+        // applies it on top of their version.
+        const current = err.current as BudgetItem;
+        const theirs = current.payments.find((p) => p.id === paymentId) ?? null;
+        replaceItem(current);
+        setPaymentConflict({ itemId, paymentId, message: err.message, payment: theirs });
+        setPaymentForm((f) => (f && f.paymentId === paymentId ? { ...f, updatedAt: theirs?.updated_at ?? null } : f));
+        return;
+      }
       setItemError({ itemId, message: err instanceof Error ? err.message : "Не успеа зачувувањето на плаќањето." });
     } finally {
       setSavingPayment(false);
@@ -389,6 +409,22 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
     const setField = (patch: Partial<PaymentFormState>) => setPaymentForm({ ...form, ...patch });
     return (
       <form onSubmit={handleSavePayment} className="bg-payment-form">
+        {paymentConflict && form.paymentId === paymentConflict.paymentId ? (
+          // Their version, so the two can be compared; the fields below still hold what was typed here.
+          <div className="bg-conflict" role="alert">
+            <p className="bg-conflict-title">{paymentConflict.message}</p>
+            <p>
+              {paymentConflict.payment
+                ? `Сега е: ${formatDen(paymentConflict.payment.amount)}${
+                    [paymentConflict.payment.paid_by, paymentConflict.payment.note].filter(Boolean).length
+                      ? ` · ${[paymentConflict.payment.paid_by, paymentConflict.payment.note].filter(Boolean).join(" · ")}`
+                      : ""
+                  }`
+                : "Плаќањето повеќе не постои."}
+            </p>
+            <p>Вашиот текст е подолу. „Зачувај плаќање“ го запишува врз новата верзија, „Откажи“ ја остава неа.</p>
+          </div>
+        ) : null}
         <input
           className="fld"
           type="number"
@@ -427,7 +463,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
           <button type="submit" disabled={savingPayment} className="cs-btn cs-btn-primary">
             {form.paymentId ? "Зачувај плаќање" : "Додади плаќање"}
           </button>
-          <button type="button" onClick={() => setPaymentForm(null)} className="cs-btn">
+          <button type="button" onClick={() => { setPaymentForm(null); setPaymentConflict(null); }} className="cs-btn">
             Откажи
           </button>
         </div>

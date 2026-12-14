@@ -17,7 +17,8 @@ import { NextRequest, NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { INVALID_ID_ERROR, INVALID_INPUT_ERROR, parseInput } from "@/lib/api/schemas";
 import { LOCKED_MESSAGE, type FeatureKey } from "@/lib/entitlements/features";
-import { COUPLE_ACCESS_PHASE_HEADER, READ_ONLY_MESSAGE } from "@/lib/couple/access";
+import { COUPLE_ACCESS_PHASE_HEADER, COUPLE_VENUE_READ_ONLY_HEADER, READ_ONLY_MESSAGE, VENUE_READ_ONLY_COUPLE_MESSAGE } from "@/lib/couple/access";
+import { isGatedVenueWrite } from "@/lib/venue/restriction";
 import { REQUEST_ID_HEADER, errorFields, log } from "@/lib/log";
 
 export const COUPLE_EVENT_HEADER = "x-couple-event-id";
@@ -84,12 +85,19 @@ export type HandlerOptions<B = JsonBody, P = unknown> = {
   feature?: FeatureKey;
   /**
    * Couple routes only: keep accepting this write in the read-only
-   * "memories" period after the event (group A task 2). Without it,
+   * "memories" period after the event (group A task 2), and while the
+   * venue is read-only (group E decision 4). Without it,
    * POST/PUT/PATCH/DELETE answer 403 READ_ONLY_MESSAGE once the event is
    * over. Reserved for support tickets and moderating guests' photos and
    * greetings — nothing that edits the couple's own planning data.
    */
   allowAfterEvent?: boolean;
+  /**
+   * /api/venue routes only: a write a read-only venue (group E decision 4)
+   * may still send, decided from the validated body — for a POST that only
+   * prepares something for viewing (e.g. seating's {op: "initialize"}).
+   */
+  readOnlyAllowed?: (body: B) => boolean;
 };
 
 export type PublicHandlerContext<P, B = JsonBody> = {
@@ -210,6 +218,14 @@ async function run<P, B>(
       if (!parsed.success) return invalid(parsed.error);
       body = parsed.data;
     }
+    // Decision 4: a read-only venue's changes are refused before any /api/venue
+    // route runs (after input validation, so cheap rejections stay cheap).
+    // Dynamic import: only venue writes need the server Supabase client.
+    if (isGatedVenueWrite(new URL(request.url).pathname, request.method) && !options.readOnlyAllowed?.(body as B)) {
+      const { venueReadOnlyRefusal } = await import("@/lib/venue/restriction-gate");
+      const refusal = await venueReadOnlyRefusal(request);
+      if (refusal) return refusal;
+    }
     return handler(request, params, body);
   };
 
@@ -256,6 +272,11 @@ export function withCoupleEvent<P = Record<string, never>, B = JsonBody>(
         !options.allowAfterEvent
       ) {
         return NextResponse.json({ error: READ_ONLY_MESSAGE }, { status: 403 });
+      }
+      // Decision 4: the venue is read-only, so its couples' panel is too
+      // (same exceptions as the memories period). Also set by proxy.ts.
+      if (request.headers.get(COUPLE_VENUE_READ_ONLY_HEADER) === "1" && WRITE_METHODS.has(request.method) && !options.allowAfterEvent) {
+        return NextResponse.json({ error: VENUE_READ_ONLY_COUPLE_MESSAGE }, { status: 403 });
       }
       return run(request, await context?.params, options, async (req, params, body) => {
         // Checked after params/body validation (above, inside `run`) so a

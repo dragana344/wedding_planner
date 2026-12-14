@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { COUPLE_DOWNLOADS_HREF, type CoupleAccessPhase } from "@/lib/couple/access";
+import { COUPLE_DOWNLOADS_HREF, VENUE_READ_ONLY_COUPLE_MESSAGE, type CoupleAccessPhase } from "@/lib/couple/access";
 import { formatVenueDatePadded } from "@/lib/date";
 
 /**
@@ -36,4 +36,16 @@ export function CoupleAccessBanner({
     );
   }
   return null;
+}
+
+/**
+ * Group E decision 4: the venue is read-only, so the couple's panel is too
+ * (the API refuses the changes; the downloads keep working).
+ */
+export function CoupleVenueReadOnlyBanner() {
+  return (
+    <div role="status" className="access-banner">
+      <b>{VENUE_READ_ONLY_COUPLE_MESSAGE}</b> Можете да прегледувате и <Link href={COUPLE_DOWNLOADS_HREF}>преземате</Link>, но не и да менувате.
+    </div>
+  );
 }

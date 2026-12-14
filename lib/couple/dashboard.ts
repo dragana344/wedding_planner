@@ -30,6 +30,9 @@ export interface CoupleEventSummary {
   contact_email: string | null;
   contact_email_2: string | null;
   contact_phone: string | null;
+  /** 0225: the versions the contact details / guest-count estimate were loaded at (stale-save check). */
+  contact_updated_at: string | null;
+  guest_count_updated_at: string | null;
   agendaCount: number;
   guestStats: GuestStats;
   hasInvitation: boolean;
@@ -50,7 +53,7 @@ export async function getEventSummary(eventId: string): Promise<CoupleEventSumma
   const { data: event, error } = await client
     .from("events")
     .select(
-      "id, couple_names, event_date, start_time, end_time, event_type, guest_count_estimate, venue_id, contact_email, contact_email_2, contact_phone, seating_mode, status, rsvp_deadline, couple_access_until, couple_access_extended_until, event_rooms(rooms(id, name, address, map_url)), event_layout_elements(element_type, table_types(seats))"
+      "id, couple_names, event_date, start_time, end_time, event_type, guest_count_estimate, venue_id, contact_email, contact_email_2, contact_phone, contact_updated_at, guest_count_updated_at, seating_mode, status, rsvp_deadline, couple_access_until, couple_access_extended_until, event_rooms(rooms(id, name, address, map_url)), event_layout_elements(element_type, table_types(seats))"
     )
     .eq("id", eventId)
     .single();
@@ -100,6 +103,8 @@ export async function getEventSummary(eventId: string): Promise<CoupleEventSumma
     contact_email: event.contact_email,
     contact_email_2: event.contact_email_2,
     contact_phone: event.contact_phone,
+    contact_updated_at: event.contact_updated_at,
+    guest_count_updated_at: event.guest_count_updated_at,
     agendaCount: agendaItems.length,
     guestStats,
     hasInvitation: invitation !== null,

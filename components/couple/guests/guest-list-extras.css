@@ -1,0 +1,134 @@
+/* Pack D: the "рачно додаден" badge, the Извоз menu and the extra filters of the guest list. */
+.vp .cg-manual {
+  display: inline-block;
+  margin: 0 0 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid #eaddbf;
+  background: #fffdf8;
+  color: #8a6d1f;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.vp .cg-export {
+  position: relative;
+}
+.vp .cg-export > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.vp .cg-export > summary::-webkit-details-marker {
+  display: none;
+}
+.vp .cg-export-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 230px;
+  padding: 12px;
+  background: #fffdf8;
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(60, 45, 15, 0.14);
+}
+.vp .cg-export-menu .btn {
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .vp .cg-export {
+    flex: 1 1 100%;
+  }
+  .vp .cg-export-menu {
+    position: static;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+}
+
+/* Free-text group / family: a muted chip on the row, and the bulk-attendance bar of the group filter. */
+.vp .cg-group {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid #eaddbf;
+  background: #f6f1e4;
+  color: #5f5438;
+  font-size: 11.5px;
+  font-weight: 600;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.vp .cg-groupbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
+  background: #fffdf8;
+}
+.vp .cg-groupbar-t {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.vp .cg-groupbar-s {
+  color: #5f5438;
+}
+.vp .cg-groupbar-b {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .vp .cg-groupbar-b {
+    flex: 1 1 100%;
+  }
+  .vp .cg-groupbar-b .btn {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
+/* The second filter row: one to three selects (origin, table, group). */
+.vp .cg-filters.cg-filters-x1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vp .cg-filters.cg-filters-x2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.vp .cg-filters.cg-filters-x3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 720px) {
+  .vp .cg-filters.cg-filters-x3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cg-filters.cg-filters-x3 > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* Four side tabs do not fit one phone row: two by two. */
+@media (max-width: 480px) {
+  .vp .seg.cg-sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vp .cg-groupbar-e {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--bad);
+  font-size: 13.5px;
+}

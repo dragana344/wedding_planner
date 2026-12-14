@@ -200,4 +200,23 @@ describe("MenuNumbersSection", () => {
     await waitFor(() => expect(onChangesSeen).toHaveBeenCalled());
     expect(seen).toHaveBeenCalledWith("e1", "numbers", "2026-10-25T10:00:00Z", "tok");
   });
+
+  describe("allergies (the venue gets no guest list by name)", () => {
+    it("shows the couple's own summary", () => {
+      renderSection({ menuNumbers: { latest: submission({ allergySummary: "3 без кашкавал" }), previous: null } });
+      expect(screen.getByText("3 без кашкавал")).toBeInTheDocument();
+    });
+
+    it("renders no per-guest notes and no names, even if a row still carries them", () => {
+      const withNotes = submission({
+        allergyNotes: [{ menuId: "m1", menuName: "Класично", notes: [{ text: "без кашкавал", guestName: "Ана Петрова" } as { text: string }] }],
+      });
+      const { container } = (() => {
+        renderSection({ menuNumbers: { latest: withNotes, previous: null } });
+        return { container: document.body };
+      })();
+      expect(screen.queryByText(/белешки на гостите/)).not.toBeInTheDocument();
+      expect(container.textContent).not.toMatch(/Ана Петрова|без кашкавал/);
+    });
+  });
 });

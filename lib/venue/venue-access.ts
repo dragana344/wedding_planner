@@ -3,14 +3,20 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import type { CurrentVenue } from "@/lib/venue/current-venue";
+import type { RestrictionLevel } from "@/lib/venue/restriction";
 
 export type VenueAccess =
   | { status: "none" }
-  /** deletionScheduledFor: an admin-scheduled deletion (0172) — BlockedScreen still shows it and offers the owner the export. */
+  /** deletionScheduledFor: an admin-scheduled deletion (0172) — BlockedScreen still shows it. */
   | { status: "blocked"; reason: string | null; venueId: string; deletionScheduledFor: string | null }
-  | { status: "ok"; venue: CurrentVenue };
+  /**
+   * restriction (0205, group E decision 4): a warning or read-only level the
+   * admin set, with the reason the venue sees; "none" otherwise.
+   */
+  | { status: "ok"; venue: CurrentVenue; restriction?: Exclude<RestrictionLevel, "blocked">; restrictionReason?: string | null };
 
-type StaffRow = { venue_id: string; venues: { name: string } | { name: string }[] | null };
+type VenueEmbed = { name: string; restriction: string; restriction_reason: string | null };
+type StaffRow = { venue_id: string; venues: VenueEmbed | VenueEmbed[] | null };
 
 /**
  * Resolves the signed-in staff member's venue access for the venue panel
@@ -22,9 +28,9 @@ type StaffRow = { venue_id: string; venues: { name: string } | { name: string }[
  * "use client" one) calls for just an id/name and must never pull in
  * "server-only".
  *
- * `venue_staff`'s own SELECT policy has no `blocked_at` check, while
- * `venues`' policy (`is_venue_staff_for`, migration 0048) requires
- * `blocked_at is null`. So for a blocked venue the staff row is visible but
+ * `venue_staff`'s own SELECT policy has no block check, while `venues`'
+ * policy (`is_venue_staff_for`, migrations 0048/0205) requires a venue that
+ * is not blocked (`restriction <> 'blocked'`). So for a blocked venue the staff row is visible but
  * the embedded `venues(...)` comes back null.
  *
  * So: no staff row → "none". A staff row with a null `venues` embed →
@@ -40,32 +46,50 @@ export const getVenueAccess = cache(
 
     const { data: staffRow } = await supabase
       .from("venue_staff")
-      .select("venue_id, venues(name)")
+      .select("venue_id, venues(name, restriction, restriction_reason)")
       .eq("user_id", user.id)
       .maybeSingle<StaffRow>();
     if (!staffRow) return { status: "none" };
 
     const venue = Array.isArray(staffRow.venues) ? staffRow.venues[0] : staffRow.venues;
     if (venue) {
-      return { status: "ok", venue: { id: staffRow.venue_id, name: venue.name } };
+      const restriction = venue.restriction === "warning" || venue.restriction === "read_only" ? venue.restriction : "none";
+      return {
+        status: "ok",
+        venue: { id: staffRow.venue_id, name: venue.name },
+        restriction,
+        restrictionReason: restriction === "none" ? null : (venue.restriction_reason ?? null),
+      };
     }
 
     const { data: venueRow, error } = await createServiceRoleClient()
       .from("venues")
-      .select("blocked_at, blocked_reason, deletion_scheduled_for")
+      .select("restriction, restriction_reason, deletion_scheduled_for")
       .eq("id", staffRow.venue_id)
-      .maybeSingle<{ blocked_at: string | null; blocked_reason: string | null; deletion_scheduled_for: string | null }>();
+      .maybeSingle<{ restriction: string; restriction_reason: string | null; deletion_scheduled_for: string | null }>();
     // Defensive: the embed above was only ever null because RLS hid a
     // blocked venue (see the doc comment). If the service-role read
     // disagrees — a race with an unblock, or an unexpected error — fail to
     // "none" (redirect to /login) rather than invent a venue name we don't
     // have or grant the panel on an unverified state.
-    if (error || !venueRow?.blocked_at) return { status: "none" };
+    if (error || venueRow?.restriction !== "blocked") return { status: "none" };
     return {
       status: "blocked",
-      reason: venueRow.blocked_reason ?? null,
+      reason: venueRow.restriction_reason ?? null,
       venueId: staffRow.venue_id,
       deletionScheduledFor: venueRow.deletion_scheduled_for ?? null,
     };
   }
 );
+
+/**
+ * The signed-in staff member's venue id at every restriction level, blocked
+ * included — for what a blocked venue keeps (decision 4: support tickets).
+ * Everything else uses getCurrentVenueId, which a block hides.
+ */
+export async function getStaffVenueIdAnyLevel(supabase: SupabaseClient): Promise<string | null> {
+  const access = await getVenueAccess(supabase);
+  if (access.status === "ok") return access.venue.id;
+  if (access.status === "blocked") return access.venueId;
+  return null;
+}

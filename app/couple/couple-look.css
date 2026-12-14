@@ -479,3 +479,11 @@
 .vp.app.mini .side-support > span {
   display: none;
 }
+
+/* Покана: the live preview is the real public page inside a ~330px box, so the
+   window-width (sm:) grids of its RSVP form stay one column, and the panel's
+   own .grid rule does not apply to them. */
+.vp .cs-page .inv-preview .grid {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}

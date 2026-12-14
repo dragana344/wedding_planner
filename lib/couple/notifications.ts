@@ -8,9 +8,11 @@ import { venueNumbersUnseen } from "@/lib/couple/change-marks";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import { listGuestReplies } from "@/lib/couple/guest-replies";
-import { VENUE_TIME_ZONE, todayIn } from "@/lib/date";
+import { VENUE_TIME_ZONE, formatVenueDateTime, todayIn } from "@/lib/date";
+import { REMINDER_HEADS_UP_DAYS, getReminderNotice } from "@/lib/couple/reminders";
 import { estimateNote, NO_MEAL_LABEL, sentMeals, sentMenus, toMenuSubmission, type MenuSubmissionRow } from "@/lib/menu-numbers";
-import { coupleReminderApplies, daysUntil } from "@/lib/menu-timeline";
+import { coupleReminderApplies, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { AUTO_SEND_HELD_DETAIL, AUTO_SEND_HELD_TITLE, countWaitingConfirmed, holdApplies } from "@/lib/couple/menu-auto-hold";
 
 export type CoupleNotification = {
   id: string;
@@ -20,6 +22,10 @@ export type CoupleNotification = {
   title: string;
   detail: string | null;
   unseen: boolean;
+  /** Where the notification leads, when it is not the page it is listed on. */
+  href?: string;
+  /** The text of that link, when the page's usual ones do not fit. */
+  linkLabel?: string;
 };
 
 export const COUPLE_REMINDER_TEXT = "Испратете ги конечните бројки до салата";
@@ -47,14 +53,14 @@ function addDays(isoDate: string, days: number): string {
 /** What the couple's notifications page lists, newest first. */
 export async function listCoupleNotifications(eventId: string): Promise<CoupleNotification[]> {
   const client = createServiceRoleClient();
-  const { data: event, error } = await client.from("events").select("event_date, created_at").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await client.from("events").select("event_date, created_at, status, venues(restriction)").eq("id", eventId).maybeSingle();
   if (error) throw new Error(`Could not load the event: ${error.message}`);
   if (!event) return [];
   const eventDate = event.event_date as string;
   const today = todayIn();
   const now = new Date();
 
-  const [changes, seen, firstLogin, replies, submissions, reminders, seatingProposals, pendingAnswers] = await Promise.all([
+  const [changes, seen, firstLogin, replies, submissions, reminders, seatingProposals, pendingAnswers, reminderNotice] = await Promise.all([
     listEventChanges(eventId),
     getSeen(eventId, "couple"),
     getCoupleFirstLogin(eventId),
@@ -77,6 +83,11 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
       .eq("event_id", eventId)
       .eq("review_state", "pending")
       .order("created_at", { ascending: false }),
+    // A hint: the page lists everything else without it.
+    getReminderNotice(eventId, now).catch((e) => {
+      console.error("Could not load the reminder notice", e);
+      return null;
+    }),
   ]);
   if (submissions.error) throw new Error(`Could not load the menu numbers: ${submissions.error.message}`);
   if (reminders.error) throw new Error(`Could not load the reminders: ${reminders.error.message}`);
@@ -146,9 +157,42 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
       at: pendingAnswers.data![0].created_at as string,
       kind: "guest_reply",
       title: `Да се провери: ${pendingCount} ${pendingCount === 1 ? "одговор" : "одговори"}`,
-      detail: "Гости → Одговори: изберете чиј е секој одговор.",
+      detail: "Гости → Одговори: изберете го гостинот, додајте го како нов или игнорирајте.",
       unseen: eventDate >= today,
     });
+  }
+
+  // The automatic numbers are due but a waiting "yes" holds them back.
+  const venue = event.venues as unknown as { restriction: string } | null;
+  const autoSendDue =
+    pendingCount > 0 &&
+    event.status !== "cancelled" &&
+    holdApplies(venue?.restriction) &&
+    eventDate >= today &&
+    timelineStage({
+      eventDate,
+      createdDate: todayIn(VENUE_TIME_ZONE, new Date(event.created_at as string)),
+      today,
+      sent: (submissions.data ?? []).length > 0,
+    }) === "auto_send";
+  if (autoSendDue && (await countWaitingConfirmed(eventId)) > 0) {
+    const { count: menus, error: menusError } = await client
+      .from("event_menu_templates")
+      .select("menu_template_id", { count: "exact", head: true })
+      .eq("event_id", eventId);
+    if (menusError) throw new Error(`Could not load the menus: ${menusError.message}`);
+    if (menus) {
+      out.push({
+        id: `hold-${eventId}`,
+        at: now.toISOString(),
+        kind: "reminder",
+        title: AUTO_SEND_HELD_TITLE,
+        detail: AUTO_SEND_HELD_DETAIL,
+        unseen: true,
+        href: "/couple/guests",
+        linkLabel: "Провери ги одговорите →",
+      });
+    }
   }
 
   // Skipped for late events: created after the 25-day mark had passed.
@@ -161,6 +205,42 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
   }
   for (const r of reminders.data ?? []) {
     out.push({ id: `rem-${r.id}`, at: r.reminded_at as string, kind: "reminder", title: VENUE_REMINDER_TEXT, detail: null, unseen: false });
+  }
+
+  // 0216: the guests' reminder goes out within three days, or was held because the date moved too close.
+  if (reminderNotice) {
+    const sendAtMs = Date.parse(reminderNotice.sendAt);
+    if (reminderNotice.kind === "heads_up") {
+      out.push({
+        id: `rem-notice-${eventId}`,
+        at: new Date(Math.min(sendAtMs - REMINDER_HEADS_UP_DAYS * 86_400_000, now.getTime())).toISOString(),
+        kind: "reminder",
+        title: `Потсетникот до гостите се праќа на ${formatVenueDateTime(reminderNotice.sendAt, { time: true })}`,
+        detail: `Ако не направите ништо, ќе се прати сам. Можете да го поместите или исклучите.${reminderNotice.emailEnabled ? "" : " Email сè уште не е вклучен — ќе излезе штом се вклучи."}`,
+        unseen: false,
+        href: "/couple/guests#reminder",
+      });
+    } else if (reminderNotice.kind === "resend") {
+      out.push({
+        id: `rem-notice-${eventId}`,
+        at: now.toISOString(),
+        kind: "reminder",
+        title: reminderNotice.reason === "details" ? "Податоците во потсетникот се променети откако беше испратен" : "Датумот е променет откако потсетникот беше испратен",
+        detail: reminderNotice.reason === "details" ? "Да им се прати нов потсетник со ажурираните податоци?" : "Гостите го имаат стариот датум. Да им се прати нов потсетник?",
+        unseen: false,
+        href: "/couple/guests#reminder",
+      });
+    } else {
+      out.push({
+        id: `rem-notice-${eventId}`,
+        at: now.toISOString(),
+        kind: "reminder",
+        title: "Потсетникот до гостите е на чекање",
+        detail: "Датумот е променет и е преблиску — не се праќа сам. Може да го пратите сега, да изберете ново време или да го оставите исклучен.",
+        unseen: false,
+        href: "/couple/guests#reminder",
+      });
+    }
   }
 
   // Project A §5: the venue sending a layout is always couple-facing news;

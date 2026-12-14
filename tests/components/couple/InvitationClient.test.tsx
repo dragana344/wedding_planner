@@ -1,7 +1,16 @@
 // tests/components/couple/InvitationClient.test.tsx
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { InvitationClient } from "@/components/couple/InvitationClient";
+
+// next/font is compiled by Next, not available under jsdom (the live preview draws FullInvitation).
+vi.mock("next/font/google", () => {
+  const font = () => ({ className: "font", style: { fontFamily: "serif" } });
+  return {
+    Great_Vibes: font, Cormorant_Garamond: font, Marck_Script: font, Playfair_Display: font,
+    EB_Garamond: font, Manrope: font, Amatic_SC: font, Caveat: font,
+  };
+});
 
 // SEC-005: the photo goes straight to Storage with a signed upload.
 const uploadToSignedUrl = vi.hoisted(() => vi.fn(async () => ({ data: { path: "p" }, error: null })));
@@ -62,7 +71,7 @@ describe("InvitationClient", () => {
       "/api/couple/invitation",
       expect.objectContaining({
         method: "PUT",
-        body: JSON.stringify({ template_id: "elegant-gold", message: "Се радуваме!" }),
+        body: JSON.stringify({ template_id: "elegant-gold", message: "Се радуваме!", font_id: null, palette_id: null }),
       })
     );
   });
@@ -97,7 +106,7 @@ describe("InvitationClient", () => {
         "/api/couple/invitation",
         expect.objectContaining({
           method: "PUT",
-          body: JSON.stringify({ template_id: "royal-green", message: null }),
+          body: JSON.stringify({ template_id: "royal-green", message: null, font_id: null, palette_id: null }),
         })
       )
     );
@@ -220,6 +229,8 @@ describe("InvitationClient", () => {
     expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)).toEqual({
       template_id: "romantic-floral",
       message: "Моја порака",
+      font_id: null,
+      palette_id: null,
       updated_at: loaded.updated_at,
     });
 
@@ -228,5 +239,122 @@ describe("InvitationClient", () => {
     expect(await screen.findByText("Поканата е зачувана.")).toBeInTheDocument();
     expect(JSON.parse((global.fetch as ReturnType<typeof vi.fn>).mock.calls[1][1].body).updated_at).toBe(theirs.updated_at);
     expect(screen.queryByText("Некој друг го измени ова во меѓувреме.")).not.toBeInTheDocument();
+  });
+  describe("font and colours (0222)", () => {
+    const base = {
+      couple_names: "Ана и Марко",
+      event_date: "2027-06-15",
+      start_time: "18:00:00",
+      event_type: "wedding",
+      venue_name: "Сала Лотос",
+      room_names: [],
+      template_id: "romantic-floral",
+      message: null,
+      photo_path: null,
+      agenda: [],
+      locations: [],
+      menus: [],
+      seating_enabled: true,
+    };
+    const preview = () => document.querySelector("[data-preview]") as HTMLElement;
+
+    it("draws the real invitation page as an inert preview, with the template's own font and colours at first", () => {
+      render(<InvitationClient initialInvitation={null} coupleNames="Ана и Марко" eventDate="2027-06-15" previewBase={base} />);
+      expect(preview()).toHaveAttribute("inert");
+      expect(preview().tagName).toBe("DIV"); // not a second <main>
+      expect(preview()).toHaveAttribute("data-invitation-template", "romantic-floral");
+      expect(preview()).toHaveAttribute("data-invitation-font", "template");
+      expect(preview()).toHaveAttribute("data-invitation-palette", "template");
+      expect(within(preview()).getByText("Ана и Марко")).toBeInTheDocument();
+      expect(within(preview()).getAllByText("Сала Лотос", { exact: false }).length).toBeGreaterThan(0);
+      // The same sections guests see, not a simplified card.
+      expect(within(preview()).getByRole("button", { name: "Ќе присуствувам", hidden: true })).toBeInTheDocument();
+      expect(within(preview()).getByLabelText("Вашето име (како на поканата)")).toBeInTheDocument();
+    });
+
+    it("changes the preview as soon as a font, palette, template or message is picked", () => {
+      render(<InvitationClient initialInvitation={null} coupleNames="Ана и Марко" eventDate="2027-06-15" previewBase={base} />);
+      fireEvent.click(screen.getByRole("button", { name: "Елегантен курзив" }));
+      fireEvent.click(screen.getByRole("button", { name: /Шумско зелена/ }));
+      expect(preview()).toHaveAttribute("data-invitation-font", "serif");
+      expect(preview()).toHaveAttribute("data-invitation-palette", "forest");
+      expect(screen.getByRole("button", { name: "Елегантен курзив" })).toHaveAttribute("aria-pressed", "true");
+      expect(preview().style.color).toBe("rgb(243, 238, 223)"); // the palette's text colour
+
+      fireEvent.click(screen.getByRole("button", { name: /елегантен златен/i }));
+      fireEvent.change(screen.getByLabelText("Порака (опционално)"), { target: { value: "Добре дојдовте" } });
+      expect(preview()).toHaveAttribute("data-invitation-template", "elegant-gold");
+      expect(within(preview()).getByText("Добре дојдовте")).toBeInTheDocument();
+
+      // Back to the template's own.
+      fireEvent.click(screen.getAllByRole("button", { name: "Според дизајнот" })[0]);
+      expect(preview()).toHaveAttribute("data-invitation-font", "template");
+    });
+
+    it("saves the choice with the invitation, and starts from what was saved", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ event_id: "e1", template_id: "romantic-floral", message: null, font_id: "hand", palette_id: "sage", photo_path: null, public_slug: "s1" }),
+      });
+      const { unmount } = render(<InvitationClient initialInvitation={null} coupleNames="Ана и Марко" eventDate="2027-06-15" previewBase={base} />);
+      fireEvent.click(screen.getByRole("button", { name: "Рачно пишан" }));
+      fireEvent.click(screen.getByRole("button", { name: /Жалфија/ }));
+      fireEvent.click(screen.getByRole("button", { name: /генерирај линк/i }));
+      await waitFor(() =>
+        expect(global.fetch).toHaveBeenCalledWith(
+          "/api/couple/invitation",
+          expect.objectContaining({ body: JSON.stringify({ template_id: "romantic-floral", message: null, font_id: "hand", palette_id: "sage" }) }),
+        ),
+      );
+      unmount();
+
+      render(
+        <InvitationClient
+          initialInvitation={{ event_id: "e1", template_id: "romantic-floral", message: null, font_id: "hand", palette_id: "sage", photo_path: null, public_slug: "s1" }}
+          coupleNames="Ана и Марко"
+          eventDate="2027-06-15"
+          previewBase={base}
+        />,
+      );
+      expect(preview()).toHaveAttribute("data-invitation-font", "hand");
+      expect(preview()).toHaveAttribute("data-invitation-palette", "sage");
+      expect(screen.getByRole("button", { name: /Жалфија/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("shows an uploaded photo in the preview", () => {
+      render(
+        <InvitationClient
+          initialInvitation={{ event_id: "e1", template_id: "romantic-floral", message: null, photo_path: "e1-1.jpg", public_slug: "s1" }}
+          coupleNames="Ана и Марко"
+          eventDate="2027-06-15"
+          previewBase={base}
+          photoUrlPrefix="http://storage.test/invitation-photos/"
+        />,
+      );
+      expect(preview().querySelector("img")).toHaveAttribute("src", "http://storage.test/invitation-photos/e1-1.jpg");
+    });
+
+    it("keeps the font and colour pickers open when the premium templates are locked", () => {
+      render(
+        <InvitationClient
+          initialInvitation={{ event_id: "e1", template_id: "romantic-floral", message: null, font_id: "hand", palette_id: "sage", photo_path: null, public_slug: "s1" }}
+          coupleNames="Ана и Марко"
+          eventDate="2027-06-15"
+          previewBase={base}
+          allTemplates={false}
+        />,
+      );
+      for (const name of [/^Фонт/, /^Бои/]) {
+        const group = screen.getByRole("group", { name });
+        for (const button of within(group).getAllByRole("button")) expect(button).toBeEnabled();
+        expect(within(group).queryByText(/заклучено/)).toBeNull();
+      }
+      expect(preview()).toHaveAttribute("data-invitation-font", "hand");
+    });
+
+    it("falls back to a bare preview when the invitation could not be read", () => {
+      render(<InvitationClient initialInvitation={null} coupleNames="Ана и Марко" eventDate="2027-06-15" />);
+      expect(within(preview()).getByText("Ана и Марко")).toBeInTheDocument();
+    });
   });
 });

@@ -1,16 +1,20 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { hashSessionToken } from "@/lib/couple/session-hash";
-import type { GuestSide } from "@/lib/couple/guests";
 
 // Group D 4b: the "Сметка" page. A session belongs either to the couple's
-// main login (event_credentials) or to one co-organizer (A12); each changes
+// main login (event_credentials) or to one organizer (0217); each changes
 // only their own password.
 
 export interface CoupleAccount {
   username: string;
-  /** Set for a co-organizer's login, null for the couple's own. */
-  organizerSide: GuestSide | null;
+  /** "main" = the couple's shared login, "full" = an organizer with the couple's rights. */
+  access: "main" | "full";
+  /** Full organizer only. */
+  organizerId?: string;
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
 }
 
 export const WRONG_CURRENT_PASSWORD_ERROR = "Тековната лозинка не е точна.";
@@ -35,13 +39,22 @@ export async function getCoupleAccount(eventId: string, token: string): Promise<
   if (!session) return null;
   const client = createServiceRoleClient();
   if (session.organizerId) {
-    const { data, error } = await client.from("event_co_organizers").select("username, side").eq("id", session.organizerId).maybeSingle();
+    const { data, error } = await client.from("event_co_organizers").select("id, username, access, full_name, email, phone").eq("id", session.organizerId).maybeSingle();
     if (error) throw error;
-    return data ? { username: data.username, organizerSide: data.side as GuestSide } : null;
+    // A leftover side-limited row (retired, 0226) has no account.
+    if (!data || data.access !== "full") return null;
+    return {
+      username: data.username,
+      organizerId: data.id,
+      access: "full",
+      fullName: data.full_name,
+      email: data.email,
+      phone: data.phone,
+    };
   }
   const { data, error } = await client.from("event_credentials").select("username").eq("event_id", eventId).maybeSingle();
   if (error) throw error;
-  return data ? { username: data.username, organizerSide: null } : null;
+  return data ? { username: data.username, access: "main" } : null;
 }
 
 /**

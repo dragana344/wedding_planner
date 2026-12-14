@@ -13,6 +13,8 @@ export interface BudgetPayment {
   paid_by: string | null;
   note: string | null;
   created_at: string;
+  /** The payment's version: sent back with an edit, so a stale save is refused (0225). */
+  updated_at: string;
 }
 
 export interface BudgetPaymentInput {
@@ -77,7 +79,7 @@ export const BUDGET_PAYMENT_GONE_ERROR = "Плаќањето повеќе не �
 export const BUDGET_PAYMENTS_MAX = 50;
 export const BUDGET_PAYMENTS_FULL_ERROR = `Една ставка може да има најмногу ${BUDGET_PAYMENTS_MAX} плаќања. За следните додајте нова ставка.`;
 
-const PAYMENT_COLUMNS = "id, item_id, amount, paid_on, paid_by, note, created_at";
+const PAYMENT_COLUMNS = "id, item_id, amount, paid_on, paid_by, note, created_at, updated_at";
 const COLUMNS = `id, event_id, category, custom_label, name, estimated_amount, paid_amount, notes, created_at, updated_at, payments:event_budget_payments(${PAYMENT_COLUMNS})`;
 
 function categoryIndex(categoryId: string): number {
@@ -202,17 +204,27 @@ export async function updateBudgetPayment(
   itemId: string,
   paymentId: string,
   input: BudgetPaymentInput,
+  loadedUpdatedAt?: string | null,
 ): Promise<BudgetItem> {
   const client = createServiceRoleClient();
-  const { data, error } = await client
-    .from("event_budget_payments")
-    .update(input)
-    .eq("id", paymentId)
-    .eq("item_id", itemId)
-    .eq("event_id", eventId)
-    .select("id");
+  // The save lands only on the version the person loaded (checked in the same
+  // statement); otherwise a StaleError carries the line as it is now.
+  let query = client.from("event_budget_payments").update(input).eq("id", paymentId).eq("item_id", itemId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select("id, updated_at");
   if (error) throw error;
-  if (data.length === 0) throw new Error(BUDGET_PAYMENT_GONE_ERROR);
+  if (data.length === 0) {
+    const { data: exists, error: existsError } = await client
+      .from("event_budget_payments")
+      .select("id")
+      .eq("id", paymentId)
+      .eq("item_id", itemId)
+      .eq("event_id", eventId)
+      .maybeSingle();
+    if (existsError) throw existsError;
+    if (!exists) throw new Error(BUDGET_PAYMENT_GONE_ERROR);
+    throw new StaleError(await mustGetBudgetItem(eventId, itemId));
+  }
   return mustGetBudgetItem(eventId, itemId);
 }
 

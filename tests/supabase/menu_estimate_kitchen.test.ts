@@ -226,10 +226,17 @@ describe("changes after sending (decision 10)", () => {
 });
 
 describe("kitchen sheet (staff client)", () => {
-  it("shows the latest numbers with the estimate marked, the raw allergy notes (unseated here) and the changes since", async () => {
+  it("shows the latest numbers with the estimate marked, the nameless per-table allergy text and the changes since", async () => {
     const e = await newEvent("Кујна");
+    const room = (await admin.from("rooms").insert({ venue_id: venueId, name: "Сала Кујна" }).select("id").single()).data!.id;
+    const tt = (await admin.from("table_types").insert({ room_id: room, name: "Round 8", shape: "round", seats: 8, width_cm: 180, length_cm: 180, quantity: 2 }).select("id").single()).data!.id;
+    await admin.from("event_rooms").insert({ event_id: e, room_id: room });
+    const table = (
+      await admin.from("event_layout_elements").insert({ event_id: e, room_id: room, element_type: "table", table_type_id: tt, x_cm: 0, y_cm: 0, width_cm: 180, length_cm: 180, label: "Семејство Петровски" }).select("id").single()
+    ).data!.id;
     const ana = await guest(e, "Ана", { rsvp_status: "confirmed", party_size: 3, children_count: 1, no_meal_count: 1, allergies: "без глутен" }, { [menuA]: 2 });
     await guest(e, "Бојан", { rsvp_status: "invited", party_size: 2 });
+    await admin.from("event_seat_assignments").insert([1, 2, 3].map((n) => ({ event_id: e, room_id: room, layout_element_id: table, seat_number: n, guest_id: ana })));
     await sendMenuNumbers(e, null, { [menuA]: 1, [menuB]: 1 });
     await admin.from("event_guests").update({ allergies: "без глутен и јаткасти" }).eq("id", ana);
     await recordNumbersChange(e, "Младенците");
@@ -242,8 +249,21 @@ describe("kitchen sheet (staff client)", () => {
       { id: menuB, name: "Посно", count: 1, estimated: 1 },
     ]);
     expect({ meals: data.meals, estimated: data.estimated, noMeal: data.noMeal, headcount: data.headcount }).toEqual({ meals: 4, estimated: 2, noMeal: 1, headcount: 5 });
-    expect(data.allergyTables).toEqual([]);
-    expect(data.allergyUnseated).toEqual([{ guestName: "Ана", menuName: "Класично", text: "без глутен" }]);
+    // Per-table allergy text comes from the seat function: nameless (the live note, not the one at sending time).
+    expect(data.tables.isEmpty).toBe(false);
+    expect(data.tables.tables).toHaveLength(1);
+    expect(data.tables.tables[0].seatCount).toBe(3);
+    // The restaurant finds a table by its number: the couple's own label never reaches the sheet, the sketch included.
+    expect(data.tables.tables[0].title).toBe("Маса 1");
+    expect(data.sketch).toHaveLength(1);
+    expect(data.sketch[0].items.filter((i) => i.kind === "table").map((i) => i.text)).toEqual(["1"]);
+    expect(JSON.stringify(data)).not.toContain("Петровски");
+    expect(data.tables.tables[0].allergies).toEqual([{ text: "без глутен и јаткасти", count: 1 }]);
+    expect(data.tables.totals.allergies).toEqual([{ text: "без глутен и јаткасти", count: 1 }]);
+    const serialized = JSON.stringify(data);
+    expect(serialized).not.toContain("Ана");
+    expect(serialized).not.toContain(ana);
+    expect(serialized).not.toMatch(/guestName|guestId|guest_id|full_name/);
     expect(data.changes).toHaveLength(1);
     expect(data.changes[0].text).toMatch(/алергии$/);
     expect(data.generatedAt).toBe("20.05.2030 12:00");

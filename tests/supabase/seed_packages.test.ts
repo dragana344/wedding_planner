@@ -28,6 +28,11 @@ describe("seeded packages (0051)", () => {
     expect((await features("START")).f.video_greetings.enabled).toBe(false);
     expect((await features("PREMIUM")).f.video_greetings.enabled).toBe(true);
   });
+  it("has no font and colour feature any more (0231): no package carries the key", async () => {
+    const { data, error } = await admin.from("plan_features").select("plan_id").eq("feature_key", "invitation_style");
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  });
   it("keeps Стандарден as the default plan", async () => {
     expect((await features("Стандарден")).isDefault).toBe(true);
   });

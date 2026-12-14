@@ -13,7 +13,7 @@ export default async function SupportPage() {
     <main>
       <div className="cs-page">
         <CoupleHeader coupleNames={coupleNames} title="Поддршка" subtitle="Пријавете проблем или прашање" />
-      <SupportTicketPanel endpoint="/api/couple/support" initialTickets={tickets} />
+        <SupportTicketPanel endpoint="/api/couple/support" initialTickets={tickets} requester="couple" />
       </div>
     </main>
   );

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { designsFor, defaultDesign, parsePrintDesign } from "@/lib/media/print-designs";
 import { AlbumQrPrint } from "@/components/couple/AlbumQrPrint";
 import { parsePrintOptions } from "@/lib/media/print-options";
+import { CARD_BODY as CTA, CARD_FOOTER, CARD_HEADING } from "@/lib/media/qr-export";
 
 // next/font is compiled by Next, not available under jsdom.
 vi.mock("next/font/google", () => ({
@@ -17,7 +18,6 @@ vi.mock("next/font/google", () => ({
 // C4: printable cards (A6, four to an A4 sheet) and a poster pointing guests
 // at the album's QR page.
 
-const CTA = "Скенирај и сподели ги твоите фотографии и видеа";
 
 describe("parsePrintOptions", () => {
   it("defaults to eight A6 cards without table numbers", () => {
@@ -29,6 +29,7 @@ describe("parsePrintOptions", () => {
     expect(parsePrintOptions({ count: "0" }).count).toBe(1);
     expect(parsePrintOptions({ count: "abc" }).count).toBe(8);
     expect(parsePrintOptions({ format: "letter" }).format).toBe("a6");
+    expect(parsePrintOptions({ format: "a5" }).format).toBe("a5");
     expect(parsePrintOptions({ format: "a4", numbered: "1" })).toEqual({ format: "a4", count: 8, numbered: true });
   });
 });
@@ -53,9 +54,27 @@ describe("AlbumQrPrint", () => {
     expect(container.querySelector(".s4-poster")).not.toBeNull();
   });
 
-  it("opens the print dialog", async () => {
+  it("prints the agreed heading, text and footer on every card", () => {
+    render(<AlbumQrPrint guestPath="/e/abc" options={{ format: "a6", count: 2, numbered: false }} />);
+    expect(screen.getAllByText(CARD_HEADING)).toHaveLength(2);
+    expect(screen.getAllByText(CARD_FOOTER)).toHaveLength(2);
+    expect(CARD_HEADING).toBe("СПОДЕЛЕТЕ ГИ ВАШИТЕ СПОМЕНИ СО НАС!");
+    expect(CARD_FOOTER).toBe("КАДЕ СИ? – Создаваме спомени што траат засекогаш…");
+  });
+
+  it("prints one A5 card with the A5 paper size set for the print dialog", () => {
+    const { container } = render(<AlbumQrPrint guestPath="/e/abc" options={{ format: "a5", count: 8, numbered: false }} />);
+    expect(container.querySelectorAll(".s4-poster.is-a5")).toHaveLength(1);
+    expect(container.querySelector("style")?.textContent).toContain("size: A5");
+  });
+
+  it("offers the main action, then PNG and the print dialog", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
     render(<AlbumQrPrint guestPath="/e/abc" options={{ format: "a6", count: 1, numbered: false }} />);
+    expect(screen.queryByRole("button", { name: "Преземи PNG" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "ПРЕЗЕМИ / ПРИНТАЈ QR-КОД" }));
+    expect(screen.getByRole("button", { name: "Преземи PNG" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Преземи PDF" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Печати" }));
     expect(print).toHaveBeenCalled();
   });
@@ -91,6 +110,7 @@ describe("AlbumQrPrint designs", () => {
     expect(container.querySelectorAll(".s4-designed .s4-art")).toHaveLength(2);
     expect(screen.getAllByText(CTA)).toHaveLength(2);
     expect(screen.getByText("Маса 2")).toBeInTheDocument();
+    expect(screen.getAllByText(CARD_HEADING)).toHaveLength(2);
     await waitFor(() => expect(container.querySelectorAll(".s4-card-qr svg")).toHaveLength(2));
   });
 

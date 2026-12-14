@@ -11,8 +11,20 @@ export type MenuNumbers = { menus: { id: string; name: string; count: number }[]
 
 export const NO_MEAL_LABEL = "Деца без оброк";
 
-/** A done guest's allergy note, grouped under the menu they chose. Never combined or parsed — just grouped. */
-export type AllergyNoteGroup = { menuId: string; menuName: string; notes: { guestId: string; guestName: string; text: string }[] };
+/** A done guest's allergy note with the guest's name, grouped under the menu they chose: the couple's own screens only. Never combined or parsed — just grouped. */
+export type AllergyNoteGuestGroup = { menuId: string; menuName: string; notes: { guestId: string; guestName: string; text: string }[] };
+
+/**
+ * What is stored for the venue (0210): the same notes without who wrote them.
+ * The restaurant never gets a guest list by name; the per-table allergy lines
+ * on its kitchen sheet come from the seat function, not from here.
+ */
+export type AllergyNoteGroup = { menuId: string; menuName: string; notes: { text: string }[] };
+
+/** The couple's named notes as stored for the venue: names and ids dropped. */
+export function stripAllergyNames(groups: readonly { menuId: string; menuName: string; notes: readonly { text: string }[] }[]): AllergyNoteGroup[] {
+  return groups.map((g) => ({ menuId: g.menuId, menuName: g.menuName, notes: g.notes.map((n) => ({ text: n.text })) }));
+}
 
 /**
  * 0182: the unanswered guests' part of a sending, estimated per menu (by the
@@ -82,7 +94,8 @@ export type MenuSubmissionRow = {
   source: "couple" | "auto" | "venue";
   unanswered: number | null;
   allergy_summary: string | null;
-  allergy_notes: AllergyNoteGroup[] | null;
+  /** Staff cannot read it any more (0210): absent from the venue's selects. */
+  allergy_notes?: (AllergyNoteGroup | AllergyNoteGuestGroup)[] | null;
   /** 0181; missing when the select predates it. */
   no_meal_count?: number | null;
   /** 0182; missing when the select predates it. */
@@ -120,7 +133,7 @@ export function toMenuSubmission(row: MenuSubmissionRow): MenuSubmission {
     unanswered: row.unanswered,
     estimatedPeople: row.estimated_people ?? null,
     allergySummary: row.allergy_summary,
-    allergyNotes: row.allergy_notes,
+    allergyNotes: row.allergy_notes ? stripAllergyNames(row.allergy_notes) : null,
   };
 }
 

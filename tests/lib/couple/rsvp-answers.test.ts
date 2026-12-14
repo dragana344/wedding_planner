@@ -126,11 +126,11 @@ describe("shared-link matching (0179)", () => {
     expect(again.guestId).toBe(g.id);
     expect((await answers(eventId)).at(-1)).toMatchObject({ match: "remembered", guest_id: g.id });
 
-    // Another event's token or garbage is ignored: the name rules apply ("Непознат" → a new guest).
+    // Another event's token or garbage is ignored: the name rules apply ("Непознат" is not listed → waits).
     const foreign = issueRememberToken(other.eventId, g.id);
     const fresh = await submitRsvpBySlug(slug, { fullName: "Непознат Гостин", status: "declined", partySize: 1, remember: foreign });
-    expect(fresh.guestId).not.toBe(g.id);
-    expect((await answers(eventId)).at(-1)).toMatchObject({ match: "new" });
+    expect(fresh.guestId).toBeNull();
+    expect((await answers(eventId)).at(-1)).toMatchObject({ match: "review", review_state: "pending", guest_id: null });
   });
 
   it("a unique phone finds the guest; phone and name pointing at different guests waits", async () => {
@@ -184,6 +184,41 @@ describe("resolving 'Да се провери' (0179)", () => {
     expect(await resolveAnswer(q.eventId, q.answerId, { kind: "ignore" }, "couple")).toBeNull();
     expect((await answers(q.eventId))[0]).toMatchObject({ review_state: "ignored", guest_id: null });
     expect((await row(q.guestId)).rsvp_status).toBe("invited");
+  });
+
+  it("the same unlisted person twice: after 'Нов гостин' on one, the other suggests that guest and applies to them", async () => {
+    const { eventId, slug } = await setup("Twice unlisted");
+    const input = { fullName: "Никола Николовски", status: "confirmed" as const };
+    const first = await submitRsvpBySlug(slug, { ...input, partySize: 2 });
+    const second = await submitRsvpBySlug(slug, { ...input, partySize: 3 });
+    expect(await countPendingAnswers(eventId)).toBe(2);
+
+    const created = await resolveAnswer(eventId, first.answerId!, { kind: "new" }, "couple");
+    const pending = (await listAnswers(eventId)).find((a) => a.id === second.answerId)!;
+    expect(pending.suggestions).toEqual([{ id: created!.id, fullName: "Никола Николовски" }]);
+    const updated = await resolveAnswer(eventId, second.answerId!, { kind: "guest", guestId: created!.id }, "couple");
+    expect(updated).toMatchObject({ id: created!.id, party_size: 3 });
+    expect(await countPendingAnswers(eventId)).toBe(0);
+  });
+
+  it("the newer of the two added first: the older one then asks before overwriting it", async () => {
+    const { eventId, slug } = await setup("Twice reversed");
+    const input = { fullName: "Никола Николовски", status: "confirmed" as const };
+    const older = await submitRsvpBySlug(slug, { ...input, partySize: 2 });
+    const newer = await submitRsvpBySlug(slug, { ...input, partySize: 3 });
+    const created = await resolveAnswer(eventId, newer.answerId!, { kind: "new" }, "couple");
+    await expect(resolveAnswer(eventId, older.answerId!, { kind: "guest", guestId: created!.id }, "couple")).rejects.toBeInstanceOf(AnswerConflictError);
+    expect((await row(created!.id)).party_size).toBe(3);
+  });
+
+  it("an unlisted name the couple knows under another spelling is applied to that guest, adding nobody", async () => {
+    const { eventId, slug } = await setup("Other spelling");
+    const g = await guest(eventId, { full_name: "Александра Стојанова" });
+    const sent = await submitRsvpBySlug(slug, { fullName: "Сашка", status: "confirmed", partySize: 2 });
+    expect((await listAnswers(eventId))[0]).toMatchObject({ match: "review", reviewReason: null, suggestions: [] });
+    await resolveAnswer(eventId, sent.answerId!, { kind: "guest", guestId: g.id }, "couple");
+    expect(await row(g.id)).toMatchObject({ rsvp_status: "confirmed", party_size: 2 });
+    expect((await admin.from("event_guests").select("id").eq("event_id", eventId)).data).toHaveLength(1);
   });
 
   it("refuses another event's guest and puts nothing in a half-resolved state", async () => {

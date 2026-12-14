@@ -21,10 +21,13 @@ export function CountdownTimer({
   color,
   fontFamily,
   labels = { days: "дена", hours: "часа", minutes: "минути", seconds: "секунди" },
+  unit = "vw",
 }: {
   target: Date;
   color: string;
   fontFamily?: string;
+  /** "cqw" inside a preview box that is narrower than the window. */
+  unit?: "vw" | "cqw";
   labels?: { days: string; hours: string; minutes: string; seconds: string };
 }) {
   const remaining = useCountdown(target);
@@ -40,11 +43,11 @@ export function CountdownTimer({
   ];
 
   return (
-    <div style={{ display: "flex", gap: "clamp(6px, 2.5vw, 18px)", justifyContent: "center", margin: "28px 0 0" }}>
+    <div style={{ display: "flex", gap: `clamp(6px, 2.5${unit}, 18px)`, justifyContent: "center", margin: "28px 0 0" }}>
       {units.map((u, i) => (
-        <div key={u.label} style={{ textAlign: "center", display: "flex", alignItems: "center", gap: "clamp(6px, 2.5vw, 18px)" }}>
+        <div key={u.label} style={{ textAlign: "center", display: "flex", alignItems: "center", gap: `clamp(6px, 2.5${unit}, 18px)` }}>
           <div>
-            <div style={{ fontFamily, fontStyle: "italic", fontSize: "clamp(24px, 8vw, 32px)", fontWeight: 500, color, lineHeight: 1, fontVariantNumeric: "tabular-nums lining-nums" }}>
+            <div style={{ fontFamily, fontStyle: "italic", fontSize: `clamp(24px, 8${unit}, 32px)`, fontWeight: 500, color, lineHeight: 1, fontVariantNumeric: "tabular-nums lining-nums" }}>
               {u.value === null ? "--" : String(u.value).padStart(2, "0")}
             </div>
             <div style={{ fontFamily, fontSize: 11, letterSpacing: "0.1em", color, opacity: 0.75, marginTop: 4 }}>

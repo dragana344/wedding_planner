@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { listEventChanges, getSeen, markSeen, getCoupleFirstLogin, coupleChangerName } from "@/lib/changes/server";
+import { listEventChanges, getSeen, markSeen, getCoupleFirstLogin } from "@/lib/changes/server";
 
 // Server data access for change marks (0125 tables, 0126 mark_change_seen).
 
@@ -72,13 +72,5 @@ describe("getCoupleFirstLogin", () => {
     expect(await getCoupleFirstLogin(eventId)).toBeNull();
     await admin.rpc("record_couple_first_login", { p_event_id: eventId });
     expect(await getCoupleFirstLogin(eventId)).not.toBeNull();
-  });
-});
-
-describe("coupleChangerName", () => {
-  it("names the main login the couple and anyone else a co-organizer", () => {
-    expect(coupleChangerName(null)).toBe("Младенците");
-    expect(coupleChangerName("bride")).toBe("Ко-организатор");
-    expect(coupleChangerName("groom")).toBe("Ко-организатор");
   });
 });

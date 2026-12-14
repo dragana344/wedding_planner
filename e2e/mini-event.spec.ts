@@ -44,6 +44,9 @@ test("a mini-event is created, staff assigns its tables, and the couple sees the
   // when the wizard's step count shifted, hanging until the test timeout.
   await expect(page.getByRole("heading", { name: "Колку чини настанот?" })).toBeVisible();
   await page.getByRole("button", { name: "Прескокни" }).click(); // price
+  // 0217: the credentials step is the first organizer (name, e-mail, own login).
+  await page.getByLabel("Име и презиме").fill("Организатор Мини");
+  await page.getByLabel(/^Е-пошта/).fill(`${username}-org@example.com`);
   await page.getByLabel("Корисничко име").fill(username);
   await page.getByLabel("Лозинка").fill(password);
   await page.getByRole("button", { name: "Понатаму" }).click();

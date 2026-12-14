@@ -17,6 +17,8 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: async () =
 import { GET as exportRoute, POST as exportPostRoute } from "@/app/api/venue/privacy/export/route";
 import { POST as eraseRoute } from "@/app/api/venue/privacy/erase-event/route";
 import { POST as deleteRoute } from "@/app/api/venue/privacy/delete-account/route";
+import { POST as supportRoute } from "@/app/api/venue/support/route";
+import { GET as supportThreadRoute } from "@/app/api/venue/support/[id]/route";
 
 // Admin spec D8: a blocked venue's staff lose access (RLS + BlockedScreen) and
 // its couples lose access (session refused, login answers the blocked
@@ -43,7 +45,8 @@ beforeAll(async () => {
   staffId = (await admin.auth.admin.createUser({ email: `blk-${stamp}@test.local`, password: "staff-password-9", email_confirm: true })).data.user!.id;
   await admin.from("venue_staff").insert({ user_id: staffId, venue_id: venueId });
   // Block AFTER the event/credentials/invitation exist, so the fixtures
-  // themselves are created against an un-blocked venue.
+  // themselves are created against an un-blocked venue. Written the old way
+  // (blocked_at) on purpose: 0205 keeps it working by moving restriction too.
   await admin.from("venues").update({ blocked_at: new Date().toISOString(), blocked_reason: "неплатено" }).eq("id", venueId);
 });
 
@@ -53,6 +56,13 @@ afterAll(async () => {
 });
 
 describe("blocked venue (spec D8)", () => {
+  it("a block written to blocked_at is the 'blocked' level (0205)", async () => {
+    expect((await admin.from("venues").select("restriction, restriction_reason").eq("id", venueId).single()).data).toEqual({
+      restriction: "blocked",
+      restriction_reason: "неплатено",
+    });
+  });
+
   it("staff see no venue data", async () => {
     const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
@@ -76,7 +86,32 @@ describe("blocked venue (spec D8)", () => {
       }),
     );
     expect(res.status).toBe(403);
-    expect((await res.json()).error).toBe("Пристапот е привремено оневозможен.");
+    // Group E decision 4: a clear message — the guests' side keeps working.
+    expect((await res.json()).error).toBe(
+      "Пристапот на локалот е привремено оневозможен. Вашата покана и одговорите на гостите и понатаму работат.",
+    );
+  });
+
+  // Review fix: an event whose access has ended (or was erased) hears that it ended — never "your invitation still works".
+  it("a closed event's couple gets the closed message, not the blocked one", async () => {
+    const closedId = (
+      await admin
+        .from("events")
+        .insert({ venue_id: venueId, couple_names: "Closed & Test", event_date: "2025-01-10", couple_access_until: "2025-07-10" })
+        .select("id")
+        .single()
+    ).data!.id as string;
+    const { error } = await admin.rpc("create_event_credentials", { p_event_id: closedId, p_username: `blk-closed-${stamp}`, p_password: "long-enough-77" });
+    if (error) throw error;
+    const res = await login(
+      new NextRequest("http://localhost/api/couple/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": `blk-c-${stamp}` },
+        body: JSON.stringify({ username: `blk-closed-${stamp}`, password: "long-enough-77" }),
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe("Пристапот до овој настан заврши. За прашања контактирајте го локалот.");
   });
 
   it("guests can still RSVP", async () => {
@@ -98,8 +133,9 @@ describe("blocked venue (spec D8)", () => {
   });
 
   // Controller ruling: a blocked venue loses the self-service privacy
-  // actions too (export, erase, delete); the platform admin handles such
-  // requests. The routes answer exactly as they do for non-staff.
+  // actions (erase, delete) and Поставки's export; the platform admin
+  // handles such requests. The routes answer exactly as they do for
+  // non-staff. The owner's export from BlockedScreen is below.
   it("refuses blocked staff on the venue privacy routes and changes nothing", async () => {
     const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
@@ -115,10 +151,10 @@ describe("blocked venue (spec D8)", () => {
     expect((await admin.from("venues").select("id").eq("id", venueId)).data).toHaveLength(1);
   });
 
-  // The one exception (0172): a blocked venue whose deletion is scheduled was
-  // told to download its data, so the owner can still export it from
-  // BlockedScreen, with the owner password.
-  it("lets the owner export a blocked venue only while its deletion is scheduled", async () => {
+  // Group E decision 4: the owner can always export a blocked venue's data
+  // from BlockedScreen, with the owner password (before it, only while a
+  // deletion was scheduled, 0172).
+  it("lets the owner export a blocked venue with the owner password", async () => {
     const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
     session.client = c;
@@ -133,24 +169,41 @@ describe("blocked venue (spec D8)", () => {
         { params: Promise.resolve({}) } as never,
       );
 
-    expect((await exportPost("owner-pass-blk1")).status).toBe(401); // nothing scheduled
-    await admin.from("venues").update({ deletion_scheduled_for: new Date(Date.now() + 5 * 86_400_000).toISOString() }).eq("id", venueId);
-    try {
-      expect((await exportPost("wrong-password")).status).toBe(401);
-      const res = await exportPost("owner-pass-blk1");
-      expect(res.status).toBe(200);
-      expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="podatoci-/);
-      expect(JSON.stringify(await res.json())).toContain("Blk & Test");
-    } finally {
-      await admin.from("venues").update({ deletion_scheduled_for: null }).eq("id", venueId);
-    }
+    expect((await exportPost("wrong-password")).status).toBe(401);
+    const res = await exportPost("owner-pass-blk1");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toMatch(/^attachment; filename="podatoci-/);
+    expect(JSON.stringify(await res.json())).toContain("Blk & Test");
+  });
+
+  // Group E decision 4: support tickets stay open for a blocked venue.
+  it("lets blocked staff open and read their support tickets", async () => {
+    const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+    await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
+    session.client = c;
+    const res = await supportRoute(
+      new NextRequest("http://localhost/api/venue/support", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "Сопственик", problem: "Блокирани сме", description: "Платено е, ве молам одблокирајте." }),
+      }),
+      { params: {} },
+    );
+    expect(res.status).toBe(200);
+    const { ticket } = await res.json();
+    const { data } = await admin.from("support_tickets").select("venue_id").eq("id", ticket.id).single();
+    expect(data!.venue_id).toBe(venueId);
+    const thread = await supportThreadRoute(new NextRequest(`http://localhost/api/venue/support/${ticket.id}`), { params: { id: ticket.id } });
+    expect(thread.status).toBe(200);
   });
 
   it("staff cannot unblock or change the plan themselves", async () => {
     const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
     await c.from("venues").update({ blocked_at: null }).eq("id", venueId);
-    const { data } = await admin.from("venues").select("blocked_at").eq("id", venueId).single();
+    await c.from("venues").update({ restriction: "none" }).eq("id", venueId);
+    const { data } = await admin.from("venues").select("blocked_at, restriction").eq("id", venueId).single();
     expect(data!.blocked_at).not.toBeNull();
+    expect(data!.restriction).toBe("blocked");
   });
 });

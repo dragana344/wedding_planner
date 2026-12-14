@@ -4,14 +4,13 @@ import { useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 /** A way out of the first-login screens (same sign-out as AccountMenu). */
-export function SignOutLink() {
+export function SignOutLink({ loginPath = "/login" }: { loginPath?: string } = {}) {
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function signOut() {
     setIsSigningOut(true);
     await createBrowserSupabaseClient().auth.signOut({ scope: "local" });
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/login";
+    window.location.href = loginPath;
   }
 
   return (

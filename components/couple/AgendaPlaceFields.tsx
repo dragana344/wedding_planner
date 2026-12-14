@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { NO_PLACE, placeMode, venuePlace, type AgendaPlace, type PlaceMode, type VenueInfo } from "@/lib/couple/agenda-place";
+import { OptionalBadge } from "@/components/couple/steps/OptionalBadge";
+import { MapLinkHelp } from "@/components/couple/steps/MapLinkHelp";
+import "@/components/couple/steps/steps.css";
+import { NO_PLACE, mapLinkWarning, placeMode, venuePlace, type AgendaPlace, type PlaceMode, type VenueInfo } from "@/lib/couple/agenda-place";
 
 /**
  * "Каде?" for an agenda item: nothing, the restaurant (name, hall, address
@@ -27,13 +30,15 @@ export function AgendaPlaceFields({
     else if (placeMode(value, venue) === "venue") onChange(NO_PLACE); // don't carry the restaurant's text into "another place"
   }
 
+  const mapWarning = mapLinkWarning(value.mapUrl);
+
   return (
     <>
       <div>
         <label className="lab-s" htmlFor={`${idPrefix}-where`}>
-          Каде (опционално)
+          Каде <OptionalBadge />
         </label>
-        <select id={`${idPrefix}-where`} className="fld" value={mode} onChange={(e) => choose(e.target.value as PlaceMode)}>
+        <select id={`${idPrefix}-where`} aria-label="Каде (опционално)" className="fld" value={mode} onChange={(e) => choose(e.target.value as PlaceMode)}>
           <option value="none">Без место</option>
           <option value="venue">Во ресторанот — {venue.name}</option>
           <option value="custom">Друго место</option>
@@ -68,9 +73,18 @@ export function AgendaPlaceFields({
           </div>
           <div>
             <label className="lab-s" htmlFor={`${idPrefix}-map`}>
-              Линк до мапа
+              Линк до мапа <OptionalBadge />
             </label>
-            <input id={`${idPrefix}-map`} className="fld" placeholder="https://..." value={value.mapUrl} onChange={(e) => onChange({ ...value, mapUrl: e.target.value })} maxLength={2000} />
+            <div className="st-field-row">
+              <input id={`${idPrefix}-map`} aria-label="Линк до мапа (Google Maps)" className="fld" placeholder="https://maps.app.goo.gl/..." value={value.mapUrl} onChange={(e) => onChange({ ...value, mapUrl: e.target.value })} maxLength={2000} />
+              <MapLinkHelp />
+            </div>
+            <p className="agenda-hint">Линкот мора да почнува со https:// — без тоа не се зачувува.</p>
+            {mapWarning ? (
+              <p className="st-warn" role="status">
+                {mapWarning}
+              </p>
+            ) : null}
           </div>
         </>
       ) : null}

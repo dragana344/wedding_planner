@@ -2,6 +2,9 @@ import { headers } from "next/headers";
 import { FEATURES } from "@/lib/entitlements/features";
 import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { getCoupleNames } from "@/lib/couple/couple-names";
+import { getStepFlow } from "@/lib/couple/step-flow-server";
+import { StepBar } from "@/components/couple/steps/StepBar";
+import { StepIntro } from "@/components/couple/steps/StepIntro";
 import { listPackagesForDisplay } from "@/lib/entitlements/packages";
 
 // Private area: not indexed, and re-checked on every visit — no payments
@@ -9,13 +12,15 @@ import { listPackagesForDisplay } from "@/lib/entitlements/packages";
 // §4.4 / E3), not a checkout flow.
 export const dynamic = "force-dynamic";
 
-const EVENT_FEATURES = FEATURES.filter((f) => f.scope === "event");
+// `co_organizers` is left out: side co-organizers are retired (0226), so there is nothing to add.
+const EVENT_FEATURES = FEATURES.filter((f) => f.scope === "event" && f.key !== "co_organizers");
 
 export default async function PackagesPage() {
   const eventId = (await headers()).get("x-couple-event-id")!;
-  const [packages, coupleNames] = await Promise.all([
+  const [packages, coupleNames, flow] = await Promise.all([
     listPackagesForDisplay(),
     getCoupleNames(eventId),
+    getStepFlow(eventId),
   ]);
 
   return (
@@ -26,6 +31,7 @@ export default async function PackagesPage() {
           title="Пакети"
           subtitle="Преглед на достапните пакети и функции"
         />
+        <StepIntro n={9} />
         <div
           style={{
             display: "grid",
@@ -105,6 +111,7 @@ export default async function PackagesPage() {
         <p style={{ color: "var(--muted)", fontSize: 12.5, marginTop: 20 }}>
           За активирање контактирајте го вашиот ресторан.
         </p>
+        <StepBar n={9} flow={flow} />
       </div>
     </main>
   );

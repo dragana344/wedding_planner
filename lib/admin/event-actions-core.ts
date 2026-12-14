@@ -212,9 +212,9 @@ export const eventActionCore = {
   async regenerateCouplePassword(i: z.infer<typeof eventSchemas.id>, _ctx: AdminContext) {
     const venueId = await venueOfOrThrow(i.eventId);
     const password = generateRandomPassword();
-    // regenerate_event_password (0045) also deletes the event's couple_sessions
-    // rows (SEC-009), so a couple session open at the time of a password reset
-    // is ended immediately rather than staying valid until it expires.
+    // regenerate_event_password ends the SHARED login's open sessions (SEC-009;
+    // 0225: organizers with their own login keep theirs) and refuses a retired
+    // shared login (0228): reset an organizer's password instead.
     await regenerateEventPassword(i.eventId, password, db());
     // The password is returned once for the UI to show and never logged or
     // put in the audit row's `details` — only the fact that a reset happened.

@@ -5,10 +5,15 @@ import { log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { reminderFingerprint } from "@/lib/couple/reminder-fingerprint";
 
 // A10: one reminder email per event to guests who said yes or "later".
 // Default: 15 days before at 10:00 Skopje (0062 default_reminder_at); the
 // couple can move it or switch it off. Sent by /api/cron/reminders.
+
+/** The couple is told this many days before the reminder goes out (0216). */
+export const REMINDER_HEADS_UP_DAYS = 3;
+const DAY_MS = 86_400_000;
 
 export type ReminderStatus = "scheduled" | "sending" | "sent" | "cancelled";
 
@@ -24,16 +29,67 @@ export interface Reminder {
    * "moved" — it moved by the same number of days; "reset" — that time had
    * already passed, so it is back on the default; "too_close" — even the
    * default time had passed, so it was switched off instead of going out at
-   * once (0204; status "cancelled"). Null: nothing to tell.
+   * once (0204; status "cancelled"); "moved_after_sent" — the reminder had
+   * already gone out, so a second one with the new date waits for the
+   * couple's decision (0219; status "cancelled"). Null: nothing to tell.
    */
-  dateChange: "moved" | "reset" | "too_close" | null;
+  dateChange: "moved" | "reset" | "too_close" | "moved_after_sent" | null;
+  /** The couple left this exact send time as it is (0216); false when there is no row yet. */
+  confirmed: boolean;
+}
+
+export type ReminderNoticeKind = "heads_up" | "held" | "resend";
+export interface ReminderNotice {
+  kind: ReminderNoticeKind;
+  /** ISO: when the reminder goes out (heads_up) or the time it was held at (held, resend). */
+  sendAt: string;
+  /** Only for "resend": the date moved after it was sent, or other details did (0223). */
+  reason?: "date" | "details";
+  /** Email can reach the couple; false until Resend is set up. */
+  emailEnabled: boolean;
+}
+
+/**
+ * What the couple should be told about the reminder right now, or null.
+ * "held": the event's date moved so close that the reminder is not sent by
+ * itself (0216/0204). "resend": the guests have out-of-date details — the
+ * date moved after the reminder had been sent (reason "date", 0219), or other
+ * details changed (reason "details", 0223: `detailsStale`, some guest was sent
+ * a different version). "heads_up": it goes out within three days and the
+ * couple has not confirmed this time. "Прати сега" makes no sense on the
+ * event's day or later, so held and resend need the event strictly ahead.
+ */
+export function reminderNoticeFor(
+  reminder: Reminder,
+  ctx: { now: Date; eventDate: string; today: string; detailsStale?: boolean },
+): Omit<ReminderNotice, "emailEnabled"> | null {
+  if (ctx.eventDate < ctx.today) return null;
+  const ahead = ctx.eventDate > ctx.today;
+  if (ahead && reminder.status === "cancelled" && reminder.dateChange === "too_close") return { kind: "held", sendAt: reminder.sendAt };
+  if (ahead && reminder.status === "cancelled" && reminder.dateChange === "moved_after_sent") return { kind: "resend", sendAt: reminder.sendAt, reason: "date" };
+  if (ahead && reminder.status === "sent" && reminder.sentCount > 0 && ctx.detailsStale) return { kind: "resend", sendAt: reminder.sendAt, reason: "details" };
+  if (reminder.status === "scheduled" && !reminder.confirmed) {
+    const sendAt = new Date(reminder.sendAt).getTime();
+    const now = ctx.now.getTime();
+    if (now < sendAt && now >= sendAt - REMINDER_HEADS_UP_DAYS * DAY_MS) return { kind: "heads_up", sendAt: reminder.sendAt };
+  }
+  return null;
+}
+
+function inHeadsUpWindow(sendAt: string, now: Date): boolean {
+  const t = new Date(sendAt).getTime();
+  return now.getTime() < t && now.getTime() >= t - REMINDER_HEADS_UP_DAYS * DAY_MS;
 }
 
 const REMIND_STATUSES = ["confirmed", "later"];
+// PDF p.12-13: the reminder goes to guests who got a digital invitation, not to
+// ones the couple only typed in and keeps track of by hand. A typed guest who
+// was sent the invitation, or answered through a link, does get it.
+const REMIND_ORIGIN = "added_manually.eq.false,invitation_sent_at.not.is.null,rsvp_changed_via_link_at.not.is.null";
 
-/** The note to show: "moved"/"reset" on a scheduled reminder, "too_close" on the one the date change switched off. */
+/** The note to show: "moved"/"reset" on a scheduled reminder, "too_close"/"moved_after_sent" on one the date change put on hold. */
 function dateChangeOf(status: string, note: string | null): Reminder["dateChange"] {
-  if (note === "too_close") return status === "cancelled" ? "too_close" : null;
+  if (note === "too_close" || note === "moved_after_sent") return status === "cancelled" ? note : null;
   if (status !== "scheduled") return null;
   return note === "moved" || note === "reset" ? note : null;
 }
@@ -42,7 +98,7 @@ export async function getReminder(eventId: string): Promise<Reminder> {
   const client = createServiceRoleClient();
   const { data: row, error } = await client
     .from("event_reminders")
-    .select("send_at, status, sent_at, sent_count, date_change_note")
+    .select("send_at, status, sent_at, sent_count, date_change_note, confirmed_send_at")
     .eq("event_id", eventId)
     .maybeSingle();
   if (error) throw error;
@@ -55,33 +111,27 @@ export async function getReminder(eventId: string): Promise<Reminder> {
       sentAt: row.sent_at,
       sentCount: row.sent_count,
       dateChange: dateChangeOf(row.status, row.date_change_note),
+      confirmed: row.confirmed_send_at !== null && new Date(row.confirmed_send_at).getTime() === new Date(row.send_at).getTime(),
     };
   }
   const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).single();
   if (eventError) throw eventError;
   const { data: sendAt, error: defaultError } = await client.rpc("default_reminder_at", { p_event_date: event.event_date });
   if (defaultError) throw defaultError;
-  return { sendAt: new Date(sendAt as string).toISOString(), status: "scheduled", isDefault: true, sentAt: null, sentCount: 0, dateChange: null };
+  return { sendAt: new Date(sendAt as string).toISOString(), status: "scheduled", isDefault: true, sentAt: null, sentCount: 0, dateChange: null, confirmed: false };
 }
 
 /** The couple moves the reminder or switches it off/on. */
 export async function setReminder(eventId: string, input: { sendAt: string; enabled: boolean }, now: Date = new Date()): Promise<Reminder> {
   const current = await getReminder(eventId);
-  if (current.status === "sent" || current.status === "sending") throw new Error("Потсетникот е веќе испратен.");
+  if (current.status === "sent" || current.status === "sending") throw new Error(ALREADY_SENT);
 
   const client = createServiceRoleClient();
   // Switching the reminder off needs no valid time: close to the event the
   // default time has already passed, and the couple must still be able to
   // say "do not send".
   if (!input.enabled) {
-    const { error: offError } = await client.from("event_reminders").upsert({
-      event_id: eventId,
-      send_at: current.sendAt,
-      status: "cancelled",
-      date_change_note: null,
-      updated_at: now.toISOString(),
-    });
-    if (offError) throw offError;
+    await saveReminder(eventId, current.sendAt, false, null, now);
     return getReminder(eventId);
   }
 
@@ -95,16 +145,141 @@ export async function setReminder(eventId: string, input: { sendAt: string; enab
   const eventDayStart = new Date(new Date(dayStart as string).getTime() + (15 * 24 - 10) * 3600_000);
   if (sendAt >= eventDayStart) throw new Error("Потсетникот мора да е пред денот на настанот.");
 
-  const { error } = await client.from("event_reminders").upsert({
-    event_id: eventId,
-    send_at: sendAt.toISOString(),
-    status: input.enabled ? "scheduled" : "cancelled",
-    // Saving is the couple's "seen": the date-change note (0203) goes away.
-    date_change_note: null,
-    updated_at: now.toISOString(),
+  // A time chosen inside the heads-up window is itself the confirmation; one
+  // chosen earlier still gets its heads-up when the window comes. When the
+  // reminder had already gone out, reminder_save also clears the guests'
+  // stamps (0219): everyone who said yes/maybe gets it again.
+  await saveReminder(eventId, sendAt.toISOString(), true, inHeadsUpWindow(sendAt.toISOString(), now) ? sendAt.toISOString() : null, now);
+  return getReminder(eventId);
+}
+
+const ALREADY_SENT = "Потсетникот е веќе испратен.";
+
+/** reminder_save (0223): one transaction; false when the reminder is already sending or sent. */
+async function saveReminder(eventId: string, sendAt: string, enabled: boolean, confirmedSendAt: string | null, now: Date): Promise<void> {
+  const { data, error } = await createServiceRoleClient().rpc("reminder_save", {
+    p_event_id: eventId,
+    p_send_at: sendAt,
+    p_enabled: enabled,
+    p_confirmed_send_at: confirmedSendAt as string,
+    p_now: now.toISOString(),
   });
   if (error) throw error;
+  if (!data) throw new Error(ALREADY_SENT);
+}
+
+/**
+ * "Прати сега": the couple sends the reminder that is on hold (the date moved
+ * too close, 0216; or moved after it was sent, 0219) or, after it was sent,
+ * the one whose details have changed (0223). It goes out on the next cron run
+ * (by tomorrow at the latest). After an earlier send because of a date change,
+ * every guest who said yes/maybe is reminded again; after a change of details,
+ * the guests holding an out-of-date version are (and anyone not yet reminded).
+ * On the event's day or later it makes no sense any more.
+ */
+export async function sendReminderNow(eventId: string, now: Date = new Date()): Promise<Reminder> {
+  const client = createServiceRoleClient();
+  const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).maybeSingle();
+  if (eventError) throw eventError;
+  if (event && (event.event_date as string) <= todayIn(VENUE_TIME_ZONE, now)) {
+    throw new Error("Настанот е веќе денес — потсетник повеќе нема смисла.");
+  }
+  const content = await loadReminderContent(client, eventId);
+  const { data: done, error } = await client.rpc("reminder_send_now", {
+    p_event_id: eventId,
+    p_now: now.toISOString(),
+    p_fingerprint: content?.fingerprint,
+  });
+  if (error) throw error;
+  if (!done) throw new Error("Нема потсетник што чека на одлука.");
   return getReminder(eventId);
+}
+
+type ServiceClient = ReturnType<typeof createServiceRoleClient>;
+
+/** What the guests' reminder says (and the fingerprint of it, 0223). Null when the event is gone. */
+async function loadReminderContent(client: ServiceClient, eventId: string) {
+  const { data: event, error: eventError } = await client
+    .from("events")
+    .select("couple_names, event_date, event_type, contact_email, venues(name), event_invitations(public_slug)")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (eventError) throw eventError;
+  if (!event) return null;
+  const venueName = (event.venues as unknown as { name: string } | null)?.name ?? "";
+  const invitation = event.event_invitations as unknown as { public_slug: string } | { public_slug: string }[] | null;
+  const slug = Array.isArray(invitation) ? invitation[0]?.public_slug : invitation?.public_slug;
+  // Guests are asked to choose a menu only when there is a choice to make.
+  const { count: menuCount, error: menusError } = await client
+    .from("event_menu_templates")
+    .select("menu_template_id", { count: "exact", head: true })
+    .eq("event_id", eventId);
+  if (menusError) throw menusError;
+  const fingerprint = reminderFingerprint({
+    eventType: event.event_type,
+    coupleNames: event.couple_names,
+    eventDate: event.event_date,
+    venueName,
+    menuCount: menuCount ?? 0,
+  });
+  return { event, venueName, slug, menuCount: menuCount ?? 0, fingerprint };
+}
+
+/** Some guest who would get the reminder holds a version that differs from the current one (0223). */
+async function hasOutOfDateGuests(client: ServiceClient, eventId: string, fingerprint: string): Promise<boolean> {
+  const { data, error } = await client
+    .from("event_guests")
+    .select("reminder_sent_for")
+    .eq("event_id", eventId)
+    .in("rsvp_status", REMIND_STATUSES)
+    .or(REMIND_ORIGIN)
+    .not("email", "is", null)
+    .not("reminder_sent_for", "is", null);
+  if (error) throw error;
+  return (data ?? []).some((g) => g.reminder_sent_for !== fingerprint);
+}
+
+/** The note for the couple's notifications and Гости page, or null. */
+export async function getReminderNotice(eventId: string, now: Date = new Date()): Promise<ReminderNotice | null> {
+  if (!(await eventHasFeature(eventId, "reminders"))) return null;
+  const client = createServiceRoleClient();
+  const { data: event, error } = await client
+    .from("events")
+    .select("event_date, status, personal_data_erased_at, created_at")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!event || event.status === "cancelled" || event.personal_data_erased_at) return null;
+  const { data: row, error: rowError } = await client.from("event_reminders").select("event_id").eq("event_id", eventId).maybeSingle();
+  if (rowError) throw rowError;
+  const reminder = await getReminder(eventId);
+  // No row and the default time was already past when the event was booked: never sent, nothing to tell.
+  if (!row && Date.parse(reminder.sendAt) < Date.parse(event.created_at as string)) return null;
+  const today = todayIn(VENUE_TIME_ZONE, now);
+  let detailsStale = false;
+  if (reminder.status === "sent" && reminder.sentCount > 0 && (event.event_date as string) > today) {
+    const content = await loadReminderContent(client, eventId);
+    detailsStale = content ? await hasOutOfDateGuests(client, eventId, content.fingerprint) : false;
+  }
+  const notice = reminderNoticeFor(reminder, { now, eventDate: event.event_date as string, today, detailsStale });
+  return notice ? { ...notice, emailEnabled: emailConfigured() } : null;
+}
+
+/**
+ * "Остави како што е": inside the heads-up window the couple confirms the
+ * current time. Outside it (or when switched off) nothing changes; once the
+ * reminder is out there is nothing to confirm.
+ */
+export async function confirmReminder(eventId: string, now: Date = new Date()): Promise<Reminder> {
+  const current = await getReminder(eventId);
+  if (current.status === "sent" || current.status === "sending") throw new Error(ALREADY_SENT);
+  if (current.status !== "scheduled" || !inHeadsUpWindow(current.sendAt, now)) return current;
+  // reminder_confirm (0223): one guarded statement, so it never undoes a send that started meanwhile.
+  const { error } = await createServiceRoleClient().rpc("reminder_confirm", { p_event_id: eventId, p_now: now.toISOString() });
+  if (error) throw error;
+  const after = await getReminder(eventId);
+  if (after.status === "sent" || after.status === "sending") throw new Error(ALREADY_SENT);
+  return after;
 }
 
 /**
@@ -134,30 +309,22 @@ export async function runDueReminders(now: Date, origin: string): Promise<{ even
 
 async function sendEventReminder(eventId: string, now: Date, origin: string): Promise<{ sent: number; failed: number }> {
   const client = createServiceRoleClient();
-  const { data: event, error: eventError } = await client
-    .from("events")
-    .select("couple_names, event_date, event_type, contact_email, venues(name), event_invitations(public_slug)")
-    .eq("id", eventId)
-    .single();
-  if (eventError) throw eventError;
-  const venueName = (event.venues as unknown as { name: string } | null)?.name ?? "";
-  const invitation = event.event_invitations as unknown as { public_slug: string } | { public_slug: string }[] | null;
-  const slug = Array.isArray(invitation) ? invitation[0]?.public_slug : invitation?.public_slug;
-  // Guests are asked to choose a menu only when there is a choice to make.
-  const { count: menuCount, error: menusError } = await client
-    .from("event_menu_templates")
-    .select("menu_template_id", { count: "exact", head: true })
-    .eq("event_id", eventId);
-  if (menusError) throw menusError;
+  const content = await loadReminderContent(client, eventId);
+  if (!content) throw new Error("Настанот не постои.");
+  const { event, venueName, slug, menuCount, fingerprint } = content;
 
-  const { data: guests, error } = await client
+  // Guests to remind: not yet reminded, or reminded a version that differs from
+  // this one (0223; a guest reminded before the fingerprint existed has none and
+  // is never out of date). So a retry after the details changed reaches everyone.
+  const { data: candidates, error } = await client
     .from("event_guests")
-    .select("id, full_name, email, invite_token")
+    .select("id, full_name, email, invite_token, reminder_sent_at, reminder_sent_for")
     .eq("event_id", eventId)
     .in("rsvp_status", REMIND_STATUSES)
-    .not("email", "is", null)
-    .is("reminder_sent_at", null);
+    .or(REMIND_ORIGIN)
+    .not("email", "is", null);
   if (error) throw error;
+  const guests = candidates.filter((g) => g.reminder_sent_at === null || (g.reminder_sent_for !== null && g.reminder_sent_for !== fingerprint));
 
   let sent = 0;
   let failed = 0;
@@ -168,23 +335,29 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
       eventDate: event.event_date,
       venueName,
       eventType: event.event_type,
-      menuCount: menuCount ?? 0,
+      menuCount,
       link: slug ? personalInviteUrl(origin, slug, guest.invite_token) : origin,
     });
     try {
       await sendEmail({ to: guest.email!, subject: `Потсетник: ${event.couple_names}`, text, replyTo: event.contact_email ?? undefined });
-      await client.from("event_guests").update({ reminder_sent_at: now.toISOString() }).eq("id", guest.id);
+      await client
+        .from("event_guests")
+        .update({ reminder_sent_at: now.toISOString(), reminder_sent_for: fingerprint, reminder_failed_at: null })
+        .eq("id", guest.id);
       sent++;
     } catch (err) {
       failed++;
       log("error", "reminder_email_failed", { event_id: eventId, guest_id: guest.id, error: err instanceof Error ? err.message : String(err) });
+      // reminder_sent_at/for stay: the guest keeps what they had and is retried.
+      await client.from("event_guests").update({ reminder_failed_at: now.toISOString() }).eq("id", guest.id);
     }
   }
 
-  // Guests whose email failed (provider outage, rate limit) keep
-  // reminder_sent_at null, so putting the reminder back to "scheduled" makes
-  // the next run retry exactly those guests. Once the event's day has come
-  // there is nothing left to remind anyone of, so it is closed either way.
+  // Guests whose email failed (provider outage, rate limit) are still due
+  // (no stamp, or a stale one), so putting the reminder back to "scheduled"
+  // makes the next run retry exactly those guests (with the details as they
+  // are by then). Once the event's day has come there is nothing left to
+  // remind anyone of, so it is closed either way.
   const retry = failed > 0 && event.event_date > todayIn(VENUE_TIME_ZONE, now);
   const { data: row } = await client.from("event_reminders").select("sent_count").eq("event_id", eventId).single();
   const { error: doneError } = await client

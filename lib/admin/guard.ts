@@ -6,7 +6,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { REQUEST_ID_HEADER } from "@/lib/log";
 
-export type AdminContext = { adminUserId: string; requestId: string | null };
+export type AdminContext = {
+  adminUserId: string;
+  requestId: string | null;
+  /**
+   * An admin added from the panel must pick their own password first
+   * (app_metadata.must_change_password, the same flag a new venue's login
+   * carries). requireAdmin refuses them everything else until then.
+   */
+  mustChangePassword?: boolean;
+};
+
+/** Where an admin who still has to set their own password is sent. */
+export const ADMIN_FIRST_PASSWORD_PATH = "/admin/first-password";
 
 export class AdminAccessError extends Error {
   constructor() {
@@ -26,7 +38,7 @@ export async function checkAdmin(supabase: SupabaseClient): Promise<AdminContext
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
     if (data.user.app_metadata?.role !== "platform_admin") return null;
-    return { adminUserId: data.user.id, requestId: null };
+    return { adminUserId: data.user.id, requestId: null, mustChangePassword: data.user.app_metadata?.must_change_password === true };
   } catch {
     return null;
   }
@@ -43,12 +55,19 @@ const checkAdminForRequest = cache(async (): Promise<AdminContext | null> => che
 /**
  * The gate every admin page, read query and Server Action goes through. From a page
  * (`{ page: true }`) a failed check redirects to the admin login instead of
- * throwing, matching how the venue and couple panels gate their pages.
+ * throwing, matching how the venue and couple panels gate their pages. An
+ * admin who still has to set their own password is sent to (a page) or
+ * refused (anything else) ADMIN_FIRST_PASSWORD_PATH's step, except by the
+ * first-password page and action themselves (`allowFirstPassword`).
  */
-export async function requireAdmin(options: { page?: boolean } = {}): Promise<AdminContext> {
+export async function requireAdmin(options: { page?: boolean; allowFirstPassword?: boolean } = {}): Promise<AdminContext> {
   const ctx = await checkAdminForRequest();
   if (!ctx) {
     if (options.page) redirect("/admin/login");
+    throw new AdminAccessError();
+  }
+  if (ctx.mustChangePassword && !options.allowFirstPassword) {
+    if (options.page) redirect(ADMIN_FIRST_PASSWORD_PATH);
     throw new AdminAccessError();
   }
   return { ...ctx, requestId: (await headers()).get(REQUEST_ID_HEADER) };

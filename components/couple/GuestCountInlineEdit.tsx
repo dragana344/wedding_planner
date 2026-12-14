@@ -9,7 +9,10 @@ export const ESTIMATE_INVALID_ERROR = "Внесете цел број (0 или 
  * input; Enter or ✓ saves, Esc or ✕ cancels. Leaving the field does not save
  * (0181: a half-typed number used to be saved on blur), and anything but a
  * whole number ≥ 0 is refused with a message. */
-export function GuestCountInlineEdit({ initialValue }: { initialValue: number | null }) {
+export function GuestCountInlineEdit({ initialValue, initialUpdatedAt = null }: { initialValue: number | null; initialUpdatedAt?: string | null }) {
+  // The version of the estimate this screen last saw (0225); sent with a save so a change made by someone else in between is refused.
+  const versionRef = useRef<string | null>(initialUpdatedAt);
+  const [conflict, setConflict] = useState<{ current: number | null; updated_at: string | null } | null>(null);
   const [guests, setGuests] = useState(initialValue);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(initialValue !== null ? String(initialValue) : "");
@@ -27,6 +30,25 @@ export function GuestCountInlineEdit({ initialValue }: { initialValue: number | 
   function cancel() {
     setEditing(false);
     setError(null);
+    setConflict(null);
+  }
+
+  /** "Задржи го моето": the typed number is saved on top of their version. */
+  function keepMine() {
+    if (!conflict) return;
+    versionRef.current = conflict.updated_at;
+    setConflict(null);
+    void save();
+  }
+
+  /** "Земи ја нивната": the typed number is dropped, their estimate is shown. */
+  function takeTheirs() {
+    if (!conflict) return;
+    versionRef.current = conflict.updated_at;
+    setGuests(conflict.current);
+    setDraft(conflict.current !== null ? String(conflict.current) : "");
+    setConflict(null);
+    setEditing(false);
   }
 
   async function save() {
@@ -48,12 +70,20 @@ export function GuestCountInlineEdit({ initialValue }: { initialValue: number | 
       const response = await fetch("/api/couple/guest-count", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guest_count_estimate: value }),
+        body: JSON.stringify({ guest_count_estimate: value, ...(versionRef.current ? { updated_at: versionRef.current } : {}) }),
       });
+      if (response.status === 409) {
+        // Someone else changed the estimate: keep what was typed, show theirs.
+        const { current } = await response.json();
+        setConflict({ current: current?.guest_count_estimate ?? null, updated_at: current?.updated_at ?? null });
+        return;
+      }
       if (!response.ok) {
         const { error: message } = await response.json();
         throw new Error(message ?? "Не успеа зачувувањето на бројот на гости.");
       }
+      const saved = await response.json().catch(() => null);
+      if (saved?.updated_at) versionRef.current = saved.updated_at;
       setGuests(value);
       setEditing(false);
       setSaved(true);
@@ -95,6 +125,17 @@ export function GuestCountInlineEdit({ initialValue }: { initialValue: number | 
         {error ? (
           <span role="alert" className="event-hero__error">
             {error}
+          </span>
+        ) : null}
+        {conflict ? (
+          <span role="alert" className="event-hero__error">
+            Некој друг го измени ова во меѓувреме. Сега е: <b>{conflict.current !== null ? conflict.current : "нема проценка"}</b>. Вашиот број не е зачуван.{" "}
+            <button type="button" className="guests-edit" onClick={keepMine}>
+              Задржи го моето
+            </button>{" "}
+            <button type="button" className="guests-edit" onClick={takeTheirs}>
+              Земи ја нивната
+            </button>
           </span>
         ) : null}
       </>

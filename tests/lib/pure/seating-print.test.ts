@@ -71,4 +71,18 @@ describe("buildPrintRoom", () => {
     expect(byId.t2.menuNote).toBe("Посно 1");
     expect(byId.t1.menuNote).toBeUndefined();
   });
+
+  it("restaurant mode: every guest table by its number only (the couple's label dropped), a numbered named table as \"number · name\"", () => {
+    const labelled = tables.map((t) => (t.elementId === "t1" ? { ...t, label: "Семејство Петровски" } : t));
+    const r = buildPrintRoom(room, layout, fixed, labelled, types, new Map(), { numbersOnly: true });
+    const byId = Object.fromEntries(r.items.map((i) => [i.id, i]));
+    expect(byId.t1.text).toBe("1");
+    expect(byId.t2.text).toBe("2");
+    expect(byId.t3.text).toBe("3"); // "Кумови" on a guest table: the label means nothing to the restaurant
+    expect(byId.head.text).toBe("Главна маса"); // a head table has no number (0): its name is all there is
+    const numberedHead = buildPrintRoom(room, layout, fixed, tables.map((t) => (t.elementId === "head" ? { ...t, number: 7 } : t)), types, new Map(), { numbersOnly: true });
+    expect(numberedHead.items.find((i) => i.id === "head")!.text).toBe("7 · Главна маса");
+    expect(JSON.stringify(r)).not.toContain("Петровски");
+    expect(JSON.stringify(r)).not.toContain("Кумови");
+  });
 });

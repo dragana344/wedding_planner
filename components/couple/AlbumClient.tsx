@@ -42,7 +42,8 @@ function Preview({ photo, onClose }: { photo: EventPhoto; onClose: () => void })
         <span>
           {photo.uploaderName ?? "Гостин"} · {dayOf(photo.createdAt)} {timeOf(photo.createdAt)}
         </span>
-        <a className="btn btn-ghost" href={photo.url} download>
+        {/* Same-origin route: a cross-origin Storage URL would ignore `download`. */}
+        <a className="btn btn-ghost" href={`/api/couple/album/photos/${photo.id}/download`} download>
           Преземи
         </a>
         <button className="btn btn-gold" type="button" onClick={onClose} autoFocus>

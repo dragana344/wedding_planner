@@ -5,6 +5,9 @@ import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { startOfDaySkopjeIso, endOfDaySkopjeIso } from "@/lib/admin/audit-filters";
 import { isSupportStatus, type SupportStatus } from "@/lib/support/status";
 import { signedAttachmentUrls } from "@/lib/admin/task-attachments";
+import { BILLING_SOON_DAYS, type BillingPeriod } from "@/lib/admin/billing";
+import { addDaysToIso } from "@/lib/date";
+import { isRestrictionLevel, type RestrictionLevel } from "@/lib/venue/restriction";
 
 // Read models for the platform-admin dashboard (spec §3-4). Every query goes
 // through the service-role client: staff never see this data (RLS has no
@@ -37,9 +40,33 @@ export type VenueRow = {
   eventCount: number;
   lastSignInAt: string | null;
   blockedAt: string | null;
+  /** Decision 4 (0205): none / warning / read_only / blocked. */
+  restriction: RestrictionLevel;
+  /** Decision 1 (0205): null until a payment or date is recorded. */
+  paidUntil: string | null;
 };
+/** A recorded payment (manual billing, decision 1, 0205). Amount in denars. */
+export type VenuePaymentRow = {
+  id: string;
+  receivedOn: string;
+  amount: number;
+  periodFrom: string;
+  periodTo: string;
+  note: string | null;
+  createdAt: string;
+};
+/** A payment kept after its venue was deleted (0208, accounting): the venue's name at deletion. */
+export type OrphanedPaymentRow = Omit<VenuePaymentRow, "createdAt"> & { venueName: string | null };
+/** A venue on the admin home's billing lists ("Наскоро истекува" / "Задоцнето"). */
+export type BillingAlertRow = { id: string; name: string; paidUntil: string; restriction: RestrictionLevel };
 export type VenueDetail = VenueRow & {
   blockedReason: string | null;
+  /** Decision 4 (0205): the reason the venue sees; restrictedAt is when the level was set. */
+  restrictionReason: string | null;
+  restrictedAt: string | null;
+  /** Decision 1 (0205): manual billing. */
+  billingPeriod: BillingPeriod;
+  payments: VenuePaymentRow[];
   /** 0172: when the admin-scheduled deletion runs; null when none is scheduled. */
   deletionScheduledFor: string | null;
   staff: { userId: string; email: string; lastSignInAt: string | null }[];
@@ -97,9 +124,18 @@ export type InboxRow = {
   status: SupportStatus;
   /** The sender spoke last and no admin has answered yet. */
   awaitingAdmin: boolean;
+  /** Tickets only (0206); null for a public message. */
+  routing: InboxRouting | null;
   lastActivityAt: string;
 };
 export type InboxSource = "public" | "venue" | "couple";
+/**
+ * Where a ticket is (decision 7, 0206): "venue" — a couple's ticket still
+ * with their venue (кај локалот); "forwarded" — the venue passed it on
+ * (препратено); "admin" — sent to the admin directly (до админ: the
+ * venue's own tickets, and couples' tickets from before 0206).
+ */
+export type InboxRouting = "venue" | "forwarded" | "admin";
 export type InboxTicket = {
   id: string;
   venueId: string;
@@ -112,10 +148,22 @@ export type InboxTicket = {
   description: string;
   status: SupportStatus;
   awaitingAdmin: boolean;
+  routing: InboxRouting;
+  forwardedAt: string | null;
+  /** The venue manager who forwarded it. */
+  forwardedBy: string | null;
   createdAt: string;
   resolvedAt: string | null;
 };
-export type InboxTicketMessage = { id: string; author: "requester" | "admin"; adminEmail: string | null; body: string; createdAt: string };
+export type InboxTicketMessage = {
+  id: string;
+  /** "venue": the couple's venue answered (0206), signed with authorName. */
+  author: "requester" | "admin" | "venue";
+  adminEmail: string | null;
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+};
 export type AdminAccount = { id: string; email: string };
 export type AdminTaskView = "mine" | "sent" | "all";
 export type AdminTaskRow = {
@@ -146,7 +194,8 @@ export type AdminTaskComment = {
   createdAt: string;
   attachments: AdminTaskAttachment[];
 };
-export type AdminBadgeCounts = { inbox: number; tasks: number };
+/** overdue: venues whose paid-until date has passed (0205) — the Локали badge. */
+export type AdminBadgeCounts = { inbox: number; tasks: number; overdue: number };
 export type MaintenanceState = { maintenanceMode: boolean; updatedAt: string; updatedBy: string | null };
 export type AuditRow = {
   id: number;
@@ -284,6 +333,8 @@ type VenueListDb = {
   plan_id: string;
   created_at: string;
   blocked_at: string | null;
+  restriction: string;
+  paid_until: string | null;
   plans: { name: string };
   venue_staff: { user_id: string }[];
   events: { id: string }[];
@@ -293,7 +344,7 @@ export async function listVenues(filter: { q?: string; planId?: string }): Promi
   await requireAdmin();
   let query = db()
     .from("venues")
-    .select("id, name, plan_id, created_at, blocked_at, plans(name), venue_staff(user_id), events(id)")
+    .select("id, name, plan_id, created_at, blocked_at, restriction, paid_until, plans(name), venue_staff(user_id), events(id)")
     .order("created_at", { ascending: false })
     .limit(1000);
   if (filter.q) query = query.ilike("name", `%${filter.q.replace(/[%_*]/g, "")}%`);
@@ -311,6 +362,8 @@ export async function listVenues(filter: { q?: string; planId?: string }): Promi
     staffCount: r.venue_staff.length,
     eventCount: r.events.length,
     blockedAt: r.blocked_at,
+    restriction: isRestrictionLevel(r.restriction) ? r.restriction : "none",
+    paidUntil: r.paid_until,
     lastSignInAt:
       r.venue_staff
         .map((s) => users.get(s.user_id)?.last_sign_in_at ?? null)
@@ -327,6 +380,12 @@ type VenueDetailDb = {
   created_at: string;
   blocked_at: string | null;
   blocked_reason: string | null;
+  restriction: string;
+  restriction_reason: string | null;
+  restricted_at: string | null;
+  billing_period: BillingPeriod;
+  paid_until: string | null;
+  venue_payments: { id: string; received_on: string; amount: number | string; period_from: string; period_to: string; note: string | null; created_at: string }[];
   deletion_scheduled_for: string | null;
   plans: { name: string };
   venue_staff: { user_id: string }[];
@@ -341,7 +400,7 @@ export async function getVenueDetail(id: string): Promise<VenueDetail | null> {
   const { data, error } = await db()
     .from("venues")
     .select(
-      "id, name, plan_id, created_at, blocked_at, blocked_reason, deletion_scheduled_for, plans(name), venue_staff(user_id), venue_managers(id, name, is_owner), rooms(id, name), events(id, event_date, couple_names, status, event_type)"
+      "id, name, plan_id, created_at, blocked_at, blocked_reason, restriction, restriction_reason, restricted_at, billing_period, paid_until, deletion_scheduled_for, plans(name), venue_staff(user_id), venue_managers(id, name, is_owner), rooms(id, name), events(id, event_date, couple_names, status, event_type), venue_payments(id, received_on, amount, period_from, period_to, note, created_at)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -364,6 +423,23 @@ export async function getVenueDetail(id: string): Promise<VenueDetail | null> {
     eventCount: v.events.length,
     blockedAt: v.blocked_at,
     blockedReason: v.blocked_reason,
+    restriction: isRestrictionLevel(v.restriction) ? v.restriction : "none",
+    paidUntil: v.paid_until,
+    restrictionReason: v.restriction_reason,
+    restrictedAt: v.restricted_at,
+    billingPeriod: v.billing_period,
+    // Newest first (by the day received, then by when it was recorded).
+    payments: (v.venue_payments ?? [])
+      .map((p) => ({
+        id: p.id,
+        receivedOn: p.received_on,
+        amount: Number(p.amount),
+        periodFrom: p.period_from,
+        periodTo: p.period_to,
+        note: p.note,
+        createdAt: p.created_at,
+      }))
+      .sort((a, b) => b.receivedOn.localeCompare(a.receivedOn) || b.createdAt.localeCompare(a.createdAt)),
     deletionScheduledFor: v.deletion_scheduled_for,
     lastSignInAt:
       staff
@@ -531,6 +607,9 @@ type InboxTicketDb = {
   description: string;
   status: SupportStatus;
   awaiting_admin: boolean;
+  routed_to: "venue" | "admin";
+  forwarded_at: string | null;
+  forwarded_by: string | null;
   last_message_at: string;
   created_at: string;
   resolved_at: string | null;
@@ -538,9 +617,36 @@ type InboxTicketDb = {
   events: { couple_names: string } | { couple_names: string }[] | null;
 };
 const INBOX_TICKET_COLUMNS =
-  "id, venue_id, event_id, submitted_by, name, problem, description, status, awaiting_admin, last_message_at, created_at, resolved_at, venues(name), events(couple_names)";
+  "id, venue_id, event_id, submitted_by, name, problem, description, status, awaiting_admin, routed_to, forwarded_at, forwarded_by, last_message_at, created_at, resolved_at, venues(name), events(couple_names)";
 const INBOX_LIMIT = 500;
 const INBOX_SOURCES = new Set(["public", "venue", "couple"]);
+const INBOX_ROUTINGS = new Set(["venue", "forwarded", "admin"]);
+/** The inbox filter "Чека кај локалот > 3 дена" (?routing=stale). */
+export const STALE_ROUTING_FILTER = "stale";
+/** Skopje days a couple's ticket may wait at the venue unanswered before the admin is reminded. */
+export const STALE_VENUE_TICKET_DAYS = 3;
+
+/**
+ * Couples' tickets still with their venue, not closed, whose last word is the
+ * couple's and older than STALE_VENUE_TICKET_DAYS Skopje days (0208). Not
+ * guarded: only the guarded queries below call it.
+ */
+async function staleVenueTicketIds(): Promise<string[]> {
+  const { data, error } = await db().rpc("admin_stale_venue_ticket_ids", {
+    p_today: skopjeDateString(new Date()),
+    p_days: STALE_VENUE_TICKET_DAYS,
+  });
+  if (error) throw error;
+  return (data ?? []) as string[];
+}
+
+/** How many couples' tickets wait at their venue unanswered (the inbox chip). */
+export async function countStaleVenueTickets(): Promise<number> {
+  await requireAdmin();
+  return (await staleVenueTicketIds()).length;
+}
+const ticketRouting = (t: Pick<InboxTicketDb, "routed_to" | "forwarded_at">): InboxRouting =>
+  t.routed_to === "venue" ? "venue" : t.forwarded_at ? "forwarded" : "admin";
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 function toInboxTicket(t: InboxTicketDb): InboxTicket {
@@ -556,6 +662,9 @@ function toInboxTicket(t: InboxTicketDb): InboxTicket {
     description: t.description,
     status: t.status,
     awaitingAdmin: t.awaiting_admin,
+    routing: ticketRouting(t),
+    forwardedAt: t.forwarded_at,
+    forwardedBy: t.forwarded_by,
     createdAt: t.created_at,
     resolvedAt: t.resolved_at,
   };
@@ -569,17 +678,22 @@ function contactSubject(m: MessageDb): string {
 
 /**
  * The "Пораки и барања" inbox: public contact messages and venue/couple
- * tickets in one list, newest activity first. An unrecognised status or
- * source (a stale bookmark, a hand-edited URL) falls back to "all" rather
- * than a query that matches nothing.
+ * tickets in one list, newest activity first — every ticket, also a
+ * couple's ticket still with its venue (0206). An unrecognised status,
+ * source or routing (a stale bookmark, a hand-edited URL) falls back to
+ * "all" rather than a query that matches nothing. A routing filter lists
+ * tickets only; "stale" lists the couples' tickets waiting at their venue
+ * unanswered for over STALE_VENUE_TICKET_DAYS days (0208).
  */
-export async function listInbox(filter: { status?: string; source?: string }): Promise<InboxRow[]> {
+export async function listInbox(filter: { status?: string; source?: string; routing?: string }): Promise<InboxRow[]> {
   await requireAdmin();
   const status = isSupportStatus(filter.status) ? filter.status : undefined;
   const source = filter.source && INBOX_SOURCES.has(filter.source) ? (filter.source as InboxSource) : undefined;
+  const stale = filter.routing === STALE_ROUTING_FILTER;
+  const routing = filter.routing && INBOX_ROUTINGS.has(filter.routing) ? (filter.routing as InboxRouting) : undefined;
 
   const contactsQuery = async (): Promise<InboxRow[]> => {
-    if (source && source !== "public") return [];
+    if ((source && source !== "public") || routing || stale) return [];
     let q = db().from("contact_submissions").select(MESSAGE_COLUMNS).order("created_at", { ascending: false }).limit(INBOX_LIMIT);
     if (status) q = q.eq("status", status);
     const { data, error } = await q;
@@ -594,6 +708,7 @@ export async function listInbox(filter: { status?: string; source?: string }): P
       subject: contactSubject(m),
       status: m.status,
       awaitingAdmin: m.status === "new",
+      routing: null,
       lastActivityAt: m.created_at,
     }));
   };
@@ -602,6 +717,14 @@ export async function listInbox(filter: { status?: string; source?: string }): P
     let q = db().from("support_tickets").select(INBOX_TICKET_COLUMNS).order("last_message_at", { ascending: false }).limit(INBOX_LIMIT);
     if (status) q = q.eq("status", status);
     if (source) q = q.eq("submitted_by", source);
+    if (routing === "venue") q = q.eq("routed_to", "venue");
+    else if (routing === "forwarded") q = q.not("forwarded_at", "is", null);
+    else if (routing === "admin") q = q.eq("routed_to", "admin").is("forwarded_at", null);
+    if (stale) {
+      const ids = await staleVenueTicketIds();
+      if (ids.length === 0) return [];
+      q = q.in("id", ids);
+    }
     const { data, error } = await q;
     if (error) throw error;
     return ((data ?? []) as unknown as InboxTicketDb[]).map((t) => ({
@@ -614,6 +737,7 @@ export async function listInbox(filter: { status?: string; source?: string }): P
       subject: t.problem,
       status: t.status,
       awaitingAdmin: t.awaiting_admin,
+      routing: ticketRouting(t),
       lastActivityAt: t.last_message_at,
     }));
   };
@@ -638,11 +762,18 @@ export async function getInboxTicket(id: string): Promise<{ ticket: InboxTicket;
   if (!data) return null;
   const { data: messages, error: messagesError } = await db()
     .from("support_ticket_messages")
-    .select("id, author, admin_user_id, body, created_at")
+    .select("id, author, admin_user_id, author_name, body, created_at")
     .eq("ticket_id", id)
     .order("created_at", { ascending: true });
   if (messagesError) throw messagesError;
-  const rows = (messages ?? []) as { id: string; author: "requester" | "admin"; admin_user_id: string | null; body: string; created_at: string }[];
+  const rows = (messages ?? []) as {
+    id: string;
+    author: InboxTicketMessage["author"];
+    admin_user_id: string | null;
+    author_name: string | null;
+    body: string;
+    created_at: string;
+  }[];
   const emails = await adminEmails();
   return {
     ticket: toInboxTicket(data as unknown as InboxTicketDb),
@@ -650,6 +781,7 @@ export async function getInboxTicket(id: string): Promise<{ ticket: InboxTicket;
       id: m.id,
       author: m.author,
       adminEmail: m.admin_user_id ? (emails.get(m.admin_user_id) ?? null) : null,
+      authorName: m.author_name,
       body: m.body,
       createdAt: m.created_at,
     })),
@@ -770,13 +902,67 @@ export async function getAdminTask(id: string, viewerAdminUserId?: string): Prom
 
 /**
  * The sidebar's counts. inbox: new contact messages plus tickets whose
- * sender spoke last. tasks: tasks waiting for me to start them — sent to me,
+ * sender spoke last (a couple's ticket still with its venue isn't the
+ * admin's to answer, 0206; once forwarded it counts as new), plus couples'
+ * tickets left unanswered at their venue for over STALE_VENUE_TICKET_DAYS
+ * days (0208). tasks: tasks waiting for me to start them — sent to me,
  * or to every admin by someone else — plus tasks I'm already part of
  * (sender or assignee) where the other side commented since I last opened it.
  */
+/**
+ * The admin home's billing reminders (decision 1): venues whose paid-until
+ * date falls within BILLING_SOON_DAYS ("Наскоро истекува") or has passed
+ * ("Задоцнето"), soonest / longest overdue first. A venue with no paid-until
+ * yet is on neither list. Nothing happens to an overdue venue by itself.
+ */
+export async function listBillingAlerts(): Promise<{ soon: BillingAlertRow[]; overdue: BillingAlertRow[] }> {
+  await requireAdmin();
+  const today = skopjeDateString(new Date());
+  const { data, error } = await db()
+    .from("venues")
+    .select("id, name, paid_until, restriction")
+    .not("paid_until", "is", null)
+    .lte("paid_until", addDaysToIso(today, BILLING_SOON_DAYS))
+    .order("paid_until", { ascending: true })
+    .limit(1000);
+  if (error) throw error;
+  const rows = (data ?? []).map((v) => ({
+    id: v.id as string,
+    name: v.name as string,
+    paidUntil: v.paid_until as string,
+    restriction: isRestrictionLevel(v.restriction) ? v.restriction : ("none" as const),
+  }));
+  return { soon: rows.filter((r) => r.paidUntil >= today), overdue: rows.filter((r) => r.paidUntil < today) };
+}
+
+/**
+ * Payments of deleted venues (0208): accounting records, kept when the venue
+ * goes (venue_id set to null, the name kept). The admin home lists them,
+ * newest first.
+ */
+export async function listOrphanedPayments(limit = 200): Promise<OrphanedPaymentRow[]> {
+  await requireAdmin();
+  const { data, error } = await db()
+    .from("venue_payments")
+    .select("id, venue_name, received_on, amount, period_from, period_to, note")
+    .is("venue_id", null)
+    .order("received_on", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []).map((p) => ({
+    id: p.id as string,
+    venueName: (p.venue_name as string | null) ?? null,
+    receivedOn: p.received_on as string,
+    amount: Number(p.amount),
+    periodFrom: p.period_from as string,
+    periodTo: p.period_to as string,
+    note: (p.note as string | null) ?? null,
+  }));
+}
+
 export async function getAdminBadgeCounts(adminUserId: string): Promise<AdminBadgeCounts> {
   await requireAdmin();
-  const [contacts, tickets, tasks] = await Promise.all([
+  const [contacts, tickets, tasks, overdue, staleTickets] = await Promise.all([
     db().from("contact_submissions").select("id", { count: "exact", head: true }).eq("status", "new"),
     db().from("support_tickets").select("id", { count: "exact", head: true }).eq("awaiting_admin", true),
     db()
@@ -788,9 +974,16 @@ export async function getAdminBadgeCounts(adminUserId: string): Promise<AdminBad
           `and(created_by.eq.${adminUserId},created_by_unread.eq.true),` +
           `and(assigned_to.eq.${adminUserId},assigned_to_unread.eq.true)`,
       ),
+    db().from("venues").select("id", { count: "exact", head: true }).lt("paid_until", skopjeDateString(new Date())),
+    staleVenueTicketIds(),
   ]);
-  for (const r of [contacts, tickets, tasks]) if (r.error) throw r.error;
-  return { inbox: (contacts.count ?? 0) + (tickets.count ?? 0), tasks: tasks.count ?? 0 };
+  for (const r of [contacts, tickets, tasks, overdue]) if (r.error) throw r.error;
+  // Stale venue tickets are never awaiting_admin (still the venue's), so nothing is counted twice.
+  return {
+    inbox: (contacts.count ?? 0) + (tickets.count ?? 0) + staleTickets.length,
+    tasks: tasks.count ?? 0,
+    overdue: overdue.count ?? 0,
+  };
 }
 
 /**

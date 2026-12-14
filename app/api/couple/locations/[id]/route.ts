@@ -1,18 +1,21 @@
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
-import { idParams, locationBody } from "@/lib/api/schemas";
+import { idParams, locationUpdateBody } from "@/lib/api/schemas";
+import { refuseStale } from "@/lib/api/stale";
 import { updateLocation, deleteLocation } from "@/lib/couple/locations";
 
 export const PATCH = withCoupleEvent(
-  async ({ eventId, params, body }) => {
-    const updated = await updateLocation(eventId, params.id, {
-      label: body.label,
-      address: body.address || null,
-      map_url: body.map_url || null,
-    });
-    return NextResponse.json(updated);
-  },
-  { feature: "locations", params: idParams, body: locationBody, fallbackError: "Не успеа ажурирањето на локацијата." },
+  ({ eventId, params, body }) =>
+    refuseStale(async () => {
+      const updated = await updateLocation(
+        eventId,
+        params.id,
+        { label: body.label, address: body.address || null, map_url: body.map_url || null },
+        body.updated_at,
+      );
+      return NextResponse.json(updated);
+    }),
+  { feature: "locations", params: idParams, body: locationUpdateBody, fallbackError: "Не успеа ажурирањето на локацијата." },
 );
 
 export const DELETE = withCoupleEvent(

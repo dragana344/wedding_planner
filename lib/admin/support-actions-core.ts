@@ -39,8 +39,14 @@ export const supportTicketActionCore = {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async setStatus(i: z.infer<typeof supportTicketSchemas.setStatus>, _ctx: AdminContext) {
     // Taking a ticket up or closing it answers the sender's last message as
-    // far as the queue is concerned; reopening it puts it back.
-    await check(db().from("support_tickets").update({ ...statusFields(i.status), awaiting_admin: i.status === "new" }).eq("id", i.id));
+    // far as the queue is concerned; reopening it puts it back — unless it is
+    // a couple's ticket still with the venue (0206), which isn't the admin's
+    // queue until the venue forwards it.
+    const { data: current, error } = await db().from("support_tickets").select("routed_to").eq("id", i.id).maybeSingle();
+    if (error) throw error;
+    if (!current) throw new Error("Барањето не е пронајдено.");
+    const queue = current.routed_to === "admin" ? { awaiting_admin: i.status === "new" } : {};
+    await check(db().from("support_tickets").update({ ...statusFields(i.status), ...queue }).eq("id", i.id));
     revalidate();
     // Never put the ticket's name, problem or description in the audit row
     // (constraints.md: no free text/PII in audit details) — id and status only.
@@ -48,7 +54,7 @@ export const supportTicketActionCore = {
   },
 
   async reply(i: z.infer<typeof supportTicketSchemas.reply>, ctx: AdminContext) {
-    const { data: current, error } = await db().from("support_tickets").select("status").eq("id", i.id).maybeSingle();
+    const { data: current, error } = await db().from("support_tickets").select("status, submitted_by, routed_to, forwarded_at").eq("id", i.id).maybeSingle();
     if (error) throw error;
     if (!current) throw new Error("Барањето не е пронајдено.");
     const { data: message, error: insertError } = await db()
@@ -58,11 +64,20 @@ export const supportTicketActionCore = {
       .single();
     if (insertError) throw insertError;
     // A reply on a ticket nobody had started yet moves it to "in progress".
+    // The admin can answer any ticket, also one still with the venue (0206);
+    // the venue, which follows its couples' tickets, sees it as new.
     const next = current.status === "new" ? "in_progress" : current.status;
+    const venueFollows = current.submitted_by === "couple" && (current.routed_to === "venue" || current.forwarded_at !== null);
     await check(
       db()
         .from("support_tickets")
-        .update({ ...(next !== current.status ? statusFields(next) : {}), awaiting_admin: false, requester_unread: true, last_message_at: message.created_at })
+        .update({
+          ...(next !== current.status ? statusFields(next) : {}),
+          awaiting_admin: false,
+          requester_unread: true,
+          ...(venueFollows ? { venue_unread: true } : {}),
+          last_message_at: message.created_at,
+        })
         .eq("id", i.id)
     );
     revalidate();

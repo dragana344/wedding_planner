@@ -4,6 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { STARTER_CHECKLIST_TITLES } from "@/lib/couple/checklist-templates";
 import { todayIn } from "@/lib/date";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { StaleError } from "@/lib/api/stale";
 
 export interface ChecklistSubtask {
   id: string;
@@ -11,6 +12,7 @@ export interface ChecklistSubtask {
   title: string;
   is_done: boolean;
   created_at: string;
+  updated_at: string;
 }
 
 export interface ChecklistItem {
@@ -20,6 +22,7 @@ export interface ChecklistItem {
   due_date: string | null;
   is_done: boolean;
   created_at: string;
+  updated_at: string;
   subtasks: ChecklistSubtask[];
 }
 
@@ -35,8 +38,8 @@ export interface ChecklistStats {
   overdue: number;
 }
 
-const COLUMNS = "id, event_id, title, due_date, is_done, created_at";
-const SUBTASK_COLUMNS = "id, checklist_item_id, title, is_done, created_at";
+const COLUMNS = "id, event_id, title, due_date, is_done, created_at, updated_at";
+const SUBTASK_COLUMNS = "id, checklist_item_id, title, is_done, created_at, updated_at";
 const COLUMNS_WITH_SUBTASKS = `${COLUMNS}, event_checklist_subtasks(${SUBTASK_COLUMNS})`;
 
 function mapItem(raw: Omit<ChecklistItem, "subtasks"> & { event_checklist_subtasks: ChecklistSubtask[] | null }): ChecklistItem {
@@ -47,6 +50,7 @@ function mapItem(raw: Omit<ChecklistItem, "subtasks"> & { event_checklist_subtas
     due_date: raw.due_date,
     is_done: raw.is_done,
     created_at: raw.created_at,
+    updated_at: raw.updated_at,
     // Kept in the order they were jotted down (not reshuffled by done
     // state) — they're a fixed set of options being weighed, not a queue.
     subtasks: (raw.event_checklist_subtasks ?? []).slice().sort((a, b) => a.created_at.localeCompare(b.created_at)),
@@ -122,21 +126,30 @@ export async function addChecklistItem(eventId: string, input: ChecklistItemInpu
   return data;
 }
 
+export const CHECKLIST_GONE_ERROR = "Задачата повеќе не постои.";
+
+/**
+ * Saves the title/due date. `loadedUpdatedAt` is the `updated_at` the editor
+ * loaded: the save lands only on that version (checked in the same
+ * statement), otherwise a StaleError carries the item as it is now. The
+ * done-toggle is not checked: is_done is absolute, last write wins.
+ */
 export async function updateChecklistItem(
   eventId: string,
   itemId: string,
-  input: ChecklistItemInput
+  input: ChecklistItemInput,
+  loadedUpdatedAt?: string | null
 ): Promise<Omit<ChecklistItem, "subtasks">> {
   const client = createServiceRoleClient();
-  const { data, error } = await client
-    .from("event_checklist_items")
-    .update(input)
-    .eq("id", itemId)
-    .eq("event_id", eventId)
-    .select(COLUMNS)
-    .single();
+  let query = client.from("event_checklist_items").update(input).eq("id", itemId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select(COLUMNS).maybeSingle();
   if (error) throw error;
-  return data;
+  if (data) return data;
+  const { data: current, error: currentError } = await client.from("event_checklist_items").select(COLUMNS).eq("id", itemId).eq("event_id", eventId).maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) throw new Error(CHECKLIST_GONE_ERROR);
+  throw new StaleError(current);
 }
 
 export async function toggleChecklistItem(eventId: string, itemId: string, isDone: boolean): Promise<Omit<ChecklistItem, "subtasks">> {
@@ -206,6 +219,27 @@ export async function toggleSubtask(
     .single();
   if (error) throw error;
   return data;
+}
+
+/** Renames a subtask; same stale check as updateChecklistItem. */
+export async function updateSubtask(
+  eventId: string,
+  itemId: string,
+  subtaskId: string,
+  title: string,
+  loadedUpdatedAt?: string | null
+): Promise<ChecklistSubtask> {
+  const client = createServiceRoleClient();
+  await assertItemBelongsToEvent(client, eventId, itemId);
+  let query = client.from("event_checklist_subtasks").update({ title }).eq("id", subtaskId).eq("checklist_item_id", itemId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select(SUBTASK_COLUMNS).maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+  const { data: current, error: currentError } = await client.from("event_checklist_subtasks").select(SUBTASK_COLUMNS).eq("id", subtaskId).eq("checklist_item_id", itemId).maybeSingle();
+  if (currentError) throw currentError;
+  if (!current) throw new Error("Подзадачата повеќе не постои.");
+  throw new StaleError(current);
 }
 
 export async function deleteSubtask(eventId: string, itemId: string, subtaskId: string): Promise<void> {

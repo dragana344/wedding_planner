@@ -39,12 +39,16 @@ vi.mock("@/lib/venue/onboarding", async () => {
 });
 vi.mock("@/components/venue/shell/PanelShell", () => ({ PanelShell: () => null }));
 vi.mock("@/components/venue/BlockedScreen", () => ({ BlockedScreen: () => null }));
+vi.mock("@/components/venue/BlockedSupport", () => ({ BlockedSupport: () => null }));
+vi.mock("@/lib/venue/support", () => ({ listVenueSupportTickets: vi.fn(async () => [{ id: "t1" }]) }));
+vi.mock("@/lib/support/venue-couple-tickets", () => ({ countVenueUnreadCoupleTickets: vi.fn(async () => 2) }));
 vi.mock("@/components/venue/onboarding/FirstLoginPassword", () => ({ FirstLoginPassword: () => null }));
 vi.mock("@/components/venue/onboarding/TermsAcceptance", () => ({ TermsAcceptance: () => null }));
 
 import VenueLayout from "@/app/venue/layout";
 import { PanelShell } from "@/components/venue/shell/PanelShell";
 import { BlockedScreen } from "@/components/venue/BlockedScreen";
+import { BlockedSupport } from "@/components/venue/BlockedSupport";
 import { venueOwnerName } from "@/lib/venue/onboarding";
 import { FirstLoginPassword } from "@/components/venue/onboarding/FirstLoginPassword";
 import { TermsAcceptance } from "@/components/venue/onboarding/TermsAcceptance";
@@ -99,21 +103,31 @@ describe("venue layout: first-login gate", () => {
   });
 });
 
-describe("venue layout: blocked venue (0172)", () => {
-  it("shows the scheduled deletion date and, with an owner login, the export", async () => {
+describe("venue layout: blocked venue (0172, group E decision 4)", () => {
+  it("shows the scheduled deletion date, the owner's export and the support area", async () => {
     access = { status: "blocked", reason: "неплатено", venueId: "venue-1", deletionScheduledFor: "2026-12-04T10:00:00Z" };
     const el = await render();
     expect(el.type).toBe(BlockedScreen);
-    expect(el.props).toEqual({ reason: "неплатено", deletionScheduledFor: "2026-12-04T10:00:00Z", hasOwner: true });
+    expect(el.props).toMatchObject({ reason: "неплатено", deletionScheduledFor: "2026-12-04T10:00:00Z", hasOwner: true });
+    const support = el.props.support as ReactElement<Record<string, unknown>>;
+    expect(support.type).toBe(BlockedSupport);
+    expect(support.props).toEqual({ tickets: [{ id: "t1" }], unreadCoupleTickets: 2 });
   });
 
-  it("without an owner login the export form is left out; without a scheduled deletion nothing is looked up", async () => {
-    access = { status: "blocked", reason: null, venueId: "venue-1", deletionScheduledFor: "2026-12-04T10:00:00Z" };
+  it("offers the export without a scheduled deletion too; without an owner login the form is left out", async () => {
+    access = { status: "blocked", reason: null, venueId: "venue-1", deletionScheduledFor: null };
+    expect((await render()).props).toMatchObject({ deletionScheduledFor: null, hasOwner: true });
     vi.mocked(venueOwnerName).mockResolvedValue(null);
     expect((await render()).props).toMatchObject({ hasOwner: false });
-    vi.mocked(venueOwnerName).mockClear();
-    access = { status: "blocked", reason: null, venueId: "venue-1", deletionScheduledFor: null };
-    expect((await render()).props).toMatchObject({ deletionScheduledFor: null, hasOwner: false });
-    expect(venueOwnerName).not.toHaveBeenCalled();
+  });
+});
+
+describe("venue layout: restriction level (group E decision 4)", () => {
+  it("passes a warning or read-only level and its reason to the panel", async () => {
+    venueRow = { deletion_scheduled_for: null, terms_version: LEGAL_VERSION };
+    access = { status: "ok", venue: { id: "venue-1", name: "Сала Езеро" }, restriction: "read_only", restrictionReason: "Неплатено" };
+    const el = await render();
+    expect(el.type).toBe(PanelShell);
+    expect(el.props.restriction).toEqual({ level: "read_only", reason: "Неплатено" });
   });
 });

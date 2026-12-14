@@ -1,8 +1,18 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { Icon } from "@/components/venue/shell/Icon";
-import { getOverviewStats, getSignupsByWeek, listAudit } from "@/lib/admin/queries";
-import { formatMkDate } from "@/lib/date";
+import {
+  getOverviewStats,
+  getSignupsByWeek,
+  listAudit,
+  listBillingAlerts,
+  listOrphanedPayments,
+  type BillingAlertRow,
+  type OrphanedPaymentRow,
+} from "@/lib/admin/queries";
+import { formatDen } from "@/lib/money";
+import { formatMkDate, formatVenueDatePadded } from "@/lib/date";
+import { RESTRICTION_ANCHOR, RESTRICTION_LABELS } from "@/lib/venue/restriction";
 import { startOfDaySkopjeIso, endOfDaySkopjeIso } from "@/lib/admin/audit-filters";
 import { parseOverviewFilters, type OverviewSearchParams } from "@/lib/admin/overview-filters";
 import { RangePanel } from "@/components/shared/RangePanel";
@@ -56,17 +66,104 @@ function ActionsTable({ rows }: { rows: { id: number; occurredAt: string; action
   );
 }
 
+/**
+ * Decision 1: the billing reminders. Nothing happens to an overdue venue by
+ * itself — the admin opens it and picks the restriction level (decision 4).
+ */
+function BillingAlerts({ title, rows, empty }: { title: string; rows: BillingAlertRow[]; empty: string }) {
+  return (
+    <section className="panel" aria-label={title}>
+      <div className="panel-h">
+        <h2 className="panel-t">
+          {title} {rows.length > 0 ? <span className="muted">({rows.length})</span> : null}
+        </h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="s1-empty">{empty}</p>
+      ) : (
+        <table className="s1-tbl s1-cards">
+          <thead>
+            <tr>
+              <th>Локал</th>
+              <th>Платено до</th>
+              <th>Ограничување</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td data-label="Локал" className="tc-main">
+                  <Link href={`/admin/venues/${r.id}`}>{r.name}</Link>
+                </td>
+                <td data-label="Платено до">{formatVenueDatePadded(r.paidUntil)}</td>
+                <td data-label="Ограничување">{RESTRICTION_LABELS[r.restriction]}</td>
+                <td>
+                  <Link className="btn btn-ghost" href={`/admin/venues/${r.id}#${RESTRICTION_ANCHOR}`}>
+                    Ограничи
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+/** 0208: payments of deleted venues stay for accounting; shown only when there are any. */
+function OrphanedPayments({ rows }: { rows: OrphanedPaymentRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="panel" aria-label="Плаќања од избришани локали">
+      <div className="panel-h">
+        <h2 className="panel-t">
+          Плаќања од избришани локали <span className="muted">({rows.length})</span>
+        </h2>
+      </div>
+      <table className="s1-tbl s1-cards">
+        <thead>
+          <tr>
+            <th>Локал</th>
+            <th>Примено</th>
+            <th>Износ</th>
+            <th>Период</th>
+            <th>Белешка</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.id}>
+              <td data-label="Локал" className="tc-main">{p.venueName ?? "—"}</td>
+              <td data-label="Примено">{formatVenueDatePadded(p.receivedOn)}</td>
+              <td data-label="Износ">{formatDen(p.amount)}</td>
+              <td data-label="Период">
+                {formatVenueDatePadded(p.periodFrom)} – {formatVenueDatePadded(p.periodTo)}
+              </td>
+              <td data-label="Белешка">{p.note ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<OverviewSearchParams> }) {
   await requireAdmin({ page: true });
   const filters = parseOverviewFilters(await searchParams);
 
-  const [stats, audit, rangedWeeks, rangedActions] = await Promise.all([
+  const [stats, audit, rangedWeeks, rangedActions, billing, orphanedPayments] = await Promise.all([
     getOverviewStats(),
     listAudit({ actorType: "admin" }),
     filters.signups ? getSignupsByWeek(filters.signups) : Promise.resolve(null),
     filters.actions
       ? listAudit({ actorType: "admin", from: startOfDaySkopjeIso(filters.actions.from), to: endOfDaySkopjeIso(filters.actions.to) })
       : Promise.resolve(null),
+    listBillingAlerts(),
+    // A failed read of this rarely-used list must not take the home page down.
+    listOrphanedPayments().catch(() => [] as OrphanedPaymentRow[]),
   ]);
 
   // Each popup's "reset" link must drop only its own two query params,
@@ -106,6 +203,10 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </div>
         ))}
       </section>
+
+      <BillingAlerts title="Задоцнето" rows={billing.overdue} empty="Нема локали со задоцнето плаќање." />
+      <BillingAlerts title="Наскоро истекува" rows={billing.soon} empty="Ниту едно плаќање не истекува во следните 7 дена." />
+      <OrphanedPayments rows={orphanedPayments} />
 
       <section className="panel">
         <div className="panel-h">

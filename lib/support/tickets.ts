@@ -5,9 +5,10 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 // own tickets and each ticket's thread with the admin team (0089, 0150).
 // support_tickets has zero RLS policies — every read/write goes through the
 // service-role client, scoped by a venue/event id the caller resolved
-// server-side from the session (never a client-supplied id). A venue only
-// ever sees the tickets it filed itself, never a couple's conversation with
-// the team.
+// server-side from the session (never a client-supplied id). Here a venue
+// only ever sees the tickets it filed itself; the couples' tickets it
+// handles (0206: they go to the venue first) are in
+// lib/support/venue-couple-tickets.ts.
 
 export type TicketStatus = "new" | "in_progress" | "done";
 
@@ -20,7 +21,9 @@ export interface SupportTicket {
   problem: string;
   description: string;
   status: TicketStatus;
-  /** An admin reply the requester hasn't opened yet. */
+  /** Who handles it now (0206): a couple's ticket starts with the venue. */
+  routedTo: "venue" | "admin";
+  /** An answer (the admin's or, for a couple, the venue's) the requester hasn't opened yet. */
   requesterUnread: boolean;
   lastMessageAt: string;
   resolvedAt: string | null;
@@ -33,9 +36,12 @@ export interface SupportTicketInput {
   description: string;
 }
 
+export type TicketAuthor = "requester" | "admin" | "venue";
+
 export interface TicketMessage {
   id: string;
-  author: "requester" | "admin";
+  /** "venue": the couple's venue answered (0206). The person's name isn't sent to the couple. */
+  author: TicketAuthor;
   body: string;
   createdAt: string;
 }
@@ -43,7 +49,7 @@ export interface TicketMessage {
 export type RequesterScope = { venueId: string } | { eventId: string };
 
 const COLUMNS =
-  "id, venue_id, event_id, submitted_by, name, problem, description, status, requester_unread, last_message_at, resolved_at, created_at";
+  "id, venue_id, event_id, submitted_by, name, problem, description, status, routed_to, requester_unread, last_message_at, resolved_at, created_at";
 const MESSAGE_COLUMNS = "id, author, body, created_at";
 
 type SupportTicketDb = {
@@ -55,12 +61,13 @@ type SupportTicketDb = {
   problem: string;
   description: string;
   status: TicketStatus;
+  routed_to: "venue" | "admin";
   requester_unread: boolean;
   last_message_at: string;
   resolved_at: string | null;
   created_at: string;
 };
-type TicketMessageDb = { id: string; author: "requester" | "admin"; body: string; created_at: string };
+type TicketMessageDb = { id: string; author: TicketAuthor; body: string; created_at: string };
 
 const db = () => createServiceRoleClient();
 
@@ -74,6 +81,7 @@ export function toTicket(row: SupportTicketDb): SupportTicket {
     problem: row.problem,
     description: row.description,
     status: row.status,
+    routedTo: row.routed_to,
     requesterUnread: row.requester_unread,
     lastMessageAt: row.last_message_at,
     resolvedAt: row.resolved_at,
@@ -88,7 +96,16 @@ function scopeMatch(scope: RequesterScope): Record<string, string> {
   return "eventId" in scope ? { event_id: scope.eventId, submitted_by: "couple" } : { venue_id: scope.venueId, submitted_by: "venue" };
 }
 
-export async function insertTicket(row: { venue_id: string; event_id?: string; submitted_by: "venue" | "couple" } & SupportTicketInput): Promise<SupportTicket> {
+export async function insertTicket(
+  row: {
+    venue_id: string;
+    event_id?: string;
+    submitted_by: "venue" | "couple";
+    routed_to?: "venue" | "admin";
+    awaiting_admin?: boolean;
+    venue_unread?: boolean;
+  } & SupportTicketInput,
+): Promise<SupportTicket> {
   const { data, error } = await db().from("support_tickets").insert(row).select(COLUMNS).single();
   if (error) throw error;
   return toTicket(data as SupportTicketDb);
@@ -121,12 +138,20 @@ export async function getRequesterThread(scope: RequesterScope, ticketId: string
 }
 
 /**
- * A requester's reply. It puts the ticket back in the team's queue
- * (awaiting_admin) and reopens a resolved one, so a follow-up on a "done"
- * ticket is never lost. Returns null when the ticket isn't this requester's.
+ * A requester's reply. It puts the ticket back in the queue of whoever
+ * handles it — the venue (venue_unread) while a couple's ticket is with the
+ * venue, else the team (awaiting_admin; a forwarded ticket also marks it
+ * for the venue, which still follows it) — and reopens a resolved one, so a
+ * follow-up on a "done" ticket is never lost. Returns null when the ticket
+ * isn't this requester's.
  */
 export async function replyAsRequester(scope: RequesterScope, ticketId: string, body: string): Promise<{ message: TicketMessage; ticket: SupportTicket } | null> {
-  const { data: current, error } = await db().from("support_tickets").select("id, status").eq("id", ticketId).match(scopeMatch(scope)).maybeSingle();
+  const { data: current, error } = await db()
+    .from("support_tickets")
+    .select("id, status, routed_to, forwarded_at")
+    .eq("id", ticketId)
+    .match(scopeMatch(scope))
+    .maybeSingle();
   if (error) throw error;
   if (!current) return null;
   const { data: message, error: insertError } = await db()
@@ -135,11 +160,13 @@ export async function replyAsRequester(scope: RequesterScope, ticketId: string, 
     .select(MESSAGE_COLUMNS)
     .single();
   if (insertError) throw insertError;
-  const reopen = (current as { status: TicketStatus }).status === "done";
+  const { status, routed_to, forwarded_at } = current as { status: TicketStatus; routed_to: "venue" | "admin"; forwarded_at: string | null };
+  const reopen = status === "done";
   const { data: updated, error: updateError } = await db()
     .from("support_tickets")
     .update({
-      awaiting_admin: true,
+      ...(routed_to === "admin" ? { awaiting_admin: true } : {}),
+      ...(routed_to === "venue" || forwarded_at ? { venue_unread: true } : {}),
       last_message_at: (message as TicketMessageDb).created_at,
       ...(reopen ? { status: "in_progress", resolved_at: null } : {}),
     })

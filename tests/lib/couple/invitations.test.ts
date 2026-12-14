@@ -74,9 +74,9 @@ describe("lib/couple/invitations", () => {
 
     const invitation = await getInvitationBySlug(public_slug);
     expect(invitation?.event_type).toBe("wedding");
-    expect(invitation?.agenda).toEqual([
-      { time: "16:00", title: "Собирање", location: null, address: null, map_url: null },
-      { time: "18:00", title: "Венчавка", location: "Црква", address: "Радовиш", map_url: "https://maps.app.goo.gl/x" },
+    expect(invitation?.agenda.map(({ id, ...rest }) => (typeof id === "string" ? rest : null))).toEqual([
+      { time: "16:00", title: "Собирање", location: null, address: null, map_url: null, audience: "restaurant", photo: false },
+      { time: "18:00", title: "Венчавка", location: "Црква", address: "Радовиш", map_url: "https://maps.app.goo.gl/x", audience: "restaurant", photo: false },
     ]);
     expect(JSON.stringify(invitation)).not.toContain("приватна белешка");
     expect(invitation?.locations).toEqual([{ label: "Црква", address: "Радовиш", map_url: "https://maps.app.goo.gl/x" }]);
@@ -91,6 +91,28 @@ describe("lib/couple/invitations", () => {
       },
     ]);
 
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
+  it("carries each item's audience and builds the default Локации from restaurant items only (D4)", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Audience Venue" }).select().single();
+    const { data: event } = await admin
+      .from("events")
+      .insert({ venue_id: venue!.id, couple_names: "Audience Couple", event_date: "2027-06-03", event_type: "wedding" })
+      .select()
+      .single();
+    const inserted = await admin.from("event_agenda_items").insert([
+      { event_id: event!.id, title: "Подготовки", location: "Дома", address: "Тајна улица 1", audience: "all_day", sort_order: 0 },
+      { event_id: event!.id, title: "Вечера", location: "Ресторан", address: "Главна 5", audience: "restaurant", sort_order: 1 },
+    ]);
+    expect(inserted.error).toBeNull();
+    const { public_slug } = await upsertInvitation(event!.id, { template_id: "elegant-gold", message: null });
+    const invitation = await getInvitationBySlug(public_slug);
+    expect(invitation?.agenda.map((i) => [i.title, i.audience])).toEqual([
+      ["Подготовки", "all_day"],
+      ["Вечера", "restaurant"],
+    ]);
+    expect(invitation?.locations).toEqual([{ label: "Ресторан", address: "Главна 5", map_url: null }]);
     await admin.from("venues").delete().eq("id", venue!.id);
   });
 });

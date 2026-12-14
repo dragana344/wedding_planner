@@ -33,7 +33,11 @@ beforeEach(() => {
     throw new Error(`unexpected ${url}`);
   });
   global.fetch = fetchMock as unknown as typeof fetch;
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
 });
+
+const uploadInput = () => document.querySelector<HTMLInputElement>('input[type="file"]:not([capture])')!;
 
 const bodyOf = (path: string) => {
   const call = fetchMock.mock.calls.filter(([url]) => url.endsWith(path)).at(-1)!;
@@ -70,11 +74,15 @@ describe("greeting after the RSVP (0151)", () => {
 
   it("personal link: a guest who answered earlier gets the form right away and can add a video", async () => {
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={GREETING} />);
-    expect(screen.getByLabelText("Видео честитка (до 30 секунди, не е задолжително)")).toBeInTheDocument();
+    expect(screen.getByText("Видео честитка (до 30 секунди, не е задолжително)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "СНИМИ ВИДЕО" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ПРИКАЧИ ВИДЕО" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Порака"), { target: { value: "Среќно!" } });
-    fireEvent.change(screen.getByLabelText(/Видео честитка/), { target: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })] } });
-    expect(await screen.findByText("Избрано видео: clip.mp4")).toBeInTheDocument();
+    fireEvent.change(uploadInput(), { target: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })] } });
+    // The picked video is previewed before sending, with a way to record again.
+    expect(await screen.findByRole("button", { name: "Сними повторно" })).toBeInTheDocument();
+    expect(document.querySelector("video[controls]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Испрати честитка" }));
 
     expect(await screen.findByText("Ви благодариме! Вашата честитка е испратена.")).toBeInTheDocument();
@@ -85,7 +93,7 @@ describe("greeting after the RSVP (0151)", () => {
   it("refuses a video longer than the package allows", async () => {
     media.videoDuration.mockResolvedValueOnce(45);
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={GREETING} />);
-    fireEvent.change(screen.getByLabelText(/Видео честитка/), { target: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })] } });
+    fireEvent.change(uploadInput(), { target: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })] } });
     expect(await screen.findByRole("alert")).toHaveTextContent("Видеото е подолго од 30 секунди.");
   });
 
@@ -94,7 +102,7 @@ describe("greeting after the RSVP (0151)", () => {
       <RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={{ ...GREETING, videoSeconds: 0 }} />,
     );
     expect(screen.getByRole("button", { name: "Испрати честитка" })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Видео честитка/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Видео честитка/)).not.toBeInTheDocument();
     unmount();
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} />);
     expect(screen.queryByRole("button", { name: "Испрати честитка" })).not.toBeInTheDocument();

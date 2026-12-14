@@ -44,7 +44,12 @@ export function AdminTicketThread({ ticket, messages }: { ticket: InboxTicket; m
     ...messages.map((m) => ({
       id: m.id,
       mine: m.author === "admin",
-      author: m.author === "admin" ? (m.adminEmail ?? "Тим за поддршка") : ticket.name,
+      author:
+        m.author === "admin"
+          ? (m.adminEmail ?? "Тим за поддршка")
+          : m.author === "venue"
+            ? `Локалот${m.authorName ? ` · ${m.authorName}` : ""}`
+            : ticket.name,
       body: m.body,
       createdAt: m.createdAt,
     })),

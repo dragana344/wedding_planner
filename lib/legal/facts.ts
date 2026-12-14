@@ -13,16 +13,19 @@
 
 import { MIN_PASSWORD_LENGTH } from "../security/password";
 
-export const LEGAL_LAST_UPDATED = "2026-11-18";
+export const LEGAL_LAST_UPDATED = "2026-12-09";
 /**
  * 1.1: revision after legal review 1 (docs/production/LEGAL-REVIEW.md).
  * 1.2: operated by GoDevLab Agency until the company is registered; open blanks removed.
  * 1.3: couple access life cycle and automatic erasure live, album/greetings/support/demo
  *      requests described, scheduled venue deletion, terms accepted at first login.
+ * 1.4: the venue can erase, but no longer export, the guests' album and greetings, the guest list or the couples'
+ *      planning content; for the kitchen it gets only numbers and a nameless table plan (privacy policy, terms, DPA).
+ *      1.4 is not released yet (uncommitted), so these changes ride in it instead of a new version.
  * Stored on venues.terms_version when the owner accepts on first login (POST /api/venue/terms);
  * a new version shows the terms screen to every venue again (lib/venue/onboarding.ts).
  */
-export const LEGAL_VERSION = "1.3";
+export const LEGAL_VERSION = "1.4";
 
 export const RETENTION_FACTS = {
   /** LIVE: daily cron /api/cron/retention → due_retention_event_ids() + erase_event_personal_data() per event (0170, 0178); admin can extend per event. */
