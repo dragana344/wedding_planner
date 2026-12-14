@@ -52,3 +52,7 @@ productioncheck/
 
 # Storybook
 /storybook-static/
+
+# Local database dumps: the repository is public
+/*.sql
+*.dump
