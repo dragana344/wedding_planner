@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 
 /** The couple's own colour pick for the event (null: the standard of its type). */
 export async function getEventThemeId(eventId: string): Promise<string | null> {
@@ -10,7 +11,7 @@ export async function getEventThemeId(eventId: string): Promise<string | null> {
 /** The pick for the event behind a public invitation slug; null on any failure (the page then shows the standard). */
 export async function getEventThemeIdBySlug(slug: string): Promise<{ eventId: string; themeId: string | null; eventType: string } | null> {
   const client = createServiceRoleClient();
-  const { data: inv } = await client.from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+  const { data: inv } = await lookupInvitationEvent(slug);
   if (!inv) return null;
   const { data: ev } = await client.from("events").select("theme_id, event_type").eq("id", inv.event_id).maybeSingle();
   if (!ev) return null;

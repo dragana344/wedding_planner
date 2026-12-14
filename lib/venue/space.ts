@@ -1,5 +1,3 @@
-// lib/venue/space.ts
-//
 // The venue's one space rule (decision 3, migration 0186), as the database
 // enforces it: a full event takes the whole hall for its time span; a mini
 // event and table reservations claim only their tables. The database

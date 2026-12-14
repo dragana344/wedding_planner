@@ -5,6 +5,7 @@ import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { startOfDaySkopjeIso, endOfDaySkopjeIso } from "@/lib/admin/audit-filters";
 import { isSupportStatus, type SupportStatus } from "@/lib/support/status";
 import { signedAttachmentUrls } from "@/lib/admin/task-attachments";
+import { isUuid } from "@/lib/uuid";
 import { BILLING_SOON_DAYS, type BillingPeriod } from "@/lib/admin/billing";
 import { addDaysToIso } from "@/lib/date";
 import { isRestrictionLevel, type RestrictionLevel } from "@/lib/venue/restriction";
@@ -229,9 +230,6 @@ const skopjeDateString = (date: Date): string => todayIn(VENUE_TIME_ZONE, date);
 // mistyped or crafted /admin/venues/<id> URL): Postgres raises a query error
 // for `invalid input syntax for type uuid`, which would otherwise surface as
 // a 500 instead of the page's normal notFound() 404.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (id: string): boolean => UUID_RE.test(id);
-
 type AuthUser = { id: string; email?: string; last_sign_in_at?: string | null };
 
 // auth.admin has no "get users by id list" endpoint, so this pages through

@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { todayIn } from "@/lib/date";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 import {
   DEFAULT_RSVP_DEADLINE_DAYS,
   RSVP_DEADLINE_PASSED_ERROR,
@@ -125,8 +126,7 @@ export interface InvitationRsvpState {
 }
 
 export async function getInvitationRsvpState(slug: string, now: Date = new Date()): Promise<InvitationRsvpState | null> {
-  const client = createServiceRoleClient();
-  const { data: invitation, error } = await client.from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+  const { data: invitation, error } = await lookupInvitationEvent(slug);
   if (error) throw error;
   if (!invitation) return null;
   const window = await getRsvpWindow(invitation.event_id as string, now);

@@ -22,6 +22,7 @@
 // footgun; the page calls startOfDaySkopjeIso/endOfDaySkopjeIso only at the
 // point it builds the listAudit() args.
 import { VENUE_TIME_ZONE } from "@/lib/date";
+import { isUuid } from "@/lib/uuid";
 
 export type AuditSearchParams = Partial<Record<"venue" | "event" | "action" | "actor" | "from" | "to" | "page", string>>;
 
@@ -35,7 +36,6 @@ export type AuditFilters = {
   page: number;
 };
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ACTOR_TYPES = new Set(["admin", "staff", "couple", "guest", "system"]);
 const ACTION_MAX_LENGTH = 100;
@@ -50,10 +50,6 @@ const PAGE_RE = /^\d{1,6}$/;
 function str(v: string | undefined): string | undefined {
   const t = v?.trim();
   return t ? t : undefined;
-}
-
-function isUuid(v: string): boolean {
-  return UUID_RE.test(v);
 }
 
 // Rejects both malformed strings ("2028-2-3") and impossible calendar

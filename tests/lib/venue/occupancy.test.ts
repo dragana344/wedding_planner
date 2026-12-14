@@ -44,6 +44,14 @@ describe("peakConcurrentGuests", () => {
     expect(peakConcurrentGuests(events)).toBe(80);
   });
 
+  it("an event with no end time runs to the end of the day, like the space rule (0186)", () => {
+    const events = [
+      ev({ start_time: "12:00", end_time: null, guest_count_estimate: 80 }),
+      ev({ start_time: "20:00", end_time: "23:00", guest_count_estimate: 40 }),
+    ];
+    expect(peakConcurrentGuests(events)).toBe(120);
+  });
+
   it("sums events that do overlap", () => {
     const events = [
       ev({ start_time: "11:00", end_time: "15:00", guest_count_estimate: 80 }),

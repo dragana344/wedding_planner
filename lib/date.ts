@@ -97,3 +97,14 @@ export function formatVenueDatePadded(iso: string): string {
     .format(date)
     .replace(/\//g, ".");
 }
+
+/** "2027-03-28T01:30:00Z" → "28.3.2027 г., 03:30:00": an instant on the Skopje wall clock, 24 h (the admin pages). */
+export function formatSkopjeDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("mk-MK", { timeZone: VENUE_TIME_ZONE, hourCycle: "h23" });
+}
+
+/** "2027-02-31" passes the YYYY-MM-DD pattern but is no day (Postgres would refuse it). */
+export function isCalendarDate(value: string): boolean {
+  const d = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}

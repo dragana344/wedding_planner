@@ -1,7 +1,7 @@
 import "server-only";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { getOrCreateAlbumToken } from "@/lib/media/album";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 
 /**
  * The path guests scan to add photos ("/e/<token>"), or null when the
@@ -9,7 +9,7 @@ import { getOrCreateAlbumToken } from "@/lib/media/album";
  * invitation works without it.
  */
 export async function getInvitationAlbumPath(slug: string): Promise<string | null> {
-  const { data, error } = await createServiceRoleClient().from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+  const { data, error } = await lookupInvitationEvent(slug);
   if (error || !data) return null;
   const eventId = data.event_id as string;
   if (!(await eventHasFeature(eventId, "photo_album"))) return null;

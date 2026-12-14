@@ -174,8 +174,8 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 | Рута | Распоред (UTC) | Што прави |
 |---|---|---|
-| `/api/cron/storage-cleanup` | `23 * * * *` (секој час) | ги брише фајловите од cleanup queue, непотврдените upload-и постари од 24 h, и (само со `MEDIA_RETENTION_ENABLED=true`) албумите по истекот на пакетот, со известување 5 дена пред |
-| `/api/cron/reminders` | `7 * * * *` (секој час) | ги праќа потсетниците до гостите (default 15 дена пред, 10:00 Скопје); само ако Resend е конфигуриран и пакетот има `reminders` |
+| `/api/cron/storage-cleanup` | `23 3 * * *` (еднаш дневно, 03:23 UTC; Vercel Hobby дозволува само дневни cron-ови) | ги брише фајловите од cleanup queue, непотврдените upload-и постари од 24 h, и (само со `MEDIA_RETENTION_ENABLED=true`) албумите по истекот на пакетот, со известување 5 дена пред |
+| `/api/cron/reminders` | `7 9 * * *` (еднаш дневно, 09:07 UTC = 10:07 Скопје во зима, 11:07 во лето; Vercel Hobby). Потсетник со подоцнежен час од денот заминува следниот ден. | ги праќа потсетниците до гостите (default 15 дена пред, 10:00 Скопје); само ако Resend е конфигуриран и пакетот има `reminders` |
 
 - [ ] 🧑 По првиот production deploy: Settings → **Cron Jobs** ги покажува двете; „Run“ на едната → Logs без 401
 

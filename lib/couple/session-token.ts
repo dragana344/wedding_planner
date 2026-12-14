@@ -1,4 +1,3 @@
-// lib/couple/session-token.ts
 import "server-only";
 import { randomBytes } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";

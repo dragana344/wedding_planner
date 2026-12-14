@@ -1,4 +1,3 @@
-// app/api/couple/logout/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { deleteCoupleSession } from "@/lib/couple/session-verify";
 import { withRequestLog } from "@/lib/api/handler";

@@ -1,4 +1,3 @@
-// app/api/couple/invitation/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { invitationBody } from "@/lib/api/schemas";

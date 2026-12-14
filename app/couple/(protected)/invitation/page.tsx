@@ -1,4 +1,3 @@
-// app/couple/(protected)/invitation/page.tsx
 import { headers } from "next/headers";
 import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { getEventThemeId } from "@/lib/couple/event-theme-server";

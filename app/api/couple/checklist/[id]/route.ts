@@ -1,4 +1,3 @@
-// app/api/couple/checklist/[id]/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { checklistUpdateBody, idParams } from "@/lib/api/schemas";

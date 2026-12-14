@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { getEventSummary } from "@/lib/couple/dashboard";
-import { getEventFeatures } from "@/lib/entitlements/server";
+import { getEventFeaturesOnce, getEventSummaryOnce } from "@/lib/couple/page-reads";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
 import { CoupleShell } from "@/components/couple/shell/CoupleShell";
 import { dotsFor, loadCoupleMarks } from "@/lib/couple/change-marks";
@@ -31,8 +30,8 @@ export default async function CoupleLayout({ children }: { children: React.React
   const venueReadOnly = requestHeaders.get(COUPLE_VENUE_READ_ONLY_HEADER) === "1";
 
   const [summary, features, brand, themeId, dots] = await Promise.all([
-    getEventSummary(eventId),
-    getEventFeatures(eventId),
+    getEventSummaryOnce(eventId),
+    getEventFeaturesOnce(eventId),
     getEventBranding(eventId),
     // The colour is a nicety: if it cannot be read the panel shows the standard.
     getEventThemeId(eventId).catch(() => null),

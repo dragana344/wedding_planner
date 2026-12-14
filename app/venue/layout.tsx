@@ -63,62 +63,80 @@ export default async function VenueLayout({ children }: { children: React.ReactN
   // 0172: an admin-scheduled deletion (the banner asks the venue to download
   // its data before that date), and the accepted Terms version. A failed
   // read is logged; it only hides the banner and skips the terms screen.
-  const { data: venueRow, error: venueRowError } = await supabase
-    .from("venues")
-    .select("deletion_scheduled_for, terms_version")
-    .eq("id", access.venue.id)
-    .maybeSingle<{ deletion_scheduled_for: string | null; terms_version: string | null }>();
-  if (venueRowError) log("error", "venue_row_read_failed", { venue_id: access.venue.id, ...errorFields(venueRowError) });
-
+  //
   // First login of an admin-opened venue, then the Terms (lib/venue/onboarding.ts).
   // getUser, not the session's claims: the flag is cleared server-side and
   // the cookie's JWT would still carry it until the next refresh. Only a
   // venue that never accepted the Terms gets the blocking screen; a newer
   // version is a banner (termsUpdatePending) so staff are never locked out.
+  // The two reads don't depend on each other; they are settled and rethrown in
+  // the old order (venue row first) so the same error wins.
+  const [venueRowResult, userResult] = await Promise.allSettled([
+    supabase
+      .from("venues")
+      .select("deletion_scheduled_for, terms_version")
+      .eq("id", access.venue.id)
+      .maybeSingle<{ deletion_scheduled_for: string | null; terms_version: string | null }>(),
+    supabase.auth.getUser(),
+  ]);
+  if (venueRowResult.status === "rejected") throw venueRowResult.reason;
+  if (userResult.status === "rejected") throw userResult.reason;
+  const { data: venueRow, error: venueRowError } = venueRowResult.value;
+  if (venueRowError) log("error", "venue_row_read_failed", { venue_id: access.venue.id, ...errorFields(venueRowError) });
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = userResult.value;
   const termsVersion = venueRowError ? LEGAL_VERSION : venueRow?.terms_version;
   const step = onboardingStep(user, termsVersion);
   if (step === "password") return <FirstLoginPassword />;
   if (step === "terms") return <TermsAcceptance venueName={access.venue.name} ownerName={(await venueOwnerName(access.venue.id)) ?? ""} />;
 
-  // The venue id is only known once access resolves to "ok", so this can't
-  // run in parallel with getVenueAccess above (admin dashboard spec §4.4).
-  const features = await getVenueFeatures(access.venue.id);
-  const lockedFeatures = FEATURE_KEYS.filter((k) => !features[k].enabled);
-  const brand = await getVenueBranding(access.venue.id, features.venue_branding.enabled);
-
-  // Events with couple changes the venue hasn't seen; a failure here must not break the panel.
-  let eventsBadge = 0;
-  try {
-    eventsBadge = (await listUnseenSections(access.venue.id, supabase)).size;
-  } catch (err) {
-    log("error", "venue_events_badge_failed", { venue_id: access.venue.id, ...errorFields(err) });
-    eventsBadge = 0;
-  }
-
-  // Same signal as Известувања's own page (a couple's or the venue's own
-  // staff's changes the other side hasn't opened yet) — so Известувања gets
-  // a visible marker in the sidebar instead of only showing up once opened.
-  // A plain dot (not a count), matching the couple nav's own unseen-dot —
-  // "something changed in some event" is the useful signal here, not a tally.
-  let hasUnseenNotifications = false;
-  try {
-    hasUnseenNotifications = (await listVenueNotifications(supabase, access.venue.id)).some((n) => n.unseen);
-  } catch (err) {
-    log("error", "venue_notifications_badge_failed", { venue_id: access.venue.id, ...errorFields(err) });
-    hasUnseenNotifications = false;
-  }
-
-  // Couples' support tickets with something new for the venue (decision 7,
-  // 0206). A count only — the tickets themselves are manager only.
-  let supportBadge = 0;
-  try {
-    supportBadge = await countVenueUnreadCoupleTickets(access.venue.id);
-  } catch (err) {
-    log("error", "venue_support_badge_failed", { venue_id: access.venue.id, ...errorFields(err) });
-  }
+  // The venue id is only known once access resolves to "ok", so none of this
+  // can run before getVenueAccess above (admin dashboard spec §4.4). It also
+  // waits for the first-login screens, which show none of it. After that the
+  // features -> branding chain and the three badges don't depend on each
+  // other, so they run together. Each badge keeps its own fallback and log;
+  // only the features chain can fail the layout.
+  const venueId = access.venue.id;
+  const [panel, eventsBadge, hasUnseenNotifications, supportBadge] = await Promise.all([
+    (async () => {
+      // Branding needs to know whether the plan includes it.
+      const features = await getVenueFeatures(venueId);
+      const lockedFeatures = FEATURE_KEYS.filter((k) => !features[k].enabled);
+      const brand = await getVenueBranding(venueId, features.venue_branding.enabled);
+      return { lockedFeatures, brand };
+    })(),
+    // Events with couple changes the venue hasn't seen; a failure here must not break the panel.
+    listUnseenSections(venueId, supabase).then(
+      (sections) => sections.size,
+      (err) => {
+        log("error", "venue_events_badge_failed", { venue_id: venueId, ...errorFields(err) });
+        return 0;
+      },
+    ),
+    // Same signal as Известувања's own page (a couple's or the venue's own
+    // staff's changes the other side hasn't opened yet) — so Известувања gets
+    // a visible marker in the sidebar instead of only showing up once opened.
+    // A plain dot (not a count), matching the couple nav's own unseen-dot —
+    // "something changed in some event" is the useful signal here, not a tally.
+    listVenueNotifications(supabase, venueId).then(
+      (notifications) => notifications.some((n) => n.unseen),
+      (err) => {
+        log("error", "venue_notifications_badge_failed", { venue_id: venueId, ...errorFields(err) });
+        return false;
+      },
+    ),
+    // Couples' support tickets with something new for the venue (decision 7,
+    // 0206). A count only — the tickets themselves are manager only.
+    countVenueUnreadCoupleTickets(venueId).then(
+      (n) => n,
+      (err) => {
+        log("error", "venue_support_badge_failed", { venue_id: venueId, ...errorFields(err) });
+        return 0;
+      },
+    ),
+  ]);
+  const { lockedFeatures, brand } = panel;
 
   return (
     <PanelShell

@@ -4,12 +4,10 @@ import { getContactMessage } from "@/lib/admin/queries";
 import { BackButton } from "@/components/admin/BackButton";
 import { ContactMessageActions } from "@/components/admin/InboxDetails";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
+import { formatSkopjeDateTime } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("mk-MK", { timeZone: "Europe/Skopje", hourCycle: "h23" });
-}
 
 // A public contact-form message: the platform's own data (spec §5 item 5),
 // so name/email/message are shown — see tests/security/admin-static.test.ts.
@@ -28,7 +26,7 @@ export default async function ContactMessagePage({ params }: { params: Promise<{
         </div>
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           <p style={{ margin: 0 }}>
-            <strong>{message.name}</strong> · {message.email} · <span className="muted">{formatDateTime(message.createdAt)}</span>
+            <strong>{message.name}</strong> · {message.email} · <span className="muted">{formatSkopjeDateTime(message.createdAt)}</span>
           </p>
           <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{message.message}</p>
           <p className="muted" style={{ margin: 0 }}>

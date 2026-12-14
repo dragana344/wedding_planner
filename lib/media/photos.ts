@@ -198,7 +198,7 @@ export async function setPhotoHidden(eventId: string, photoId: string, hidden: b
 export async function deletePhoto(eventId: string, photoId: string): Promise<void> {
   const { error } = await createServiceRoleClient().from("event_photos").delete().eq("event_id", eventId).eq("id", photoId);
   if (error) throw error;
-  await drainStorageCleanupQueue().catch(() => {}); // the hourly cron retries
+  await drainStorageCleanupQueue().catch(() => {}); // the daily cron retries
 }
 
 /**
@@ -233,7 +233,7 @@ export async function deleteOwnUpload(eventId: string, uploaderDevice: string, p
     .select("id");
   if (error) throw error;
   if ((data ?? []).length === 0) return false;
-  await drainStorageCleanupQueue().catch(() => {}); // the hourly cron retries
+  await drainStorageCleanupQueue().catch(() => {}); // the daily cron retries
   return true;
 }
 

@@ -1,4 +1,3 @@
-// lib/couple/dashboard.ts
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { listAgendaItems } from "./agenda";
@@ -9,6 +8,7 @@ import { getEventMenus } from "./menu";
 import { getChecklistStats, type ChecklistStats } from "./checklist";
 import { coupleAccessEnd, coupleAccessUntil } from "./access";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-deadline";
+import { guestSeatCapacity } from "@/lib/seating/capacity";
 
 export interface CoupleEventSummary {
   id: string;
@@ -53,7 +53,7 @@ export async function getEventSummary(eventId: string): Promise<CoupleEventSumma
   const { data: event, error } = await client
     .from("events")
     .select(
-      "id, couple_names, event_date, start_time, end_time, event_type, guest_count_estimate, venue_id, contact_email, contact_email_2, contact_phone, contact_updated_at, guest_count_updated_at, seating_mode, status, rsvp_deadline, couple_access_until, couple_access_extended_until, event_rooms(rooms(id, name, address, map_url)), event_layout_elements(element_type, table_types(seats))"
+      "id, couple_names, event_date, start_time, end_time, event_type, guest_count_estimate, venue_id, contact_email, contact_email_2, contact_phone, contact_updated_at, guest_count_updated_at, seating_mode, status, rsvp_deadline, couple_access_until, couple_access_extended_until, event_rooms(rooms(id, name, address, map_url)), event_layout_elements(element_type, table_role, table_types(seats))"
     )
     .eq("id", eventId)
     .single();
@@ -68,14 +68,12 @@ export async function getEventSummary(eventId: string): Promise<CoupleEventSumma
 
   const layoutElements = (event.event_layout_elements ?? []) as unknown as {
     element_type: string;
+    table_role: string | null;
     table_types: { seats: number } | { seats: number }[] | null;
   }[];
-  const seatedCount = layoutElements
-    .filter((el) => el.element_type === "table")
-    .reduce((sum, el) => {
-      const tableType = Array.isArray(el.table_types) ? el.table_types[0] : el.table_types;
-      return sum + (tableType?.seats ?? 0);
-    }, 0);
+  const seatedCount = guestSeatCapacity(
+    layoutElements.map((el) => ({ ...el, seats: (Array.isArray(el.table_types) ? el.table_types[0] : el.table_types)?.seats })),
+  );
 
   const [agendaItems, guestStats, invitation, budgetSummary, checklistStats, eventMenus] = await Promise.all([
     listAgendaItems(eventId),

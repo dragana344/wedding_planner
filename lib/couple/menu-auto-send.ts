@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { allergyKey, currentMenuNumbers } from "@/lib/couple/menu-submissions";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { errorFields, log } from "@/lib/log";
-import { daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { autoSendWaitsForDeadline, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-deadline";
 import { stripAllergyNames } from "@/lib/menu-numbers";
 import { countWaitingConfirmed, holdApplies, notifyAutoSendHeld } from "@/lib/couple/menu-auto-hold";
 
@@ -14,6 +15,8 @@ import { countWaitingConfirmed, holdApplies, notifyAutoSendHeld } from "@/lib/co
  * shown as "проценка" — with their count. Safe to run twice: the insert itself refuses an event
  * that already has a submission. Cancelled events are skipped; one event
  * failing is logged and does not stop the rest.
+ *
+ * A later RSVP deadline moves the send (autoSendWaitsForDeadline).
  */
 export async function runMenuAutoSend(now: Date, origin = ""): Promise<{ sent: string[]; held: string[] }> {
   const client = createServiceRoleClient();
@@ -23,7 +26,7 @@ export async function runMenuAutoSend(now: Date, origin = ""): Promise<{ sent: s
 
   const { data, error } = await client
     .from("events")
-    .select("id, event_date, created_at, event_menu_submissions(id), venues(restriction)")
+    .select("id, event_date, created_at, rsvp_deadline, event_menu_submissions(id), venues(rsvp_deadline_days, restriction)")
     .is("personal_data_erased_at", null)
     .neq("status", "cancelled")
     .gte("event_date", today)
@@ -42,12 +45,14 @@ export async function runMenuAutoSend(now: Date, origin = ""): Promise<{ sent: s
       sent: (submissions ?? []).length > 0,
     });
     if (stage !== "auto_send" || daysUntil(event.event_date, today) < 0) continue;
+    const venue = event.venues as unknown as { rsvp_deadline_days: number | null; restriction: string } | null;
+    const deadline = effectiveRsvpDeadline(event.event_date, event.rsvp_deadline, venue?.rsvp_deadline_days ?? DEFAULT_RSVP_DEADLINE_DAYS);
+    if (autoSendWaitsForDeadline({ eventDate: event.event_date, deadline, today })) continue;
 
     try {
       const { numbers, notDone, allergyNotes, prefill, answers } = await currentMenuNumbers(event.id);
       if (numbers.menus.length === 0) continue;
       // A "yes" still under "Да се провери" is in no count yet: wait for the couple.
-      const venue = event.venues as unknown as { restriction: string } | null;
       const waiting = holdApplies(venue?.restriction) ? await countWaitingConfirmed(event.id) : 0;
       if (waiting > 0) {
         held.push(event.id);

@@ -1,5 +1,3 @@
-// lib/api/stale.ts
-//
 // Group D decision 3: two people editing the same thing. Every edit request
 // sends the `updated_at` it loaded; when the stored row has moved on since,
 // the save is refused with HTTP 409 and the fresh row, so the screen can show

@@ -31,7 +31,20 @@ async function expectPhotoServed(request: APIRequestContext, url: string, header
   expect(file.ok()).toBe(true);
   expect(file.headers()["content-type"]).toMatch(/^image\//);
 }
-function forgetLocalImageCsp(csp: { messages: { text: string }[] }) {
+/**
+ * An <img> reports its blocked load as a console message when the browser
+ * starts the request, and the message reaches the test a moment later. Wait
+ * until every image on the given pages has finished (loaded or failed) and
+ * the console messages before that point have been delivered, then drop the
+ * local-image ones. Otherwise one that arrives after the drop fails the test
+ * in the csp fixture's teardown. Bounded, because a lazy image below the
+ * fold never starts loading.
+ */
+async function forgetLocalImageCsp(csp: { messages: { text: string }[] }, ...pages: Page[]) {
+  for (const page of pages) {
+    await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete), undefined, { timeout: 5_000 }).catch(() => {});
+    await page.evaluate(() => undefined);
+  }
   for (let i = csp.messages.length - 1; i >= 0; i--) {
     if (/img-src/.test(csp.messages[i].text) && /127\.0\.0\.1:54321|\/photo/.test(csp.messages[i].text)) csp.messages.splice(i, 1);
   }
@@ -106,7 +119,7 @@ test("agenda: a photo is attached, previewed, survives a reload and is removed",
   await page.reload();
   await row(page, title).getByRole("button", { name: "Измени" }).click();
   await expect(page.getByAltText("Фотографија на ставката")).toHaveCount(0);
-  forgetLocalImageCsp(csp);
+  await forgetLocalImageCsp(csp, page);
 });
 
 test("audience: restaurant-only guests and the shared link see only 'Само ресторан' items; photos follow", async ({ page, anonPage, csp }) => {
@@ -165,7 +178,7 @@ test("audience: restaurant-only guests and the shared link see only 'Само р
   await expect(anonPage.getByText(hidden)).toHaveCount(0);
   await expect(anonPage.locator('img[src*="/agenda/"]')).toHaveCount(1);
   expect((await anonPage.request.get(photoUrl(hiddenId), { maxRedirects: 0 })).status()).toBe(404);
-  forgetLocalImageCsp(csp);
+  await forgetLocalImageCsp(csp, page, anonPage);
 });
 
 test("stale: someone else changed the item — the typed text is kept, nothing is overwritten silently", async ({ page }) => {

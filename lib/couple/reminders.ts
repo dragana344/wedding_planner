@@ -5,6 +5,8 @@ import { log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { skopjeLocalToIso } from "@/lib/skopje-time";
+import { selectAllPages } from "@/lib/list-bound";
 import { reminderFingerprint } from "@/lib/couple/reminder-fingerprint";
 
 // A10: one reminder email per event to guests who said yes or "later".
@@ -139,10 +141,9 @@ export async function setReminder(eventId: string, input: { sendAt: string; enab
   if (Number.isNaN(sendAt.getTime()) || sendAt <= now) throw new Error("Изберете време во иднина.");
   const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).single();
   if (eventError) throw eventError;
-  const { data: dayStart, error: dayError } = await client.rpc("default_reminder_at", { p_event_date: event.event_date });
-  if (dayError) throw dayError;
-  // default_reminder_at(d) is d-15 at 10:00; the event day starts 15 days and 10 hours later.
-  const eventDayStart = new Date(new Date(dayStart as string).getTime() + (15 * 24 - 10) * 3600_000);
+  // The event day starts at midnight on the Skopje wall clock (a clock change
+  // in the days before it moves that instant, not the wall time).
+  const eventDayStart = new Date(skopjeLocalToIso(`${event.event_date}T00:00`));
   if (sendAt >= eventDayStart) throw new Error("Потсетникот мора да е пред денот на настанот.");
 
   // A time chosen inside the heads-up window is itself the confirmation; one
@@ -316,14 +317,20 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
   // Guests to remind: not yet reminded, or reminded a version that differs from
   // this one (0223; a guest reminded before the fingerprint existed has none and
   // is never out of date). So a retry after the details changed reaches everyone.
-  const { data: candidates, error } = await client
-    .from("event_guests")
-    .select("id, full_name, email, invite_token, reminder_sent_at, reminder_sent_for")
-    .eq("event_id", eventId)
-    .in("rsvp_status", REMIND_STATUSES)
-    .or(REMIND_ORIGIN)
-    .not("email", "is", null);
-  if (error) throw error;
+  // Every candidate, page by page (the API returns at most 1000 rows).
+  const candidates = await selectAllPages(
+    (from, to) =>
+      client
+        .from("event_guests")
+        .select("id, full_name, email, invite_token, reminder_sent_at, reminder_sent_for")
+        .eq("event_id", eventId)
+        .in("rsvp_status", REMIND_STATUSES)
+        .or(REMIND_ORIGIN)
+        .not("email", "is", null)
+        .order("id")
+        .range(from, to),
+    "event_guests (reminder)",
+  );
   const guests = candidates.filter((g) => g.reminder_sent_at === null || (g.reminder_sent_for !== null && g.reminder_sent_for !== fingerprint));
 
   let sent = 0;

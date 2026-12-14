@@ -1,6 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { BUDGET_CATEGORIES } from "@/lib/couple/budget-categories";
+import { sortBudgetItems } from "@/lib/couple/budget-categories";
 import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
 import { StaleError } from "@/lib/api/stale";
 
@@ -81,19 +81,6 @@ export const BUDGET_PAYMENTS_FULL_ERROR = `Една ставка може да �
 
 const PAYMENT_COLUMNS = "id, item_id, amount, paid_on, paid_by, note, created_at, updated_at";
 const COLUMNS = `id, event_id, category, custom_label, name, estimated_amount, paid_amount, notes, created_at, updated_at, payments:event_budget_payments(${PAYMENT_COLUMNS})`;
-
-function categoryIndex(categoryId: string): number {
-  const idx = BUDGET_CATEGORIES.findIndex((c) => c.id === categoryId);
-  return idx === -1 ? BUDGET_CATEGORIES.length : idx;
-}
-
-function sortBudgetItems(items: BudgetItem[]): BudgetItem[] {
-  return [...items].sort((a, b) => {
-    const catDiff = categoryIndex(a.category) - categoryIndex(b.category);
-    if (catDiff !== 0) return catDiff;
-    return a.created_at.localeCompare(b.created_at);
-  });
-}
 
 /** By date, undated last; the order they were typed in breaks ties. */
 function sortPayments(payments: BudgetPayment[]): BudgetPayment[] {
@@ -244,7 +231,7 @@ export async function getBudgetSummary(eventId: string): Promise<BudgetSummary> 
   const client = createServiceRoleClient();
   const { data: event, error: eventError } = await client
     .from("events")
-    .select("total_price, deposit_paid")
+    .select("total_price, deposit_paid, amount_paid")
     .eq("id", eventId)
     .single();
   if (eventError) throw eventError;
@@ -253,7 +240,9 @@ export async function getBudgetSummary(eventId: string): Promise<BudgetSummary> 
 
   const venue: VenueBudgetLine = {
     estimated_amount: event.total_price,
-    paid_amount: event.deposit_paid,
+    // 0187: amount_paid is everything the venue received, the deposit
+    // included; null means only the deposit was recorded.
+    paid_amount: event.amount_paid ?? event.deposit_paid,
   };
 
   const totalEstimated =

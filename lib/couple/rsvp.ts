@@ -4,7 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { recordAudit } from "@/lib/audit";
 import { pseudonymize } from "@/lib/security/pseudonym";
 import { decideSharedMatch } from "@/lib/couple/rsvp-match";
-import { MAX_LIST_ROWS, checkListBound } from "@/lib/list-bound";
+import { selectAllPages } from "@/lib/list-bound";
 import { RSVP_NOT_FOUND_ERROR, RSVP_REQUIRED_ERROR } from "@/lib/api/schemas";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { log } from "@/lib/log";
@@ -16,6 +16,7 @@ import type { AnswerMatch } from "@/lib/couple/rsvp-answer-view";
 import { applyAnswer, insertAnswer, prepareAnswer } from "@/lib/couple/rsvp-answers";
 import { issueRememberToken, readRememberToken } from "@/lib/couple/rsvp-remember";
 import { assertGuestCanAnswer } from "@/lib/couple/rsvp-window";
+import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 
 export type RsvpAnswer = "confirmed" | "declined" | "later";
 
@@ -77,11 +78,7 @@ export const INVITE_TOKEN_RE = /^[A-Za-z0-9_-]{22,64}$/;
 export async function getInviteeByToken(slug: string, token: string): Promise<Invitee | null> {
   if (!INVITE_TOKEN_RE.test(token)) return null;
   const client = createServiceRoleClient();
-  const { data: invitation, error: invitationError } = await client
-    .from("event_invitations")
-    .select("event_id")
-    .eq("public_slug", slug)
-    .maybeSingle();
+  const { data: invitation, error: invitationError } = await lookupInvitationEvent(slug);
   if (invitationError) throw invitationError;
   if (!invitation) return null;
   // Without the package feature a ?g= link is just the shared invitation.
@@ -217,13 +214,12 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
     if (!guest) throw new Error(RSVP_NOT_FOUND_ERROR);
     target = { guestId: guest.id, match: "personal" };
   } else {
-    const { data: guests, error: guestsError } = await client
-      .from("event_guests")
-      .select("id, full_name, phone")
-      .eq("event_id", eventId)
-      .limit(MAX_LIST_ROWS);
-    if (guestsError) throw guestsError;
-    const decision = decideSharedMatch(checkListBound(guests, "event_guests (rsvp)"), {
+    // Every guest of the event, page by page (the API returns at most 1000 rows).
+    const guests = await selectAllPages(
+      (from, to) => client.from("event_guests").select("id, full_name, phone").eq("event_id", eventId).order("id").range(from, to),
+      "event_guests (rsvp)",
+    );
+    const decision = decideSharedMatch(guests, {
       fullName,
       phone: input.phone,
       rememberedGuestId: readRememberToken(eventId, input.remember),

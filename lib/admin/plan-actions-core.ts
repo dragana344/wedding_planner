@@ -1,8 +1,7 @@
 import "server-only";
+import { db, revalidatePathSafe, check, LIMIT_MSG } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { FEATURE_KEYS, featureDef, type FeatureKey } from "@/lib/entitlements/features";
 
 // Core logic for every plan Server Action (task 3.4). Kept apart from
@@ -12,25 +11,7 @@ import { FEATURE_KEYS, featureDef, type FeatureKey } from "@/lib/entitlements/fe
 // adminAction (guard → validate → run → audit). Same split as
 // lib/admin/venue-actions-core.ts (task 3.3).
 
-const db = () => createServiceRoleClient();
-// revalidatePath throws outside a request (e.g. this module's own DB test
-// calls planActionCore directly, with no Next.js render/request under it).
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 
-// `data?: T | null` (not just `T`) because a Postgrest response's data field
-// is typed as `T | null` even on success — narrowing to non-nullable `T`
-// here would make TS reject the real client return types.
-async function check<T>(p: PromiseLike<{ error: unknown; data?: T | null }>): Promise<T> {
-  const { error, data } = await p;
-  if (error) throw error;
-  return data as T;
-}
 
 const NAME_TAKEN = "Веќе постои ниво со тоа име.";
 const NOT_FOUND = "Нивото не постои.";
@@ -44,7 +25,6 @@ function throwIfUniqueViolation(error: { code?: string } | null): void {
 
 const uuid = z.string().uuid();
 const featureKey = z.enum(FEATURE_KEYS as unknown as [string, ...string[]]);
-const LIMIT_MSG = "Лимитот мора да е цел број од 0 до 1.000.000.";
 
 export const planSchemas = {
   create: z.object({

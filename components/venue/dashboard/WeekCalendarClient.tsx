@@ -10,7 +10,7 @@ import { assignLanes, continuationsByDate } from "@/lib/venue/calendar-lanes";
 import { NO_ROOM_COLOR, eventRoomColor, roomColor } from "@/lib/venue/calendar-colors";
 import type { EventDetail, EventStatus, EventType } from "@/lib/venue/events";
 import type { RoomWithSeatTotal } from "@/lib/venue/rooms";
-import { addDaysToIso, nowLocalIn } from "@/lib/date";
+import { addDaysToIso, localIsoDate, nowLocalIn } from "@/lib/date";
 import { useVenueToday } from "@/components/venue/shell/useVenueToday";
 import { monthRange, monthsCovering } from "@/lib/venue/event-windows";
 import { fetchEventsInRange } from "@/lib/venue/event-lists-client";
@@ -48,9 +48,6 @@ function toGridMinutes(minutesOfDay: number): number {
 function dateOfIso(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
-}
-function isoOf(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 function addDays(d: Date, n: number) {
   const next = new Date(d);
@@ -126,7 +123,7 @@ export function WeekCalendarClient({
   const [seenToday, setSeenToday] = useState(todayKey);
   if (seenToday !== todayKey) {
     setSeenToday(todayKey);
-    if (isoOf(anchor) === seenToday) {
+    if (localIsoDate(anchor) === seenToday) {
       setAnchor(today);
       setMiniCalMonth(today);
     }
@@ -172,15 +169,15 @@ export function WeekCalendarClient({
   // The month view shows miniCalMonth (the grid and the small calendar's own
   // arrows both move it), so its header and its counts follow that month.
   const rangeStartIso =
-    viewMode === "month" ? isoOf(new Date(miniCalMonth.getFullYear(), miniCalMonth.getMonth(), 1)) : isoOf(daysInView[0]);
+    viewMode === "month" ? localIsoDate(new Date(miniCalMonth.getFullYear(), miniCalMonth.getMonth(), 1)) : localIsoDate(daysInView[0]);
   const rangeEndIso =
     viewMode === "month"
-      ? isoOf(new Date(miniCalMonth.getFullYear(), miniCalMonth.getMonth() + 1, 0))
-      : isoOf(daysInView[daysInView.length - 1]);
+      ? localIsoDate(new Date(miniCalMonth.getFullYear(), miniCalMonth.getMonth() + 1, 0))
+      : localIsoDate(daysInView[daysInView.length - 1]);
 
   // Load the months the view (with a week's margin) and the small calendar
   // show, unless the page already brought them; refetched as the range moves.
-  const miniMonthKey = isoOf(miniCalMonth).slice(0, 7);
+  const miniMonthKey = localIsoDate(miniCalMonth).slice(0, 7);
   const neededKey = loadedRange
     ? [...new Set([...monthsCovering(addDaysToIso(rangeStartIso, -7), addDaysToIso(rangeEndIso, 7)), miniMonthKey])]
         .filter((month) => {
@@ -264,7 +261,7 @@ export function WeekCalendarClient({
   const cancelledCount = visibleEvents.filter((ev) => ev.status === "cancelled").length;
 
   const upcomingEvents = useMemo(() => {
-    const todayIso = isoOf(today);
+    const todayIso = localIsoDate(today);
     const source = upcoming
       ? upcoming.filter(
           (ev) =>
@@ -280,7 +277,7 @@ export function WeekCalendarClient({
   const roomIds = rooms.map((r) => r.id);
   // Legend: every room, plus "Без сала" when a shown event has no room.
   const hasRoomless = filteredEvents.some((ev) => !ev.room_ids.some((id) => roomIds.includes(id)));
-  const todayIso = isoOf(today);
+  const todayIso = localIsoDate(today);
   const activeFilters = [roomFilter, typeFilter, statusFilter].filter((f) => f !== "all").length;
 
   return (
@@ -658,12 +655,12 @@ function DayList({
 }) {
   const roomIds = rooms.map((r) => r.id);
   const byStart = (a: EventDetail, b: EventDetail) => (a.start_time ?? "").localeCompare(b.start_time ?? "");
-  const weekTotal = days.reduce((n, d) => n + (eventsByDate.get(isoOf(d))?.length ?? 0) + (continuedByDate.get(isoOf(d))?.length ?? 0), 0);
+  const weekTotal = days.reduce((n, d) => n + (eventsByDate.get(localIsoDate(d))?.length ?? 0) + (continuedByDate.get(localIsoDate(d))?.length ?? 0), 0);
   if (grouped && weekTotal === 0) return <p className="cal-list-empty">Нема настани оваа недела.</p>;
   return (
     <div className="cal-list">
       {days.map((d) => {
-        const iso = isoOf(d);
+        const iso = localIsoDate(d);
         const dayEvents = [...(eventsByDate.get(iso) ?? [])].sort(byStart);
         const continued = continuedByDate.get(iso) ?? [];
         if (grouped && dayEvents.length === 0 && continued.length === 0) return null;
@@ -753,7 +750,7 @@ function TimeGrid({
     <div className={`cal-grid${days.length === 1 ? " is-day" : ""}`} style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
       <div className="cal-grid-corner" />
       {days.map((d) => {
-        const iso = isoOf(d);
+        const iso = localIsoDate(d);
         return (
           <div className={`cal-day-head${iso === todayIso ? " is-today" : ""}`} key={iso}>
             <span className="cal-day-name">{MK_DAYS_LONG[(d.getDay() + 6) % 7].slice(0, 3)}</span>
@@ -780,7 +777,7 @@ function TimeGrid({
       </div>
 
       {days.map((d) => {
-        const iso = isoOf(d);
+        const iso = localIsoDate(d);
         const dayEvents = eventsByDate.get(iso) ?? [];
         // Events that overlap in time share the column as thinner side-by-side lanes.
         const lanes = assignLanes(dayEvents, eventMinutes);

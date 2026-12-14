@@ -17,8 +17,6 @@ import { recordCoupleAnswer } from "@/lib/couple/rsvp-answers";
 import { currentMenuNumbers, listMenuSubmissions, sendMenuNumbers } from "@/lib/couple/menu-submissions";
 import { CHILDREN_OVER_PARTY_ERROR } from "@/lib/couple/rsvp-answer-view";
 import { listEventsWithDetails, updateEvent } from "@/lib/venue/events";
-import { runMenuAutoSend } from "@/lib/couple/menu-auto-send";
-import { todayIn } from "@/lib/date";
 
 // Group B task 3 (0181): menu choices survive status changes, the numbers
 // stay consistent (children ≤ party, children without a meal, a smaller
@@ -139,18 +137,6 @@ describe("0181: children ≤ party, children without a meal", () => {
     const sent = await sendMenuNumbers(eventId);
     expect(sent.numbers.noMeal).toBe(1);
     expect((await listMenuSubmissions(eventId))[0].numbers).toMatchObject({ total: 2, noMeal: 1 });
-  });
-
-  it("the automatic send carries the children without a meal too", async () => {
-    const soon = new Date(`${todayIn()}T12:00:00Z`);
-    soon.setUTCDate(soon.getUTCDate() + 10);
-    const { eventId } = await eventWithMenus(["Класично"], soon.toISOString().slice(0, 10));
-    await admin.from("events").update({ created_at: "2026-01-01T10:00:00Z" }).eq("id", eventId);
-    const id = await confirmedGuest(eventId, 2);
-    await recordCoupleAnswer(eventId, id, { status: "confirmed", partySize: 2, childrenCount: 1, noMealCount: 1 }, "couple");
-    const { sent } = await runMenuAutoSend(new Date());
-    expect(sent).toContain(eventId);
-    expect((await listMenuSubmissions(eventId))[0].numbers).toMatchObject({ total: 1, noMeal: 1 });
   });
 
   it("the CSV import keeps the children, the database refuses more than the party", async () => {

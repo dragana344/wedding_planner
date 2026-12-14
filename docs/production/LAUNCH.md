@@ -108,7 +108,7 @@ cd ~/Desktop/wedding_planner
 - [ ] GitHub → Environments → `production` (required reviewer = ти) со secrets/variables од `DEPLOY.md` (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VERCEL_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `PRODUCTION_URL`) + R2 secrets за `backup.yml`
 - [ ] Deploy: push на `main` → CI → `deploy.yml` (одобри го `production` job-от). Ако pipeline-от уште не е поставен: `vercel deploy --prod`
 - [ ] `curl -s https://<domain>/api/health` → `"ok":true` и release = последниот commit
-- [ ] Settings → **Cron Jobs**: `/api/cron/storage-cleanup` (`23 * * * *`) и `/api/cron/reminders` (`7 * * * *`). Кликни „Run“ на секоја → Logs: 200, не 401
+- [ ] Settings → **Cron Jobs**: `/api/cron/storage-cleanup` (`23 3 * * *`), `/api/cron/reminders` (`7 9 * * *`) и `/api/cron/retention` (`41 2 * * *`), сите еднаш дневно (Hobby план). Кликни „Run“ на секоја → Logs: 200, не 401
 
 ## 5. Прв админ
 

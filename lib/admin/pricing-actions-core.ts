@@ -1,22 +1,12 @@
 import "server-only";
+import { db, revalidatePathSafe } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 // Core logic for the landing page's price cards (Ценовник). Same split as
 // lib/admin/plan-actions-core.ts: app/admin/(panel)/pricing/actions.ts wraps
 // each function in adminAction, and a DB test can call these directly.
 
-const db = () => createServiceRoleClient();
-// revalidatePath throws outside a request (a DB test calling the core).
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 const revalidateAll = () => {
   revalidatePathSafe("/admin/pricing");
   revalidatePathSafe("/");

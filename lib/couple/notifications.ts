@@ -8,10 +8,11 @@ import { venueNumbersUnseen } from "@/lib/couple/change-marks";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import { listGuestReplies } from "@/lib/couple/guest-replies";
-import { VENUE_TIME_ZONE, formatVenueDateTime, todayIn } from "@/lib/date";
+import { VENUE_TIME_ZONE, addDaysToIso, formatVenueDateTime, todayIn } from "@/lib/date";
 import { REMINDER_HEADS_UP_DAYS, getReminderNotice } from "@/lib/couple/reminders";
 import { estimateNote, NO_MEAL_LABEL, sentMeals, sentMenus, toMenuSubmission, type MenuSubmissionRow } from "@/lib/menu-numbers";
-import { coupleReminderApplies, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { autoSendWaitsForDeadline, coupleReminderApplies, daysUntil, timelineStage } from "@/lib/menu-timeline";
+import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline } from "@/lib/rsvp-deadline";
 import { AUTO_SEND_HELD_DETAIL, AUTO_SEND_HELD_TITLE, countWaitingConfirmed, holdApplies } from "@/lib/couple/menu-auto-hold";
 
 export type CoupleNotification = {
@@ -45,15 +46,11 @@ function skopjeInstant(isoDate: string, hour: number): Date {
   return new Date(Date.UTC(y, m - 1, d, hour - 1));
 }
 
-function addDays(isoDate: string, days: number): string {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
 
 /** What the couple's notifications page lists, newest first. */
 export async function listCoupleNotifications(eventId: string): Promise<CoupleNotification[]> {
   const client = createServiceRoleClient();
-  const { data: event, error } = await client.from("events").select("event_date, created_at, status, venues(restriction)").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await client.from("events").select("event_date, created_at, status, rsvp_deadline, venues(rsvp_deadline_days, restriction)").eq("id", eventId).maybeSingle();
   if (error) throw new Error(`Could not load the event: ${error.message}`);
   if (!event) return [];
   const eventDate = event.event_date as string;
@@ -162,8 +159,10 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
     });
   }
 
-  // The automatic numbers are due but a waiting "yes" holds them back.
-  const venue = event.venues as unknown as { restriction: string } | null;
+  // The automatic numbers are due but a waiting "yes" holds them back. Until a
+  // later RSVP deadline passes it is the deadline that holds them (menu-auto-send.ts).
+  const venue = event.venues as unknown as { rsvp_deadline_days: number | null; restriction: string } | null;
+  const deadline = effectiveRsvpDeadline(eventDate, event.rsvp_deadline as string | null, venue?.rsvp_deadline_days ?? DEFAULT_RSVP_DEADLINE_DAYS);
   const autoSendDue =
     pendingCount > 0 &&
     event.status !== "cancelled" &&
@@ -174,7 +173,8 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
       createdDate: todayIn(VENUE_TIME_ZONE, new Date(event.created_at as string)),
       today,
       sent: (submissions.data ?? []).length > 0,
-    }) === "auto_send";
+    }) === "auto_send" &&
+    !autoSendWaitsForDeadline({ eventDate, deadline, today });
   if (autoSendDue && (await countWaitingConfirmed(eventId)) > 0) {
     const { count: menus, error: menusError } = await client
       .from("event_menu_templates")
@@ -198,7 +198,7 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
   // Skipped for late events: created after the 25-day mark had passed.
   const createdDate = todayIn(VENUE_TIME_ZONE, new Date(event.created_at as string));
   if (eventDate >= today && (submissions.data ?? []).length === 0 && coupleReminderApplies(eventDate, createdDate)) {
-    const due = skopjeInstant(addDays(eventDate, -REMINDER_DAYS_BEFORE), REMINDER_HOUR);
+    const due = skopjeInstant(addDaysToIso(eventDate, -REMINDER_DAYS_BEFORE), REMINDER_HOUR);
     if (due <= now && daysUntil(eventDate, today) <= REMINDER_DAYS_BEFORE) {
       out.push({ id: `rem25-${eventId}`, at: due.toISOString(), kind: "reminder", title: COUPLE_REMINDER_TEXT, detail: null, unseen: false });
     }

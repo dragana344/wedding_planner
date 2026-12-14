@@ -49,7 +49,7 @@ Audit rows are append-only and keep the (deleted) venue/event/user ids. See open
 | Orphaned photos (row deleted, photo replaced) | Removed at once by the API; at the latest by the next daily cleanup run (**within 24 hours**) | Cleanup queue + cron (0038) | **Live** |
 | Support tickets (venue and couple) | **6 months after closing**; a couple's tickets go earlier with the event erasure (0171) | `purge_closed_support_tickets()` via `/api/cron/retention` (0176, 0178) | **Live** |
 | Guests' album photos and greetings | **Per package: 15 / 30 / 40 / 60 days after `event_date`** (proposal from the pricing slides) | `runMediaRetention()` via the daily storage-cleanup cron; days per event from `photo_retention_days` (admin plans/overrides), switched on by `MEDIA_RETENTION_ENABLED=true` | Mechanism ready, **off** until the owner sets the switch. The default plan („Стандарден“) carries 15 days: check every plan's value before switching on. **Deploy:** `MEDIA_RETENTION_DAYS` is no longer read; remove it and use `MEDIA_RETENTION_ENABLED` |
-| Unconfirmed album uploads | 24 hours | Hourly cron (`sweepStalePendingMedia`) | **Live** |
+| Unconfirmed album uploads | 24 hours | Daily cron (`sweepStalePendingMedia`, 03:23 UTC): removed 24 to 48 hours after upload | **Live** |
 | Rate-limit windows | 1 day | pg_cron (0037) | **Live** |
 | Event rows (date, rooms, status, finance) | As long as the venue account exists | Kept by the event erasure | Owner decision 2 |
 | Venue account data | Until the venue deletes its account | Account deletion | Live |

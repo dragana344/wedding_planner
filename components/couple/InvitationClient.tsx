@@ -1,4 +1,3 @@
-// components/couple/InvitationClient.tsx
 "use client";
 
 import { OptionalBadge } from "@/components/couple/steps/OptionalBadge";

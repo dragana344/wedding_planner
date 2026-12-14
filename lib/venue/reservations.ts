@@ -1,10 +1,10 @@
-// lib/venue/reservations.ts
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveSupabaseClient } from "@/lib/supabase/resolve-client";
 import type { EventType } from "./events";
 import { MAX_LIST_ROWS } from "@/lib/list-bound";
 import { checkSpace, spaceConflictError, tablesTakenMessage } from "./space";
 import { listRoomLayoutElements, numberTables } from "./floorplan";
+import { toMinutes } from "./time-of-day";
 
 /**
  * Arrival-based lifecycle: reserved (booked, guests not here yet) -> seated
@@ -204,11 +204,6 @@ export async function listReservationsForRoom(
 
 /** How long a table stays reserved when a booking has no explicit end time. */
 const DEFAULT_RESERVATION_MINUTES = 180;
-
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
 
 function expandRange(start: string, end: string | null): { s: number; e: number } {
   const s = toMinutes(start);

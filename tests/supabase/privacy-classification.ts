@@ -165,6 +165,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     status: C, event_type: C, seating_draft: P, seating_draft_undo: P, seating_confirmed_at: N, total_price: C,
     // 0187: "Платено вкупно" — finance, like total_price/deposit_paid.
     amount_paid: C,
+    // 0234: the confirmed guests' number, kept by the erasure for the reports.
+    confirmed_guests_at_erasure: C,
     // 0188: when the nightly job completed it (so it does so only once).
     auto_completed_at: N,
     deposit_paid: C, checklist_seeded_at: N, agenda_seeded_at: N, personal_data_erased_at: N, seating_history: P, layout_history: P, seating_rev: N,

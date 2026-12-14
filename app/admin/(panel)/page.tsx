@@ -11,7 +11,7 @@ import {
   type OrphanedPaymentRow,
 } from "@/lib/admin/queries";
 import { formatDen } from "@/lib/money";
-import { formatMkDate, formatVenueDatePadded } from "@/lib/date";
+import { formatMkDate, formatSkopjeDateTime, formatVenueDatePadded } from "@/lib/date";
 import { RESTRICTION_ANCHOR, RESTRICTION_LABELS } from "@/lib/venue/restriction";
 import { startOfDaySkopjeIso, endOfDaySkopjeIso } from "@/lib/admin/audit-filters";
 import { parseOverviewFilters, type OverviewSearchParams } from "@/lib/admin/overview-filters";
@@ -19,9 +19,6 @@ import { RangePanel } from "@/components/shared/RangePanel";
 
 export const dynamic = "force-dynamic";
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString("mk-MK", { timeZone: "Europe/Skopje", hourCycle: "h23" });
-}
 
 function WeeksTable({ weeks }: { weeks: { week: string; count: number }[] }) {
   return (
@@ -57,7 +54,7 @@ function ActionsTable({ rows }: { rows: { id: number; occurredAt: string; action
       <tbody>
         {rows.map((r) => (
           <tr key={r.id}>
-            <td data-label="Кога">{formatDateTime(r.occurredAt)}</td>
+            <td data-label="Кога">{formatSkopjeDateTime(r.occurredAt)}</td>
             <td data-label="Акција" className="tc-main">{r.action}</td>
           </tr>
         ))}
@@ -271,7 +268,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
             <tbody>
               {audit.rows.slice(0, 20).map((r) => (
                 <tr key={r.id}>
-                  <td data-label="Кога">{formatDateTime(r.occurredAt)}</td>
+                  <td data-label="Кога">{formatSkopjeDateTime(r.occurredAt)}</td>
                   <td data-label="Акција" className="tc-main">{r.action}</td>
                 </tr>
               ))}

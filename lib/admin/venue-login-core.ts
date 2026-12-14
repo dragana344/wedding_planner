@@ -1,8 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import { requireAdmin, type AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { db, revalidatePathSafe, adminEmail as email } from "@/lib/admin/action-kit";
 import { passwordResetRedirectTo } from "@/lib/admin/reset-redirect";
 import { emailDomain } from "@/lib/admin/inspect-format";
 
@@ -13,14 +12,6 @@ import { emailDomain } from "@/lib/admin/inspect-format";
 // actions refuse rather than guess. Kept apart from the "use server" module
 // (app/admin/(panel)/venues/[id]/login-actions.ts) so a DB test can call it.
 
-const db = () => createServiceRoleClient();
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
 
 export const LOGIN_EMAIL_TAKEN_ERROR = "Веќе постои сметка со оваа е-пошта.";
 export const NO_LOGIN_ERROR = "Овој локал нема најава.";
@@ -28,7 +19,6 @@ export const SEVERAL_LOGINS_ERROR =
   "Овој локал има повеќе најави, па не е јасно која ја користи. Промената е можна само кога локалот има една најава.";
 export const SAME_EMAIL_ERROR = "Локалот веќе се најавува со оваа е-пошта.";
 
-const email = z.string({ error: "Внесете важечка е-пошта." }).trim().toLowerCase().email("Внесете важечка е-пошта.").max(320, "Е-поштата е предолга.");
 const uuid = z.string().uuid();
 
 export const venueLoginSchemas = {

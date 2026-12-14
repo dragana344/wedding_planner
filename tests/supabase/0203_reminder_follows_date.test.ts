@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { getReminder, setReminder } from "@/lib/couple/reminders";
+import { addDaysToIso, todayIn } from "@/lib/date";
 
 // 0203 (group D 5a): when the event's date moves, the couple's reminder moves
 // by the same number of days; if that time has passed it goes back to the
@@ -41,7 +42,7 @@ async function row(eventId: string) {
 
 /** "YYYY-MM-DD" this many days from today. */
 function daysFromNow(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return addDaysToIso(todayIn(), days);
 }
 
 describe("0203: the reminder follows the event date", () => {

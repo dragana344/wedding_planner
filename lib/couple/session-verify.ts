@@ -1,4 +1,3 @@
-// lib/couple/session-verify.ts
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { hashSessionToken } from "@/lib/couple/session-hash";

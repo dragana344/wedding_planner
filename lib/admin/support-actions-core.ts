@@ -1,27 +1,15 @@
 import "server-only";
+import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 // Core logic for the inbox's venue/couple ticket Server Actions (0089,
 // 0150), kept apart from app/admin/(panel)/messages/actions.ts so it can be
 // exercised directly from a DB test — same convention as
 // lib/admin/message-actions-core.ts.
 
-const db = () => createServiceRoleClient();
 // The layout, not just the page: the sidebar's inbox count changes too.
-const revalidate = () => {
-  try {
-    revalidatePath("/admin", "layout");
-  } catch {
-    /* outside a request (tests) */
-  }
-};
-async function check(p: PromiseLike<{ error: unknown }>): Promise<void> {
-  const { error } = await p;
-  if (error) throw error;
-}
+const revalidate = () => revalidatePathSafe("/admin", "layout");
 
 const status = z.enum(["new", "in_progress", "done"]);
 
@@ -42,11 +30,15 @@ export const supportTicketActionCore = {
     // far as the queue is concerned; reopening it puts it back — unless it is
     // a couple's ticket still with the venue (0206), which isn't the admin's
     // queue until the venue forwards it.
-    const { data: current, error } = await db().from("support_tickets").select("routed_to").eq("id", i.id).maybeSingle();
+    // The same status again changes nothing but the queue flag: a closed
+    // ticket keeps its resolved_at, which the 6-month purge counts from.
+    const { data: current, error } = await db().from("support_tickets").select("status, routed_to").eq("id", i.id).maybeSingle();
     if (error) throw error;
     if (!current) throw new Error("Барањето не е пронајдено.");
+    const fields = current.status === i.status ? {} : statusFields(i.status);
     const queue = current.routed_to === "admin" ? { awaiting_admin: i.status === "new" } : {};
-    await check(db().from("support_tickets").update({ ...statusFields(i.status), ...queue }).eq("id", i.id));
+    const update = { ...fields, ...queue };
+    if (Object.keys(update).length > 0) await check(db().from("support_tickets").update(update).eq("id", i.id));
     revalidate();
     // Never put the ticket's name, problem or description in the audit row
     // (constraints.md: no free text/PII in audit details) — id and status only.

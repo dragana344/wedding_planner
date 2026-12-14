@@ -13,7 +13,7 @@ Fill in "Current" from each dashboard at launch and review monthly. Alert thresh
 | Supabase | Max upload size | 50 MB default (Pro: configurable) | | — | Storage settings | SEC-005 |
 | Vercel (Pro) | Function invocations / Active CPU | Pro included usage | | 75 % | Team → Usage → Spend Management | Spend limit + notification |
 | Vercel | Fast data transfer (bandwidth) | Pro included | | 75 % | Team → Usage | CDN caching |
-| Vercel | Cron jobs | Pro: hourly allowed | — | — | Project → Cron | Storage cleanup runs hourly |
+| Vercel | Cron jobs | Pro: hourly allowed | — | — | Project → Cron | Hobby plan (current): crons once a day only, so storage cleanup and reminders run daily (vercel.json, since 2026-10-05) |
 | Vercel | Function body size | 4.5 MB per request | — | — | fixed | Uploads over this must go direct to Storage (SEC-005) |
 | Resend | Emails / day and / month | Free: 100/day, 3 000/month | | 80 % | Resend → Usage | Upgrade plan |
 | Sentry | Errors / month | plan quota | | 80 % | Sentry → Stats; spike protection on | Raise quota / sample |

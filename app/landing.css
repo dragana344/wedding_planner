@@ -107,7 +107,7 @@
   display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center; gap: clamp(24px, 5vw, 64px);
 }
-.lp .hero-mark { display: block; width: min(100%, 430px); height: auto; margin-inline: auto; animation: lp-float 6s ease-in-out infinite; }
+.lp .hero-mark { display: block; width: min(100%, 430px); height: auto; margin-inline: auto; animation: lp-float 6s ease-in-out 3; }
 .lp .hero-copy { min-width: 0; }
 .lp .hero-word { display: block; width: min(100%, 560px); height: auto; margin-bottom: 26px; }
 .lp .hero h1 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; }

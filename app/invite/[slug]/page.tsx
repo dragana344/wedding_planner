@@ -60,12 +60,23 @@ export default async function PublicInvitationPage({
   const invitee = guestToken ? await getInviteeByToken(slug, guestToken) : null;
   // A15: the guest's own table on their personal page.
   const mySeat = invitee && guestToken ? await getSeatByToken(slug, guestToken) : undefined;
-  // 0151: after the RSVP the guest can send the couple a greeting. If the
-  // package can't be read, the invitation still works, just without it.
-  const greeting = await getInvitationGreetingState(slug, invitee ? guestToken : undefined).catch(() => null);
-  // 0180: the venue's deadline, the event's state and a moved date. If it
-  // can't be read the form stays as it was (the server still checks).
-  const rsvpState = await getInvitationRsvpState(slug).catch(() => null);
+  // The four reads below don't depend on each other, so they are made
+  // together once the guest is known (the greeting needs the guest). Each has
+  // its own fallback, so none can fail the page, and the album one (it may
+  // create the album's token) still waits for the guest and seat reads above.
+  const [greeting, rsvpState, albumPath, eventTheme] = await Promise.all([
+    // 0151: after the RSVP the guest can send the couple a greeting. If the
+    // package can't be read, the invitation still works, just without it.
+    getInvitationGreetingState(slug, invitee ? guestToken : undefined).catch(() => null),
+    // 0180: the venue's deadline, the event's state and a moved date. If it
+    // can't be read the form stays as it was (the server still checks).
+    getInvitationRsvpState(slug).catch(() => null),
+    // After a yes the guest sees a QR to the photo album (only if the package has one).
+    getInvitationAlbumPath(slug).catch(() => null),
+    // The couple's colour for the event (used below). If it can't be read the
+    // invitation is as it was saved.
+    getEventThemeIdBySlug(slug).catch(() => null),
+  ]);
   // A personal-link guest hears about the moved date only if they had
   // answered before it moved; the shared link can't tell, so it tells everyone.
   const answeredBeforeMove =
@@ -82,9 +93,6 @@ export default async function PublicInvitationPage({
       }
     : null;
 
-  // After a yes the guest sees a QR to the photo album (only if the package has one).
-  const albumPath = await getInvitationAlbumPath(slug).catch(() => null);
-
   const photoUrl = getInvitationPhotoUrl(invitation.photo_path);
 
   // The couple's colour for the event recolours the invitation with the same
@@ -92,7 +100,6 @@ export default async function PublicInvitationPage({
   // colours) for the invitation itself. Not tied to a package: which parts are
   // premium is decided with the final packages. If the colour can't be read the
   // invitation is as it was saved.
-  const eventTheme = await getEventThemeIdBySlug(slug).catch(() => null);
   const shown = { ...invitation, palette_id: invitationPaletteFor(invitation.palette_id, eventTheme?.themeId) };
 
   return (

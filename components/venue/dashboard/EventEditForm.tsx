@@ -1,25 +1,25 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
-import { ImageLightbox } from "./ImageLightbox";
-import { MenuDetailModal } from "./MenuDetailModal";
 import { Modal } from "./Modal";
-import { PackageBuilder } from "./PackageBuilder";
 import { MenuNumbersSection } from "./MenuNumbersSection";
 import { KitchenTablesSection } from "./KitchenTablesSection";
 import { ChangeBox } from "./ChangeBox";
 import { EventSeatingOverlay } from "./EventSeatingOverlay";
 import { MiniEventTablesTab } from "./MiniEventTablesTab";
 import { MiniRoomTablesPicker } from "./MiniRoomTablesPicker";
+import { EventContactSection } from "./EventContactSection";
+import { EventFinanceSection } from "./EventFinanceSection";
+import { EventErasePersonalData } from "./EventErasePersonalData";
+import { EventCoupleLogin, useCoupleLogin } from "./EventCoupleLogin";
+import { EventShowcasePhotos, ShowcaseLightbox, useShowcasePhotos } from "./EventShowcasePhotos";
+import { EventCustomMenuBuilder, EventMenusField, EventMenuViewer, useEventMenus } from "./EventMenus";
 import { checkSpaceViaApi } from "@/lib/venue/space-client";
 import type { SpaceCheckInput } from "@/lib/venue/space";
 import { getReservationForEvent } from "@/lib/venue/reservations";
-import { PriceCalculator, type PerGuestPrice } from "@/components/venue/events/PriceCalculator";
-import { priceComparison, totalMatchesPerGuest } from "@/lib/venue/price";
 import { estimateNote, sentMeals } from "@/lib/menu-numbers";
-import { internationalPhone } from "@/lib/couple/invite-share";
 import {
   type EventDetail,
   type UpdateEventInput,
@@ -29,56 +29,21 @@ import {
 import {
   deleteEventViaApi,
   updateEventViaApi,
-  updateEventContactInfoViaApi,
-  updateEventFinanceViaApi,
   updateEventStatusViaApi,
-  regenerateEventPasswordViaApi,
 } from "@/lib/venue/events-client";
-import { fetchMenuUsage } from "@/lib/venue/menu-usage-client";
-import { fetchCustomMenuEnabled, saveCustomMenuViaApi } from "@/lib/venue/custom-menu-client";
-import { LockedBanner } from "@/components/entitlements/LockedBanner";
 import { EventOrganizersPanel } from "@/components/venue/dashboard/EventOrganizersPanel";
-import { reportElevationRejected, useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
+import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { EVENT_TYPE_LABEL_MAX, STATUS_OPTIONS, TYPE_OPTIONS } from "@/lib/venue/event-display";
-import {
-  getShowcasePhotoUrl,
-  listShowcasePhotos,
-  type ShowcasePhoto,
-} from "@/lib/venue/showcase";
-import { addShowcasePhotoViaApi, deleteShowcasePhotoViaApi } from "@/lib/venue/showcase-client";
-import {
-  getEventUsername,
-  generateRandomPassword,
-} from "@/lib/venue/credentials";
 import type { Room } from "@/lib/venue/rooms";
-import { listMenuItems, type MenuItem, type MenuTemplate } from "@/lib/venue/menus";
-import { confirmationMatches } from "@/lib/privacy/confirm";
-import { parseCoupleContacts } from "@/lib/venue/event-contacts";
+import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
 import { errorMessage } from "@/lib/venue/user-error";
 import { fetchEventChanges, type EventChangesData } from "@/lib/venue/changes-client";
 import { groupBySection, unseenChanges } from "@/lib/changes/rules";
 import { todayIn } from "@/lib/date";
-import { DEPOSIT_OVER_TOTAL_ERROR, PAID_BELOW_DEPOSIT_ERROR, depositExceedsTotal, paidBelowDeposit } from "@/lib/venue/events";
 import { TimeInput } from "@/components/shared/TimeInput";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR, endsNextDay } from "@/lib/venue/event-end";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline, formatDeadline, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
-
-function PrivateLoading({ failed, onRetry }: { failed: boolean; onRetry?: () => void }) {
-  if (!failed) return <p className="ev-hint">Се вчитува...</p>;
-  return (
-    <p role="alert" className="ev-hint" style={{ color: "var(--bad)" }}>
-      Податоците не можеа да се вчитаат.{" "}
-      {onRetry ? (
-        <button type="button" className="btn btn-ghost" onClick={onRetry}>
-          Обиди се повторно
-        </button>
-      ) : null}
-    </p>
-  );
-}
-
-/** Shown before a new couple password is made (decision 8). */
-const REGENERATE_WARNING = "Заедничката најава ќе биде одјавена од сите уреди. Организаторите со свој логин остануваат најавени.";
+import { RETENTION_FACTS } from "@/lib/legal/facts";
 
 export function EventEditForm({
   event,
@@ -166,13 +131,6 @@ export function EventEditForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [showcasePhotos, setShowcasePhotos] = useState<ShowcasePhoto[] | null>(null);
-  const [isUploadingShowcase, setIsUploadingShowcase] = useState(false);
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
-  const [username, setUsername] = useState<string | null>(null);
-  const [isLoadingUsername, setIsLoadingUsername] = useState(true);
-  const [regeneratedPassword, setRegeneratedPassword] = useState<string | null>(null);
-  const [isRegenerating, setIsRegenerating] = useState(false);
   const { managerName, token: managerToken } = useManagerElevation();
   const router = useRouter();
   // Final review finding (venue-manager-staff-login Plan 2): this form let
@@ -213,234 +171,15 @@ export function EventEditForm({
     onChanged();
     router.refresh();
   }
-  const [regenerateError, setRegenerateError] = useState<string | null>(null);
-  const [contactEmail, setContactEmail] = useState(event.contact_email ?? "");
-  const [contactEmail2, setContactEmail2] = useState(event.contact_email_2 ?? "");
-  const [contactPhone, setContactPhone] = useState(event.contact_phone ?? "");
-  const [isSavingContact, setIsSavingContact] = useState(false);
-  const [contactError, setContactError] = useState<string | null>(null);
-  const [totalPrice, setTotalPrice] = useState(event.total_price !== null ? String(event.total_price) : "");
-  const [depositPaid, setDepositPaid] = useState(event.deposit_paid !== null ? String(event.deposit_paid) : "");
-  // 0187: everything received so far, the deposit included (empty: only the deposit).
-  const [amountPaid, setAmountPaid] = useState(event.amount_paid != null ? String(event.amount_paid) : "");
-  // 0182: the calculator's per-guest price behind the total, if it was priced that way.
-  const [perGuest, setPerGuest] = useState<PerGuestPrice | null>(
-    event.price_per_guest != null && event.contracted_guests != null ? { price: Number(event.price_per_guest), guests: event.contracted_guests } : null,
-  );
-  const [isSavingFinance, setIsSavingFinance] = useState(false);
-  const [financeError, setFinanceError] = useState<string | null>(null);
   const [seatingRoom, setSeatingRoom] = useState<Room | null>(null);
   const [showMiniTables, setShowMiniTables] = useState(false);
-  // DATA-006: erase this event's couple and guest data (typed confirmation).
-  const [confirmingErase, setConfirmingErase] = useState(false);
-  const [eraseConfirm, setEraseConfirm] = useState("");
-  const [isErasing, setIsErasing] = useState(false);
-  const [eraseError, setEraseError] = useState<string | null>(null);
-  const canErase = confirmationMatches(eraseConfirm, event.couple_names);
 
-  // Multi-menu: every menu on the event toggles, standard packages and the
-  // event's own custom menu alike (taking the custom menu off deletes it).
-  const [menuIds, setMenuIds] = useState<string[]>(event.menus.map((m) => m.id));
-  // What this window saw when it opened: the save sends only the difference
-  // from it, so a menu another tab added meanwhile is never dropped.
-  const [seenMenuIds] = useState<string[]>(() => event.menus.map((m) => m.id));
-  // A custom menu saved in this window before the refreshed event arrives:
-  // kept selected so saving the form right away does not drop it.
-  const [savedCustomMenu, setSavedCustomMenu] = useState<{ id: string; name: string; itemIds: string[] } | null>(null);
-  const eventCustomMenu = event.menus.find((m) => m.isCustom) ?? null;
-  const customMenu =
-    savedCustomMenu && savedCustomMenu.id !== eventCustomMenu?.id
-      ? { id: savedCustomMenu.id, name: savedCustomMenu.name, itemIds: savedCustomMenu.itemIds }
-      : eventCustomMenu
-        ? { id: eventCustomMenu.id, name: eventCustomMenu.name, itemIds: eventCustomMenu.items.map((i) => i.id) }
-        : null;
-  const extraMenus = [
-    ...event.menus.filter((m) => !menuTemplates.some((t) => t.id === m.id)),
-    ...(savedCustomMenu && !event.menus.some((m) => m.id === savedCustomMenu.id)
-      ? [{ id: savedCustomMenu.id, name: savedCustomMenu.name, isCustom: true, items: [] }]
-      : []),
-  ];
-  const menuName = (id: string) => menuTemplates.find((t) => t.id === id)?.name ?? extraMenus.find((m) => m.id === id)?.name;
-  const [menuUsage, setMenuUsage] = useState<Record<string, number> | null>(null);
-  const usageRequested = useRef(false);
-  const [viewingMenuId, setViewingMenuId] = useState<string | null>(null);
-  // Whether the plan includes the custom menu; null until known (manager only).
-  const [customMenuEnabled, setCustomMenuEnabled] = useState<boolean | null>(null);
-  // The dish pool for the custom-menu builder; null while it is closed.
-  const [customMenuDishes, setCustomMenuDishes] = useState<MenuItem[] | null>(null);
-  const [customMenuError, setCustomMenuError] = useState<string | null>(null);
-  const removedMenuIds = event.menus.map((m) => m.id).filter((id) => !menuIds.includes(id));
 
-  /** Menus added to / removed from the selection, relative to what the window saw
-   * (a custom menu saved in this window counts as already present). */
-  function diffMenus() {
-    const seen = new Set(seenMenuIds);
-    if (savedCustomMenu) seen.add(savedCustomMenu.id);
-    const now = new Set(menuIds);
-    return {
-      added_menu_ids: [...now].filter((id) => !seen.has(id)),
-      removed_menu_ids: [...seen].filter((id) => !now.has(id)),
-    };
-  }
+  const menus = useEventMenus({ event, venueId, menuTemplates, readOnly, onChanged });
+  const showcase = useShowcasePhotos(event.id, setError);
+  const login = useCoupleLogin(event.id);
+  const privateDetails = { loaded: privateLoaded, failed: privateFailed, onRetry: onRetryPrivate };
 
-  function toggleMenu(id: string) {
-    const removing = menuIds.includes(id);
-    setMenuIds(removing ? menuIds.filter((x) => x !== id) : [...menuIds, id]);
-    if (removing && !usageRequested.current) {
-      usageRequested.current = true;
-      fetchMenuUsage(event.id, managerToken)
-        .then(setMenuUsage)
-        // No count available: the save itself is still safe, only the hint is lost.
-        .catch(() => { usageRequested.current = false; });
-    }
-  }
-
-  useEffect(() => {
-    if (!canEdit || readOnly) return;
-    let active = true;
-    fetchCustomMenuEnabled(event.id, managerToken).then((enabled) => {
-      if (active) setCustomMenuEnabled(enabled);
-    });
-    return () => {
-      active = false;
-    };
-  }, [event.id, managerToken, canEdit, readOnly]);
-
-  async function openCustomMenuBuilder() {
-    setCustomMenuError(null);
-    try {
-      setCustomMenuDishes(await listMenuItems(venueId));
-    } catch (err) {
-      setCustomMenuError(errorMessage(err, "Не успеа вчитувањето на јадењата. Обидете се повторно."));
-    }
-  }
-
-  async function refreshShowcasePhotos() {
-    setShowcasePhotos(await listShowcasePhotos(event.id));
-  }
-
-  useEffect(() => {
-    refreshShowcasePhotos();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.id]);
-
-  useEffect(() => {
-    setIsLoadingUsername(true);
-    getEventUsername(event.id)
-      .then(setUsername)
-      .finally(() => setIsLoadingUsername(false));
-  }, [event.id]);
-
-  async function handleRegeneratePassword() {
-    // Decision 8: a new password signs everyone out — say so first.
-    if (!window.confirm(`${REGENERATE_WARNING}\nДа се генерира нова лозинка?`)) return;
-    setRegenerateError(null);
-    setIsRegenerating(true);
-    try {
-      const newPassword = generateRandomPassword();
-      await regenerateEventPasswordViaApi(event.id, newPassword, managerToken);
-      setRegeneratedPassword(newPassword);
-    } catch (err) {
-      setRegenerateError(
-        errorMessage(err, "Не успеа генерирањето на нова лозинка. Обидете се повторно.")
-      );
-    } finally {
-      setIsRegenerating(false);
-    }
-  }
-
-  async function handleSaveContactInfo(e: React.FormEvent) {
-    e.preventDefault();
-    setContactError(null);
-    // A21: the couple's email and phone stay required.
-    const contacts = parseCoupleContacts({ contact_email: contactEmail, contact_phone: contactPhone, contact_email_2: contactEmail2 });
-    if (!contacts.ok) {
-      setContactError(contacts.error);
-      return;
-    }
-    setIsSavingContact(true);
-    try {
-      await updateEventContactInfoViaApi(event.id, contacts.data, managerToken);
-      onChanged();
-    } catch (err) {
-      setContactError(
-        errorMessage(err, "Не успеа зачувувањето на контактот. Обидете се повторно.")
-      );
-    } finally {
-      setIsSavingContact(false);
-    }
-  }
-
-  // 0182: contracted vs final, from what is saved; final = the latest numbers' meals (estimate included,
-  // marked), else the confirmed guests' meals. Children eating no meal are shown apart, not priced.
-  const latestNumbers = event.menuNumbers.latest;
-  const priceLine = priceComparison({
-    perGuest: event.price_per_guest,
-    contractedGuests: event.contracted_guests,
-    finalMeals: latestNumbers
-      ? sentMeals(latestNumbers)
-      : event.confirmed_people != null
-        ? event.confirmed_people - (event.confirmed_no_meal ?? 0)
-        : null,
-    estimated: latestNumbers?.estimate?.total ?? 0,
-    noMeal: latestNumbers ? (latestNumbers.numbers.noMeal ?? 0) : (event.confirmed_no_meal ?? 0),
-  });
-
-  async function handleSaveFinance(e: React.FormEvent) {
-    e.preventDefault();
-    setFinanceError(null);
-    if (depositExceedsTotal(totalPrice, depositPaid)) {
-      setFinanceError(DEPOSIT_OVER_TOTAL_ERROR);
-      return;
-    }
-    if (paidBelowDeposit(amountPaid, depositPaid)) {
-      setFinanceError(PAID_BELOW_DEPOSIT_ERROR);
-      return;
-    }
-    setIsSavingFinance(true);
-    try {
-      const total = totalPrice === "" ? null : Number(totalPrice);
-      // A total typed over the calculator's no longer is price × guests: no per-guest comparison then.
-      const keep = perGuest !== null && totalMatchesPerGuest(total, perGuest.price, perGuest.guests);
-      await updateEventFinanceViaApi(event.id, {
-        total_price: total,
-        deposit_paid: depositPaid === "" ? null : Number(depositPaid),
-        amount_paid: amountPaid === "" ? null : Number(amountPaid),
-        price_per_guest: keep ? perGuest.price : null,
-        contracted_guests: keep ? perGuest.guests : null,
-      }, managerToken);
-      onChanged();
-    } catch (err) {
-      setFinanceError(errorMessage(err, "Не успеа зачувувањето на финансиите. Обидете се повторно."));
-    } finally {
-      setIsSavingFinance(false);
-    }
-  }
-
-  async function handleShowcaseUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError(null);
-    setIsUploadingShowcase(true);
-    try {
-      await addShowcasePhotoViaApi(event.id, file, managerToken);
-      await refreshShowcasePhotos();
-    } catch (err) {
-      setError(errorMessage(err, "Не успеа прикачувањето на фотографијата. Обидете се повторно."));
-    } finally {
-      setIsUploadingShowcase(false);
-    }
-  }
-
-  async function handleShowcaseDelete(photoId: string) {
-    setError(null);
-    try {
-      await deleteShowcasePhotoViaApi(event.id, photoId, managerToken);
-      await refreshShowcasePhotos();
-    } catch (err) {
-      setError(errorMessage(err, "Не успеа бришењето на фотографијата. Обидете се повторно."));
-    }
-  }
 
   function toggleRoom(roomId: string) {
     // A mini event is in exactly one hall: picking another one moves it.
@@ -454,6 +193,13 @@ export function EventEditForm({
   // so an event already sharing its hall stays editable for anything else.
   // The database refuses the save anyway when there is no space.
   const inactive = (s: EventStatus) => s === "cancelled" || s === "completed";
+  // 0232: said before saving a cancellation, since an erased event cannot be reopened.
+  const cancelWarning =
+    status === "cancelled" && event.status !== "cancelled" ? (
+      <p className="ev-hint" role="note" style={{ margin: "6px 0 0" }}>
+        {`По откажувањето, пристапот на младенците се затвора најдоцна за ${RETENTION_FACTS.cancelledEventAccessDays} дена, а потоа нивните податоци и гостите се бришат. Избришан настан не може повторно да се отвори.`}
+      </p>
+    ) : null;
   const sameRooms =
     selectedRoomIds.length === event.room_ids.length && selectedRoomIds.every((id) => event.room_ids.includes(id));
   // 0191: a new date, new hours or other halls need both times; an older
@@ -535,7 +281,7 @@ export function EventEditForm({
         room_ids: selectedRoomIds,
         seating_self_edit_enabled: seatingSelfEditEnabled,
         rsvp_deadline: shownDeadline || null,
-        ...diffMenus(),
+        ...menus.diffMenus(),
         ...(newMiniRoomId && newRoomTableIds.length > 0 ? { table_ids: newRoomTableIds } : {}),
       };
       await updateEventViaApi(event.id, input, managerToken);
@@ -576,34 +322,6 @@ export function EventEditForm({
     } catch (err) {
       setError(errorMessage(err, "Не успеа бришењето на настанот. Обидете се повторно."));
       setIsDeleting(false);
-    }
-  }
-
-  async function handleErasePersonalData(e: React.FormEvent) {
-    e.preventDefault();
-    if (!canErase) return;
-    setEraseError(null);
-    setIsErasing(true);
-    try {
-      const res = await fetch("/api/venue/privacy/erase-event", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(managerToken ? { "x-venue-manager-token": managerToken } : {}),
-        },
-        body: JSON.stringify({ event_id: event.id, confirm: eraseConfirm }),
-      });
-      if (!res.ok) {
-        // A 403: the manager login is no longer valid — drop it everywhere.
-        if (res.status === 403) reportElevationRejected();
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? "Не успеа бришењето на личните податоци.");
-      }
-      onChanged();
-      onClose();
-    } catch (err) {
-      setEraseError(errorMessage(err, "Не успеа бришењето на личните податоци."));
-      setIsErasing(false);
     }
   }
 
@@ -713,6 +431,7 @@ export function EventEditForm({
                   </option>
                 ))}
               </select>
+              {cancelWarning}
             </div>
           </div>
           {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{statusError}</p> : null}
@@ -869,75 +588,11 @@ export function EventEditForm({
                 </option>
               ))}
             </select>
+            {cancelWarning}
           </div>
           )}
 
-          <div className="ev-field ev-field-wide ev-menus">
-            <div className="ev-menus-head">
-              <span className="lab-s" id="edit-menus-label">Мени</span>
-              {menuIds.length > 0 ? (
-                <span className="ev-hint">{menuIds.length === 1 ? "1 избрано" : `${menuIds.length} избрани`}</span>
-              ) : null}
-            </div>
-            <div role="group" aria-labelledby="edit-menus-label" className="ev-menu-chips">
-              {[...menuTemplates.map((t) => ({ id: t.id, name: t.name, isCustom: false })), ...extraMenus].map((menu) => {
-                const on = menuIds.includes(menu.id);
-                return (
-                  <div key={menu.id} className={on ? "ev-menu-chip is-on" : "ev-menu-chip"}>
-                    <button
-                      type="button"
-                      className="ev-menu-toggle"
-                      aria-pressed={on}
-                      disabled={locked}
-                      onClick={() => toggleMenu(menu.id)}
-                    >
-                      <span className="ev-menu-box">
-                        <Icon name="tick" size="sm" />
-                      </span>
-                      {menu.isCustom ? <Icon name="sparkles" size="sm" className="ev-menu-custom" /> : null}
-                      {menu.name}
-                    </button>
-                    {on ? (
-                      <button
-                        type="button"
-                        className="ev-menu-view"
-                        title="Погледни мени"
-                        onClick={() => setViewingMenuId(menu.id)}
-                      >
-                        <Icon name="eye" size="sm" />
-                        <span className="sr-only">Погледни мени: {menu.name}</span>
-                      </button>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {canEdit && !readOnly && customMenuEnabled !== false ? (
-                <button type="button" className="ev-menu-add" onClick={openCustomMenuBuilder}>
-                  {customMenu ? "Уреди сопствено мени" : "+ Сопствено мени"}
-                </button>
-              ) : null}
-            </div>
-            {menuTemplates.length === 0 && extraMenus.length === 0 ? (
-              <p className="ev-hint">Без мени</p>
-            ) : null}
-            {canEdit && !readOnly && customMenuEnabled === false ? <LockedBanner audience="venue" /> : null}
-            {customMenuError ? (
-              <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{customMenuError}</p>
-            ) : null}
-            {removedMenuIds
-              .filter((id) => (menuUsage?.[id] ?? 0) > 0)
-              .map((id) => (
-                <p key={id} role="status" className="ev-warn" style={{ margin: "6px 0 0" }}>
-                  {menuName(id) ?? "Мени"}: {menuUsage?.[id]} гости го избрале ова мени — нивниот избор ќе се избрише
-                </p>
-              ))}
-            {/* 0181: going from one menu to two, nobody's choice is guessed — the couple is told who has to choose. */}
-            {event.menus.length === 1 && menuIds.length >= 2 ? (
-              <p role="status" className="ev-warn" style={{ margin: "6px 0 0" }}>
-                Гостите што веќе потврдиле ќе треба да изберат мени — парот ќе биде известен.
-              </p>
-            ) : null}
-          </div>
+          <EventMenusField menus={menus} />
         </fieldset>
 
         {/* Not disabled as a whole: the room checkboxes lock like every other
@@ -1054,327 +709,23 @@ export function EventEditForm({
 
       <KitchenTablesSection eventId={event.id} />
 
-      {!canEdit ? null : (
-      <fieldset className="ev-fieldset">
-        <legend className="lab-s">Финансии</legend>
-        {!privateLoaded ? (
-          <PrivateLoading failed={privateFailed} onRetry={onRetryPrivate} />
-        ) : (
-          <form onSubmit={handleSaveFinance}>
-            <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
-              <div className="ev-form-grid">
-                <div className="ev-field">
-                  <label className="lab-s" htmlFor="edit-total-price">
-                    Вкупна цена (МКД)
-                  </label>
-                  <input
-                    id="edit-total-price"
-                    className="fld"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={totalPrice}
-                    onChange={(e) => setTotalPrice(e.target.value)}
-                  />
-                  <div style={{ marginTop: 6 }}>
-                    <PriceCalculator
-                      guestCount={Number(guestCount) || 0}
-                      onApply={(value, calc) => {
-                        setTotalPrice(String(value));
-                        setPerGuest(calc ?? null);
-                      }}
-                    />
-                  </div>
-                  {priceLine ? (
-                    <p className="ev-hint" data-testid="price-comparison" style={{ marginTop: 6 }}>
-                      {priceLine}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="ev-field">
-                  <label className="lab-s" htmlFor="edit-deposit-paid">
-                    Платен капар (МКД)
-                  </label>
-                  <input
-                    id="edit-deposit-paid"
-                    className="fld"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={depositPaid}
-                    onChange={(e) => setDepositPaid(e.target.value)}
-                  />
-                </div>
-                <div className="ev-field">
-                  <label className="lab-s" htmlFor="edit-amount-paid">
-                    Платено вкупно (МКД)
-                  </label>
-                  <input
-                    id="edit-amount-paid"
-                    className="fld"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={amountPaid}
-                    placeholder={depositPaid || undefined}
-                    onChange={(e) => setAmountPaid(e.target.value)}
-                  />
-                  <p className="ev-hint" style={{ margin: "4px 0 0" }}>
-                    Со капарот. Празно: платен е само капарот.
-                  </p>
-                </div>
-              </div>
-            </fieldset>
-            {financeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{financeError}</p> : null}
-            {!canEdit ? null : (
-              <button type="submit" className="btn btn-ghost" disabled={isSavingFinance}>
-                {isSavingFinance ? "Се зачувува..." : "Зачувај финансии"}
-              </button>
-            )}
-          </form>
-        )}
-      </fieldset>
-      )}
+      <EventFinanceSection event={event} guestCount={guestCount} privateDetails={privateDetails} onChanged={onChanged} />
 
-      {!canEdit ? null : (
-      <fieldset className={contactChanges.length > 0 ? "ev-fieldset ev-changed" : "ev-fieldset"}>
-        <legend className="lab-s">Контакт на парот</legend>
-        <ChangeBox eventId={event.id} section="contact" changes={contactChanges} canConfirm={canEdit} token={managerToken} onSeen={handleChangesSeen} />
-        {!privateLoaded ? (
-          <PrivateLoading failed={privateFailed} onRetry={onRetryPrivate} />
-        ) : (
-          <form onSubmit={handleSaveContactInfo}>
-            <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
-            <div className="ev-form-grid">
-              <div className="ev-field">
-                <input
-                  className="fld"
-                  type="email"
-                  aria-label="Email на парот"
-                  placeholder="Email на парот"
-                  required
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                />
-              </div>
-              <div className="ev-field">
-                <input
-                  className="fld"
-                  type="email"
-                  aria-label="Втора е-пошта (по желба)"
-                  placeholder="Втора е-пошта (по желба)"
-                  value={contactEmail2}
-                  onChange={(e) => setContactEmail2(e.target.value)}
-                />
-              </div>
-              <div className="ev-field">
-                <input
-                  className="fld"
-                  type="tel"
-                  aria-label="Телефон на парот"
-                  placeholder="Телефон на парот"
-                  required
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                />
-              </div>
-            </div>
-            {internationalPhone(contactPhone) ? (
-              <div style={{ display: "flex", gap: 10, margin: "6px 0 0" }}>
-                <a className="btn btn-ghost" href={`https://wa.me/${internationalPhone(contactPhone)}`} target="_blank" rel="noopener noreferrer">
-                  WhatsApp
-                </a>
-                <a className="btn btn-ghost" href="viber://forward" target="_blank" rel="noopener noreferrer">
-                  Viber
-                </a>
-              </div>
-            ) : null}
-            </fieldset>
-            {contactError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{contactError}</p> : null}
-            {!canEdit ? null : (
-              <button type="submit" className="btn btn-ghost" disabled={isSavingContact}>
-                {isSavingContact ? "Се зачувува..." : "Зачувај контакт"}
-              </button>
-            )}
-          </form>
-        )}
-      </fieldset>
-      )}
+      <EventContactSection event={event} changes={contactChanges} privateDetails={privateDetails} onChanged={onChanged} onChangesSeen={handleChangesSeen} />
 
-      {/* 0220: a new event's shared login is a throwaway (shared-…) that is retired at once: nothing to show or regenerate. */}
-      {username?.startsWith("shared-") ? null : (
-      <fieldset className="ev-fieldset">
-        <legend className="lab-s">Пристап за паровите</legend>
-        <p style={{ fontSize: 13.5, margin: "0 0 8px" }}>
-          Корисничко име: <b>{isLoadingUsername ? "Се вчитува..." : username}</b>
-        </p>
-        {regeneratedPassword ? (
-          <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 8px" }}>
-            Нова лозинка (се прикажува само еднаш): {regeneratedPassword}
-          </p>
-        ) : null}
-        {regenerateError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 8px" }}>{regenerateError}</p> : null}
-        {!canEdit ? null : (
-          <button type="button" onClick={handleRegeneratePassword} disabled={isRegenerating} className="btn btn-ghost">
-            {isRegenerating ? "Се генерира..." : "Генерирај нова лозинка"}
-          </button>
-        )}
-      </fieldset>
-      )}
+      <EventCoupleLogin login={login} />
 
       <EventOrganizersPanel eventId={event.id} managerToken={managerToken} eventType={eventType} />
 
-      <fieldset className="ev-fieldset">
-        <legend className="lab-s">Фотографии за промоција</legend>
-        {showcasePhotos === null ? (
-          <p className="ev-hint">Се вчитува...</p>
-        ) : showcasePhotos.length === 0 ? (
-          <p className="ev-hint" style={{ marginBottom: 10 }}>Нема фотографии сè уште.</p>
-        ) : (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-            {showcasePhotos.map((photo) => {
-              const url = getShowcasePhotoUrl(photo.photo_path);
-              return (
-                <div key={photo.id} style={{ position: "relative" }}>
-                  <button type="button" onClick={() => setLightboxUrl(url)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt="" style={{ width: 64, height: 64, borderRadius: 10, objectFit: "cover" }} />
-                  </button>
-                  {!canEdit ? null : (
-                    <button
-                      type="button"
-                      onClick={() => handleShowcaseDelete(photo.id)}
-                      aria-label="Отстрани фотографија"
-                      className="sq"
-                      style={{
-                        position: "absolute",
-                        top: -6,
-                        right: -6,
-                        width: 22,
-                        height: 22,
-                        color: "var(--bad)",
-                        background: "var(--surface)",
-                      }}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {!canEdit ? null : (
-          <label className="btn btn-ghost" style={{ display: "inline-flex", cursor: "pointer" }}>
-            <Icon name="plus" size="sm" />
-            {isUploadingShowcase ? "Се прикачува..." : "Додади фотографија"}
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handleShowcaseUpload}
-              style={{ display: "none" }}
-              disabled={isUploadingShowcase}
-            />
-          </label>
-        )}
-      </fieldset>
+      <EventShowcasePhotos showcase={showcase} />
 
-      {/* Unlike Финансии/Контакт (hidden entirely for plain staff), this one
-          keeps a hint instead: erasure is a destructive, security-sensitive
-          action, so staff should see it exists and why they can't use it,
-          not have it vanish unexplained (security review finding).
-          Gated on canEdit specifically, not the combined `locked` (which also
-          folds in readOnly/past-event) — erase is deliberately still available
-          on past events, same as deleting the whole event above. The server
-          also requires manager elevation (app/api/venue/privacy/erase-event). */}
-      <fieldset className="ev-fieldset">
-        <legend className="lab-s">Лични податоци</legend>
-        {!canEdit ? (
-          <p className="ev-hint">Само менаџер или сопственик може да ги избрише личните податоци.</p>
-        ) : confirmingErase ? (
-          <form onSubmit={handleErasePersonalData}>
-            <p className="ev-hint" style={{ margin: "0 0 8px" }}>
-              Трајно се бришат гостите, белешките, буџетот, агендата, локациите, поканата, фотографиите и пристапот
-              за паровите, како и контактот на славениците. Датумот, просториите и финансиите остануваат.
-            </p>
-            <div className="ev-field ev-field-wide" style={{ marginBottom: 10 }}>
-              <label className="lab-s" htmlFor="erase-confirm">
-                За потврда, внесете: <b>{event.couple_names}</b>
-              </label>
-              <input
-                id="erase-confirm"
-                className="fld"
-                value={eraseConfirm}
-                onChange={(e) => setEraseConfirm(e.target.value)}
-                autoComplete="off"
-              />
-            </div>
-            {eraseError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{eraseError}</p> : null}
-            <span style={{ display: "flex", gap: 8 }}>
-              <button
-                type="submit"
-                className="btn btn-ghost"
-                style={{ color: "var(--bad)" }}
-                disabled={!canErase || isErasing}
-              >
-                {isErasing ? "Се брише..." : "Трајно избриши"}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  setConfirmingErase(false);
-                  setEraseConfirm("");
-                  setEraseError(null);
-                }}
-                disabled={isErasing}
-              >
-                Откажи
-              </button>
-            </span>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-ghost"
-            style={{ color: "var(--bad)" }}
-            onClick={() => setConfirmingErase(true)}
-          >
-            Избриши ги личните податоци за овој настан
-          </button>
-        )}
-      </fieldset>
+      <EventErasePersonalData eventId={event.id} coupleNames={event.couple_names} onChanged={onChanged} onClose={onClose} />
 
-      {customMenuDishes ? (
-        <Modal title="Сопствено мени" onClose={() => setCustomMenuDishes(null)} wide hideHeader>
-          <PackageBuilder
-            venueId={venueId}
-            template={{ id: customMenu?.id ?? "", venue_id: venueId, name: customMenu?.name ?? "Сопствено мени", description: null }}
-            initialItemIds={customMenu?.itemIds ?? []}
-            items={customMenuDishes}
-            allowDelete={false}
-            onSave={async ({ name, itemIds }) => {
-              const saved = await saveCustomMenuViaApi(event.id, { name, itemIds }, managerToken);
-              setSavedCustomMenu({ id: saved.id, name, itemIds });
-              setMenuIds((ids) => (ids.includes(saved.id) ? ids : [...ids, saved.id]));
-            }}
-            onClose={() => setCustomMenuDishes(null)}
-            onChanged={onChanged}
-          />
-        </Modal>
-      ) : null}
+      <EventCustomMenuBuilder menus={menus} />
 
-      {lightboxUrl ? (
-        <ImageLightbox src={lightboxUrl} alt="" onClose={() => setLightboxUrl(null)} />
-      ) : null}
+      <ShowcaseLightbox showcase={showcase} />
 
-      {viewingMenuId ? (
-        <MenuDetailModal
-          title={menuName(viewingMenuId) ?? "Мени"}
-          items={menuTemplates.find((t) => t.id === viewingMenuId)?.items ?? event.menus.find((m) => m.id === viewingMenuId)?.items ?? []}
-          onClose={() => setViewingMenuId(null)}
-        />
-      ) : null}
+      <EventMenuViewer menus={menus} />
 
       {seatingRoom ? (
         <EventSeatingOverlay

@@ -1,4 +1,3 @@
-// app/api/couple/notes/[id]/route.ts
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { idParams, noteUpdateBody } from "@/lib/api/schemas";

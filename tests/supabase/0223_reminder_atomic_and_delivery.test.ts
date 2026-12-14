@@ -16,7 +16,7 @@ vi.mock("@/lib/email", () => ({
 
 import { confirmReminder, getReminder, getReminderNotice, runDueReminders, sendReminderNow, setReminder } from "@/lib/couple/reminders";
 import { reminderFingerprint } from "@/lib/couple/reminder-fingerprint";
-import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { addDaysToIso, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
 const VENUE = "0223 Салата";
@@ -36,7 +36,7 @@ beforeEach(() => {
 
 const HOUR = 3_600_000;
 function daysFromNow(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return addDaysToIso(todayIn(), days);
 }
 async function newEvent(fields: Record<string, unknown> = {}) {
   const { data, error } = await admin

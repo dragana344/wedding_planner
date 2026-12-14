@@ -79,6 +79,8 @@ export function coupleDeadlineText(input: { deadline: string; eventDate: string;
  * it was, and it now falls before the new date's default (it would close the
  * form early for no reason). A deadline typed in the same save is kept.
  */
+// The same rule runs in the database (0236 events_rsvp_deadline_follows_date)
+// on every date change; this copy is the form's preview. Change both together.
 export function rsvpDeadlineResets(input: {
   oldDate: string;
   newDate: string;

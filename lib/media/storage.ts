@@ -70,7 +70,7 @@ export async function removeObject(path: string, bucket = MEDIA_BUCKET): Promise
 
 /**
  * Uploads never confirmed (tab closed, file refused mid-way) are removed once
- * older than `maxAgeMs` (default a day). Run by the hourly storage cron.
+ * older than `maxAgeMs` (default a day). Run by the daily storage cron.
  */
 export async function sweepStalePendingMedia(maxAgeMs = 24 * 60 * 60 * 1000): Promise<{ removed: number }> {
   let removed = 0;

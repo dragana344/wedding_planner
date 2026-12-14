@@ -1,4 +1,3 @@
-// lib/couple/contact-version.ts
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { StaleError, isStale } from "@/lib/api/stale";

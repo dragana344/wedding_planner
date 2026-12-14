@@ -1,12 +1,11 @@
 import "server-only";
+import { db, revalidatePathSafe, check, LIMIT_MSG } from "@/lib/admin/action-kit";
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import type { AdminContext } from "@/lib/admin/guard";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { FEATURES, featureDef, type FeatureKey } from "@/lib/entitlements/features";
 import { regenerateEventPassword, generateRandomPassword } from "@/lib/venue/credentials";
 import { coupleAccessEnd, coupleAccessUntil } from "@/lib/couple/access";
-import { todayIn } from "@/lib/date";
+import { todayIn, isCalendarDate } from "@/lib/date";
 
 // Core logic for every event Server Action (task 3.5). Kept apart from
 // app/admin/(panel)/events/actions.ts so it can be exercised directly from a
@@ -22,32 +21,6 @@ import { todayIn } from "@/lib/date";
 // table directly (tests/security/admin-static.test.ts bans that table name
 // anywhere under lib/admin).
 
-/** "2027-02-31" passes the YYYY-MM-DD pattern but is no day (Postgres would refuse it). */
-function isCalendarDate(value: string): boolean {
-  const d = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
-
-const db = () => createServiceRoleClient();
-// revalidatePath throws outside a request (e.g. this module's own DB test
-// calls eventActionCore directly, with no Next.js render/request under it).
-const revalidatePathSafe = (p: string) => {
-  try {
-    revalidatePath(p);
-  } catch {
-    /* outside a request (tests) */
-  }
-};
-
-// `data?: T | null` (not just `T`) because a Postgrest/RPC response's data
-// field is typed as `T | null` even on success — narrowing to non-nullable
-// `T` here would make TS reject the real client return types.
-async function check<T>(p: PromiseLike<{ error: unknown; data?: T | null }>): Promise<T> {
-  const { error, data } = await p;
-  if (error) throw error;
-  return data as T;
-}
-
 const NOT_FOUND = "Настанот не постои.";
 
 const uuid = z.string().uuid();
@@ -56,7 +29,6 @@ const time = z
   .string()
   .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Неважечко време.")
   .nullable();
-const LIMIT_MSG = "Лимитот мора да е цел број од 0 до 1.000.000.";
 
 export const eventSchemas = {
   update: z.object({
