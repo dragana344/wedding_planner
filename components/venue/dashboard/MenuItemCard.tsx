@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { Modal } from "./Modal";
 import { ImageLightbox } from "./ImageLightbox";
@@ -9,13 +10,10 @@ import { DietToggles } from "./DietToggles";
 import { DishPreviewRow } from "./DishPreviewRow";
 import { PhotoDropzone } from "./PhotoDropzone";
 import { Icon } from "@/components/venue/shell/Icon";
-import {
-  getMenuItemPhotoUrl,
-  uploadMenuItemPhoto,
-  type MenuItem,
-} from "@/lib/venue/menus";
+import { getMenuItemPhotoUrl, type MenuItem } from "@/lib/venue/menus";
 import { COURSE_META, formatPrice } from "@/lib/venue/menu-display";
 import { deleteMenuItemViaApi, updateMenuItemViaApi, type MenuItemFields } from "@/lib/venue/menus-client";
+import { uploadMenuItemPhotoViaApi } from "@/lib/venue/photo-upload-client";
 import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { errorMessage } from "@/lib/venue/user-error";
 
@@ -38,13 +36,11 @@ export function DietTags({ item }: { item: Pick<MenuItem, "is_vegetarian" | "is_
 
 export function MenuItemCard({
   item,
-  venueId,
   onChanged,
   draggable,
   onDragStart,
 }: {
   item: MenuItem;
-  venueId: string;
   onChanged: () => void;
   draggable?: boolean;
   onDragStart?: (e: React.DragEvent) => void;
@@ -100,7 +96,7 @@ export function MenuItemCard({
           {item.price !== null ? <span className="mp-price">{formatPrice(item.price)}</span> : null}
         </div>
       </div>
-      {isOpen ? <MenuItemDetailModal item={item} venueId={venueId} onClose={() => setIsOpen(false)} onChanged={onChanged} /> : null}
+      {isOpen ? <MenuItemDetailModal item={item} onClose={() => setIsOpen(false)} onChanged={onChanged} /> : null}
       {isPhotoOpen && photoUrl ? <ImageLightbox src={photoUrl} alt={item.name} onClose={() => setIsPhotoOpen(false)} /> : null}
     </>
   );
@@ -108,17 +104,16 @@ export function MenuItemCard({
 
 function MenuItemDetailModal({
   item,
-  venueId,
   onClose,
   onChanged,
 }: {
   item: MenuItem;
-  venueId: string;
   onClose: () => void;
   onChanged: () => void;
 }) {
   // 0189/0190: changing or removing a dish is a manager action (server routes).
   const managerToken = useManagerToken();
+  const readOnly = useReadOnly();
   const [name, setName] = useState(item.name);
   const [course, setCourse] = useState<MenuItem["course"]>(item.course);
   const [allergenTags, setAllergenTags] = useState<string[]>(item.allergen_tags);
@@ -137,7 +132,7 @@ function MenuItemDetailModal({
     setError(null);
     setIsUploadingPhoto(true);
     try {
-      const path = await uploadMenuItemPhoto(venueId, item.id, file);
+      const path = await uploadMenuItemPhotoViaApi(file, managerToken);
       setPhotoPath(path);
     } catch (err) {
       setError(errorMessage(err, "Не успеа прикачувањето на фотографијата. Обидете се повторно."));
@@ -232,7 +227,7 @@ function MenuItemDetailModal({
         {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <button type="submit" className="btn btn-gold" disabled={isSubmitting || isDeleting}>
+          <button type="submit" className="btn btn-gold" disabled={readOnly || isSubmitting || isDeleting}>
             {isSubmitting ? "Се зачувува..." : "Зачувај промени"}
           </button>
 
@@ -247,7 +242,7 @@ function MenuItemDetailModal({
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmingDelete(true)} className="btn btn-ghost" style={{ color: "var(--bad)" }}>
+            <button type="button" onClick={() => setConfirmingDelete(true)} disabled={readOnly} className="btn btn-ghost" style={{ color: "var(--bad)" }}>
               <Icon name="trash" size="sm" /> Избриши јадење
             </button>
           )}

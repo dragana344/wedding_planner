@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { diffMenuNumbers, estimateNote, hasUnseenMenuNumbers, NO_MEAL_LABEL, sentHeadcount, sentMeals, sentMenus } from "@/lib/menu-numbers";
 import type { EventChange } from "@/lib/changes/types";
@@ -52,6 +53,7 @@ export function MenuNumbersSection({
   /** Decision 4: the event has ended (its end time); left out, its day has passed. */
   ended?: boolean;
 }) {
+  const readOnly = useReadOnly();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [remindedAt, setRemindedAt] = useState<string | null>(null);
@@ -66,7 +68,7 @@ export function MenuNumbersSection({
   const showWarning = latest === null && (stage === "venue_can_remind" || stage === "auto_send" || stage === "too_late_for_auto");
   const reminder = remindedAt ?? lastReminderAt;
   const remindedToday = reminder !== null && todayIn(VENUE_TIME_ZONE, new Date(reminder)) === today;
-  const canEnter = canConfirm && !isPast && menus.length > 0;
+  const canEnter = canConfirm && !readOnly && !isPast && menus.length > 0;
 
   async function handleRemind() {
     setBusy(true);
@@ -187,7 +189,7 @@ export function MenuNumbersSection({
           <b>Бројките уште не се испратени</b>
           {couplePhone ? <div>Телефон на парот: {couplePhone}</div> : null}
           {reminder !== null ? <div>Потсетено на {formatVenueDatePadded(reminder)}</div> : null}
-          {canConfirm && !remindedToday ? (
+          {canConfirm && !readOnly && !remindedToday ? (
             <button type="button" className="btn btn-gold" style={{ marginTop: 8 }} onClick={handleRemind} disabled={busy}>
               Потсети го парот
             </button>

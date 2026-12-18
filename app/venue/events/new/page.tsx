@@ -1,5 +1,7 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +17,7 @@ import { useManagerElevation } from "@/components/venue/shell/ManagerElevationCo
 export default function NewEventPage() {
   const router = useRouter();
   const { managerName } = useManagerElevation();
+  const venueReadOnly = useReadOnly();
   const [venueId, setVenueId] = useState<string | null>(null);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [menuTemplates, setMenuTemplates] = useState<MenuTemplateWithItems[]>([]);
@@ -67,7 +70,9 @@ export default function NewEventPage() {
         Назад кон настани
       </Link>
 
-      {!managerName ? (
+      {venueReadOnly ? (
+        <p className="mgr-note muted">{VENUE_READ_ONLY_MESSAGE}</p>
+      ) : !managerName ? (
         <p className="mgr-note muted">Само менаџер или сопственик може да креира настан. Најавете се како менаџер од менито горе десно.</p>
       ) : loadError ? (
         <section className="panel">

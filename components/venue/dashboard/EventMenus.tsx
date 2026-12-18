@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { MenuDetailModal } from "./MenuDetailModal";
@@ -36,7 +37,8 @@ export function useEventMenus({
   onChanged: () => void;
 }) {
   const { managerName, token: managerToken } = useManagerElevation();
-  const canEdit = Boolean(managerName);
+  const venueReadOnly = useReadOnly();
+  const canEdit = Boolean(managerName) && !venueReadOnly;
   const locked = readOnly || !canEdit;
 
   // Multi-menu: every menu on the event toggles, standard packages and the

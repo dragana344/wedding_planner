@@ -17,7 +17,8 @@ export async function markMenuNumbersSeenViaApi(eventId: string, submissionId: s
   }
   if (!response.ok) {
     // A 403 means the server no longer honours this token: drop the stale badge.
-    if (response.status === 403) reportElevationRejected();
-    throw new Error("Не успеа означувањето како видено.");
+    const data = (await response.json().catch(() => null)) as { error?: string } | null;
+    if (response.status === 403) reportElevationRejected(data?.error);
+    throw new Error(data?.error ?? "Не успеа означувањето како видено.");
   }
 }

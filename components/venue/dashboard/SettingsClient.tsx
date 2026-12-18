@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -44,6 +45,7 @@ async function fetchSettingsData(managerToken: string, signal?: AbortSignal): Pr
 export function SettingsClient() {
   const router = useRouter();
   const { isOwner, token: managerToken } = useManagerElevation();
+  const readOnly = useReadOnly();
 
   const [data, setData] = useState<SettingsData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -263,8 +265,8 @@ export function SettingsClient() {
         body: JSON.stringify({ confirm: deleteConfirm }),
       });
       if (!res.ok) {
-        if (res.status === 403) reportElevationRejected();
         const body = await res.json().catch(() => null);
+        if (res.status === 403) reportElevationRejected(body?.error);
         throw new Error(body?.error ?? "Не успеа бришењето на сметката.");
       }
       // The auth user is gone; clear the local session cookie too.
@@ -302,6 +304,8 @@ export function SettingsClient() {
 
   return (
     <div className="wrap">
+      {/* A read-only venue sees its settings but can't change them (contents: the panels keep .wrap's layout). */}
+      <fieldset disabled={readOnly} style={{ display: "contents" }}>
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Име на локалот</h2>
@@ -483,6 +487,8 @@ export function SettingsClient() {
         </form>
       </section>
 
+      </fieldset>
+
       <section className="panel" id="podatoci">
         <div className="panel-h">
           <h2 className="panel-t">Податоци и приватност</h2>
@@ -518,7 +524,7 @@ export function SettingsClient() {
             type="submit"
             className="btn btn-ghost"
             style={{ color: "var(--bad)" }}
-            disabled={!canDeleteAccount || isDeletingAccount}
+            disabled={readOnly || !canDeleteAccount || isDeletingAccount}
           >
             <Icon name="trash" size="sm" /> {isDeletingAccount ? "Се брише..." : "Избриши ја сметката"}
           </button>

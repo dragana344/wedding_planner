@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useState } from "react";
 import { FloorPlanCanvas, type CanvasElement } from "./FloorPlanCanvas";
 import {
@@ -30,6 +31,7 @@ const LOAD_ERROR = "Податоците не можеа да се вчитаа�
 export function MiniEventTablesTab({ eventId }: { eventId: string }) {
   // Decision 6: saved through the server, with the manager's or the staff member's own name.
   const { token: managerToken } = useManagerElevation();
+  const readOnly = useReadOnly();
   const staff = useStaffNameGate();
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
@@ -202,7 +204,7 @@ export function MiniEventTablesTab({ eventId }: { eventId: string }) {
       {saveError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{saveError}</p> : null}
       {saveStatus ? <p className="muted" style={{ margin: "8px 0 0" }}>{saveStatus}</p> : null}
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
-        <button type="button" className="btn btn-gold" onClick={handleSave} disabled={isSaving}>
+        <button type="button" className="btn btn-gold" onClick={handleSave} disabled={isSaving || readOnly}>
           {isSaving ? "Се зачувува..." : "Зачувај маси"}
         </button>
         {staff.line}

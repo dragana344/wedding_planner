@@ -3,7 +3,6 @@
 // manager-elevation token. No "server-only": imported from client components.
 import type { EventChange, SeenSection } from "@/lib/changes/types";
 import { reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
-import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 
 const MANAGER_TOKEN_HEADER = "x-venue-manager-token";
 
@@ -27,7 +26,7 @@ async function post<T>(url: string, body: unknown, token: string | null, fallbac
   if (!response.ok) {
     // A 403 means the server no longer honours this token: drop the stale badge.
     // A locked plan feature is also a 403, but the manager login is still valid.
-    if (response.status === 403 && data?.error !== LOCKED_MESSAGE) reportElevationRejected();
+    if (response.status === 403) reportElevationRejected(data?.error);
     throw new Error(data?.error ?? fallback);
   }
   return data as T;

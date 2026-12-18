@@ -32,7 +32,7 @@ async function call<T>(token: string, path: string, fallback: string, init?: { m
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
-      if (res.status === 403) reportElevationRejected();
+      if (res.status === 403) reportElevationRejected(data?.error);
       return { ok: false, error: data?.error ?? fallback };
     }
     return { ...(data as T), ok: true };

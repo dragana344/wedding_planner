@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useCallback, useEffect, useState } from "react";
 import {
   createOrganizerViaApi,
@@ -28,6 +29,7 @@ const EMPTY_FORM = { full_name: "", email: "", phone: "", username: "", password
 
 export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eventId: string; managerToken: string | null; eventType?: string }) {
   const isWedding = eventType === "wedding";
+  const readOnly = useReadOnly();
   const [shared, setShared] = useState<SharedLoginState | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
@@ -167,7 +169,7 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
           <p style={{ fontSize: 13.5, margin: "0 0 6px" }}>
             Заедничка најава: <b>{shared.username}</b> ({shared.retired ? "исклучена" : "активна"})
           </p>
-          {shared.retired ? (
+          {readOnly ? null : shared.retired ? (
             <button type="button" className="btn btn-ghost" disabled={busyId === "shared"} onClick={() => setRetired(false)}>
               Вклучи ја пак
             </button>
@@ -181,7 +183,7 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
           )}
         </div>
       ) : null}
-      {organizers !== null && count < MAX_ORGANIZERS ? (
+      {organizers !== null && !readOnly && count < MAX_ORGANIZERS ? (
         <form onSubmit={add} style={{ display: "grid", gap: 8, margin: "0 0 12px" }}>
           <b style={{ fontSize: 13.5 }}>Додади организатор</b>
           <label className="lab-s">

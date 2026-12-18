@@ -16,7 +16,7 @@ async function call<T>(url: string, init: RequestInit, managerToken: string | nu
   if (!response.ok) {
     // A 403 means the server no longer honours this token (expired or
     // revoked): drop the stale "Менаџер: X" badge and gated controls too.
-    if (response.status === 403) reportElevationRejected();
+    if (response.status === 403) reportElevationRejected(data?.error);
     throw new Error(data?.error ?? "Не успеа зачувувањето. Обидете се повторно.");
   }
   return data as T;

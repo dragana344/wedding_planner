@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import Link from "next/link";
 import { useState } from "react";
 import { Modal } from "./Modal";
@@ -35,7 +36,8 @@ export function EventCustomMenusSection({
   onChanged: () => void | Promise<void>;
 }) {
   const { managerName, token } = useManagerElevation();
-  const isManager = Boolean(managerName);
+  const venueReadOnly = useReadOnly();
+  const isManager = Boolean(managerName) && !venueReadOnly;
   const [showPast, setShowPast] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);

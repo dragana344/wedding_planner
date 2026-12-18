@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LazyEventEditForm, preloadEventEditForm, usePreloadEventEditForm } from "./lazyEventEditForm";
@@ -117,6 +118,7 @@ export function EventsClient({
 }) {
   usePreloadEventEditForm();
   const { token } = useManagerElevation();
+  const venueReadOnly = useReadOnly();
   const [filter, setFilter] = useState<Filter>(initialFilter);
   const [events, setEvents] = useState(initialEvents);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -301,12 +303,14 @@ export function EventsClient({
 
   return (
     <div className="wrap evp" onPointerOver={preloadEventEditForm} onFocus={preloadEventEditForm}>
-      <div className="actions">
-        <Link className="btn btn-gold" href="/venue/events/new">
-          <Icon name="plus" />
-          ДОДАДИ НАСТАН
-        </Link>
-      </div>
+      {venueReadOnly ? null : (
+        <div className="actions">
+          <Link className="btn btn-gold" href="/venue/events/new">
+            <Icon name="plus" />
+            ДОДАДИ НАСТАН
+          </Link>
+        </div>
+      )}
 
       <section className="tiles tiles-compact" aria-label="Преглед">
         <div className="tile evp-desk">

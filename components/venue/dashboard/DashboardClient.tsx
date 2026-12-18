@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -100,6 +101,7 @@ export function DashboardClient({
     totalCapacity: number;
   };
 }) {
+  const venueReadOnly = useReadOnly();
   const [selectedRoomId, setSelectedRoomId] = useState(rooms[0]?.id ?? "");
   // B6: "" = every hall. Picking a hall filters the lists and shows its plan.
   const [roomFilter, setRoomFilter] = useState("");
@@ -263,7 +265,7 @@ export function DashboardClient({
       </section>
 
       <section className="quick-row">
-        {QUICK_ACTIONS.map((a) => (
+        {QUICK_ACTIONS.filter((a) => !venueReadOnly || a.href !== "/venue/events/new").map((a) => (
           <Link
             key={a.href}
             href={a.href}
@@ -303,9 +305,11 @@ export function DashboardClient({
               <Link className="btn btn-ghost" href={`/venue/rooms/${roomFilter}/floor-plan`}>
                 Детали за салата
               </Link>
-              <Link className="btn btn-gold" href={`/venue/events/new?room=${roomFilter}`}>
-                Нов настан во оваа сала
-              </Link>
+              {venueReadOnly ? null : (
+                <Link className="btn btn-gold" href={`/venue/events/new?room=${roomFilter}`}>
+                  Нов настан во оваа сала
+                </Link>
+              )}
             </div>
           ) : null}
         </section>

@@ -42,7 +42,7 @@ async function post<T>(url: string, body: unknown, managerToken: string | null):
   if (!response.ok) {
     // A 403 means the server no longer honours this token (expired or
     // revoked): drop the stale "Менаџер: X" badge and gated controls too.
-    if (response.status === 403) reportElevationRejected();
+    if (response.status === 403) reportElevationRejected(data?.error);
     throw new Error(data?.error ?? "Акцијата не успеа.");
   }
   return data as T;

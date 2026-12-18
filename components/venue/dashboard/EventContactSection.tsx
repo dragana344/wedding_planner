@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { ChangeBox } from "./ChangeBox";
 import { PrivateLoading, type PrivateDetailsState } from "./EventPrivateLoading";
@@ -33,6 +34,7 @@ export function EventContactSection({
 }) {
   const { managerName, token: managerToken } = useManagerElevation();
   const canEdit = Boolean(managerName);
+  const readOnly = useReadOnly();
   const [contactEmail, setContactEmail] = useState(event.contact_email ?? "");
   const [contactEmail2, setContactEmail2] = useState(event.contact_email_2 ?? "");
   const [contactPhone, setContactPhone] = useState(event.contact_phone ?? "");
@@ -70,7 +72,7 @@ export function EventContactSection({
         <PrivateLoading failed={privateDetails.failed} onRetry={privateDetails.onRetry} />
       ) : (
         <form onSubmit={handleSaveContactInfo}>
-          <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+          <fieldset disabled={!canEdit || readOnly} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
           <div className="ev-form-grid">
             <div className="ev-field">
               <input
@@ -117,7 +119,7 @@ export function EventContactSection({
           ) : null}
           </fieldset>
           {contactError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{contactError}</p> : null}
-          {!canEdit ? null : (
+          {!canEdit || readOnly ? null : (
             <button type="submit" className="btn btn-ghost" disabled={isSavingContact}>
               {isSavingContact ? "Се зачувува..." : "Зачувај контакт"}
             </button>

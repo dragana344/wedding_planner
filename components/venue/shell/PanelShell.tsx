@@ -122,16 +122,18 @@ export function PanelShell({
 
         <VenueNav activeHref={active.href} isLocked={isLocked} badges={badges} dots={dots} />
 
-        <Link className="quick" href={TABLE_RESERVATIONS_ENABLED ? "/venue/reservations" : "/venue/events/new"}>
-          <b>
-            <Icon name="bolt" />
-            <span>{TABLE_RESERVATIONS_ENABLED ? "НОВА РЕЗЕРВАЦИЈА" : "НОВ НАСТАН"}</span>
-          </b>
-          <span>
-            {TABLE_RESERVATIONS_ENABLED ? "Резервирај маса / термин" : "Свадба, роденден, прослава"}
-            <Icon name="right" size="sm" />
-          </span>
-        </Link>
+        {restriction?.level === "read_only" ? null : (
+          <Link className="quick" href={TABLE_RESERVATIONS_ENABLED ? "/venue/reservations" : "/venue/events/new"}>
+            <b>
+              <Icon name="bolt" />
+              <span>{TABLE_RESERVATIONS_ENABLED ? "НОВА РЕЗЕРВАЦИЈА" : "НОВ НАСТАН"}</span>
+            </b>
+            <span>
+              {TABLE_RESERVATIONS_ENABLED ? "Резервирај маса / термин" : "Свадба, роденден, прослава"}
+              <Icon name="right" size="sm" />
+            </span>
+          </Link>
+        )}
 
         <div className="devs">
           <b>ОНЛАЈН ПРИСТАП – 24/7</b>

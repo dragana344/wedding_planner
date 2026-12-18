@@ -100,7 +100,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        if (response.status === 403) reportElevationRejected();
+        if (response.status === 403) reportElevationRejected(data?.error);
         setChangePasswordIsError(true);
         setChangePasswordStatus(data?.error ?? "Лозинката не можеше да се смени.");
         return;

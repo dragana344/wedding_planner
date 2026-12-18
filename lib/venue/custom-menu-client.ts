@@ -1,6 +1,5 @@
 // Browser-side call that saves an event's custom menu (manager-only).
 // No "server-only": imported from client components.
-import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 
 const MANAGER_TOKEN_HEADER = "x-venue-manager-token";
@@ -22,8 +21,8 @@ export async function saveCustomMenuViaApi(
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     // A locked feature is also a 403, but the manager login is still valid.
-    if (response.status === 403 && data?.error !== LOCKED_MESSAGE)
-      reportElevationRejected();
+    if (response.status === 403)
+      reportElevationRejected(data?.error);
     throw new Error(data?.error ?? "Не успеа зачувувањето на менито.");
   }
   return data as { id: string };
@@ -40,8 +39,8 @@ async function callCustomMenu(
   const response = await fetch(path, { method, headers });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 403 && data?.error !== LOCKED_MESSAGE)
-      reportElevationRejected();
+    if (response.status === 403)
+      reportElevationRejected(data?.error);
     throw new Error(data?.error ?? fallback);
   }
   return data;

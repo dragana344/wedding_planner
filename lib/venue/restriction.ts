@@ -36,22 +36,26 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
  * "seen" markers (reading), the space check (a read sent as POST) and the
  * public landing forms. A route can also let one body through
  * (HandlerOptions.readOnlyAllowed, e.g. seating's view-only "initialize").
+ * An entry without `methods` allows every write to that path.
  */
-const READ_ONLY_ALLOWED = [
-  /^\/api\/venue\/support(\/|$)/,
-  /^\/api\/venue\/privacy\/(export|erase-event)$/,
-  /^\/api\/venue\/events\/[^/]+\/regenerate-password$/,
-  // An organizer's lost password / removal: the same account access as the couple's new password above.
-  /^\/api\/venue\/events\/[^/]+\/organizers(\/[^/]+)?$/,
-  /^\/api\/venue\/managers\/(elevate|deauthorize|change-password)$/,
-  /^\/api\/venue\/managers\/password-reset-notice\/dismiss$/,
-  /^\/api\/venue\/(first-login|terms|space-check|contact|demo)$/,
-  /^\/api\/venue\/events\/[^/]+\/(changes|menu-numbers)\/seen$/,
+const READ_ONLY_ALLOWED: { path: RegExp; methods?: readonly string[] }[] = [
+  { path: /^\/api\/venue\/support(\/|$)/ },
+  { path: /^\/api\/venue\/privacy\/(export|erase-event)$/, methods: ["POST"] },
+  { path: /^\/api\/venue\/events\/[^/]+\/regenerate-password$/, methods: ["POST"] },
+  // An organizer's lost password / removal: the same account access as the
+  // couple's new password above. Never a new organizer (POST /organizers) and
+  // never the shared login's switch (/organizers/shared-login).
+  { path: /^\/api\/venue\/events\/[^/]+\/organizers\/(?!shared-login$)[^/]+$/, methods: ["PATCH", "DELETE"] },
+  { path: /^\/api\/venue\/managers\/(elevate|deauthorize|change-password)$/, methods: ["POST"] },
+  { path: /^\/api\/venue\/managers\/password-reset-notice\/dismiss$/, methods: ["POST"] },
+  { path: /^\/api\/venue\/(first-login|terms|space-check|contact|demo)$/, methods: ["POST"] },
+  { path: /^\/api\/venue\/events\/[^/]+\/(changes|menu-numbers)\/seen$/, methods: ["POST"] },
 ];
 
 /** Whether a request is a venue change that a read-only venue must be refused. */
 export function isGatedVenueWrite(pathname: string, method: string): boolean {
-  if (!WRITE_METHODS.has(method.toUpperCase())) return false;
+  const verb = method.toUpperCase();
+  if (!WRITE_METHODS.has(verb)) return false;
   if (!pathname.startsWith("/api/venue/")) return false;
-  return !READ_ONLY_ALLOWED.some((re) => re.test(pathname));
+  return !READ_ONLY_ALLOWED.some(({ path, methods }) => path.test(pathname) && (!methods || methods.includes(verb)));
 }

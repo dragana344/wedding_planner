@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { PhoneQuickContact } from "@/components/shared/PhoneQuickContact";
@@ -39,6 +40,7 @@ export function ReservationsClient({
   rooms: RoomWithSeatTotal[];
 }) {
   const { token: managerToken } = useManagerElevation();
+  const readOnly = useReadOnly();
   // 0190: an archived hall still names its past bookings, but takes no new ones.
   const activeRooms = rooms.filter((r) => !r.archived_at);
   // Decision 6: without a manager login, each change carries the staff member's own name.
@@ -281,7 +283,7 @@ export function ReservationsClient({
         <span>{r.server_name ?? "—"}</span>
         <span className={`pill ${status.pill}`}>{status.label}</span>
         <span className="qb-row-actions" style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
-          {active ? (
+          {readOnly ? null : active ? (
             <>
               <button type="button" className="btn btn-ghost" onClick={() => handleToggleOccupied(r.id, r.status)}>
                 {r.status === "reserved" ? "Зафатена" : "Слободна"}
@@ -347,9 +349,11 @@ export function ReservationsClient({
 
       <div className="qb-new-bar">
         {staff.line}
-        <button type="button" className="btn btn-gold qb-new-btn" onClick={() => setWizardOpen(true)}>
-          <Icon name="plus" size="sm" /> Нова резервација
-        </button>
+        {readOnly ? null : (
+          <button type="button" className="btn btn-gold qb-new-btn" onClick={() => setWizardOpen(true)}>
+            <Icon name="plus" size="sm" /> Нова резервација
+          </button>
+        )}
       </div>
       {staff.dialog}
       {notice ? (
@@ -370,7 +374,7 @@ export function ReservationsClient({
           </button>
         </p>
       ) : null}
-      {wizardOpen ? (
+      {wizardOpen && !readOnly ? (
         <ReservationWizard venueId={venueId} rooms={activeRooms} logoUrl={logoUrl} onCreated={handleCreated} onClose={() => setWizardOpen(false)} />
       ) : null}
 

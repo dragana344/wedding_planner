@@ -23,6 +23,10 @@ import { POST as venueSupport } from "@/app/api/venue/support/route";
 import { POST as seating } from "@/app/api/venue/events/[eventId]/seating/route";
 import { POST as regeneratePassword } from "@/app/api/venue/events/[eventId]/regenerate-password/route";
 import { POST as eraseEvent } from "@/app/api/venue/privacy/erase-event/route";
+import { POST as addOrganizer } from "@/app/api/venue/events/[eventId]/organizers/route";
+import { PATCH as resetOrganizer, DELETE as removeOrganizer } from "@/app/api/venue/events/[eventId]/organizers/[organizerId]/route";
+import { POST as sharedLogin } from "@/app/api/venue/events/[eventId]/organizers/shared-login/route";
+import { createManagerElevation, validateManagerElevation } from "@/lib/venue/manager-elevation";
 import { POST as deleteAccount } from "@/app/api/venue/privacy/delete-account/route";
 import { POST as coupleChecklist } from "@/app/api/couple/checklist/route";
 import { POST as coupleSupport } from "@/app/api/couple/support/route";
@@ -166,6 +170,33 @@ describe("read-only: look and export, no changes", () => {
     expect(del.status).toBe(403);
     expect(await del.json()).toEqual({ error: READ_ONLY });
     expect((await admin.from("venues").select("id").eq("id", venueId)).data).toHaveLength(1);
+  });
+
+  // T0.5: with a manager signed in, so only the read-only gate can refuse.
+  it("refuses a new organizer and the shared login's switch, keeps an organizer's password reset and removal, and the manager stays signed in", async () => {
+    const managerId = (await admin.rpc("create_venue_manager", { p_venue_id: venueId, p_name: "Менаџер", p_password: "manager-pass-1", p_is_owner: true })).data as string;
+    const { token } = await createManagerElevation(venueId, managerId, "Менаџер", true);
+    const as = { "x-venue-manager-token": token };
+    const base = `/api/venue/events/${eventId}/organizers`;
+
+    const before = (await admin.from("event_co_organizers").select("id").eq("event_id", eventId)).data!.length;
+    const add = await addOrganizer(json("POST", base, { full_name: "Нов Организатор", email: "nov@test.local", party: "groom", username: `rl-new-${stamp}`, password: "long-enough-78" }, as), { params: { eventId } });
+    expect(add.status).toBe(403);
+    expect(await add.json()).toEqual({ error: READ_ONLY });
+    const shared = await sharedLogin(json("POST", `${base}/shared-login`, { retired: true }, as), { params: { eventId } });
+    expect(shared.status).toBe(403);
+    expect(await shared.json()).toEqual({ error: READ_ONLY });
+    expect((await admin.from("event_co_organizers").select("id").eq("event_id", eventId)).data).toHaveLength(before);
+
+    // These two reach their route: an organizer who doesn't exist is its answer, not the gate's.
+    const nobody = "00000000-0000-4000-8000-000000000000";
+    for (const res of [
+      await resetOrganizer(json("PATCH", `${base}/${nobody}`, { password: "long-enough-79" }, as), { params: { eventId, organizerId: nobody } }),
+      await removeOrganizer(json("DELETE", `${base}/${nobody}`, {}, as), { params: { eventId, organizerId: nobody } }),
+    ]) {
+      expect((await res.json()).error).not.toBe(READ_ONLY);
+    }
+    expect(await validateManagerElevation(token, venueId)).toMatchObject({ managerId });
   });
 
   it("keeps support tickets", async () => {

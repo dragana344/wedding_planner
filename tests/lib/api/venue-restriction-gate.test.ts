@@ -69,6 +69,14 @@ describe("isGatedVenueWrite", () => {
     ]) {
       expect(isGatedVenueWrite(allowed, "POST"), allowed).toBe(false);
     }
+    // T0.5: an organizer's lost password or removal, never a new organizer or the shared login.
+    expect(isGatedVenueWrite("/api/venue/events/e1/organizers/o1", "PATCH")).toBe(false);
+    expect(isGatedVenueWrite("/api/venue/events/e1/organizers/o1", "DELETE")).toBe(false);
+    expect(isGatedVenueWrite("/api/venue/events/e1/organizers/o1", "POST")).toBe(true);
+    expect(isGatedVenueWrite("/api/venue/events/e1/organizers", "POST")).toBe(true);
+    for (const method of ["POST", "PATCH", "DELETE"]) {
+      expect(isGatedVenueWrite("/api/venue/events/e1/organizers/shared-login", method), method).toBe(true);
+    }
     // Only exact matches: a look-alike path stays gated.
     expect(isGatedVenueWrite("/api/venue/supportx", "POST")).toBe(true);
     expect(isGatedVenueWrite("/api/venue/managers", "POST")).toBe(true);

@@ -6,7 +6,6 @@
 // file is imported from "use client" components.
 import type { CreateEventInput, UpdateEventInput, EventContactInfo, EventFinanceInfo, EventStatus } from "@/lib/venue/events";
 import { reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
-import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { STAFF_NAME_HEADER, encodeStaffName } from "@/lib/venue/staff-name";
 
 const MANAGER_TOKEN_HEADER = "x-venue-manager-token";
@@ -23,7 +22,7 @@ export async function post<T>(url: string, method: string, body: unknown, manage
     // revoked) — tell the provider so the stale "Менаџер: X" badge and
     // gated controls clear instead of only surfacing this one error.
     // A locked plan feature is also a 403, but the manager login is still valid.
-    if (response.status === 403 && data?.error !== LOCKED_MESSAGE) reportElevationRejected();
+    if (response.status === 403) reportElevationRejected(data?.error);
     throw new Error(data?.error ?? "Акцијата не успеа.");
   }
   return data as T;

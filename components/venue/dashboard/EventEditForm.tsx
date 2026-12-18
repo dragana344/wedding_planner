@@ -1,5 +1,7 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -138,7 +140,9 @@ export function EventEditForm({
   // permission from a 403 at submit time — every write action here now
   // disables the same way the existing readOnly (past-event) gate already
   // does, instead of surfacing that only after the fact.
-  const canEdit = Boolean(managerName);
+  // A read-only venue (decision 4): everything is shown, nothing is saved.
+  const venueReadOnly = useReadOnly();
+  const canEdit = Boolean(managerName) && !venueReadOnly;
   const locked = readOnly || !canEdit;
   // The couple's changes the venue has not seen; a failed load just shows no box.
   const [changesData, setChangesData] = useState<EventChangesData | null>(null);
@@ -338,7 +342,7 @@ export function EventEditForm({
           {readOnly ? (
             <span className="ev-hint">Настанот заврши</span>
           ) : !canEdit ? (
-            <span className="ev-hint">Потребна е најава како менаџер за уредување</span>
+            <span className="ev-hint">{venueReadOnly ? VENUE_READ_ONLY_MESSAGE : "Потребна е најава како менаџер за уредување"}</span>
           ) : (
             <button
               className="btn btn-gold"
@@ -531,7 +535,7 @@ export function EventEditForm({
           ) : null}
 
           <div className={guestCountChanges.length > 0 ? "ev-field ev-changed" : "ev-field"}>
-            <ChangeBox eventId={event.id} section="guest_count" changes={guestCountChanges} canConfirm={canEdit} token={managerToken} onSeen={handleChangesSeen} />
+            <ChangeBox eventId={event.id} section="guest_count" changes={guestCountChanges} canConfirm={Boolean(managerName)} token={managerToken} onSeen={handleChangesSeen} />
             <label className="lab-s" htmlFor="edit-guest-count">
               Број на гости
             </label>
@@ -705,7 +709,7 @@ export function EventEditForm({
         couplePhone={canEdit && privateLoaded ? event.contact_phone : null}
         numbersChanges={numbersChanges}
         onChangesSeen={handleChangesSeen}
-        canConfirm={canEdit} token={managerToken} onChanged={handleNumbersChanged} />
+        canConfirm={Boolean(managerName)} token={managerToken} onChanged={handleNumbersChanged} />
 
       <KitchenTablesSection eventId={event.id} />
 

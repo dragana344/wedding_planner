@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import { AddPanel } from "@/components/shared/AddPanel";
@@ -9,6 +10,7 @@ type Manager = { id: string; name: string; isOwner: boolean; createdAt: string }
 
 export function ManagersSection() {
   const { token } = useManagerElevation();
+  const readOnly = useReadOnly();
   const [managers, setManagers] = useState<Manager[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -51,7 +53,7 @@ export function ManagersSection() {
       // A 5xx page or an empty body is not JSON — still show a message.
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (res.status === 403) reportElevationRejected();
+        if (res.status === 403) reportElevationRejected(data?.error);
         setError(data?.error ?? "Менаџерот не можеше да се додаде.");
         return;
       }
@@ -72,8 +74,8 @@ export function ManagersSection() {
     try {
       const res = await fetch(`/api/venue/managers/${managerId}`, { method: "DELETE", headers: { "x-venue-manager-token": token ?? "" } });
       if (!res.ok) {
-        if (res.status === 403) reportElevationRejected();
         const data = await res.json().catch(() => null);
+        if (res.status === 403) reportElevationRejected(data?.error);
         setError(data?.error ?? "Менаџерот не можеше да се отстрани.");
         return;
       }
@@ -98,7 +100,7 @@ export function ManagersSection() {
             {managers.map((m) => (
               <li key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
                 <span>{m.name}{m.isOwner ? " (сопственик)" : ""}</span>
-                {!m.isOwner ? (
+                {!m.isOwner && !readOnly ? (
                   <button type="button" className="btn btn-ghost" onClick={() => handleRemove(m.id, m.name)} disabled={removingId !== null}>
                     {removingId === m.id ? "Се отстранува..." : "Отстрани"}
                   </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useCallback, useEffect, useState } from "react";
 import { listArchivedMenuTemplates } from "@/lib/venue/menus";
 import { restoreMenuTemplateViaApi } from "@/lib/venue/menus-client";
@@ -14,6 +15,7 @@ import { errorMessage } from "@/lib/venue/user-error";
 export function ArchivedPackages({ venueId, refreshKey, onRestored }: { venueId: string; refreshKey?: unknown; onRestored: () => void | Promise<void> }) {
   // 0190: restoring a package is a manager action (server route); staff only see the list.
   const managerToken = useManagerToken();
+  const readOnly = useReadOnly();
   const [archived, setArchived] = useState<{ id: string; name: string; archived_at: string }[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +61,7 @@ export function ArchivedPackages({ venueId, refreshKey, onRestored }: { venueId:
             <span style={{ flex: 1 }}>
               {t.name} <span className="ev-hint">· архивиран {formatVenueDatePadded(t.archived_at)}</span>
             </span>
-            {managerToken ? (
+            {managerToken && !readOnly ? (
               <button type="button" className="btn btn-ghost" disabled={busyId !== null} onClick={() => void restore(t.id)}>
                 Врати
               </button>

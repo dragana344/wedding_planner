@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "./Modal";
@@ -105,7 +106,8 @@ export function TablesClient({
   const [rooms, setRooms] = useState(initialRooms);
   const [showAdd, setShowAdd] = useState(false);
   // 0190: halls are added and changed by a manager only; staff see them.
-  const canEdit = useManagerToken() !== null;
+  const venueReadOnly = useReadOnly();
+  const canEdit = useManagerToken() !== null && !venueReadOnly;
 
   async function refresh() {
     setRooms(await listRoomsWithSeatTotals(venueId));

@@ -18,8 +18,8 @@ export async function deleteShowcasePhotoViaApi(eventId: string, photoId: string
   if (!response.ok) {
     // A 403 means the server no longer honours this token (expired or
     // revoked): drop the stale "Менаџер: X" badge and gated controls too.
-    if (response.status === 403) reportElevationRejected();
     const data = await response.json().catch(() => null);
+    if (response.status === 403) reportElevationRejected(data?.error);
     throw new Error(data?.error ?? "Не успеа бришењето на фотографијата.");
   }
 }

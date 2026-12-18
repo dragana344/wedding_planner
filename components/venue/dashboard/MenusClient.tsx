@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { ArchivedPackages } from "./ArchivedPackages";
 import { Modal } from "./Modal";
@@ -50,7 +51,8 @@ export function MenusClient({
   );
   const [creatingTemplate, setCreatingTemplate] = useState(false);
   // 0190: dishes, prices and packages are changed by a manager only; staff see them.
-  const canEdit = useManagerToken() !== null;
+  const venueReadOnly = useReadOnly();
+  const canEdit = useManagerToken() !== null && !venueReadOnly;
 
   async function refreshItems() {
     // Packages too: deleting a dish removes it from every package (cascade),
@@ -316,7 +318,6 @@ export function MenusClient({
                     <MenuItemCard
                       key={item.id}
                       item={item}
-                      venueId={venueId}
                       onChanged={refreshItems}
                     />
                   ))}
@@ -336,7 +337,7 @@ export function MenusClient({
             void refreshItems();
           }}
         >
-          <MenuItemForm venueId={venueId} onSaved={refreshItems} />
+          <MenuItemForm onSaved={refreshItems} />
         </Modal>
       ) : null}
 

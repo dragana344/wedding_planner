@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { ImageLightbox } from "./ImageLightbox";
@@ -64,7 +65,8 @@ export type ShowcasePhotos = ReturnType<typeof useShowcasePhotos>;
 export function EventShowcasePhotos({ showcase }: { showcase: ShowcasePhotos }) {
   const { showcasePhotos, isUploadingShowcase, setLightboxUrl, handleShowcaseUpload, handleShowcaseDelete } = showcase;
   const { managerName } = useManagerElevation();
-  const canEdit = Boolean(managerName);
+  const venueReadOnly = useReadOnly();
+  const canEdit = Boolean(managerName) && !venueReadOnly;
   return (
     <fieldset className="ev-fieldset">
       <legend className="lab-s">Фотографии за промоција</legend>

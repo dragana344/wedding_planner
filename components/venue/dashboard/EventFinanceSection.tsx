@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { PrivateLoading, type PrivateDetailsState } from "./EventPrivateLoading";
 import { PriceCalculator, type PerGuestPrice } from "@/components/venue/events/PriceCalculator";
@@ -31,6 +32,7 @@ export function EventFinanceSection({
 }) {
   const { managerName, token: managerToken } = useManagerElevation();
   const canEdit = Boolean(managerName);
+  const readOnly = useReadOnly();
   const [totalPrice, setTotalPrice] = useState(event.total_price !== null ? String(event.total_price) : "");
   const [depositPaid, setDepositPaid] = useState(event.deposit_paid !== null ? String(event.deposit_paid) : "");
   // 0187: everything received so far, the deposit included (empty: only the deposit).
@@ -96,7 +98,7 @@ export function EventFinanceSection({
         <PrivateLoading failed={privateDetails.failed} onRetry={privateDetails.onRetry} />
       ) : (
         <form onSubmit={handleSaveFinance}>
-          <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
+          <fieldset disabled={!canEdit || readOnly} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
             <div className="ev-form-grid">
               <div className="ev-field">
                 <label className="lab-s" htmlFor="edit-total-price">
@@ -161,7 +163,7 @@ export function EventFinanceSection({
             </div>
           </fieldset>
           {financeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{financeError}</p> : null}
-          {!canEdit ? null : (
+          {!canEdit || readOnly ? null : (
             <button type="submit" className="btn btn-ghost" disabled={isSavingFinance}>
               {isSavingFinance ? "Се зачувува..." : "Зачувај финансии"}
             </button>

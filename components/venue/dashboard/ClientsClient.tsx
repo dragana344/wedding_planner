@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useState } from "react";
 import { LazyEventEditForm, preloadEventEditForm, usePreloadEventEditForm } from "./lazyEventEditForm";
 import { Modal } from "./Modal";
@@ -76,6 +77,7 @@ async function fetchClientsData(managerToken: string, signal?: AbortSignal): Pro
 export function ClientsClient() {
   usePreloadEventEditForm();
   const { managerName, token: managerToken } = useManagerElevation();
+  const readOnly = useReadOnly();
   const [data, setData] = useState<ClientsData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("all");
@@ -309,6 +311,7 @@ export function ClientsClient() {
               <button
                 type="button"
                 className="cl-del"
+                disabled={readOnly}
                 aria-label={`Избриши го настанот ${event.couple_names}`}
                 title="Избриши"
                 onClick={() => {

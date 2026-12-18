@@ -1,5 +1,7 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
 import { useMemo, type ComponentProps } from "react";
 import { EventSeatingPage } from "./EventSeatingPage";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
@@ -22,14 +24,15 @@ export function VenueEventSeating({
 }) {
   const { managerName, token } = useManagerElevation();
   const actions = useMemo(() => venueSeatingClientActions(props.eventId, token), [props.eventId, token]);
-  const viewOnly = pastEvent || !managerName;
+  const venueReadOnly = useReadOnly();
+  const viewOnly = pastEvent || venueReadOnly || !managerName;
   return (
     <EventSeatingPage
       {...props}
       actions={actions}
       seatingReadOnly
       viewOnly={viewOnly}
-      viewOnlyNotice={pastEvent ? PAST_EVENT_NOTICE : STAFF_NOTICE}
+      viewOnlyNotice={pastEvent ? PAST_EVENT_NOTICE : venueReadOnly ? VENUE_READ_ONLY_MESSAGE : STAFF_NOTICE}
     />
   );
 }

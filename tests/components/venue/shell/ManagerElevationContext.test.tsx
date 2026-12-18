@@ -142,4 +142,17 @@ describe("ManagerElevationContext", () => {
     act(() => reportElevationRejected());
     expect(screen.getByTestId("status")).toHaveTextContent("staff");
   });
+
+  it.each([
+    ["the venue is read-only", "Сметката е само за читање — контактирајте нè.", "Марко"],
+    ["the plan lacks the feature", "Оваа функција не е вклучена во вашиот пакет.", "Марко"],
+    ["the token is no longer valid", "Потребна е најава како менаџер.", "staff"],
+  ])("a 403 because %s (%s) leaves: %s", async (_why, message, expected) => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ token: "abc123", expiresAt: new Date(Date.now() + 10000).toISOString(), managerName: "Марко" }) });
+    render(<ManagerElevationProvider><Probe /></ManagerElevationProvider>);
+    fireEvent.click(screen.getByText("elevate"));
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("Марко"));
+    act(() => reportElevationRejected(message));
+    expect(screen.getByTestId("status")).toHaveTextContent(expected);
+  });
 });

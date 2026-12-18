@@ -80,8 +80,8 @@ export function ReportsClient({
     fetch(`/api/venue/reports?${params.toString()}`, { headers: { "x-venue-manager-token": managerToken }, signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) {
-          if (res.status === 403) reportElevationRejected();
           const body = await res.json().catch(() => null);
+          if (res.status === 403) reportElevationRejected(body?.error);
           setReportError(body?.error ?? "Извештајот не можеше да се вчита.");
           return;
         }

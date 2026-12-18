@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
+import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
 
 type ElevationState = {
   token: string;
@@ -42,7 +44,11 @@ export const ManagerElevationContext = createContext<ManagerElevationValue | nul
 // wherever it's made — reports through this module-level hook instead of
 // needing the token threaded back up to clear it.
 let onElevationRejected: (() => void) | null = null;
-export function reportElevationRejected(): void {
+/** `error` is the server's message. A 403 because the venue is read-only or
+ * its plan lacks the feature says nothing about the token, so the manager
+ * stays signed in. */
+export function reportElevationRejected(error?: string | null): void {
+  if (error === VENUE_READ_ONLY_MESSAGE || error === LOCKED_MESSAGE) return;
   onElevationRejected?.();
 }
 

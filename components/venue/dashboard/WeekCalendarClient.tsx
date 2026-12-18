@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -100,6 +101,7 @@ export function WeekCalendarClient({
   // midnight and when the tab comes back, and a view left on today follows.
   const todayKey = useVenueToday();
   const today = useMemo(() => dateOfIso(todayKey), [todayKey]);
+  const venueReadOnly = useReadOnly();
   const [viewMode, setViewMode] = useState<ViewMode>("week");
   // A week's seven columns don't fit a phone: there the planner opens on
   // today's day view (the Недела/Месец buttons still switch).
@@ -348,7 +350,7 @@ export function WeekCalendarClient({
               </button>
             </div>
           ) : null}
-          {isPhone ? (
+          {isPhone && !venueReadOnly ? (
             <Link className="btn btn-gold cal-new-phone" href="/venue/events/new">
               <Icon name="plus" size="sm" /> Нов настан
             </Link>
@@ -380,7 +382,7 @@ export function WeekCalendarClient({
                 <option key={s} value={s}>{STATUS_META[s].label}</option>
               ))}
             </select>
-            {isPhone ? null : (
+            {isPhone || venueReadOnly ? null : (
               <Link className="btn btn-gold" href="/venue/events/new">
                 <Icon name="plus" size="sm" /> Нов настан
               </Link>
