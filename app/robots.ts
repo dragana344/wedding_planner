@@ -5,6 +5,6 @@ import type { MetadataRoute } from "next";
 // paths also carry noindex metadata / X-Robots-Tag.
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/venue", "/couple", "/invite", "/api"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/venue", "/couple", "/invite", "/e/", "/admin", "/api"] },
   };
 }

@@ -71,7 +71,8 @@ body {
     color: #a3a3a3;
   }
 
-  input[type="file"] {
+  /* Not when hidden: a picker opened by its own button must stay out of sight. */
+  input[type="file"]:not([hidden]) {
     display: block;
     font-size: 0.875rem;
     color: #525252;

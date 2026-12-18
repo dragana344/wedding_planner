@@ -97,6 +97,27 @@ describe("greeting after the RSVP (0151)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Видеото е подолго од 30 секунди.");
   });
 
+  // T0.2: the camera was refused, or is busy. A picker needs its own tap.
+  it("says the camera can't open and offers the device's own camera", async () => {
+    vi.stubGlobal("MediaRecorder", class { static isTypeSupported() { return true; } });
+    const getUserMedia = vi.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    try {
+      render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={GREETING} />);
+      const opened = vi.spyOn(document.querySelector<HTMLInputElement>("input[capture]")!, "click");
+      fireEvent.click(screen.getByRole("button", { name: "СНИМИ ВИДЕО" }));
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(getUserMedia).toHaveBeenCalled();
+      expect(opened).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Сними со камерата на уредот" }));
+      expect(opened).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   it("no video field when the package allows none; no form at all without greetings", () => {
     const { unmount } = render(
       <RsvpForm slug="abc123" accentColor="#C9992F" invitee={invitee} guestToken={TOKEN} greeting={{ ...GREETING, videoSeconds: 0 }} />,

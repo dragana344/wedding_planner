@@ -9,7 +9,7 @@ const MESSAGE_MAX = 1000;
 const SEND_FAILED = "Не успеа испраќањето на честитката. Обидете се повторно.";
 const MESSAGE_REQUIRED = "Напишете порака.";
 const VIDEO_TOO_LARGE = "Видеото е преголемо (најмногу 500 MB).";
-const CAMERA_FAILED = "Не успеавме да ја отвориме камерата. Дозволете пристап до камерата или користете „ПРИКАЧИ ВИДЕО“.";
+const CAMERA_FAILED = "Не успеавме да ја отвориме камерата. Дозволете пристап до камерата и микрофонот, или снимете со камерата на уредот.";
 const ALREADY_SENT = "Веќе испративте честитка. Ви благодариме!";
 
 const inputClass = "w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-[16px]";
@@ -43,6 +43,7 @@ export function InvitationGreeting({
   const [sent, setSent] = useState(alreadySent);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [cameraRefused, setCameraRefused] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const liveRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -104,6 +105,7 @@ export function InvitationGreeting({
     const measured = await videoDuration(file);
     const seconds = Number.isFinite(measured) ? measured : null;
     if (videoSeconds !== null && seconds !== null && seconds > videoSeconds) return setError(videoTooLongError(videoSeconds));
+    setCameraRefused(false);
     setVideo({ file, seconds });
   }
 
@@ -128,8 +130,12 @@ export function InvitationGreeting({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
     } catch {
+      // The browser only opens a file picker from a tap, and this one is spent
+      // on the permission question: the message comes with its own button.
+      setCameraRefused(true);
       return setError(CAMERA_FAILED);
     }
+    setCameraRefused(false);
     const mime = pickRecorderMime((type) => MediaRecorder.isTypeSupported(type));
     let recorder: MediaRecorder;
     try {
@@ -287,6 +293,19 @@ export function InvitationGreeting({
         <p className="text-sm text-red-700" role="alert">
           {error}
         </p>
+      ) : null}
+      {cameraRefused && !video && !recording ? (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            cameraInputRef.current?.click();
+          }}
+          className="min-h-11 w-full rounded-lg border px-4 py-2 text-sm font-semibold"
+          style={{ borderColor: accentColor, color: accentColor }}
+        >
+          Сними со камерата на уредот
+        </button>
       ) : null}
       <button
         type="submit"

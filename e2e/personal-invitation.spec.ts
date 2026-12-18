@@ -26,6 +26,13 @@ test("personal link → RSVP with menu → the couple sees it in the details", a
   await expect(anonPage.getByText("Распоредот на маси уште не е готов", { exact: false })).toBeVisible();
   await expect(anonPage.getByLabel("Име и презиме")).toHaveCount(0);
 
+  // T0.2: the invitation may record a video greeting, the rest of the site may not.
+  const allows = (p: typeof anonPage, feature: string) =>
+    p.evaluate((f) => (document as unknown as { featurePolicy: { allowsFeature(name: string): boolean } }).featurePolicy.allowsFeature(f), feature);
+  expect(await allows(anonPage, "camera")).toBe(true);
+  expect(await allows(anonPage, "microphone")).toBe(true);
+  expect(await allows(page, "camera")).toBe(false);
+
   await anonPage.getByRole("button", { name: "Ќе присуствувам" }).click();
   await anonPage.getByLabel("од кои деца").fill("1");
   await anonPage.getByLabel("Порака до младенците (по желба)").fill("Доаѓаме со радост!");

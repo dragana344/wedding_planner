@@ -24,6 +24,16 @@ describe("security headers (SEC-001)", () => {
     expect(keys).toContain("Content-Security-Policy"); // enforced, not report-only
   });
 
+  it("T0.2: only the invitation may use the camera and microphone", async () => {
+    const all = await rules();
+    const value = (source: string) => all.filter((r) => r.source === source).flatMap((r) => r.headers).find((h) => h.key === "Permissions-Policy")?.value;
+    expect(value("/:path*")).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+    expect(value("/invite/:path*")).toBe("camera=(self), microphone=(self), geolocation=(), payment=(), usb=()");
+    // Next.js keeps the last match, so the invitation's rule must come after the general one.
+    const order = all.filter((r) => r.headers.some((h) => h.key === "Permissions-Policy")).map((r) => r.source);
+    expect(order).toEqual(["/:path*", "/invite/:path*"]);
+  });
+
   it("locks down framing, plugins and base URIs in the CSP", () => {
     expect(contentSecurityPolicy).toContain("frame-ancestors 'none'");
     expect(contentSecurityPolicy).toContain("object-src 'none'");
@@ -35,9 +45,9 @@ describe("security headers (SEC-001)", () => {
 describe("noindex on private areas (COMP-004)", () => {
   it("sends X-Robots-Tag: noindex for venue, couple, invite and api paths", async () => {
     const all = await rules();
-    for (const source of ["/venue/:path*", "/couple/:path*", "/invite/:path*", "/api/:path*"]) {
-      const rule = all.find((r) => r.source === source);
-      expect(rule?.headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+    for (const source of ["/venue/:path*", "/couple/:path*", "/invite/:path*", "/e/:path*", "/admin/:path*", "/api/:path*"]) {
+      const headers = all.filter((r) => r.source === source).flatMap((r) => r.headers);
+      expect(headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
     }
     expect(noindexPaths).not.toContain("/");
   });

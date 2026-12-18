@@ -45,9 +45,17 @@ export const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
 ];
 
+// Guests record a video greeting on their invitation (components/invite/
+// InvitationGreeting.tsx), so only /invite may ask for the camera and the
+// microphone. Listed after the general rule: the last matching value wins.
+export const invitePermissionsPolicy = {
+  key: "Permissions-Policy",
+  value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
+};
+
 // Private areas stay out of search engines (COMP-004); the marketing page at
 // "/" stays indexable. robots.txt (app/robots.ts) says the same.
-export const noindexPaths = ["/venue", "/venue/:path*", "/couple", "/couple/:path*", "/invite/:path*", "/api/:path*"];
+export const noindexPaths = ["/venue", "/venue/:path*", "/couple", "/couple/:path*", "/invite/:path*", "/e/:path*", "/admin", "/admin/:path*", "/api/:path*"];
 const noindexHeader = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 
 /** @type {import('next').NextConfig} */
@@ -97,6 +105,7 @@ export const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/invite/:path*", headers: [invitePermissionsPolicy] },
       ...noindexPaths.map((source) => ({ source, headers: [noindexHeader] })),
     ];
   },
