@@ -2773,18 +2773,6 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
               Парот испрати распоред на 2 ное., во 11:00.
             </span>
             <button
-              class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
-              type="button"
-            >
-              Одобри
-            </button>
-            <button
-              class="rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 hover:border-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
-              type="button"
-            >
-              Одбиј
-            </button>
-            <button
               aria-expanded="false"
               class="rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 hover:border-lilac-dark hover:text-lilac-dark"
               type="button"

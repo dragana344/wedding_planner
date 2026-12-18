@@ -45,6 +45,14 @@ export class ProposalAlreadyRespondedError extends Error {
   }
 }
 
+/** A side tried to answer its own proposal: only the other side may approve or reject it. */
+export class OwnProposalError extends Error {
+  constructor() {
+    super("Не можете да одговорите на сопствен предлог. Одговара другата страна.");
+    this.name = "OwnProposalError";
+  }
+}
+
 const PROPOSAL_COLUMNS = "id, event_id, room_id, proposed_by, status, note, created_by, created_at, responded_at, responded_by";
 
 function toSnapshot(elements: EventLayoutElement[]): ProposalSnapshot {
@@ -199,10 +207,12 @@ export async function getSeatingProposalDiff(
  * acknowledges it and syncs the couple's own draft to match. Either way,
  * every other still-pending proposal for the same event+room is marked
  * `superseded` — the layout has moved on, so an older pending proposal is
- * no longer actionable.
+ * no longer actionable. `responder` is the side answering: never the one
+ * that sent it.
  */
 export async function approveSeatingProposal(
   proposalId: string,
+  responder: ProposedBy,
   respondedBy: string | null,
   client: SupabaseClient = createServiceRoleClient()
 ): Promise<SeatingProposal> {
@@ -213,6 +223,7 @@ export async function approveSeatingProposal(
     .single();
   if (error) throw error;
   const row = proposal as SeatingProposalRow;
+  if (row.proposed_by === responder) throw new OwnProposalError();
   if (row.status !== "pending") throw new ProposalAlreadyRespondedError();
 
   if (row.proposed_by === "couple") {
@@ -243,6 +254,7 @@ export async function approveSeatingProposal(
 
 export async function rejectSeatingProposal(
   proposalId: string,
+  responder: ProposedBy,
   respondedBy: string | null,
   note: string | null,
   client: SupabaseClient = createServiceRoleClient()
@@ -253,6 +265,7 @@ export async function rejectSeatingProposal(
     .eq("id", proposalId)
     .single();
   if (readError) throw readError;
+  if (current.proposed_by === responder) throw new OwnProposalError();
   if (current.status !== "pending") throw new ProposalAlreadyRespondedError();
 
   // A venue-sent proposal is already live by the time it's rejected (§5) —

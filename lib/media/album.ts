@@ -11,19 +11,25 @@ export type PublicAlbum = { eventId: string; coupleNames: string; eventDate: str
 
 export const QUOTA_FULL_ERROR = "Просторот за овој албум е полн. Парот може да активира поголем пакет.";
 
+/** The event's album token, or null when no album was opened yet. Only reads. */
+export async function readAlbumToken(eventId: string): Promise<string | null> {
+  const { data, error } = await createServiceRoleClient().from("event_albums").select("public_token").eq("event_id", eventId).maybeSingle();
+  if (error) throw error;
+  return data?.public_token ?? null;
+}
+
 /** The event's album token, created on first use (24 URL-safe characters). */
 export async function getOrCreateAlbumToken(eventId: string): Promise<string> {
-  const client = createServiceRoleClient();
-  const { data: existing, error } = await client.from("event_albums").select("public_token").eq("event_id", eventId).maybeSingle();
-  if (error) throw error;
-  if (existing) return existing.public_token;
+  const existing = await readAlbumToken(eventId);
+  if (existing) return existing;
 
+  const client = createServiceRoleClient();
   const token = randomBytes(18).toString("base64url");
   const { error: insertError } = await client.from("event_albums").insert({ event_id: eventId, public_token: token });
   if (insertError) {
     // Two tabs created it at once: the other insert won, use its token.
-    const { data: winner } = await client.from("event_albums").select("public_token").eq("event_id", eventId).maybeSingle();
-    if (winner) return winner.public_token;
+    const winner = await readAlbumToken(eventId);
+    if (winner) return winner;
     throw insertError;
   }
   return token;

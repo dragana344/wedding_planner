@@ -13,6 +13,7 @@ import {
   rejectSeatingProposal,
   listSeatingProposals,
   getSeatingProposalDiff,
+  OwnProposalError,
   ProposalAlreadyRespondedError,
 } from "@/lib/seating/proposals";
 import { NOT_AUTHENTICATED_ERROR, errorResponse, withPublic } from "@/lib/api/handler";
@@ -114,12 +115,13 @@ export const POST = withPublic(
       const roomId = await roomOfProposal(client, eventId, body.proposal_id);
       await assertEventRoom(client, venueId, eventId, roomId);
       await assertEventNotEnded(eventId, venueId, client);
-      if (body.op === "approve") return NextResponse.json(await approveSeatingProposal(body.proposal_id, elevation.managerName, client));
-      return NextResponse.json(await rejectSeatingProposal(body.proposal_id, elevation.managerName, body.note ?? null, client));
+      if (body.op === "approve") return NextResponse.json(await approveSeatingProposal(body.proposal_id, "venue", elevation.managerName, client));
+      return NextResponse.json(await rejectSeatingProposal(body.proposal_id, "venue", elevation.managerName, body.note ?? null, client));
     } catch (err) {
       if (err instanceof NotFound) return NextResponse.json({ error: err.message }, { status: 404 });
       if (err instanceof EventNotFoundError) return NextResponse.json({ error: NOT_FOUND_ERROR }, { status: 404 });
       if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
+      if (err instanceof OwnProposalError) return NextResponse.json({ error: err.message }, { status: 409 });
       if (err instanceof ProposalAlreadyRespondedError) return NextResponse.json({ error: err.message }, { status: 409 });
       return errorResponse(err, "Не успеа зачувувањето на предлогот.", request);
     }

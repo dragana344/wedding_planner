@@ -17,6 +17,7 @@ import { INVALID_ID_ERROR, INVALID_INPUT_ERROR, parseInput } from "@/lib/api/sch
 import { LOCKED_MESSAGE, type FeatureKey } from "@/lib/entitlements/features";
 import { COUPLE_ACCESS_PHASE_HEADER, COUPLE_VENUE_READ_ONLY_HEADER, EVENT_DATA_ERASED_MESSAGE, READ_ONLY_MESSAGE, VENUE_READ_ONLY_COUPLE_MESSAGE } from "@/lib/couple/access";
 import { isGatedVenueWrite } from "@/lib/venue/restriction";
+import { SEATING_SELF_EDIT_DISABLED_NOTICE } from "@/lib/seating/self-edit";
 import { REQUEST_ID_HEADER, errorFields, log } from "@/lib/log";
 
 export const COUPLE_EVENT_HEADER = "x-couple-event-id";
@@ -78,7 +79,9 @@ export type HandlerOptions<B = JsonBody, P = unknown> = {
   /**
    * Plan entitlement for this route (admin spec §4.4). POST/PUT/PATCH answer
    * 403 when the event lacks it; GET and DELETE always pass (existing data
-   * stays readable and removable).
+   * stays readable and removable). "seating" also refuses every write,
+   * DELETE included, where the couple may not edit the plan themselves (a
+   * mini-event, or self-editing switched off; lib/seating/couple-edit.ts).
    */
   feature?: FeatureKey;
   /**
@@ -289,6 +292,12 @@ export function withCoupleEvent<P = Record<string, never>, B = JsonBody>(
           const { eventHasFeature } = await import("@/lib/entitlements/server");
           if (!(await eventHasFeature(eventId, options.feature))) {
             return NextResponse.json({ error: LOCKED_MESSAGE }, { status: 403 });
+          }
+        }
+        if (options.feature === "seating" && WRITE_METHODS.has(req.method)) {
+          const { coupleCanEditSeating } = await import("@/lib/seating/couple-edit");
+          if (!(await coupleCanEditSeating(eventId))) {
+            return NextResponse.json({ error: SEATING_SELF_EDIT_DISABLED_NOTICE }, { status: 403 });
           }
         }
         return handler({ request: req, params, body, eventId });

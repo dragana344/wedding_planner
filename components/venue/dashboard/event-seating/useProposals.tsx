@@ -52,7 +52,8 @@ export function useProposals({
   room,
   tableTypes,
   refresh,
-}: SeatingBase & { room: Room; tableTypes: TableType[]; refresh: () => Promise<void> }) {
+  viewOnly = false,
+}: SeatingBase & { room: Room; tableTypes: TableType[]; refresh: () => Promise<void>; viewOnly?: boolean }) {
   const [proposals, setProposals] = useState<SeatingProposalView[]>([]);
   const [isSendingProposal, setIsSendingProposal] = useState(false);
   const [respondingProposalId, setRespondingProposalId] = useState<string | null>(null);
@@ -188,7 +189,7 @@ export function useProposals({
   const proposalList = (list: SeatingProposalView[]) => (
     <ul className="space-y-1.5">
       {list.map((p) => {
-        const incoming = p.status === "pending" && p.proposed_by !== (actions.confirm ? "couple" : "venue");
+        const incoming = !viewOnly && p.status === "pending" && p.proposed_by !== (actions.confirm ? "couple" : "venue");
         return (
           <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700">
             <span>{proposalSummary(p)}</span>

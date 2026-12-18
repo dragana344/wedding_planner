@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  listEventLayoutElements,
   listFixedElements,
   listRoomLayoutElements,
   initializeEventLayoutFromStandard,
@@ -160,6 +161,20 @@ async function getOrInitDraft(
   );
 }
 
+/** The organizer's plan of one room as it stands, without writing anything:
+ * their draft, else the current layout, else (a room nobody has opened yet)
+ * what the room's standard layout would give. Every GET uses this; the draft
+ * is created when the editor opens or on the first change. */
+async function readDraft(eventId: string, roomId: string, client: SupabaseClient): Promise<EventLayoutElement[]> {
+  const { draft } = await readState(client, eventId);
+  if (roomId in draft) return draft[roomId];
+  const live = await listEventLayoutElements(eventId, roomId, client);
+  if (live.length > 0) return live;
+  const { data, error } = await client.from("event_rooms").select("layout_initialized_at").eq("event_id", eventId).eq("room_id", roomId).single();
+  if (error) throw error;
+  return data.layout_initialized_at ? [] : copyRoomStandardToDraft(eventId, roomId, client);
+}
+
 async function roomSeats(client: SupabaseClient, eventId: string, roomId: string): Promise<SnapshotSeat[]> {
   const { data, error } = await client
     .from("event_seat_assignments")
@@ -253,8 +268,8 @@ async function addDraftElement(
 /** Project A §5: sends the organizer's current draft to the venue as a
  * pending proposal, instead of writing it straight into
  * event_layout_elements — the venue must approve it first. Only applies to
- * `full` events; the API route checks seating_mode/self-edit before this is
- * ever reached. Does not clear or lock the draft (spec: no locking — the
+ * `full` events; withCoupleEvent checks seating_mode/self-edit before this
+ * is ever reached (lib/seating/couple-edit.ts). Does not clear or lock the draft (spec: no locking — the
  * organizer can keep editing and send again, producing another independent
  * pending proposal). `seating_confirmed_at` keeps its existing name and
  * shape but now means "last sent at" for this room, reusing the same
@@ -395,7 +410,7 @@ export function coupleSeatingActionsFor(eventId: string): SeatingActions {
     },
     listLayoutElements: async (_eventId, roomId) => {
       await assertRoomBelongsToEvent(client, eventId, roomId);
-      return getOrInitDraft(eventId, roomId, client);
+      return readDraft(eventId, roomId, client);
     },
     initializeFromStandard: async (_eventId, roomId) => {
       await assertRoomBelongsToEvent(client, eventId, roomId);
@@ -480,11 +495,11 @@ export function coupleSeatingActionsFor(eventId: string): SeatingActions {
     },
     approveProposal: async (proposalId: string) => {
       await assertProposalInEvent(client, eventId, proposalId);
-      await approveSeatingProposal(proposalId, null, client);
+      await approveSeatingProposal(proposalId, "couple", null, client);
     },
     rejectProposal: async (proposalId: string, note: string | null) => {
       await assertProposalInEvent(client, eventId, proposalId);
-      await rejectSeatingProposal(proposalId, null, note, client);
+      await rejectSeatingProposal(proposalId, "couple", null, note, client);
     },
     getProposalDiff: async (proposalId: string) => {
       await assertProposalInEvent(client, eventId, proposalId);

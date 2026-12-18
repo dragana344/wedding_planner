@@ -127,7 +127,7 @@ export function EventSeatingPage({
     seatingReadOnly,
     viewOnly,
   });
-  const proposals = useProposals({ ...base, room, tableTypes, refresh });
+  const proposals = useProposals({ ...base, room, tableTypes, refresh, viewOnly });
   const resets = useLayoutResets({
     ...base,
     seating,

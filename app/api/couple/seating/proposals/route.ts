@@ -3,7 +3,7 @@ import { z } from "zod";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { parseInput, roomIdQuery, uuid, ROOM_ID_REQUIRED_ERROR } from "@/lib/api/schemas";
 import { coupleSeatingActionsFor } from "@/lib/couple/seating";
-import { ProposalAlreadyRespondedError } from "@/lib/seating/proposals";
+import { OwnProposalError, ProposalAlreadyRespondedError } from "@/lib/seating/proposals";
 
 // Project A §5: the couple's side of send/approve/reject. Sending stays on
 // the existing /api/couple/seating/confirm route (coupleSeatingActionsFor's
@@ -37,6 +37,7 @@ export const POST = withCoupleEvent(
         await actions.rejectProposal!(body.proposal_id, body.note ?? null);
       }
     } catch (err) {
+      if (err instanceof OwnProposalError) return NextResponse.json({ error: err.message }, { status: 409 });
       // Re-thrown as a plain Error so the wrapper's fallbackError handling
       // surfaces this specific message (it only trusts plain `new Error`,
       // not subclasses — same convention as lib/couple/seating.ts's own

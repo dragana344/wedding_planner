@@ -128,7 +128,7 @@ describe("I3: table types shrinking or going away", () => {
     await coupleSeatingActionsFor(eventId).confirm!(eventId, roomId);
     const [proposal] = await listSeatingProposals(eventId, roomId, admin);
     expect(proposal).toMatchObject({ proposed_by: "couple", status: "pending" });
-    await approveSeatingProposal(proposal.id, "Тест Менаџер", admin);
+    await approveSeatingProposal(proposal.id, "venue", "Тест Менаџер", admin);
     const live = await must(admin.from("event_layout_elements").select("id, table_type_id").eq("event_id", eventId));
     expect(live).toEqual([{ id: tableId, table_type_id: null }]);
   });
@@ -142,7 +142,7 @@ describe("I4: approving a sent proposal hands the room back to the live layout",
     await actions.addElement({ event_id: eventId, room_id: roomId, element_type: "table", table_type_id: type, x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150 });
     await actions.confirm!(eventId, roomId);
     const [proposal] = await listSeatingProposals(eventId, roomId, admin);
-    await approveSeatingProposal(proposal.id, "Тест Менаџер", admin);
+    await approveSeatingProposal(proposal.id, "venue", "Тест Менаџер", admin);
     const staffTable = await liveTable(eventId, type);
     const tables = await must(admin.rpc("event_room_tables", { p_event_id: eventId, p_room_id: roomId }));
     expect((tables as { element_id: string }[]).map((t) => t.element_id)).toContain(staffTable);

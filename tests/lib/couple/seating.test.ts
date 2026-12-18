@@ -218,7 +218,7 @@ describe("lib/couple/seating: coupleSeatingActionsFor", () => {
     expect(stillPrivate).toHaveLength(0);
     const [proposal] = await listSeatingProposals(event!.id, room!.id, admin);
     expect(proposal).toMatchObject({ proposed_by: "couple", status: "pending" });
-    await approveSeatingProposal(proposal.id, "Тест Менаџер", admin);
+    await approveSeatingProposal(proposal.id, "venue", "Тест Менаџер", admin);
 
     const { data: afterConfirm } = await admin
       .from("event_layout_elements")
@@ -250,7 +250,7 @@ describe("lib/couple/seating: coupleSeatingActionsFor", () => {
     await actions.confirm!(event!.id, room!.id);
     const [reProposal] = await listSeatingProposals(event!.id, room!.id, admin);
     expect(reProposal.status).toBe("pending"); // a fresh send, independent of the first (already-approved) one
-    await approveSeatingProposal(reProposal.id, "Тест Менаџер", admin);
+    await approveSeatingProposal(reProposal.id, "venue", "Тест Менаџер", admin);
     const { data: afterReconfirm } = await admin
       .from("event_layout_elements")
       .select("x_cm, y_cm")

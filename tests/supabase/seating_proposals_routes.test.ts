@@ -144,6 +144,39 @@ describe("venue seating proposals route", () => {
     expect(stale!.status).toBe("superseded");
   });
 
+  it("T0.1: neither side can answer its own proposal", async () => {
+    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 3а", event_date: "2027-10-03" }).select("id").single())).id;
+    await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
+    const own = async (proposedBy: "venue" | "couple") =>
+      (await must(admin.from("event_seating_proposals").insert({ event_id: eventId, room_id: roomId, proposed_by: proposedBy, snapshot: { elements: [] } }).select("id").single())).id as string;
+    const couples = await own("couple");
+    const venues = await own("venue");
+
+    for (const action of ["approve", "reject"]) {
+      expect((await couplePost(coupleProposalsPost, { proposal_id: couples, action })).status).toBe(409);
+      expect((await venuePost({ op: action, proposal_id: venues }, managerToken)).status).toBe(409);
+    }
+    const { data: rows } = await admin.from("event_seating_proposals").select("status").eq("event_id", eventId);
+    expect(rows!.map((r) => r.status)).toEqual(["pending", "pending"]);
+    expect(await liveElements()).toEqual([]);
+  });
+
+  it("T0.1: a mini-event, or self-editing switched off, refuses the couple every seating write", async () => {
+    eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 3б", event_date: "2027-10-04" }).select("id").single())).id;
+    await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
+    const attempt = async () => (await couplePost(coupleResetBaseline, { room_id: roomId })).status;
+
+    expect(await attempt()).toBe(200);
+    await must(admin.from("events").update({ seating_self_edit_enabled: false }).eq("id", eventId).select("id"));
+    expect(await attempt()).toBe(403);
+    await must(admin.from("events").update({ seating_self_edit_enabled: null }).eq("id", eventId).select("id"));
+    await must(admin.from("venues").update({ couple_seating_self_edit_enabled: false }).eq("id", venueId).select("id"));
+    expect(await attempt()).toBe(403);
+    await must(admin.from("venues").update({ couple_seating_self_edit_enabled: true }).eq("id", venueId).select("id"));
+    await must(admin.from("events").update({ seating_mode: "mini" }).eq("id", eventId).select("id"));
+    expect(await attempt()).toBe(403);
+  });
+
   it("rejects a proposal with a note, and refuses answering it twice", async () => {
     eventId = (await must(admin.from("events").insert({ venue_id: venueId, couple_names: "Пар 4", event_date: "2027-09-04" }).select("id").single())).id;
     await must(admin.from("event_rooms").insert({ event_id: eventId, room_id: roomId }));
@@ -260,7 +293,7 @@ describe("venue seating proposals route", () => {
 
     // Resolve it, then send a second one: the diff should now compare
     // against that resolved state, not the baseline any more.
-    await venuePost({ op: "approve", proposal_id: sent.id }, managerToken);
+    expect((await couplePost(coupleProposalsPost, { proposal_id: sent.id, action: "approve" })).status).toBe(200);
     await must(admin.from("event_layout_elements").delete().eq("id", tableExtra));
     const sent2 = await (await venuePost({ op: "send", room_id: roomId }, managerToken)).json();
     const diff2 = await (await venueGet({ proposal_id: sent2.id })).json();
