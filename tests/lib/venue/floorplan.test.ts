@@ -134,19 +134,19 @@ describe("floorplan data layer: fixed elements + lock password", () => {
   });
 
   it("has no lock password until staff set one, so no guess opens it (SEC-010)", async () => {
-    expect(await verifyLayoutLockPassword(venueId, "0000", staffClient)).toBe(false);
-    expect(await verifyLayoutLockPassword(venueId, "", staffClient)).toBe(false);
+    expect(await verifyLayoutLockPassword(venueId, "0000", admin)).toBe(false);
+    expect(await verifyLayoutLockPassword(venueId, "", admin)).toBe(false);
   });
 
-  it("sets and changes the lock password (owner-only route, service role — 0107) and staff unlock with it", async () => {
+  it("sets and changes the lock password (owner-only route, service role — 0107) and the server checks it", async () => {
     await expect(setLayoutLockPassword(venueId, "1234", staffClient)).rejects.toThrow();
     await setLayoutLockPassword(venueId, "1234", admin);
-    expect(await verifyLayoutLockPassword(venueId, "1234", staffClient)).toBe(true);
-    expect(await verifyLayoutLockPassword(venueId, "9999", staffClient)).toBe(false);
+    expect(await verifyLayoutLockPassword(venueId, "1234", admin)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "9999", admin)).toBe(false);
 
     await setLayoutLockPassword(venueId, "5678", admin);
-    expect(await verifyLayoutLockPassword(venueId, "1234", staffClient)).toBe(false);
-    expect(await verifyLayoutLockPassword(venueId, "5678", staffClient)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "1234", admin)).toBe(false);
+    expect(await verifyLayoutLockPassword(venueId, "5678", admin)).toBe(true);
   });
 
   it("scopes floor-plan writes to the venue's own hall (0190)", async () => {
@@ -161,12 +161,12 @@ describe("floorplan data layer: fixed elements + lock password", () => {
     await deleteFixedElement(wall.id);
   });
 
-  it("rejects non-staff user access to password functions", async () => {
-    const canVerify = await verifyLayoutLockPassword(venueId, "1234", nonStaffClient);
-    expect(canVerify).toBe(false);
+  it("lets no signed-in user, staff or not, call the password functions (0237: server only)", async () => {
+    await expect(verifyLayoutLockPassword(venueId, "5678", staffClient)).rejects.toMatchObject({ code: "42501" });
+    await expect(verifyLayoutLockPassword(venueId, "5678", nonStaffClient)).rejects.toMatchObject({ code: "42501" });
 
     await expect(setLayoutLockPassword(venueId, "5555", nonStaffClient)).rejects.toThrow();
-    expect(await verifyLayoutLockPassword(venueId, "5678", staffClient)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "5678", admin)).toBe(true);
   });
 
   it("resizes a fixed element", async () => {

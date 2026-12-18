@@ -28,6 +28,11 @@ export async function deleteRoomViaApi(roomId: string, managerToken: string | nu
   return result;
 }
 
+/** Opens the fixed layout for this manager login; the owner needs no PIN. */
+export async function unlockLayoutViaApi(password: string | null, managerToken: string | null): Promise<void> {
+  await post("/api/venue/layout-unlock", "POST", password === null ? {} : { password }, managerToken);
+}
+
 export async function restoreRoomViaApi(roomId: string, managerToken: string | null): Promise<void> {
   await post(`/api/venue/rooms/${roomId}/restore`, "POST", undefined, managerToken);
 }

@@ -21,6 +21,7 @@ const NOT_EXPORTED: Record<string, string> = {
   event_feature_overrides: "platform-admin entitlement records; the note is the admin's own justification, not venue data",
   venue_payments: "the platform's own billing records about the venue (payments the admin recorded); the note is the admin's own text, not venue data",
   venue_managers: "the venue's own account-access configuration (who can elevate to manager), not planning data belonging to a couple or event",
+  venue_login_alerts: "notices waiting to be emailed to the venue's own owner; the old email is cleared once sent",
   venue_manager_elevations: "short-lived session secrets only, like couple_sessions",
 };
 

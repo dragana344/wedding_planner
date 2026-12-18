@@ -5,6 +5,7 @@ import { addRoomElementForVenue, listRoomLayoutElements, numberTables, type Room
 import { getRoomById } from "@/lib/venue/rooms";
 import { recordAroundRoom } from "@/lib/venue/room-layout-history";
 import { requireManagerCaller } from "@/lib/venue/manager-caller";
+import { layoutLockRefusal } from "@/lib/venue/layout-unlock";
 import { recordAudit } from "@/lib/audit";
 import { errorResponse, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR, roomElementCreateBody, uuid } from "@/lib/api/schemas";
@@ -23,6 +24,8 @@ export const POST = withPublic(
         return NextResponse.json({ error: "Просторијата не е пронајдена." }, { status: 404 });
       }
       const { kind, ...input } = body;
+      const locked = kind === "fixed" ? await layoutLockRefusal(request, who.venueId) : null;
+      if (locked) return locked;
       const created = await recordAroundRoom(params.roomId, () =>
         addRoomElementForVenue(who.venueId, kind, { ...input, room_id: params.roomId }, db),
       db);

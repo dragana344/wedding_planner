@@ -9,7 +9,6 @@ const lib = vi.hoisted(() => ({
   addRoomLayoutElement: vi.fn(),
   listFixedElements: vi.fn(),
   listRoomLayoutElements: vi.fn(),
-  verifyLayoutLockPassword: vi.fn(),
 }));
 const presetsLib = vi.hoisted(() => ({
   listRoomPresets: vi.fn(),
@@ -21,6 +20,7 @@ const apiLib = vi.hoisted(() => ({
   addRoomElementViaApi: vi.fn(),
   updateRoomElementViaApi: vi.fn(),
   updateRoomViaApi: vi.fn(),
+  unlockLayoutViaApi: vi.fn(),
   restoreRoomViaApi: vi.fn(),
   createTableTypeViaApi: vi.fn(),
   updateTableTypeViaApi: vi.fn(),
@@ -35,7 +35,7 @@ const historyLib = vi.hoisted(() => ({
   recordAroundRoom: vi.fn((_roomId: string, edit: () => Promise<unknown>) => edit()),
   roomHistoryStepState: vi.fn(),
 }));
-const elevation = vi.hoisted(() => ({ managerName: "Тест Менаџер" as string | null }));
+const elevation = vi.hoisted(() => ({ managerName: "Тест Менаџер" as string | null, isOwner: false }));
 const profileLib = vi.hoisted(() => ({ getVenueLogoUrl: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 const roomsLib = vi.hoisted(() => ({
@@ -54,7 +54,7 @@ vi.mock("@/lib/venue/room-layout-history", () => historyLib);
 vi.mock("@/lib/venue/rooms-client", () => apiLib);
 vi.mock("@/lib/venue/venue-profile", () => profileLib);
 vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
-  useManagerElevation: () => ({ managerName: elevation.managerName, isOwner: false, token: elevation.managerName ? "test-token" : null }),
+  useManagerElevation: () => ({ managerName: elevation.managerName, isOwner: elevation.isOwner, token: elevation.managerName ? "test-token" : null }),
   useManagerToken: () => (elevation.managerName ? "test-token" : null),
 }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
@@ -77,11 +77,12 @@ function el(id: string, extra: Partial<RoomLayoutElement>): RoomLayoutElement {
 beforeEach(() => {
   vi.clearAllMocks();
   elevation.managerName = "Тест Менаџер";
+  elevation.isOwner = false;
   lib.listFixedElements.mockResolvedValue([]);
   lib.listRoomLayoutElements.mockResolvedValue([]);
   lib.addFixedElement.mockResolvedValue({ id: "f1" });
   lib.addRoomLayoutElement.mockResolvedValue({ id: "n1" });
-  lib.verifyLayoutLockPassword.mockResolvedValue(true);
+  apiLib.unlockLayoutViaApi.mockResolvedValue(undefined);
   roomsLib.upsertTableType.mockResolvedValue({ id: "tt3", room_id: "r1", name: "Нова-6", shape: "round", seats: 6, width_cm: 120, length_cm: 120, quantity: 2 });
   roomsLib.listTableTypes.mockResolvedValue([round, rect]);
   roomsLib.updateRoomDetails.mockResolvedValue({ ...room, name: "Нова сала" });
@@ -193,13 +194,13 @@ describe("RoomFloorPlanPage split guards", () => {
 
   describe("unlock and room size", () => {
     it("a wrong password shows the message; the right one swaps the form for the size form; Заклучи swaps back", async () => {
-      lib.verifyLayoutLockPassword.mockResolvedValueOnce(false);
+      apiLib.unlockLayoutViaApi.mockRejectedValueOnce(new Error("Погрешна лозинка."));
       renderPage();
       const code = screen.getByLabelText(/Отклучи фиксен распоред/);
       fireEvent.change(code, { target: { value: "x" } });
       fireEvent.submit(code.closest("form")!);
       expect(await screen.findByText(/Погрешна лозинка/)).toBeInTheDocument();
-      expect(lib.verifyLayoutLockPassword).toHaveBeenCalledWith("v1", "x");
+      expect(apiLib.unlockLayoutViaApi).toHaveBeenCalledWith("x", "test-token");
       fireEvent.submit(code.closest("form")!);
       await screen.findByLabelText("Ширина (м)");
       expect(screen.getByLabelText("Ширина (м)")).toHaveValue(20);

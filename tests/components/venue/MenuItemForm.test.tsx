@@ -6,7 +6,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 // 0190: the dish is saved through the manager routes (menus-client).
 const lib = vi.hoisted(() => ({ addMenuItem: vi.fn(), updateMenuItem: vi.fn(), uploadMenuItemPhoto: vi.fn() }));
-vi.mock("@/lib/venue/menus", async (importOriginal) => ({ ...(await importOriginal<object>()), uploadMenuItemPhoto: lib.uploadMenuItemPhoto }));
+// 0237: its photo too — checked by the server, never written by the browser.
+vi.mock("@/lib/venue/photo-upload-client", () => ({ uploadMenuItemPhotoViaApi: lib.uploadMenuItemPhoto }));
 vi.mock("@/lib/venue/menus-client", () => ({ addMenuItemViaApi: lib.addMenuItem, updateMenuItemViaApi: lib.updateMenuItem }));
 
 import { MenuItemForm } from "@/components/venue/MenuItemForm";
@@ -30,7 +31,7 @@ describe("MenuItemForm", () => {
   it("says the dish is saved when only the photo failed, and a retry adds no duplicate", async () => {
     const onSaved = vi.fn();
     lib.uploadMenuItemPhoto.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce("v1/d1.jpg");
-    const { container } = render(<MenuItemForm venueId="v1" onSaved={onSaved} />);
+    const { container } = render(<MenuItemForm onSaved={onSaved} />);
     fill(container);
 
     fireEvent.click(screen.getByRole("button", { name: "Додади јадење" }));
@@ -47,7 +48,7 @@ describe("MenuItemForm", () => {
   it("adds a dish with its photo in one go", async () => {
     const onSaved = vi.fn();
     lib.uploadMenuItemPhoto.mockResolvedValue("v1/d1.jpg");
-    const { container } = render(<MenuItemForm venueId="v1" onSaved={onSaved} />);
+    const { container } = render(<MenuItemForm onSaved={onSaved} />);
     fill(container);
     fireEvent.click(screen.getByRole("button", { name: "Додади јадење" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));

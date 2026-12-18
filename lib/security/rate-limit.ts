@@ -24,6 +24,8 @@ export const RATE_LIMITS = {
   // Group D 4b: the couple's own password change, per event + IP (the login's lockout counts wrong passwords too).
   couplePasswordChange: { bucket: "couple-password-change", limit: 10, windowSeconds: 600, failClosed: true },
   managerElevation: { bucket: "manager-elevation", limit: 10, windowSeconds: 60, failClosed: true },
+  // The floor plan's PIN, per venue: short enough to guess without a limit.
+  layoutUnlock: { bucket: "layout-unlock", limit: 10, windowSeconds: 600, failClosed: true },
   contactForm: { bucket: "contact-form", limit: 5, windowSeconds: 3600, failClosed: true },
   demoRequest: { bucket: "demo-request", limit: 5, windowSeconds: 3600, failClosed: true },
   // Keyed per invitation + IP. A whole wedding shares the venue's Wi-Fi (one

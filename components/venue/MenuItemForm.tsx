@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { uploadMenuItemPhoto, type MenuItem } from "@/lib/venue/menus";
+import type { MenuItem } from "@/lib/venue/menus";
+import { uploadMenuItemPhotoViaApi } from "@/lib/venue/photo-upload-client";
 import { addMenuItemViaApi, updateMenuItemViaApi } from "@/lib/venue/menus-client";
 import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { AllergenTagEditor } from "@/components/venue/dashboard/AllergenTagEditor";
@@ -14,10 +15,8 @@ import { errorMessage } from "@/lib/venue/user-error";
 const PHOTO_FAILED = "Јадењето е зачувано, но фотографијата не се прикачи. Обидете се повторно или изберете друга фотографија.";
 
 export function MenuItemForm({
-  venueId,
   onSaved,
 }: {
-  venueId: string;
   onSaved: () => void;
 }) {
   // 0190: dishes and prices are a manager action (server routes).
@@ -65,7 +64,7 @@ export function MenuItemForm({
 
       if (photoFile) {
         try {
-          const photoPath = await uploadMenuItemPhoto(venueId, item.id, photoFile);
+          const photoPath = await uploadMenuItemPhotoViaApi(photoFile, managerToken);
           await updateMenuItemViaApi(item.id, { ...fields, photo_path: photoPath }, managerToken);
         } catch {
           throw new Error(PHOTO_FAILED);

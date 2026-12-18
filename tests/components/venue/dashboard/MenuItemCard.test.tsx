@@ -19,14 +19,14 @@ const item = {
 
 describe("MenuItemCard keyboard", () => {
   it("Enter on the photo button opens only the photo, not the edit window", () => {
-    render(<MenuItemCard item={item} venueId="v1" onChanged={() => {}} />);
+    render(<MenuItemCard item={item} onChanged={() => {}} />);
     const photoButton = screen.getByRole("button", { name: "Погледни фотографија на Пиле" });
     fireEvent.keyDown(photoButton, { key: "Enter" });
     expect(screen.queryByRole("button", { name: "Зачувај промени" })).not.toBeInTheDocument();
   });
 
   it("Enter or Space on the row opens the edit window, without scrolling the page", () => {
-    render(<MenuItemCard item={item} venueId="v1" onChanged={() => {}} />);
+    render(<MenuItemCard item={item} onChanged={() => {}} />);
     const row = screen.getAllByRole("button")[0];
     const space = fireEvent.keyDown(row, { key: " " });
     expect(space).toBe(false); // default (page scroll) prevented
@@ -35,7 +35,7 @@ describe("MenuItemCard keyboard", () => {
 
   it("staff without a manager login see the dish but can't open it to edit (0190)", () => {
     elevation.token = null;
-    render(<MenuItemCard item={item} venueId="v1" onChanged={() => {}} />);
+    render(<MenuItemCard item={item} onChanged={() => {}} />);
     fireEvent.click(screen.getByText("Пиле"));
     expect(screen.queryByRole("button", { name: "Зачувај промени" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button")).toHaveLength(1); // only the photo
@@ -43,7 +43,7 @@ describe("MenuItemCard keyboard", () => {
   });
 
   it("closes the photo with a Macedonian-labelled button", () => {
-    render(<MenuItemCard item={item} venueId="v1" onChanged={() => {}} />);
+    render(<MenuItemCard item={item} onChanged={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Погледни фотографија на Пиле" }));
     expect(screen.getByRole("button", { name: "Затвори" })).toBeInTheDocument();
   });

@@ -12,6 +12,7 @@ import {
 import { getRoomById } from "@/lib/venue/rooms";
 import { recordAroundRoom } from "@/lib/venue/room-layout-history";
 import { requireManagerCaller } from "@/lib/venue/manager-caller";
+import { layoutLockRefusal } from "@/lib/venue/layout-unlock";
 import { diffSnapshots } from "@/lib/venue/audit-changes";
 import { recordAudit } from "@/lib/audit";
 import { errorResponse, withPublic } from "@/lib/api/handler";
@@ -32,6 +33,8 @@ export const PATCH = withPublic(
         return NextResponse.json({ error: "Просторијата не е пронајдена." }, { status: 404 });
       }
       const { kind, ...patch } = body;
+      const locked = kind === "fixed" ? await layoutLockRefusal(request, who.venueId) : null;
+      if (locked) return locked;
       const result = await recordAroundRoom(params.roomId, () =>
         updateRoomElementForVenue(who.venueId, params.roomId, params.elementId, kind, patch, db),
       db);
@@ -73,6 +76,8 @@ export const DELETE = withPublic(
       const room = await getRoomById(params.roomId, db);
       if (!room || room.venue_id !== who.venueId) return NextResponse.json({ error: "Елементот не е пронајден." }, { status: 404 });
       if (fixed) {
+        const locked = await layoutLockRefusal(request, who.venueId);
+        if (locked) return locked;
         const gone = await recordAroundRoom(params.roomId, () => deleteFixedElementForVenue(who.venueId, params.roomId, params.elementId, db), db);
         if (!gone) return NextResponse.json({ error: "Елементот не е пронајден." }, { status: 404 });
         await recordAudit({

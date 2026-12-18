@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { deleteRoomChecked, updateRoomForVenue } from "@/lib/venue/rooms";
 import { requireManagerCaller } from "@/lib/venue/manager-caller";
+import { layoutLockRefusal } from "@/lib/venue/layout-unlock";
 import { diffSnapshots } from "@/lib/venue/audit-changes";
 import { recordAudit } from "@/lib/audit";
 import { errorResponse, withPublic } from "@/lib/api/handler";
@@ -15,6 +16,9 @@ export const PATCH = withPublic(
     const who = await requireManagerCaller(request);
     if (who instanceof NextResponse) return who;
     try {
+      const resizes = body.width_cm !== undefined || body.height_cm !== undefined;
+      const locked = resizes ? await layoutLockRefusal(request, who.venueId) : null;
+      if (locked) return locked;
       const result = await updateRoomForVenue(who.venueId, params.roomId, body, createServiceRoleClient());
       if (!result) return NextResponse.json({ error: "Просторијата не е пронајдена." }, { status: 404 });
       const pick = (r: typeof result.before) => ({ name: r.name, address: r.address ?? null, map_url: r.map_url ?? null, width_cm: r.width_cm, height_cm: r.height_cm });

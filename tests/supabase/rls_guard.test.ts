@@ -52,6 +52,8 @@ const SERVICE_ROLE_ONLY_TABLES = [
   "event_notes",
   "contact_submissions",
   "rate_limits",
+  // 0237: emails waiting to tell the owner that the venue login changed.
+  "venue_login_alerts",
   "storage_cleanup_queue",
   "auth_user_deletion_retries",
   "plans",

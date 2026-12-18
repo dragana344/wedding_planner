@@ -44,39 +44,31 @@ afterAll(async () => {
   await admin.from("venues").delete().in("id", [venueA, venueB]);
 });
 
-describe("menu photo updates (SEC-019)", () => {
-  it("lets staff upload and re-upload (upsert) their own venue's photo", async () => {
+describe("menu photo writes (SEC-019, 0237)", () => {
+  // Since 0237 a dish photo goes through the manager route, which checks the
+  // file (menu_photo_route.test.ts): the browser has no write of its own.
+  it("refuses staff an upload, a replacement, a move and a removal in their own folder", async () => {
     const path = `${venueA}/dish.png`;
-    expect((await staff.storage.from("menu-item-photos").upload(path, png(), { upsert: true })).error).toBeNull();
-    expect((await staff.storage.from("menu-item-photos").upload(path, png(), { upsert: true })).error).toBeNull();
-  });
-
-  it("refuses moving an object into another venue's folder", async () => {
-    const from = `${venueA}/move-me.png`;
-    expect((await staff.storage.from("menu-item-photos").upload(from, png())).error).toBeNull();
-
-    const { error } = await staff.storage.from("menu-item-photos").move(from, `${venueB}/planted.png`);
-    expect(error).not.toBeNull();
-
-    const { data } = await admin.storage.from("menu-item-photos").list(venueB);
-    expect(data).toEqual([]);
+    expect((await admin.storage.from("menu-item-photos").upload(path, png(), { upsert: true })).error).toBeNull();
+    expect((await staff.storage.from("menu-item-photos").upload(`${venueA}/new.png`, png())).error).not.toBeNull();
+    expect((await staff.storage.from("menu-item-photos").upload(path, png(), { upsert: true })).error).not.toBeNull();
+    expect((await staff.storage.from("menu-item-photos").move(path, `${venueA}/moved.png`)).error).not.toBeNull();
+    await staff.storage.from("menu-item-photos").remove([path]);
+    const { data } = await admin.storage.from("menu-item-photos").list(venueA);
+    expect(data!.map((f) => f.name)).toEqual(["dish.png"]);
   });
 
   it("refuses the rename at the policy level, not only in the Storage API", async () => {
-    // The Storage API's own move() already checks the destination; this runs
-    // the UPDATE as the signed-in staff role to prove the policy's WITH CHECK.
     const from = `${venueA}/policy-probe.png`;
-    expect((await staff.storage.from("menu-item-photos").upload(from, png())).error).toBeNull();
-
+    expect((await admin.storage.from("menu-item-photos").upload(from, png())).error).toBeNull();
     const db = new Client({ connectionString: process.env.SUPABASE_DB_URL });
     await db.connect();
     try {
       await db.query("begin");
       await db.query("set local role authenticated");
       await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })]);
-      await expect(
-        db.query("update storage.objects set name = $1 where bucket_id = 'menu-item-photos' and name = $2", [`${venueB}/planted.png`, from]),
-      ).rejects.toThrow(/row-level security/);
+      const { rowCount } = await db.query("update storage.objects set name = $1 where bucket_id = 'menu-item-photos' and name = $2", [`${venueB}/planted.png`, from]);
+      expect(rowCount).toBe(0);
     } finally {
       await db.query("rollback");
       await db.end();

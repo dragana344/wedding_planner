@@ -29,6 +29,9 @@ export const roomPatchBody = z.object({
   height_cm: cmPositive.optional(),
 });
 
+/** The floor plan's PIN (POST /api/venue/layout-unlock); the owner sends none. */
+export const layoutUnlockBody = z.object({ password: z.string().max(200).optional() });
+
 /** A table type of a hall (POST .../table-types, PATCH .../table-types/[id]). */
 export const tableTypeBody = z.object({
   name: shortText(NAME_MAX).min(1),

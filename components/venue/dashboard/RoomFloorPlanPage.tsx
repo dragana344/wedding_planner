@@ -1,5 +1,6 @@
 "use client";
 
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -45,6 +46,7 @@ export function RoomFloorPlanPage({
   initialTableTypes: TableType[];
 }) {
   const router = useRouter();
+  const venueReadOnly = useReadOnly();
   const [fixedElements, setFixedElements] = useState(initialFixedElements);
   const [layoutElements, setLayoutElements] = useState(initialLayoutElements);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -53,8 +55,8 @@ export function RoomFloorPlanPage({
   // 0189/0190: every change to the hall's plan goes through a manager route;
   // without a manager login the plan is only shown (and printed). An
   // archived hall (0190) is only shown until it is restored.
-  const { managerName, token: managerToken } = useManagerElevation();
-  const isManager = managerName !== null;
+  const { managerName, isOwner, token: managerToken } = useManagerElevation();
+  const isManager = managerName !== null && !venueReadOnly;
   const isArchived = Boolean(room.archived_at);
   const canEdit = isManager && !isArchived;
 
@@ -82,10 +84,10 @@ export function RoomFloorPlanPage({
   }, [room.id]);
 
   const sizeLock = useRoomSizeLock({
-    venueId,
     roomId: room.id,
     managerToken,
     isManager,
+    isOwner,
     canEdit,
     widthCm,
     heightCm,

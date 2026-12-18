@@ -142,6 +142,7 @@ export {
   roomLayoutStepBody,
   roomCreateBody,
   roomPatchBody,
+  layoutUnlockBody,
   tableTypeBody,
   roomElementCreateBody,
   roomElementPatchBody,

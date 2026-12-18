@@ -252,7 +252,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     // System-set flag timestamp (support reset the password) — no personal content.
     password_reset_notice_at: N,
   },
-  venue_manager_elevations: { token: S, venue_id: N, manager_id: N, manager_name: P, created_at: N, expires_at: N },
+  venue_manager_elevations: { token: S, venue_id: N, manager_id: N, manager_name: P, created_at: N, expires_at: N, layout_unlocked_at: N },
+  venue_login_alerts: { id: N, venue_id: N, user_id: N, kind: N, previous_email: P, changed_at: N, notified_at: N },
   venue_staff: { user_id: P, venue_id: N },
   venues: {
     id: N, name: P, created_at: N, layout_lock_password_hash: S, terms_version: N, terms_accepted_at: N,

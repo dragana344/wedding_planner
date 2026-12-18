@@ -102,11 +102,26 @@ describe("SECURITY DEFINER functions (SEC-006)", () => {
     for (const fn of [
       "public.is_venue_staff_for(uuid)",
       "public.get_event_username(uuid)",
-      "public.verify_venue_layout_password(uuid, text)",
     ]) {
       const { rows } = await db.query(`select has_function_privilege('authenticated', $1, 'EXECUTE') as ok`, [fn]);
       expect(rows[0].ok, fn).toBe(true);
     }
+  });
+
+  it("0237: the floor plan's PIN is checked by the server only, and staff can't read its hash", async () => {
+    const { rows } = await db.query(
+      `select has_function_privilege('authenticated', 'public.verify_venue_layout_password(uuid, text)', 'EXECUTE') as check_pin,
+              has_function_privilege('service_role', 'public.verify_venue_layout_password(uuid, text)', 'EXECUTE') as server,
+              has_column_privilege('authenticated', 'public.venues', 'layout_lock_password_hash', 'SELECT') as hash`,
+    );
+    expect(rows[0]).toEqual({ check_pin: false, server: true, hash: false });
+    // Every other column stays readable (RLS limits the rows); a new column needs its own grant.
+    const { rows: hidden } = await db.query(
+      `select column_name from information_schema.columns
+       where table_schema = 'public' and table_name = 'venues'
+         and not has_column_privilege('authenticated', 'public.venues', column_name, 'SELECT')`,
+    );
+    expect(hidden).toEqual([{ column_name: "layout_lock_password_hash" }]);
   });
 
   it("0189: the floor plan's deletes, undo/redo, plan loading and table replacing are service-role only (manager routes); the space helpers aren't callable by signed-in users", async () => {

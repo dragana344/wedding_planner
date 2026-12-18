@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
 // SEC-028: staff can upload real photos, but Storage itself refuses SVG,
 // HTML and other non-images in the photo buckets.
@@ -9,7 +9,6 @@ const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: 
 const email = `bucket-limits-${Date.now()}@test.local`;
 let userId: string;
 let venueId: string;
-let staff: SupabaseClient;
 
 beforeAll(async () => {
   const { data: venue } = await admin.from("venues").insert({ name: "Bucket Limits Venue" }).select("id").single();
@@ -17,8 +16,6 @@ beforeAll(async () => {
   const { data: user } = await admin.auth.admin.createUser({ email, password: "test-password-123", email_confirm: true });
   userId = user.user!.id;
   await admin.from("venue_staff").insert({ user_id: userId, venue_id: venueId });
-  staff = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
-  await staff.auth.signInWithPassword({ email, password: "test-password-123" });
 });
 
 afterAll(async () => {
@@ -33,12 +30,10 @@ afterAll(async () => {
 const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 
 /**
- * Uploads as the venue would: staff write menu photos directly; showcase
- * photos and the logo go through a one-time signed upload since 0109
- * (lib/venue/photo-upload.ts) — the bucket's limits apply either way.
+ * Uploads as the venue would: a one-time signed upload (lib/venue/photo-upload.ts;
+ * showcase photos and the logo since 0109, dishes since 0237).
  */
 async function upload(bucket: string, path: string, blob: Blob) {
-  if (bucket === "menu-item-photos") return staff.storage.from(bucket).upload(path, blob);
   const { data, error } = await admin.storage.from(bucket).createSignedUploadUrl(path);
   if (error) throw error;
   return createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } })

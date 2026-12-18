@@ -1,21 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { verifyLayoutLockPassword, type FixedElement, type RoomLayoutElement } from "@/lib/venue/floorplan";
-import { updateRoomViaApi } from "@/lib/venue/rooms-client";
+import type { FixedElement, RoomLayoutElement } from "@/lib/venue/floorplan";
+import { unlockLayoutViaApi, updateRoomViaApi } from "@/lib/venue/rooms-client";
 import { errorMessage } from "@/lib/venue/user-error";
 
 /**
  * The manager unlock of the fixed layout and the room size it opens up: the
- * unlock state, the password form, the size form with its checks and the
- * messages under them. `onResized` hands the saved size (cm) back to the page,
+ * unlock state, the password form (the owner only clicks: no password), the
+ * size form with its checks and the messages under them. The server keeps its
+ * own unlock for the manager login and checks it on every change. `onResized` hands the saved size (cm) back to the page,
  * which owns the room's current size.
  */
 export function useRoomSizeLock({
-  venueId,
   roomId,
   managerToken,
   isManager,
+  isOwner,
   canEdit,
   widthCm,
   heightCm,
@@ -25,10 +26,10 @@ export function useRoomSizeLock({
   layoutElements,
   onResized,
 }: {
-  venueId: string;
   roomId: string;
   managerToken: string | null;
   isManager: boolean;
+  isOwner: boolean;
   canEdit: boolean;
   widthCm: number;
   heightCm: number;
@@ -56,12 +57,12 @@ export function useRoomSizeLock({
     e.preventDefault();
     setPasswordError(null);
     if (!isManager) return;
-    const ok = await verifyLayoutLockPassword(venueId, passwordInput);
-    if (ok) {
+    try {
+      await unlockLayoutViaApi(isOwner ? null : passwordInput, managerToken);
       setIsUnlocked(true);
       setPasswordInput("");
-    } else {
-      setPasswordError("Погрешна лозинка. Ако сè уште немате лозинка, поставете ја во Поставки.");
+    } catch (err) {
+      setPasswordError(errorMessage(err, "Распоредот не можеше да се отклучи. Обидете се повторно."));
     }
   }
 
@@ -106,20 +107,23 @@ export function useRoomSizeLock({
     <>
       {!canEdit ? null : !isUnlocked ? (
         <form onSubmit={handleUnlock} className="rp-presets">
-          <div className="ev-field" style={{ flex: "0 1 260px" }}>
-            <label className="lab-s" htmlFor="unlock-password">
-              Отклучи фиксен распоред (ѕидови, столбови, врати)
-            </label>
-            <input
-              id="unlock-password"
-              className="fld"
-              type="password"
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-            />
-          </div>
+          {isOwner ? null : (
+            <div className="ev-field" style={{ flex: "0 1 260px" }}>
+              <label className="lab-s" htmlFor="unlock-password">
+                Отклучи фиксен распоред (ѕидови, столбови, врати)
+              </label>
+              <input
+                id="unlock-password"
+                className="fld"
+                type="password"
+                autoComplete="off"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+              />
+            </div>
+          )}
           <button type="submit" className="btn btn-gold">
-            Отклучи
+            {isOwner ? "Отклучи фиксен распоред (ѕидови, столбови, врати)" : "Отклучи"}
           </button>
         </form>
       ) : (
