@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll, vi } from "vitest";
 import { randomUUID } from "crypto";
 import { createClient } from "@supabase/supabase-js";
-import { venueActionCore, VENUE_DELETION_DELAY_DAYS } from "@/lib/admin/venue-actions-core";
+import { venueActionCore, venueSchemas, VENUE_DELETION_DELAY_DAYS } from "@/lib/admin/venue-actions-core";
 import { runAuthUserDeletionRetries, runScheduledVenueDeletions } from "@/lib/privacy/retention";
 
 // 0172: the admin's "delete venue" schedules the deletion 15 days later; the
@@ -76,9 +76,20 @@ describe("admin: scheduled venue deletion (0172)", () => {
     await expect(venueActionCore.remove({ venueId: v.id, confirmName: v.name }, ctx)).rejects.toThrow("Прво закажете го бришењето.");
     await venueActionCore.scheduleRemoval({ venueId: v.id, confirmName: v.name }, ctx);
     await expect(venueActionCore.remove({ venueId: v.id, confirmName: "погрешно" }, ctx)).rejects.toThrow("Внесете го точното име на локалот.");
-    const r = await venueActionCore.remove({ venueId: v.id, confirmName: v.name }, ctx);
-    expect(r.audit).toMatchObject({ action: "admin_venue_deleted", details: { venue_id: v.id, immediate: true } });
+    // T0.7: the 15 days hold unless one of the allowed reasons is given.
+    await expect(venueActionCore.remove({ venueId: v.id, confirmName: v.name }, ctx)).rejects.toThrow("Рокот од 15 дена не е поминат.");
+    expect((await admin.from("venues").select("id").eq("id", v.id)).data).toHaveLength(1);
+    expect(venueSchemas.remove.safeParse({ venueId: v.id, confirmName: v.name, reason: "zatoa" }).success).toBe(false);
+    const r = await venueActionCore.remove({ venueId: v.id, confirmName: v.name, reason: "test_venue" }, ctx);
+    expect(r.audit).toMatchObject({ action: "admin_venue_deleted", details: { venue_id: v.id, immediate: true, early_reason: "test_venue" } });
     expect((await admin.from("venues").select("id").eq("id", v.id)).data).toEqual([]);
+  });
+
+  it("needs no reason once the scheduled date has passed", async () => {
+    const v = await newVenue("past");
+    await admin.from("venues").update({ deletion_scheduled_for: new Date(Date.now() - 1000).toISOString() }).eq("id", v.id);
+    const r = await venueActionCore.remove({ venueId: v.id, confirmName: v.name }, ctx);
+    expect(r.audit.details).toEqual({ venue_id: v.id, immediate: true });
   });
 
   it("refuses every deletion action on a venue that doesn't exist", async () => {

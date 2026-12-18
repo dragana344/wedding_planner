@@ -34,6 +34,14 @@ describe("PartnerDetailModal", () => {
     expect(screen.queryByRole("link", { name: /Instagram/ })).not.toBeInTheDocument();
   });
 
+  // T0.7
+  it("opens Viber with the partner's number, and leaves out a link that isn't a web address", () => {
+    render(<PartnerDetailModal partner={{ ...partner, viber_phone: "070 123 456", website_url: "javascript:alert(1)", instagram_url: "instagram.com/bend" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("link", { name: /Viber/ })).toHaveAttribute("href", "viber://chat?number=%2B38970123456");
+    expect(screen.queryByRole("link", { name: /Веб-страница/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /Instagram/ })).toHaveAttribute("href", "https://instagram.com/bend");
+  });
+
   it("closes from the × button, the backdrop and Escape, but not from a click inside", async () => {
     const onClose = vi.fn();
     render(<PartnerDetailModal partner={partner} onClose={onClose} />);

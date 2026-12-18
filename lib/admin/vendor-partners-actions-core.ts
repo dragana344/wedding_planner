@@ -2,7 +2,12 @@ import "server-only";
 import { db, revalidatePathSafe } from "@/lib/admin/action-kit";
 import { z } from "zod";
 import type { AdminContext } from "@/lib/admin/guard";
+import { randomUUID } from "crypto";
+import { sniffImageType } from "@/lib/image-type";
 import { VENDOR_PARTNER_CATEGORIES } from "@/lib/vendor-partners/categories";
+import { webLink } from "@/lib/vendor-partners/links";
+import { errorFields, log } from "@/lib/log";
+import { VENDOR_PHOTO_MAX_BYTES, VENDOR_PHOTO_TOO_LARGE, VENDOR_PHOTO_TYPE_ERROR } from "@/lib/vendor-partners/photo-limits";
 
 const revalidateAll = () => {
   revalidatePathSafe("/admin/vendors");
@@ -12,6 +17,34 @@ const revalidateAll = () => {
 
 const NOT_FOUND = "Соработникот не постои.";
 const BUCKET = "vendor-partner-photos";
+const CONTENT_TYPES = { jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif" } as const;
+
+/** Photos the row no longer points to. A failure leaves an unused file behind, never a broken page. */
+async function removeFiles(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  const { error } = await db().storage.from(BUCKET).remove(paths);
+  if (error) log("error", "vendor_photo_remove_failed", errorFields(error));
+}
+
+async function photosOf(vendorId: string): Promise<{ cover_photo_path: string | null; gallery_photo_paths: string[] }> {
+  const { data, error } = await db().from("vendor_partners").select("cover_photo_path, gallery_photo_paths").eq("id", vendorId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error(NOT_FOUND);
+  return data as { cover_photo_path: string | null; gallery_photo_paths: string[] };
+}
+
+/** An optional http(s) link; a bare "www.example.mk" gets https://. */
+const link = z
+  .string()
+  .trim()
+  .max(300, "Линкот е предолг.")
+  .nullable()
+  .transform((v, ctx) => {
+    if (!v) return null;
+    const url = webLink(v);
+    if (!url) ctx.addIssue({ code: "custom", message: "Внесете валиден линк (https://...)." });
+    return url;
+  });
 
 const vendor = {
   category: z.enum(VENDOR_PARTNER_CATEGORIES),
@@ -42,24 +75,9 @@ const vendor = {
     .max(40, "Бројот е предолг.")
     .nullable()
     .transform((v) => v || null),
-  websiteUrl: z
-    .string()
-    .trim()
-    .max(300, "Линкот е предолг.")
-    .nullable()
-    .transform((v) => v || null),
-  instagramUrl: z
-    .string()
-    .trim()
-    .max(300, "Линкот е предолг.")
-    .nullable()
-    .transform((v) => v || null),
-  facebookUrl: z
-    .string()
-    .trim()
-    .max(300, "Линкот е предолг.")
-    .nullable()
-    .transform((v) => v || null),
+  websiteUrl: link,
+  instagramUrl: link,
+  facebookUrl: link,
   isFeatured: z.boolean(),
 };
 
@@ -118,62 +136,50 @@ export const vendorPartnerActionCore = {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async remove(i: z.infer<typeof vendorPartnerSchemas.id>, _ctx: AdminContext) {
-    const { data: row, error: readErr } = await db()
-      .from("vendor_partners")
-      .select("cover_photo_path, gallery_photo_paths")
-      .eq("id", i.vendorId)
-      .maybeSingle();
-    if (readErr) throw readErr;
-    if (!row) throw new Error(NOT_FOUND);
-    const paths = [row.cover_photo_path, ...row.gallery_photo_paths].filter((p): p is string => !!p);
-    if (paths.length > 0) await db().storage.from(BUCKET).remove(paths);
+    const row = await photosOf(i.vendorId);
     const { data, error } = await db().from("vendor_partners").delete().eq("id", i.vendorId).select("id");
     if (error) throw error;
     if (!data || data.length === 0) throw new Error(NOT_FOUND);
+    await removeFiles([row.cover_photo_path, ...row.gallery_photo_paths].filter((p): p is string => !!p));
     revalidateAll();
     return { data: null, audit: { action: "admin_vendor_partner_deleted", targetId: i.vendorId } };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async uploadPhoto(i: z.infer<typeof vendorPartnerSchemas.uploadPhoto>, _ctx: AdminContext) {
-    const extension = i.file.name.split(".").pop() ?? "jpg";
-    const path = `${i.vendorId}/${i.purpose}-${Date.now()}.${extension}`;
+    if (i.file.size > VENDOR_PHOTO_MAX_BYTES) throw new Error(VENDOR_PHOTO_TOO_LARGE);
+    // The type comes from the bytes, not from the file's name or what the browser says.
+    const bytes = new Uint8Array(await i.file.arrayBuffer());
+    const extension = sniffImageType(bytes);
+    if (!extension) throw new Error(VENDOR_PHOTO_TYPE_ERROR);
+    const row = await photosOf(i.vendorId);
+    const path = `${i.vendorId}/${i.purpose}-${randomUUID()}.${extension}`;
     const { error: uploadError } = await db()
       .storage.from(BUCKET)
-      .upload(path, i.file, { upsert: true, cacheControl: "31536000" });
+      .upload(path, bytes, { contentType: CONTENT_TYPES[extension], cacheControl: "31536000" });
     if (uploadError) throw uploadError;
-    if (i.purpose === "cover") {
-      const { error } = await db().from("vendor_partners").update({ cover_photo_path: path }).eq("id", i.vendorId);
-      if (error) throw error;
-    } else {
-      const { data: row, error: readErr } = await db()
-        .from("vendor_partners")
-        .select("gallery_photo_paths")
-        .eq("id", i.vendorId)
-        .maybeSingle();
-      if (readErr) throw readErr;
-      if (!row) throw new Error(NOT_FOUND);
-      const nextPaths = [...row.gallery_photo_paths, path];
-      const { error } = await db().from("vendor_partners").update({ gallery_photo_paths: nextPaths }).eq("id", i.vendorId);
-      if (error) throw error;
+    const { error } = await db()
+      .from("vendor_partners")
+      .update(i.purpose === "cover" ? { cover_photo_path: path } : { gallery_photo_paths: [...row.gallery_photo_paths, path] })
+      .eq("id", i.vendorId);
+    if (error) {
+      await removeFiles([path]);
+      throw error;
     }
+    if (i.purpose === "cover" && row.cover_photo_path) await removeFiles([row.cover_photo_path]);
     revalidateAll();
     return { data: { path }, audit: { action: "admin_vendor_partner_photo_uploaded", targetId: i.vendorId } };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async removeGalleryPhoto(i: z.infer<typeof vendorPartnerSchemas.removeGalleryPhoto>, _ctx: AdminContext) {
-    const { data: row, error: readErr } = await db()
-      .from("vendor_partners")
-      .select("gallery_photo_paths")
-      .eq("id", i.vendorId)
-      .maybeSingle();
-    if (readErr) throw readErr;
-    if (!row) throw new Error(NOT_FOUND);
-    await db().storage.from(BUCKET).remove([i.path]);
-    const nextPaths = row.gallery_photo_paths.filter((p: string) => p !== i.path);
+    const row = await photosOf(i.vendorId);
+    // Only a photo of this partner: the path comes from the browser.
+    if (!i.path.startsWith(`${i.vendorId}/`) || !row.gallery_photo_paths.includes(i.path)) throw new Error("Фотографијата не постои.");
+    const nextPaths = row.gallery_photo_paths.filter((p) => p !== i.path);
     const { error } = await db().from("vendor_partners").update({ gallery_photo_paths: nextPaths }).eq("id", i.vendorId);
     if (error) throw error;
+    await removeFiles([i.path]);
     revalidateAll();
     return { data: null, audit: { action: "admin_vendor_partner_photo_removed", targetId: i.vendorId } };
   },

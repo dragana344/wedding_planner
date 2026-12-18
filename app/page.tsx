@@ -11,6 +11,7 @@ import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { VendorPartnersSection } from "@/components/marketing/VendorPartnersSection";
 import { getPricingCards } from "@/lib/marketing/pricing";
 import { listVendorPartners } from "@/lib/vendor-partners/partners";
+import { errorFields, log } from "@/lib/log";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -276,13 +277,15 @@ function Check() {
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  // Independent reads, made together. Settled and rethrown in the old order
-  // (prices first) so the same error shows if both fail.
-  const [pricingResult, partnersResult] = await Promise.allSettled([getPricingCards(), listVendorPartners()]);
-  if (pricingResult.status === "rejected") throw pricingResult.reason;
-  if (partnersResult.status === "rejected") throw partnersResult.reason;
-  const pricing = pricingResult.value;
-  const vendorPartners = partnersResult.value;
+  // Independent reads, made together. Neither may take the page down: prices
+  // fall back on their own (getPricingCards), the partners to none.
+  const [pricing, vendorPartners] = await Promise.all([
+    getPricingCards(),
+    listVendorPartners({ timeoutMs: 2000 }).catch((err) => {
+      log("error", "landing_partners_failed", errorFields(err));
+      return [];
+    }),
+  ]);
   return (
     <div className={`lp ${montserrat.variable} ${nunito.variable}`}>
       <RecoveryRedirect />

@@ -1,4 +1,5 @@
 import "server-only";
+import { EARLY_DELETION_REASONS } from "@/lib/admin/early-deletion";
 import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { randomBytes } from "crypto";
 import { z } from "zod";
@@ -141,7 +142,7 @@ export const venueSchemas = {
   addPayment: paymentFields.extend({ venueId: uuid }).refine(periodInOrder, PERIOD_ORDER_ERROR),
   updatePayment: paymentFields.extend({ venueId: uuid, paymentId: uuid }).refine(periodInOrder, PERIOD_ORDER_ERROR),
   deletePayment: z.object({ venueId: uuid, paymentId: uuid }),
-  remove: z.object({ venueId: uuid, confirmName: z.string() }),
+  remove: z.object({ venueId: uuid, confirmName: z.string(), reason: z.enum(EARLY_DELETION_REASONS).nullish() }),
   scheduleRemoval: z.object({ venueId: uuid, confirmName: z.string() }),
   cancelRemoval: z.object({ venueId: uuid }),
 };
@@ -434,18 +435,22 @@ export const venueActionCore = {
   },
 
   // "Избриши веднаш": only once a deletion is already scheduled (so the
-  // venue was told), and behind the same typed-name confirmation.
+  // venue was told), and behind the same typed-name confirmation. Before the
+  // scheduled date it also needs one of the allowed reasons, kept in the
+  // audit log.
   async remove(i: z.infer<typeof venueSchemas.remove>, ctx: AdminContext) {
     const venue = await venueForDeletion(i.venueId);
     if (venue.name !== i.confirmName) throw new Error("Внесете го точното име на локалот.");
     if (!venue.deletion_scheduled_for) throw new Error("Прво закажете го бришењето.");
+    const early = new Date(venue.deletion_scheduled_for).getTime() > Date.now();
+    if (early && !i.reason) throw new Error(`Рокот од ${VENUE_DELETION_DELAY_DAYS} дена не е поминат. Изберете причина за бришење пред рокот.`);
     const deleted = await deleteVenueAccount(i.venueId, { actorId: ctx.adminUserId, requestId: ctx.requestId });
     if (!deleted) throw new Error("Локалот не постои.");
     // No top-level venueId: the row is gone by the time this audit entry is
     // written (audit_log has no FK to venues, so this is only a style
     // choice — deleteVenueAccount already wrote its own audit row for the
     // deletion itself; this one records *who* (the admin) asked for it).
-    return { data: null, audit: { action: "admin_venue_deleted", details: { venue_id: i.venueId, immediate: true } } };
+    return { data: null, audit: { action: "admin_venue_deleted", details: { venue_id: i.venueId, immediate: true, ...(early ? { early_reason: i.reason, scheduled_for: venue.deletion_scheduled_for } : {}) } } };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

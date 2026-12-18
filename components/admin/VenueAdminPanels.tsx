@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EARLY_DELETION_LABELS, EARLY_DELETION_REASONS, type EarlyDeletionReason } from "@/lib/admin/early-deletion";
 import { useRouter } from "next/navigation";
 import type { VenueDetail, OverrideRow } from "@/lib/admin/queries";
 import type { FeatureMap } from "@/lib/entitlements/features";
@@ -222,6 +223,7 @@ function DeleteVenuePanel({ venueId, venueName, scheduledFor }: { venueId: strin
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState<EarlyDeletionReason | "">("");
 
   // Guards against a double submit: ConfirmTyped disables its own input and
   // button while `pending`, so a second click can't fire again before the
@@ -249,8 +251,12 @@ function DeleteVenuePanel({ venueId, venueName, scheduledFor }: { venueId: strin
   const schedule = (typed: string) => void run(() => scheduleVenueDeletion({ venueId, confirmName: typed }), refresh);
   const cancel = () => void run(() => cancelVenueDeletion({ venueId }), refresh);
   const removeNow = (typed: string) => {
+    if (!reason) {
+      setError("Изберете причина за бришење пред рокот.");
+      return;
+    }
     if (!window.confirm("Локалот ќе биде избришан веднаш и трајно. Продолжи?")) return;
-    void run(() => deleteVenue({ venueId, confirmName: typed }), () => router.push("/admin/venues"));
+    void run(() => deleteVenue({ venueId, confirmName: typed, reason }), () => router.push("/admin/venues"));
   };
 
   return (
@@ -265,6 +271,25 @@ function DeleteVenuePanel({ venueId, venueName, scheduledFor }: { venueId: strin
             Откажи бришење
           </button>
           <p className="muted">Избриши веднаш, без да се чека закажаниот датум. Ова не може да се врати.</p>
+          <div style={{ marginBottom: 12 }}>
+            <label className="lab-s" htmlFor="early-deletion-reason">
+              Причина за бришење пред рокот
+            </label>
+            <select
+              id="early-deletion-reason"
+              className="fld"
+              value={reason}
+              onChange={(e) => setReason(e.target.value as EarlyDeletionReason | "")}
+              disabled={pending}
+            >
+              <option value="">Изберете причина</option>
+              {EARLY_DELETION_REASONS.map((r) => (
+                <option key={r} value={r}>
+                  {EARLY_DELETION_LABELS[r]}
+                </option>
+              ))}
+            </select>
+          </div>
           <ConfirmTyped expected={venueName} label="Избриши веднаш" onConfirm={removeNow} pending={pending} />
         </>
       ) : (

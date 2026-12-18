@@ -34,12 +34,13 @@ const VENDOR_PARTNER_COLUMNS =
 
 /** Every read for the landing page, the couple dashboard, and the admin
  * screen goes through this one function — there is no second listing path. */
-export async function listVendorPartners(): Promise<VendorPartner[]> {
-  const { data, error } = await createServiceRoleClient()
+export async function listVendorPartners(options: { timeoutMs?: number } = {}): Promise<VendorPartner[]> {
+  const query = createServiceRoleClient()
     .from("vendor_partners")
     .select(VENDOR_PARTNER_COLUMNS)
     .order("is_featured", { ascending: false })
     .order("name");
+  const { data, error } = await (options.timeoutMs ? query.abortSignal(AbortSignal.timeout(options.timeoutMs)) : query);
   if (error) throw error;
   return (data ?? []) as VendorPartner[];
 }

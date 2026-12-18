@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageLightbox } from "@/components/venue/dashboard/ImageLightbox";
 import { internationalPhone } from "@/lib/couple/invite-share";
 import type { VendorPartner } from "@/lib/vendor-partners/partners";
+import { webLink } from "@/lib/vendor-partners/links";
 import { getVendorPartnerPhotoUrl } from "@/lib/vendor-partners/photo-url";
 import { CATEGORY_LABELS } from "./PartnerCard";
 import {
@@ -22,13 +23,18 @@ type Contact = { key: string; label: string; href: string; external: boolean; ic
 
 function contactsOf(partner: VendorPartner): Contact[] {
   const whatsappIntl = internationalPhone(partner.whatsapp_phone);
+  const viberIntl = internationalPhone(partner.viber_phone);
+  // Checked when shown too: older rows were saved before links were checked.
+  const website = webLink(partner.website_url);
+  const instagram = webLink(partner.instagram_url);
+  const facebook = webLink(partner.facebook_url);
   const all: (Contact | null)[] = [
     partner.phone ? { key: "phone", label: `Јави се · ${partner.phone}`, href: `tel:${partner.phone}`, external: false, icon: <PhoneIcon className="pv-btn-ic" /> } : null,
     whatsappIntl ? { key: "whatsapp", label: "WhatsApp", href: `https://wa.me/${whatsappIntl}`, external: true, icon: <ChatIcon className="pv-btn-ic" /> } : null,
-    partner.viber_phone ? { key: "viber", label: "Viber", href: "viber://forward", external: true, icon: <ChatIcon className="pv-btn-ic" /> } : null,
-    partner.website_url ? { key: "web", label: "Веб-страница", href: partner.website_url, external: true, icon: <GlobeIcon className="pv-btn-ic" /> } : null,
-    partner.instagram_url ? { key: "instagram", label: "Instagram", href: partner.instagram_url, external: true, icon: <InstagramIcon className="pv-btn-ic" /> } : null,
-    partner.facebook_url ? { key: "facebook", label: "Facebook", href: partner.facebook_url, external: true, icon: <FacebookIcon className="pv-btn-ic" /> } : null,
+    viberIntl ? { key: "viber", label: "Viber", href: `viber://chat?number=%2B${viberIntl}`, external: false, icon: <ChatIcon className="pv-btn-ic" /> } : null,
+    website ? { key: "web", label: "Веб-страница", href: website, external: true, icon: <GlobeIcon className="pv-btn-ic" /> } : null,
+    instagram ? { key: "instagram", label: "Instagram", href: instagram, external: true, icon: <InstagramIcon className="pv-btn-ic" /> } : null,
+    facebook ? { key: "facebook", label: "Facebook", href: facebook, external: true, icon: <FacebookIcon className="pv-btn-ic" /> } : null,
   ];
   return all.filter((c) => c !== null);
 }

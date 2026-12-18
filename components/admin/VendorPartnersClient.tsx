@@ -10,6 +10,7 @@ import {
   uploadVendorPartnerPhoto,
   removeVendorPartnerGalleryPhoto,
 } from "@/app/admin/(panel)/vendors/actions";
+import { VENDOR_PHOTO_MAX_BYTES, VENDOR_PHOTO_TOO_LARGE } from "@/lib/vendor-partners/photo-limits";
 import { VENDOR_PARTNER_CATEGORIES } from "@/lib/vendor-partners/categories";
 import { CATEGORY_LABELS } from "@/components/vendor-partners/PartnerCard";
 import type { VendorPartner } from "@/lib/vendor-partners/partners";
@@ -175,18 +176,22 @@ function VendorForm({
     else setError(result.error);
   }
 
-  async function uploadCover(e: React.ChangeEvent<HTMLInputElement>) {
+  async function upload(purpose: "cover" | "gallery", e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    // Cleared, so the same file can be picked again after an error.
+    e.target.value = "";
     if (!file || !vendorId) return;
-    const result = await uploadVendorPartnerPhoto({ vendorId, purpose: "cover", file });
-    if (!result.ok) setError(result.error);
-  }
-
-  async function uploadGallery(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !vendorId) return;
-    const result = await uploadVendorPartnerPhoto({ vendorId, purpose: "gallery", file });
-    if (!result.ok) setError(result.error);
+    if (file.size > VENDOR_PHOTO_MAX_BYTES) return setError(VENDOR_PHOTO_TOO_LARGE);
+    setPending(true);
+    setError(null);
+    try {
+      const result = await uploadVendorPartnerPhoto({ vendorId, purpose, file });
+      if (!result.ok) setError(result.error);
+    } catch {
+      setError("Фотографијата не се прикачи. Обидете се повторно.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function removeGalleryPhoto(path: string) {
@@ -281,13 +286,13 @@ function VendorForm({
             <label className="lab-s" htmlFor={`vp-cover-${uid}`}>
               Насловна фотографија {coverPhotoPath ? "(поставена)" : ""}
             </label>
-            <input id={`vp-cover-${uid}`} className="fld" type="file" accept="image/*" onChange={uploadCover} />
+            <input id={`vp-cover-${uid}`} className="fld" type="file" accept="image/*" onChange={(e) => void upload("cover", e)} disabled={pending} />
           </div>
           <div>
             <label className="lab-s" htmlFor={`vp-gallery-${uid}`}>
               Додади фотографија во галеријата ({galleryPhotoPaths.length})
             </label>
-            <input id={`vp-gallery-${uid}`} className="fld" type="file" accept="image/*" onChange={uploadGallery} />
+            <input id={`vp-gallery-${uid}`} className="fld" type="file" accept="image/*" onChange={(e) => void upload("gallery", e)} disabled={pending} />
             {galleryPhotoPaths.map((p) => (
               <button key={p} type="button" className="btn btn-ghost" onClick={() => removeGalleryPhoto(p)}>
                 Отстрани {p.split("/").pop()}

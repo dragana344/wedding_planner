@@ -39,15 +39,12 @@ describe("landing page: results and failures (pinned on the old code)", () => {
     expect(findAll(await settle(Home()), (e) => e.props?.id === "pricing")).toHaveLength(0);
   });
 
-  it("partners failing fails the page with that error", async () => {
+  // T0.7: the page opens without them.
+  it("partners failing leaves the rest of the page as it is", async () => {
     data.partners = new Error("partners down");
-    await expect(settle(Home())).rejects.toThrow("partners down");
-  });
-
-  it("when both fail, the pricing error is the one that shows", async () => {
-    data.pricing = new Error("pricing down");
-    data.partners = new Error("partners down");
-    await expect(settle(Home())).rejects.toThrow("pricing down");
+    const el = await settle(Home());
+    expect(findAll(el, (e) => e.type === VendorPartnersSection)[0].props.vendors).toEqual([]);
+    expect(findAll(el, (e) => e.props?.id === "pricing")).toHaveLength(1);
   });
 
   it("both reads are made on a good request", async () => {
