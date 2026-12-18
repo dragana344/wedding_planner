@@ -6,7 +6,7 @@ import { POST as rsvp } from "@/app/api/invite/[slug]/rsvp/route";
 import { POST as greet } from "@/app/api/invite/[slug]/greetings/route";
 import { POST as startVideo } from "@/app/api/invite/[slug]/greetings/video/route";
 import { POST as identify } from "@/app/api/invite/[slug]/greetings/identify/route";
-import { issueGreetingTicket, readGreetingTicket, getInvitationGreetingState } from "@/lib/couple/invite-greetings";
+import { getInvitationGreetingState, issueGreetingTicket, issueNameGreetingTicket, readGreetingTicket, readNameGreetingTicket } from "@/lib/couple/invite-greetings";
 import { listGreetingsForGuest } from "@/lib/couple/guest-greetings";
 import { listAnswers, resolveAnswer } from "@/lib/couple/rsvp-answers";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
@@ -64,26 +64,36 @@ afterAll(async () => {
 });
 
 describe("greetings from the invitation", () => {
-  it("shared link: a guest who says they are not coming can still send one, tied to their guest entry", async () => {
+  it("shared link: a guest who says they are not coming can still send one; it shows on their card by name", async () => {
     const ticket = await answer("Ана Петрова", "declined");
     expect(ticket.sent).toBe(false);
 
     const res = await call(greet, slug, { ticket: ticket.ticket, message: "Жал ни е, честито!" });
     expect(res.status).toBe(200);
-    const { data: row } = await admin.from("event_greetings").select("event_id, guest_id, first_name, last_name, message").eq("id", (await res.json()).id).single();
-    expect(row).toEqual({ event_id: eventId, guest_id: anaId, first_name: "Ана", last_name: "Петрова", message: "Жал ни е, честито!" });
-
-    // The couple sees it on Ана's card.
+    const { data: row } = await admin.from("event_greetings").select("event_id, guest_id, rsvp_answer_id, first_name, last_name, message").eq("id", (await res.json()).id).single();
+    // T0.6: typed on the shared link, so it belongs to the answer and not to the guest.
+    expect(row).toEqual({ event_id: eventId, guest_id: null, rsvp_answer_id: expect.any(String), first_name: "Ана", last_name: "Петрова", message: "Жал ни е, честито!" });
     expect((await listGreetingsForGuest(eventId, anaId)).map((g) => g.message)).toEqual(["Жал ни е, честито!"]);
+
+    const again = await call(greet, slug, { ticket: ticket.ticket, message: "Уште една" });
+    expect(again.status).toBe(400);
+    expect(await again.json()).toEqual({ error: "Веќе испративте честитка. Ви благодариме!" });
   });
 
-  it("one per guest: a second greeting is refused, and the next RSVP says it was already sent", async () => {
-    const ticket = await answer("Ана Петрова", "confirmed");
-    expect(ticket.sent).toBe(true);
-    const res = await call(greet, slug, { ticket: ticket.ticket, message: "Уште една" });
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Веќе испративте честитка. Ви благодариме!" });
-    // The personal link is the same guest, so it is refused too.
+  it("T0.6: a stranger answering and greeting under a guest's name never blocks the guest, and learns nothing about them", async () => {
+    const body = { full_name: "Ана Петрова", status: "confirmed", party_size: 1 };
+    const listed = await (await call(rsvp, slug, body)).json();
+    const unlisted = await (await call(rsvp, slug, { ...body, full_name: `Непознат Гостин ${stamp}` })).json();
+    for (const reply of [listed, unlisted]) {
+      expect(Object.keys(reply).sort()).toEqual(["greeting", "ok", "remember"]);
+      expect(reply.greeting).toEqual({ ticket: expect.stringMatching(/^a\./), sent: false });
+      expect(reply.greeting.ticket).not.toContain(anaId);
+    }
+    expect((await call(greet, slug, { ticket: listed.greeting.ticket, message: "Лажна" })).status).toBe(200);
+
+    // Ana herself, on her personal link.
+    expect(await getInvitationGreetingState(slug, anaToken)).toMatchObject({ sent: false });
+    expect((await call(greet, slug, { guest_token: anaToken, message: "Од мене" })).status).toBe(200);
     expect((await call(greet, slug, { guest_token: anaToken, message: "И уште" })).status).toBe(400);
   });
 
@@ -153,65 +163,63 @@ describe("greetings from the invitation", () => {
   });
 
   describe("sending one before answering (0152)", () => {
-    it("0179: shared link, a name nobody has creates nothing and asks to answer first; after answering, the greeting is tied to that guest", async () => {
-      const name = `Пред одговор ${stamp}`;
-      const res = await call(identify, slug, { full_name: name });
-      expect(res.status).toBe(400);
-      expect((await res.json()).error).toBe("Не ве најдовме со сигурност на листата. Прво одговорете на поканата погоре — потоа можете да испратите честитка.");
-      const { count: none } = await admin.from("event_guests").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("full_name", name);
-      expect(none).toBe(0);
+    const reply = async (body: Record<string, unknown>) => {
+      const res = await call(identify, slug, body);
+      return { status: res.status, body: await res.json() };
+    };
 
-      // Answering alone does not list them; once the couple adds them, identify finds them (exact name),
-      // and the remember token of their next answer works too.
-      expect((await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 })).status).toBe(200);
-      expect((await call(identify, slug, { full_name: name })).status).toBe(400);
-      const pending = (await listAnswers(eventId)).find((a) => a.fullName === name)!;
-      const created = await resolveAnswer(eventId, pending.id, { kind: "new" }, "couple");
-      const { remember } = await (await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 })).json();
-      const byName = await (await call(identify, slug, { full_name: name })).json();
-      const greetRes = await call(greet, slug, { ticket: byName.ticket, message: "Однапред честитки!" });
-      expect(greetRes.status).toBe(200);
-      const { data: row } = await admin.from("event_greetings").select("guest_id").eq("id", (await greetRes.json()).id).single();
-      expect(row!.guest_id).toBe(created!.id);
-      const byToken = await (await call(identify, slug, { full_name: "Друго Име", remember })).json();
-      expect(readGreetingTicket(eventId, byToken.ticket)).toBe(created!.id);
-      expect(byToken.sent).toBe(true);
-    });
-
-    it("0179: shared link, an unsure name (namesakes or only across scripts) does not unlock a greeting", async () => {
-      const name = `Двојник ${stamp}`;
-      await admin.from("event_guests").insert([{ event_id: eventId, full_name: name }, { event_id: eventId, full_name: name }]);
-      expect((await call(identify, slug, { full_name: name })).status).toBe(400);
-      expect((await call(identify, slug, { full_name: "Ana Petrova" })).status).toBe(400);
-    });
-
-    it("0184: unknown, unsure and a phone with a name that doesn't fit all get the very same answer; a phone with a fitting name unlocks", async () => {
-      const listed = `Со телефон ${stamp}`;
-      await admin.from("event_guests").insert({ event_id: eventId, full_name: listed, phone: "070 987 654" });
+    // T0.6: no enumeration. Listed, unlisted, namesakes, already greeted: one and the same reply.
+    it("shared link: every full name gets the same reply, with no guest in it", async () => {
+      const listed = `Веќе на листата ${stamp}`;
+      const guest = (await admin.from("event_guests").insert({ event_id: eventId, full_name: listed, phone: "070 987 654" }).select("id").single()).data!;
       const twin = `Близнак ${stamp}`;
       await admin.from("event_guests").insert([{ event_id: eventId, full_name: twin }, { event_id: eventId, full_name: twin }]);
-      const reply = async (body: Record<string, unknown>) => {
-        const res = await call(identify, slug, body);
-        return { status: res.status, body: await res.json() };
-      };
-      const unknown = await reply({ full_name: `Никој Таков ${stamp}` });
-      expect(unknown.status).toBe(400);
-      for (const body of [{ full_name: twin }, { full_name: "Ana Petrova" }, { full_name: `Никој Таков ${stamp}`, phone: "070 987 654" }]) {
-        expect(await reply(body), JSON.stringify(body)).toEqual(unknown);
+      for (const name of [listed, twin, "Ана Петрова", `Никој Таков ${stamp}`]) {
+        const { status, body } = await reply({ full_name: name });
+        expect(status, name).toBe(200);
+        expect(body, name).toEqual({ ticket: expect.stringMatching(/^n\./), sent: false });
+        expect(readNameGreetingTicket(eventId, body.ticket)).toBe(name);
+        expect(readGreetingTicket(eventId, body.ticket)).toBeNull();
       }
-      const fits = await reply({ full_name: listed.split(" ")[0], phone: "+389 70 987 654" });
-      expect(fits.status).toBe(200);
-      expect(fits.body.ticket).toEqual(expect.any(String));
+      expect(guest.id).toBeTruthy();
+      const { count } = await admin.from("event_guests").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("full_name", `Никој Таков ${stamp}`);
+      expect(count).toBe(0);
     });
 
-    it("shared link: typing a name the couple already listed reuses that guest instead of creating a duplicate", async () => {
-      const name = `Веќе на листата ${stamp}`;
-      const existing = (await admin.from("event_guests").insert({ event_id: eventId, full_name: name }).select("id").single()).data!;
-      const res = await call(identify, slug, { full_name: name });
-      const { ticket } = await res.json();
-      const greetRes = await call(greet, slug, { ticket, message: "Однапред" });
-      const { data: row } = await admin.from("event_greetings").select("guest_id").eq("id", (await greetRes.json()).id).single();
-      expect(row!.guest_id).toBe(existing.id);
+    it("shared link: the greeting keeps the typed name, is tied to no guest, and doesn't use up the guest's own", async () => {
+      const name = `Иван Иванов${stamp}`;
+      const guest = (await admin.from("event_guests").insert({ event_id: eventId, full_name: name }).select("id, invite_token").single()).data!;
+      const { body } = await reply({ full_name: name });
+      const res = await call(greet, slug, { ticket: body.ticket, message: "Однапред честитки!" });
+      expect(res.status).toBe(200);
+      const { data: row } = await admin.from("event_greetings").select("guest_id, rsvp_answer_id, first_name, last_name").eq("id", (await res.json()).id).single();
+      expect(row).toEqual({ guest_id: null, rsvp_answer_id: null, first_name: "Иван", last_name: `Иванов${stamp}` });
+      expect((await listGreetingsForGuest(eventId, guest.id)).map((g) => g.message)).toEqual(["Однапред честитки!"]);
+      expect((await call(greet, slug, { guest_token: guest.invite_token, message: "Од мојот линк" })).status).toBe(200);
+    });
+
+    it("a browser that already answered continues as that answer, one greeting each", async () => {
+      const name = `Запомнет Гостин${stamp}`;
+      const { remember, greeting } = await (await call(rsvp, slug, { full_name: name, status: "confirmed", party_size: 1 })).json();
+      expect((await call(greet, slug, { ticket: greeting.ticket, message: "Честито!" })).status).toBe(200);
+      const back = await reply({ full_name: name, remember });
+      expect(back.body).toEqual({ ticket: expect.stringMatching(/^a\./), sent: true });
+      expect((await call(greet, slug, { ticket: back.body.ticket, message: "Уште една" })).status).toBe(400);
+      // A forged or foreign token is only a typed name.
+      expect((await reply({ full_name: name, remember: remember.replace(/.$/, (c: string) => (c === "0" ? "1" : "0")) })).body.ticket).toMatch(/^n\./);
+    });
+
+    it("asks for both names", async () => {
+      expect(await reply({ full_name: "Ана" })).toEqual({ status: 400, body: { error: "Внесете име и презиме." } });
+    });
+
+    it("a name ticket works only on its own invitation, for a day, and unchanged", () => {
+      const issued = issueNameGreetingTicket(eventId, "Ана Петрова", Date.parse("2029-01-01T10:00:00Z"));
+      expect(readNameGreetingTicket(eventId, issued, Date.parse("2029-01-02T09:59:00Z"))).toBe("Ана Петрова");
+      expect(readNameGreetingTicket(eventId, issued, Date.parse("2029-01-02T10:01:00Z"))).toBeNull();
+      expect(readNameGreetingTicket(otherEventId, issued, Date.parse("2029-01-01T11:00:00Z"))).toBeNull();
+      const renamed = issued.replace(/^n\.[^.]+/, `n.${Buffer.from("Марко Марков").toString("base64url")}`);
+      expect(readNameGreetingTicket(eventId, renamed, Date.parse("2029-01-01T11:00:00Z"))).toBeNull();
     });
 
     it("personal link never needs identify: its token works the same before or after answering", async () => {

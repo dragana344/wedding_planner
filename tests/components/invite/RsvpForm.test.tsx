@@ -177,6 +177,31 @@ describe("RsvpForm greeting before answering (0152)", () => {
     expect(screen.queryByText(/Сакате да испратите честитка пред да одговорите/)).not.toBeInTheDocument();
   });
 
+  // T0.6: past the answer deadline there is no RSVP form to send them to.
+  it("shared link, answers closed: asks for the name here and still opens the greeting box", async () => {
+    render(<RsvpForm slug="abc123" accentColor="#C9992F" greeting={greeting} phase="closed" />);
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ticket: "n.b.c.d", sent: false }) });
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Марија Марковска" } });
+    fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
+    expect(await screen.findByText(/Испратете честитка/)).toBeInTheDocument();
+  });
+
+  it("the button never stays waiting: a lost connection, a timeout or a server error give it back with a message", async () => {
+    render(<RsvpForm slug="abc123" accentColor="#C9992F" greeting={greeting} />);
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Марија Марковска" } });
+    for (const [fail, message] of [
+      [() => Promise.reject(new TypeError("Failed to fetch")), "Нешто тргна наопаку. Обидете се повторно."],
+      [() => Promise.reject(new DOMException("timed out", "TimeoutError")), "Нешто тргна наопаку. Обидете се повторно."],
+      [() => Promise.resolve({ ok: false, status: 400, json: async () => ({ error: "Внесете име и презиме." }) }), "Внесете име и презиме."],
+    ] as const) {
+      global.fetch = vi.fn(fail) as unknown as typeof fetch;
+      fireEvent.click(screen.getByRole("button", { name: "Продолжи" }));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Продолжи" })).toBeEnabled();
+    }
+    expect((vi.mocked(global.fetch).mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+  });
+
   it("no greeting box at all when the package has it off, or nothing was passed", () => {
     const { rerender } = render(<RsvpForm slug="abc123" accentColor="#C9992F" greeting={{ enabled: false, videoSeconds: 0, sent: false }} />);
     expect(screen.queryByText(/честитка/)).not.toBeInTheDocument();

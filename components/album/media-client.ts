@@ -110,8 +110,13 @@ export class RequestError extends Error {
 }
 
 /** POST JSON; returns the body or throws the server's message. */
-export async function postJson<T>(url: string, body: unknown, fallback = UPLOAD_FAILED): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+export async function postJson<T>(url: string, body: unknown, fallback = UPLOAD_FAILED, timeoutMs?: number): Promise<T> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new RequestError(typeof data.error === "string" ? data.error : fallback, res.status);
   return data as T;

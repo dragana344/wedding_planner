@@ -132,8 +132,8 @@ export interface RsvpRequester {
 
 /**
  * What became of an answer. `guestId` is null while it waits for the couple
- * ("Да се провери"); `remember` is the shared link's token for this browser,
- * set only when the answer was applied to a guest.
+ * ("Да се провери"); `remember` is the shared link's token for this browser: it
+ * names the guest, or the waiting answer (the browser can't tell which).
  */
 export interface RsvpResult {
   eventId: string;
@@ -232,7 +232,8 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
         match: "review", reviewState: "pending", reviewReason: null, before: null, after: null,
       });
       await audit(null, null, true);
-      return { eventId, guestId: null, answerId, remember: null };
+      // Names the answer itself, so the reply looks the same as for a listed name (T0.6).
+      return { eventId, guestId: null, answerId, remember: issueRememberToken(eventId, answerId) };
     }
     target = { guestId: decision.guestId, match: decision.match };
   }

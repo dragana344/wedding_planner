@@ -35,25 +35,21 @@ export const POST = withPublic(
         },
         { ip: clientIp(request), requestId: request.headers.get(REQUEST_ID_HEADER) },
       );
-      // An answer waiting for the couple ("Да се провери", 0179) names no
-      // guest yet: the guest gets the same thank-you, without a "remember
-      // me" token, and a greeting ticket tied to the answer itself (0180) —
-      // the greeting moves to the guest once the couple says who it is.
-      if (!saved.guestId) {
+      if (saved.guestId) await noteNumbersChange(saved.eventId, GUEST_CHANGER);
+      // 0151: the greeting form that follows the answer sends this ticket back.
+      // T0.6: on the shared link it names the answer, never the guest, and the
+      // response is the same whether the typed name was on the list or the
+      // answer waits for the couple ("Да се провери").
+      if (!body.guest_token) {
         return NextResponse.json({
           ok: true,
           ...(saved.answerId ? { greeting: { ticket: issueAnswerGreetingTicket(saved.eventId, saved.answerId), sent: false } } : {}),
+          ...(saved.remember ? { remember: saved.remember } : {}),
         });
       }
-      await noteNumbersChange(saved.eventId, GUEST_CHANGER);
-      // 0151: the greeting form that follows the answer sends this ticket to
-      // say which guest it is from (on the shared link nothing else does).
+      if (!saved.guestId) return NextResponse.json({ ok: true });
       const greeted = await hasGreeted(saved.guestId).catch(() => false);
-      return NextResponse.json({
-        ok: true,
-        greeting: { ticket: issueGreetingTicket(saved.eventId, saved.guestId), sent: greeted },
-        ...(saved.remember ? { remember: saved.remember } : {}),
-      });
+      return NextResponse.json({ ok: true, greeting: { ticket: issueGreetingTicket(saved.eventId, saved.guestId), sent: greeted } });
     } catch (err) {
       return errorResponse(err, RSVP_FAILED_ERROR, request);
     }

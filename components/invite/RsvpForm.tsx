@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Invitee, RsvpAnswer } from "@/lib/couple/rsvp";
 import type { InvitationGreetingState } from "@/lib/couple/invite-greetings";
-import { postJson } from "@/components/album/media-client";
+import { postJson, RequestError } from "@/components/album/media-client";
 import { checkPartyNumbers } from "@/lib/couple/rsvp-answer-view";
 import { isGuestDone, NO_MEAL_OVER_CHILDREN_ERROR } from "@/lib/couple/guest-menus";
 import {
@@ -19,6 +19,8 @@ import { InvitationGreeting } from "./InvitationGreeting";
 
 const IDENTIFY_NAME_FIRST = "Прво внесете го вашето име и презиме во полето погоре.";
 const IDENTIFY_FAILED = "Нешто тргна наопаку. Обидете се повторно.";
+/** A reply that never comes must not leave the button waiting forever. */
+const IDENTIFY_TIMEOUT_MS = 15_000;
 
 const ANSWERS: { value: RsvpAnswer; label: string }[] = [
   { value: "confirmed", label: "Ќе присуствувам" },
@@ -192,12 +194,11 @@ export function RsvpForm({
     setIdentifying(true);
     setIdentifyError(null);
     try {
-      const payload = remembered
-        ? { full_name: name, remember: remembered.token }
-        : { full_name: name, ...(phone.trim() ? { phone: phone.trim() } : {}) };
-      setIdentifyTicket(await postJson<{ ticket: string; sent: boolean }>(`/api/invite/${slug}/greetings/identify`, payload, IDENTIFY_FAILED));
+      const payload = { full_name: name, ...(remembered ? { remember: remembered.token } : {}) };
+      setIdentifyTicket(await postJson<{ ticket: string; sent: boolean }>(`/api/invite/${slug}/greetings/identify`, payload, IDENTIFY_FAILED, IDENTIFY_TIMEOUT_MS));
     } catch (err) {
-      setIdentifyError((err as Error).message || IDENTIFY_FAILED);
+      // Only the server's own words; a lost connection or a timeout gets ours.
+      setIdentifyError(err instanceof RequestError && err.message ? err.message : IDENTIFY_FAILED);
     } finally {
       setIdentifying(false);
     }
@@ -258,7 +259,7 @@ export function RsvpForm({
             className="min-h-11 w-full rounded-lg border px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
             style={{ background: "transparent", borderColor: accentColor, color: accentColor }}
           >
-            {identifying ? "…" : "Продолжи"}
+            {identifying ? "Се отвора..." : "Продолжи"}
           </button>
         </form>
       )

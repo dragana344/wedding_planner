@@ -94,6 +94,7 @@ export function GreetingsClient({ initialGreetings, zip }: { initialGreetings: G
               </strong>
               <span className="s4-greeting-date">{formatDay(g.createdAt)}</span>
               {g.hidden && <span className="badge">Скриена</span>}
+              {!g.guestId && <span className="badge">Името не е потврдено</span>}
             </div>
             <p className="s4-greeting-text">{g.message}</p>
             {g.videoUrl && <video className="s4-greeting-video" src={g.videoUrl} controls preload="none" playsInline />}

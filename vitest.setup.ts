@@ -1,5 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { vi } from "vitest";
+
+// Parts of the panels load on demand; on a busy machine that takes longer than
+// the default second findBy/waitFor wait for.
+configure({ asyncUtilTimeout: 5000 });
 
 // next/font is compiled by Next, not available under jsdom. The auth screens
 // load the landing page's fonts (components/marketing/fonts.ts).

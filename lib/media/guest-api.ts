@@ -120,7 +120,7 @@ export const photoConfirmBody = z.object({
 /** Who sends a greeting from the invitation: a personal link's token, or the RSVP's ticket (0151). */
 const greetingSender = {
   guest_token: z.string().max(64).nullish(),
-  ticket: z.string().max(200).nullish(),
+  ticket: z.string().max(500).nullish(),
 };
 const hasSender = (b: { guest_token?: string | null; ticket?: string | null }) => Boolean(b.guest_token || b.ticket);
 
@@ -135,8 +135,6 @@ export const invitationGreetingVideoBody = z
 /** Shared link, before answering (0152): just a name, to get a greeting ticket. */
 export const invitationGreetingIdentifyBody = z.object({
   full_name: z.string().trim().min(1).max(120),
-  // 0179: the same hints the shared-link RSVP uses to find the guest.
-  phone: z.string().max(50).nullable().optional(),
   remember: z.string().max(200).nullable().optional(),
 });
 

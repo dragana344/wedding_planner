@@ -5,10 +5,8 @@ import { pseudonymize } from "@/lib/security/pseudonym";
 import { getEventFeatures, eventHasFeature } from "@/lib/entitlements/server";
 import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { INVITE_TOKEN_RE } from "@/lib/couple/rsvp";
-import { decideSharedMatch } from "@/lib/couple/rsvp-match";
 import { readRememberToken } from "@/lib/couple/rsvp-remember";
-import { selectAllPages } from "@/lib/list-bound";
-import { createGreeting } from "@/lib/media/greetings";
+import { createGreeting, NAME_REQUIRED_ERROR } from "@/lib/media/greetings";
 import { createVideoUpload } from "@/lib/media/videos";
 import { fitsVideoLength, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
 import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
@@ -16,23 +14,17 @@ import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 // Greetings sent back with the invitation (0151, and 0152's "before
 // answering" relaxation): a guest can send the couple a message and a video
 // whether or not they've answered the RSVP yet, and whatever they answer.
-// Each greeting belongs to a guest on the list, one per guest:
-//   * on a personal link the `?g=` token names the guest, so nothing else is
-//     needed — identify() below is for the shared link only;
-//   * on the shared link, either a real RSVP answer or just typing a name
-//     through identifyGreetingSenderByName (the RSVP's matching, sure
-//     matches only — 0179) names a guest, and the response carries a
-//     signed ticket naming them, valid for a day;
-//   * an answer that waits for the couple ("Да се провери", 0180) names no
-//     guest yet: its ticket names the answer instead, the greeting is kept
-//     with that answer and moves to the guest the couple picks
-//     (attachAnswerGreeting in lib/couple/rsvp-answers.ts).
+//   * On a personal link the `?g=` token names the guest: the greeting is
+//     theirs, one per guest.
+//   * On the shared link anyone can type any name, so a greeting is never
+//     tied to a guest and never counts as theirs (T0.6, 2026-12-18). It belongs to the
+//     RSVP answer this browser sent (one per answer; attachAnswerGreeting in
+//     lib/couple/rsvp-answers.ts moves it to the guest the couple picks), or,
+//     before any answer, only carries the typed name. The responses are the
+//     same for every name, so they never tell who is on the list.
 
 export const GREETING_ALREADY_SENT_ERROR = "Веќе испративте честитка. Ви благодариме!";
 export const GREETING_ANSWER_FIRST_ERROR = "Прво одговорете на поканата, па испратете честитка.";
-/** Identify could not tell for sure who the guest is: the RSVP answer sorts it out. */
-export const GREETING_IDENTIFY_ANSWER_FIRST_ERROR = "Не ве најдовме со сигурност на листата. Прво одговорете на поканата погоре — потоа можете да испратите честитка.";
-
 const TICKET_SECONDS = 24 * 60 * 60;
 
 export type GreetingSender = { guestToken?: string | null; ticket?: string | null };
@@ -64,6 +56,23 @@ export function readAnswerGreetingTicket(eventId: string, ticket: string, now = 
   const expected = Buffer.from(ticketSignature(eventId, `a.${answerId}.${expires}`));
   const given = Buffer.from(signature);
   return given.length === expected.length && timingSafeEqual(given, expected) ? answerId : null;
+}
+
+/** A ticket that only carries the name typed on the shared link: "n.<name>.<expiry>.<signature>". */
+export function issueNameGreetingTicket(eventId: string, fullName: string, now = Date.now()): string {
+  const body = `n.${Buffer.from(fullName, "utf8").toString("base64url")}.${Math.floor(now / 1000) + TICKET_SECONDS}`;
+  return `${body}.${ticketSignature(eventId, body)}`;
+}
+
+/** The name in a name ticket, or null (malformed, expired, another event, or another kind of ticket). */
+export function readNameGreetingTicket(eventId: string, ticket: string, now = Date.now()): string | null {
+  const match = /^n\.([A-Za-z0-9_-]{1,800})\.(\d{1,12})\.([0-9a-f]{64})$/.exec(ticket);
+  if (!match) return null;
+  const [, name, expires, signature] = match;
+  if (Number(expires) * 1000 < now) return null;
+  const expected = Buffer.from(ticketSignature(eventId, `n.${name}.${expires}`));
+  const given = Buffer.from(signature);
+  return given.length === expected.length && timingSafeEqual(given, expected) ? Buffer.from(name, "base64url").toString("utf8") : null;
 }
 
 /** The guest a ticket names, or null when it is malformed, expired or for another event. */
@@ -104,16 +113,18 @@ export async function answerHasGreeting(answerId: string): Promise<boolean> {
   return (count ?? 0) > 0;
 }
 
-/** Who a greeting is from: a guest, or (0180) an answer still waiting for the couple. */
+/** Who a greeting is from: a guest, an answer sent on the shared link, or only a typed name (neither id). */
 type Sender = { eventId: string; guestId: string | null; answerId: string | null; fullName: string };
 
-function senderHasGreeted(sender: Sender): Promise<boolean> {
-  return sender.guestId ? hasGreeted(sender.guestId) : answerHasGreeting(sender.answerId!);
+async function senderHasGreeted(sender: Sender): Promise<boolean> {
+  if (sender.guestId) return hasGreeted(sender.guestId);
+  return sender.answerId ? answerHasGreeting(sender.answerId) : false;
 }
 
 /**
- * The sender behind an answer ticket: once the couple applied the answer to
- * a guest, that guest; while it waits (or was ignored), the answer itself.
+ * The sender behind an answer ticket: once the couple themselves said whose
+ * the answer is, that guest; otherwise the answer itself, also when a typed
+ * name or phone matched a guest on its own (review_state "none").
  */
 async function answerSender(eventId: string, answerId: string): Promise<Sender | null> {
   const client = createServiceRoleClient();
@@ -149,6 +160,8 @@ export async function resolveGreetingSender(slug: string, who: GreetingSender): 
   } else if (who.ticket) {
     const answerId = readAnswerGreetingTicket(eventId, who.ticket);
     if (answerId) return answerSender(eventId, answerId);
+    const typedName = readNameGreetingTicket(eventId, who.ticket);
+    if (typedName) return { eventId, guestId: null, answerId: null, fullName: typedName };
     const guestId = readGreetingTicket(eventId, who.ticket);
     if (!guestId) return null;
     query = query.eq("id", guestId);
@@ -207,44 +220,44 @@ export async function sendInvitationGreeting(
 }
 
 /**
- * The shared link's way to unlock the greeting box before answering. Uses
- * the RSVP's own matching (0179, `decideSharedMatch`) but only its sure
- * answers: the guest this browser remembers, the one guest with the typed
- * phone whose name also fits, or the one guest with exactly this name.
- * Anything else — a name nobody has, namesakes, a match only across
- * scripts, a phone with a name that doesn't fit — creates nothing and gets
- * the very same "answer the invitation first" error, so the box never tells
- * whether a name or phone is on the list (the answer then finds the guest,
- * or goes to the couple to check). Returns null for a blank
- * name, an unknown invitation, or an event without greetings — none of
- * which depend on the list.
+ * The shared link's way to open the greeting box before answering. A browser
+ * that already answered (its signed `remember` token) continues as that
+ * answer; anyone else only gets their typed name back in a ticket. The guest
+ * list is never looked at for the name. Returns null for a blank name, an
+ * unknown invitation, or an event without greetings.
  */
-export async function identifyGreetingSenderByName(
+export async function identifyGreetingSender(
   slug: string,
-  who: { fullName: string; phone?: string | null; remember?: string | null },
+  who: { fullName: string; remember?: string | null },
 ): Promise<{ ticket: string; sent: boolean } | null> {
-  const name = who.fullName.trim();
+  const name = who.fullName.trim().replace(/\s+/g, " ");
   if (!name) return null;
-  const client = createServiceRoleClient();
-  const { data: invitation, error } = await client.from("event_invitations").select("event_id").eq("public_slug", slug).maybeSingle();
+  const { data: invitation, error } = await lookupInvitationEvent(slug);
   if (error) throw error;
   if (!invitation) return null;
   const eventId = invitation.event_id as string;
+  if (!(await getGreetingOptions(eventId)).enabled) return null;
 
-  const options = await getGreetingOptions(eventId);
-  if (!options.enabled) return null;
+  const answerId = await rememberedAnswerId(eventId, readRememberToken(eventId, who.remember));
+  if (answerId) return { ticket: issueAnswerGreetingTicket(eventId, answerId), sent: await answerHasGreeting(answerId) };
+  if (!name.includes(" ")) throw new Error(NAME_REQUIRED_ERROR);
+  return { ticket: issueNameGreetingTicket(eventId, name), sent: false };
+}
 
-  const guests = await selectAllPages(
-    (from, to) => client.from("event_guests").select("id, full_name, phone").eq("event_id", eventId).order("id").range(from, to),
-    "event_guests (greeting identify)",
-  );
-  const decision = decideSharedMatch(guests, {
-    fullName: name,
-    phone: who.phone,
-    rememberedGuestId: readRememberToken(eventId, who.remember),
-  });
-  if (decision.kind !== "apply") throw new Error(GREETING_IDENTIFY_ANSWER_FIRST_ERROR);
-  return { ticket: issueGreetingTicket(eventId, decision.guestId), sent: await hasGreeted(decision.guestId) };
+/** The shared-link answer a remember token stands for: that answer, or its guest's latest one. */
+async function rememberedAnswerId(eventId: string, rememberedId: string | null): Promise<string | null> {
+  if (!rememberedId) return null;
+  const { data, error } = await createServiceRoleClient()
+    .from("event_rsvp_answers")
+    .select("id")
+    .eq("event_id", eventId)
+    .eq("source", "shared")
+    .or(`id.eq.${rememberedId},guest_id.eq.${rememberedId}`)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ id: string }>();
+  if (error) throw error;
+  return data?.id ?? null;
 }
 
 /** What the invitation page shows: the event's options, and whether this personal-link guest already sent one. */
