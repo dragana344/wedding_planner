@@ -84,4 +84,24 @@ describe("couple access phase in proxy.ts", () => {
     const res = await proxy(req("/couple/budget"));
     expect(new URL(res.headers.get("location")!).search).toBe("");
   });
+
+  // T0.4: dropped for every path, not only the ones the couple's gate covers.
+  it("never forwards a browser's own x-couple headers, on any path or host", async () => {
+    const forged = {
+      "x-couple-event-id": "e-forged",
+      "x-couple-organizer-id": "22222222-2222-4222-8222-222222222222",
+      "x-couple-access-phase": "active",
+      "x-couple-venue-read-only": "0",
+    };
+    for (const [path, host] of [["/", "localhost:3000"], ["/api/health", "localhost:3000"], ["/invite/x", "localhost:3000"], ["/couple/login", "localhost:3000"], ["/api/contact", "localhost:3000"]]) {
+      const res = await proxy(req(path, { ...forged, host, cookie: "" }));
+      for (const name of Object.keys(forged)) expect(res.headers.get(`x-middleware-request-${name}`), `${path} ${name}`).toBeNull();
+      expect(res.headers.get("x-middleware-override-headers"), path).not.toContain("x-couple-");
+    }
+  });
+
+  it("gates the exact path /api/couple too", async () => {
+    sessions.checkCoupleSession.mockResolvedValue(null);
+    expect((await proxy(req("/api/couple", { "x-couple-event-id": "e1" }))).status).toBe(401);
+  });
 });

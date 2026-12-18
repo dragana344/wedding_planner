@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
@@ -10,7 +9,6 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 // gets a clear message instead of a silent redirect loop. The real gate is
 // checkAdmin/requireAdmin, which re-checks the role with the Auth server.
 export function AdminLogin() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +32,9 @@ export function AdminLogin() {
         setError("Оваа сметка нема админ пристап.");
         return;
       }
-      router.push("/admin");
+      // A full load: a client-side move right after signing in can run ahead of the session cookie.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/admin";
     } catch {
       setError("Акцијата не успеа.");
     } finally {

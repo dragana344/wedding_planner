@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
-const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+let locationHref = "";
 const auth = {
   signInWithPassword: vi.fn(),
   signOut: vi.fn(async () => ({ error: null })),
@@ -21,6 +20,19 @@ function signIn() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  locationHref = "";
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: {
+      origin: "http://admin.localhost:3000",
+      get href() {
+        return locationHref;
+      },
+      set href(value: string) {
+        locationHref = value;
+      },
+    },
+  });
 });
 
 describe("AdminLogin", () => {
@@ -31,15 +43,16 @@ describe("AdminLogin", () => {
     signIn();
     expect(await screen.findByText("Оваа сметка нема админ пристап.")).toBeInTheDocument();
     expect(auth.signOut).toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
+    expect(locationHref).toBe("");
   });
 
-  it("opens the panel for an admin on the password alone", async () => {
+  // T0.4: a full load, so the panel never opens ahead of the session cookie.
+  it("opens the panel for an admin with a full page load", async () => {
     auth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
     auth.getUser.mockResolvedValue({ data: { user: { app_metadata: { role: "platform_admin" } } }, error: null });
     render(<AdminLogin />);
     signIn();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin"));
+    await waitFor(() => expect(locationHref).toBe("/admin"));
   });
 
   it("shows an error and stays on the form when the password is wrong", async () => {
@@ -47,7 +60,7 @@ describe("AdminLogin", () => {
     render(<AdminLogin />);
     signIn();
     expect(await screen.findByText("Неточна е-пошта или лозинка.")).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
+    expect(locationHref).toBe("");
   });
 
   it("offers a forgot-password link that sends a reset email and can be backed out of", async () => {

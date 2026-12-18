@@ -128,4 +128,15 @@ describe("admin subdomain routing", () => {
       expect(res.headers.get("set-cookie")).toBeNull();
     });
   });
+
+  // T0.4: the emailed reset link of an admin comes back to the admin host.
+  it("serves the password-reset pages on the admin host as they are", async () => {
+    for (const path of ["/reset-password", "/auth/confirm?token_hash=x&type=recovery", "/auth/link-expired"]) {
+      const res = await proxy(req(path, "admin.localhost:3000"));
+      expect(res.headers.get("x-middleware-rewrite"), path).toBeNull();
+      expect(res.headers.get("x-middleware-next"), path).toBe("1");
+    }
+    const other = await proxy(req("/reset-password/x", "admin.localhost:3000"));
+    expect(other.headers.get("x-middleware-rewrite")).toBe("http://admin.localhost:3000/admin/reset-password/x");
+  });
 });

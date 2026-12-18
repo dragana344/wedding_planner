@@ -19,7 +19,7 @@ Set these in the production project (Supabase → Authentication). Local develop
 | Custom SMTP | Emails → SMTP | Resend ([EMAIL.md](EMAIL.md)) | Mailpit (local) |
 | Email templates | Emails → Templates | Paste `supabase/templates/*.html` + subjects from `config.toml` | Same files |
 | Rate limits | Rate Limits | Emails sent/hour: 100 (after custom SMTP); sign-ups & sign-ins: defaults; token refresh: default | defaults |
-| MFA | Multi-Factor | TOTP enabled (SEC-016, when built) | — |
+| MFA | Multi-Factor | **TOTP enabled** (enroll and verify): the admin panel needs it ([ADMIN.md](ADMIN.md)) | — |
 
 The app enforces the same password minimum in the forms (`minLength={10}` on password reset) and for couple passwords in the database (migration 0034).
 
@@ -32,8 +32,10 @@ There is no public signup. `/signup` is a "request a demo" form that lands in th
 1. `/login` → "Заборавена лозинка" calls `resetPasswordForEmail(email, { redirectTo: <origin>/reset-password })`.
 2. The email (template `recovery.html`) links to Supabase's verify endpoint, which redirects to the Site URL / redirect URL with a recovery token.
 3. `components/RecoveryRedirect.tsx` catches the `PASSWORD_RECOVERY` event wherever the link lands and forwards to `/reset-password`.
-4. `/reset-password` sets the new password (min 10), then signs out every other session of that user (`signOut({ scope: "others" })`, SEC-017) and continues to `/venue`.
+4. `/reset-password` sets the new password (min 10) through a Server Action (`app/reset-password/actions.ts`), then signs out every other session of that user (`signOut({ scope: "others" })`, SEC-017) and continues to `/venue`. Only a session opened from the emailed link within the last hour may do it (the token's `amr` claim, `lib/auth/recovery.ts`): an employee signed in with the venue's shared password gets a message instead of the form.
 5. Recovery links are single-use and expire (Supabase default 1 hour; OTP expiry under Email settings).
+
+**The shared login and its limit.** A signed-in employee's session can still call Supabase Auth's own "update user" endpoint directly, past our pages. That cannot be blocked while the staff share the owner's account; it is caught instead: a trigger on `auth.users` (0237) records every change of a venue login's password or email, and `lib/venue/login-alerts.ts` emails the owner (the login address, the previous one after an email change, and the venue's contact email) on the panel's next page load or from the daily cron. Closing it fully needs a personal account for the owner and tablet sessions of our own.
 
 **Checklist to run on staging and production after every auth/SMTP change:**
 

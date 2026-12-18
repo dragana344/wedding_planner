@@ -11,7 +11,9 @@ const TYPES: readonly EmailOtpType[] = ["recovery", "signup", "email", "invite",
 export async function GET(request: NextRequest) {
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
   const type = request.nextUrl.searchParams.get("type") as EmailOtpType | null;
-  const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
+  // Relative, so the reader stays on the host the link opened (the main site or
+  // admin.<domain>): the session's cookies are set there.
+  const to = (path: string) => new NextResponse(null, { status: 307, headers: { Location: path } });
 
   if (!tokenHash || !type || !TYPES.includes(type)) return to("/auth/link-expired");
 

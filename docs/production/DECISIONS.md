@@ -156,3 +156,11 @@ The notes page had its own two-pane editor (list beside an autosaving editor; on
 
 ## 2026-11-29 — Couple pages on a laptop follow the Буџет layout
 Content on the left and a 360px side card on the right. Покана: design, message and photo on the left, preview and share link on the right. Агенда and Поддршка: the form moves to the side card. Чеклиста: title on its own line, date and actions beneath, so they no longer overlap. Under 1100px everything stacks.
+
+## 2026-12-19: two-factor sign-in is back for admins
+
+The plan of 2026-12-18 (T0.4) asks for a second step for the platform admins, which replaces the 2026-10-06 decision for them only: venue staff and password reset for venues stay email and password. Every admin page, read and action needs an `aal2` session; the first sign-in sets up the authenticator app. `ADMIN_MFA_REQUIRED=0` is the way back in if TOTP is ever off for the whole Supabase project. See [ADMIN.md](ADMIN.md).
+
+## 2026-12-19: the venue's shared password (option A)
+
+Staff sign in with the owner's account, so `/reset-password` now works only from the emailed link, changing the password in Поставки signs the other devices out, and any change of the login is emailed to the owner (0237). The session itself can still change the password straight against Supabase Auth; a personal owner account with separate tablet sessions (option B) would close that and is not built. See [AUTH.md](AUTH.md).

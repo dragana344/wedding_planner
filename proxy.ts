@@ -10,6 +10,19 @@ import { REQUEST_ID_HEADER } from "@/lib/log";
 import { safeEqual } from "@/lib/security/safe-equal";
 
 const UNGATED_COUPLE_PATHS = new Set(["/couple/login", "/api/couple/login"]);
+/**
+ * Who the couple's request is for. Only gateCouple sets these; proxy() drops
+ * any the browser sent before it looks at the path, so no route can be handed
+ * a forged one.
+ */
+const COUPLE_IDENTITY_HEADERS = ["x-couple-event-id", COUPLE_ORGANIZER_ID_HEADER, COUPLE_ACCESS_PHASE_HEADER, COUPLE_VENUE_READ_ONLY_HEADER];
+
+/**
+ * The account pages the admin host shares with the main site: a password
+ * reset asked for at admin.<domain> is finished there, where its cookies are.
+ */
+const ADMIN_HOST_SHARED_PATHS = new Set(["/reset-password", "/auth/confirm", "/auth/link-expired"]);
+
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
@@ -37,10 +50,6 @@ async function gateCouple(request: NextRequest, requestId: string): Promise<Next
   const token = request.cookies.get("couple_session")?.value;
 
   const headers = new Headers(request.headers);
-  headers.delete("x-couple-event-id");
-  headers.delete(COUPLE_ORGANIZER_ID_HEADER);
-  headers.delete(COUPLE_ACCESS_PHASE_HEADER);
-  headers.delete(COUPLE_VENUE_READ_ONLY_HEADER);
   headers.set(REQUEST_ID_HEADER, requestId);
 
   if (UNGATED_COUPLE_PATHS.has(pathname)) {
@@ -135,6 +144,7 @@ function requestHost(request: NextRequest): string | null {
 }
 
 export async function proxy(request: NextRequest, event?: NextFetchEvent) {
+  for (const name of COUPLE_IDENTITY_HEADERS) request.headers.delete(name);
   const requestId = crypto.randomUUID();
   const { pathname } = request.nextUrl;
 
@@ -170,7 +180,7 @@ export async function proxy(request: NextRequest, event?: NextFetchEvent) {
     // (refreshSupabaseSession): without it the admin is logged out at the
     // first access-token expiry. No redirect for a signed-out request —
     // requireAdmin() on every page and action is the gate.
-    const targetPathname = pathname === "/admin" || pathname.startsWith("/admin/") ? pathname : `/admin${pathname === "/" ? "" : pathname}`;
+    const targetPathname = pathname === "/admin" || pathname.startsWith("/admin/") || ADMIN_HOST_SHARED_PATHS.has(pathname) ? pathname : `/admin${pathname === "/" ? "" : pathname}`;
     const adminHost = requestHost(request)!;
     const forward = () => {
       // Rebuilt after a refresh, so the forwarded cookie header is current.
@@ -275,7 +285,7 @@ async function route(request: NextRequest, requestId: string): Promise<NextRespo
 
   if (pathname.startsWith("/api/") && isCrossOriginMutation(request)) {
     response = NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  } else if (pathname === "/couple" || pathname.startsWith("/couple/") || pathname.startsWith("/api/couple/")) {
+  } else if (pathname === "/couple" || pathname.startsWith("/couple/") || pathname === "/api/couple" || pathname.startsWith("/api/couple/")) {
     response = await gateCouple(request, requestId);
   } else if (pathname === "/venue" || pathname.startsWith("/venue/") || pathname.startsWith("/api/venue/")) {
     response = await refreshVenueSession(request, requestId);
