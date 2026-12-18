@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import { calls, data, names, resetWorld, run, settle } from "./world";
 
+vi.mock("@/lib/venue/login-alerts", () => ({ sendLoginAlertsAfterResponse: () => {} }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`NEXT_REDIRECT:${to}`);

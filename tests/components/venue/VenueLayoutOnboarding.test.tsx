@@ -16,6 +16,7 @@ const supabase = {
   }),
 };
 
+vi.mock("@/lib/venue/login-alerts", () => ({ sendLoginAlertsAfterResponse: () => {} }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabaseClient: async () => supabase }));
 vi.mock("@/lib/venue/venue-access", () => ({
   getVenueAccess: async () => access,

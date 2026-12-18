@@ -15,6 +15,7 @@ import { countVenueUnreadCoupleTickets } from "@/lib/support/venue-couple-ticket
 import { errorFields, log } from "@/lib/log";
 import { onboardingStep, termsUpdatePending, venueOwnerName } from "@/lib/venue/onboarding";
 import { LEGAL_VERSION } from "@/lib/legal/facts";
+import { sendLoginAlertsAfterResponse } from "@/lib/venue/login-alerts";
 import { FirstLoginPassword } from "@/components/venue/onboarding/FirstLoginPassword";
 import { TermsAcceptance } from "@/components/venue/onboarding/TermsAcceptance";
 import "./panel.css";
@@ -137,6 +138,8 @@ export default async function VenueLayout({ children }: { children: React.ReactN
     ),
   ]);
   const { lockedFeatures, brand } = panel;
+  // T0.3: a changed sign-in password or email, however it was changed, is emailed to the owner.
+  sendLoginAlertsAfterResponse(venueId);
 
   return (
     <PanelShell

@@ -138,6 +138,8 @@ export const PATCH = withPublic(
     if (body.field === "account_password") {
       const { error } = await supabase.auth.updateUser({ password: body.password });
       if (error) return NextResponse.json({ error: accountErrorMessage(error) }, { status: 400 });
+      // SEC-017: a password change ends the sessions on other devices.
+      await supabase.auth.signOut({ scope: "others" });
       await audit("venue_account_password_updated");
       return NextResponse.json({ ok: true });
     }

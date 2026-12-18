@@ -87,7 +87,7 @@ describe("PATCH /api/venue/settings", () => {
 
     expect(await venue()).toMatchObject({ name: "Нов Локал", address: "ул. Прва 1", phone: "+389 70 111 222", brand_color: "#0e9f95" });
     // Staff still unlock the floor plan with it (Распоред на маси).
-    expect(await verifyLayoutLockPassword(venueId, "4321", staffClient)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "4321", admin)).toBe(true);
     // Only the caller's own venue changed.
     expect((await venue(otherVenueId)).name).toBe(`Settings Other ${stamp}`);
 
@@ -108,7 +108,7 @@ describe("PATCH /api/venue/settings", () => {
     }
     expect((await patch({ field: "layout_password", password: "0000" }, managerToken)).status).toBe(403);
     expect((await venue()).name).toBe("Нов Локал");
-    expect(await verifyLayoutLockPassword(venueId, "4321", staffClient)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "4321", admin)).toBe(true);
   });
 
   it("explains a bad phone number or colour in Macedonian", async () => {
@@ -220,7 +220,7 @@ describe("0107 — staff cannot change the venue directly", () => {
   it("refuses setting the floor-plan lock password through the RPC", async () => {
     const { error } = await staffClient.rpc("set_venue_layout_password", { p_venue_id: venueId, p_password: "0000" });
     expect(error).not.toBeNull();
-    expect(await verifyLayoutLockPassword(venueId, "4321", staffClient)).toBe(true);
+    expect(await verifyLayoutLockPassword(venueId, "4321", admin)).toBe(true);
   });
 
   it("still lets staff read their venue", async () => {

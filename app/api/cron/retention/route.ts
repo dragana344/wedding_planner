@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runAuthUserDeletionRetries, runRetentionPurge, runScheduledVenueDeletions } from "@/lib/privacy/retention";
 import { runEventCompletion } from "@/lib/venue/event-completion";
+import { sendPendingLoginAlerts } from "@/lib/venue/login-alerts";
 import { errorFields, log } from "@/lib/log";
 import { safeEqual } from "@/lib/security/safe-equal";
 
@@ -10,8 +11,8 @@ import { safeEqual } from "@/lib/security/safe-equal";
 // tickets (0170, 0176, 0178); deletes venues whose admin-scheduled deletion
 // is due (0172); and retries staff Auth users a venue deletion could not
 // remove (0178). Also marks the events that have ended as "Завршен" (0187,
-// decision 4). The four run independently: one failing does not skip the
-// others.
+// decision 4), and emails the sign-in change alerts no page load has sent
+// yet (0237). They run independently: one failing does not skip the others.
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
@@ -52,6 +53,9 @@ export async function GET(request: NextRequest) {
     failed = true;
     log("error", "auth_user_deletion_retries_failed", errorFields(err));
   }
+  const alerts = await sendPendingLoginAlerts();
+  if (alerts.sent || alerts.failed) log("info", "login_alerts", alerts);
+  if (alerts.failed) failed = true;
   if (failed) return NextResponse.json({ error: "Retention purge failed" }, { status: 500 });
   return NextResponse.json({ ...completed, ...purge, ...venues, ...authUsers });
 }

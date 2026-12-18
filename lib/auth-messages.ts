@@ -18,6 +18,9 @@ const BY_CODE: Record<string, string> = {
   session_not_found: "Линкот истекол. Побарајте нов линк за промена на лозинка.",
   session_expired: "Линкот истекол. Побарајте нов линк за промена на лозинка.",
   email_address_invalid: "Неважечка email адреса.",
+  insufficient_aal: "Внесете го кодот од апликацијата за потврда.",
+  mfa_verification_failed: "Погрешен код. Внесете го новиот код од апликацијата.",
+  mfa_challenge_expired: "Кодот истече. Внесете го новиот код од апликацијата.",
   validation_failed: "Проверете ги внесените податоци.",
 };
 
