@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { coupleSeatingActionsFor } from "@/lib/couple/seating";
@@ -12,10 +11,11 @@ import { eventHasFeature } from "@/lib/entitlements/server";
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
 import { StepBar } from "@/components/couple/steps/StepBar";
 import { getStepFlow } from "@/lib/couple/step-flow-server";
+import { couplePageAccess } from "@/lib/couple/page-access";
 
 export default async function CoupleSeatingPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
-  const eventId = (await headers()).get("x-couple-event-id")!;
+  const { eventId, readOnly } = await couplePageAccess();
   const client = createServiceRoleClient();
 
   const { data: room } = await client.from("rooms").select("*").eq("id", roomId).single();
@@ -46,16 +46,21 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
   const serverActions = coupleSeatingActionsFor(eventId);
   const fixedElements = await serverActions.listFixedElements(room.id);
   const tableTypes = await listTableTypes(room.id, client);
-  const canPrintQr = await eventHasFeature(eventId, "print_qr");
+  const [canPrintQr, hasSeating] = await Promise.all([eventHasFeature(eventId, "print_qr"), eventHasFeature(eventId, "seating")]);
   const logoUrl = await getVenueLogoUrl(event.venue_id, client);
   // Step 4 of the organisation steps: the same ВРАТИ НАЗАД / ПОНАТАМУ bar as the other steps (the plan itself is untouched).
   const flow = await getStepFlow(eventId).catch(() => null);
   const stepBar = flow ? <StepBar n={3} flow={flow} /> : null;
 
-  if (!selfEditEnabled) {
-    // §4: no draft, no reset-to-baseline, read-only — the current live
-    // layout (not the organizer's possibly-stale draft) is what's shown.
-    const initialLayoutElements = await listEventLayoutElements(eventId, room.id, client);
+  if (!selfEditEnabled || readOnly || !hasSeating) {
+    // §4, self-editing off: no draft, no reset-to-baseline, read-only — the
+    // current live layout (not the organizer's possibly-stale draft) is shown.
+    // Otherwise (event over, venue read-only, or not in the package) it is the
+    // organizer's own plan, only read: opening the page writes nothing, and
+    // the shell's banner already says why it can't be changed.
+    const initialLayoutElements = selfEditEnabled
+      ? await serverActions.listLayoutElements(eventId, room.id)
+      : await listEventLayoutElements(eventId, room.id, client);
     const seating = await getRoomSeating(eventId, room.id);
     return (
       <EventSeatingPage
@@ -70,7 +75,7 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
         actions={coupleSeatingClientActions}
         skipInitialization
         viewOnly
-        viewOnlyNotice={SEATING_SELF_EDIT_DISABLED_NOTICE}
+        viewOnlyNotice={selfEditEnabled ? undefined : SEATING_SELF_EDIT_DISABLED_NOTICE}
         backHref="/couple"
         backLabel="← Назад кон почетна"
         logoUrl={logoUrl}

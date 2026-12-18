@@ -62,6 +62,7 @@ export function AlbumClient({
   zipParts,
   zipBefore,
   guestPath,
+  canPrintQr,
 }: {
   initialPhotos: EventPhoto[];
   hasMore: boolean;
@@ -69,8 +70,10 @@ export function AlbumClient({
   zipParts: number;
   /** When the page rendered: the ZIP parts are planned from the photos added before it (lib/media/download-pin.ts). */
   zipBefore: string;
-  /** "/e/<token>"; the origin is added in the browser, like the invitation link. */
-  guestPath: string;
+  /** "/e/<token>"; the origin is added in the browser, like the invitation link. Null: no album link exists (an event that ended before it was opened). */
+  guestPath: string | null;
+  /** The package has "Печатење QR кодови" (print_qr). */
+  canPrintQr: boolean;
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -84,6 +87,7 @@ export function AlbumClient({
 
   // After mount: window.location doesn't exist during SSR.
   useEffect(() => {
+    if (!guestPath) return;
     const url = `${window.location.origin}${guestPath}`;
     setGuestUrl(url);
     QRCode.toDataURL(url, { margin: 1, width: 264 }).then(setQrDataUrl).catch(() => setQrDataUrl(null));
@@ -137,7 +141,7 @@ export function AlbumClient({
   return (
     <div className="s4-album">
       <div className="s4-album-top">
-        <section className="s4-share" aria-labelledby="s4-share-title">
+        {guestPath ? <section className="s4-share" aria-labelledby="s4-share-title">
           {qrDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- inline data URL
             <img className="s4-qr" src={qrDataUrl} alt="QR код за гостите" width={132} height={132} />
@@ -151,12 +155,14 @@ export function AlbumClient({
               <button className="btn btn-ghost" type="button" onClick={() => void navigator.clipboard?.writeText(guestUrl)}>
                 Копирај линк
               </button>
-              <Link className="btn btn-gold" href="/couple/album/qr">
-                Печати QR картички
-              </Link>
+              {canPrintQr ? (
+                <Link className="btn btn-gold" href="/couple/album/qr">
+                  Печати QR картички
+                </Link>
+              ) : null}
             </div>
           </div>
-        </section>
+        </section> : null}
         <StorageMeter usage={usage} />
       </div>
 

@@ -22,7 +22,7 @@ const PIN = "2027-07-01T10:00:00.000Z";
 
 function renderAlbum(props: Partial<Parameters<typeof AlbumClient>[0]> = {}) {
   return render(
-    <AlbumClient initialPhotos={PHOTOS} hasMore={false} usage={USAGE} zipParts={1} zipBefore={PIN} guestPath="/e/abc" {...props} />,
+    <AlbumClient initialPhotos={PHOTOS} hasMore={false} usage={USAGE} zipParts={1} zipBefore={PIN} guestPath="/e/abc" canPrintQr {...props} />,
   );
 }
 
@@ -36,6 +36,20 @@ describe("AlbumClient", () => {
     expect(screen.getAllByRole("img", { name: /Фотографија од/ })).toHaveLength(3);
     await userEvent.selectOptions(screen.getByLabelText("Прикачил"), "Тетка Роса");
     expect(screen.getAllByRole("img", { name: /Фотографија од/ })).toHaveLength(2);
+  });
+
+  // T0.8
+  it("offers QR cards only when the package has them, and no link when there is none", () => {
+    const { rerender } = renderAlbum();
+    const album = (props: Partial<Parameters<typeof AlbumClient>[0]>) => (
+      <AlbumClient initialPhotos={PHOTOS} hasMore={false} usage={USAGE} zipParts={1} zipBefore={PIN} guestPath="/e/abc" canPrintQr {...props} />
+    );
+    expect(screen.getByRole("link", { name: "Печати QR картички" })).toBeInTheDocument();
+    rerender(album({ canPrintQr: false }));
+    expect(screen.queryByRole("link", { name: "Печати QR картички" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Копирај линк" })).toBeInTheDocument();
+    rerender(album({ guestPath: null }));
+    expect(screen.queryByText("Гостите прикачуваат тука")).toBeNull();
   });
 
   it("hides a photo and marks it as hidden", async () => {
