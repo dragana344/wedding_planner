@@ -90,6 +90,40 @@ describe("admin event actions", () => {
     expect((await admin.from("couple_sessions").select("*").eq("event_id", eventId)).data).toEqual([]);
   });
 
+  it("resets an organizer's own password, and says why the switched-off shared login can't be reset (T1.5)", async () => {
+    const username = `ea-org-${Date.now()}`;
+    const { data: orgId, error } = await admin.rpc("create_event_organizer", {
+      p_event_id: eventId, p_full_name: "Кума", p_email: "kuma@example.mk", p_phone: "", p_party: "", p_username: username, p_password: "long-enough-55", p_manager_name: null,
+    });
+    expect(error).toBeNull();
+    const r = await eventActionCore.resetOrganizerPassword({ eventId, organizerId: orgId }, ctx);
+    expect(r.audit).toMatchObject({ action: "admin_organizer_password_reset", eventId, venueId, targetId: orgId });
+    expect(JSON.stringify(r.audit)).not.toContain(r.data.password);
+    const login = async (password: string) => (await admin.rpc("verify_couple_login", { p_username: username, p_password: password })).data[0];
+    expect(await login("long-enough-55")).toMatchObject({ error_code: "invalid" });
+    expect(await login(r.data.password)).toMatchObject({ event_id: eventId, organizer_id: orgId, error_code: null });
+    await expect(eventActionCore.resetOrganizerPassword({ eventId, organizerId: "22222222-3333-4000-8000-444444444444" }, ctx)).rejects.toThrow("Организаторот не постои.");
+
+    await admin.rpc("venue_set_shared_login_retired", { p_event_id: eventId, p_retired: true, p_manager_name: null });
+    const refused = await eventActionCore.regenerateCouplePassword({ eventId }, ctx).catch((e) => e);
+    expect(refused.message).toBe("Заедничката најава е исклучена. Ресетирајте ја лозинката на организаторот.");
+    expect("code" in refused).toBe(false);
+    await admin.rpc("venue_set_shared_login_retired", { p_event_id: eventId, p_retired: false, p_manager_name: null });
+  });
+
+  it("refuses the login tools once the personal data is erased (T1.5)", async () => {
+    const { data } = await admin.from("events").insert({ venue_id: venueId, couple_names: "Избришан", event_date: "2020-08-01", personal_data_erased_at: "2021-03-01T00:00:00Z" }).select("id").single();
+    await expect(eventActionCore.unlockCouple({ eventId: data!.id }, ctx)).rejects.toThrow("Личните податоци на овој настан се избришани.");
+    await expect(eventActionCore.regenerateCouplePassword({ eventId: data!.id }, ctx)).rejects.toThrow("Личните податоци на овој настан се избришани.");
+  });
+
+  it("a date or hour that does not exist is refused before the database (T1.5)", () => {
+    const base = { eventId, date: "2028-08-02", startTime: "18:00", endTime: "01:00", status: "confirmed" };
+    expect(eventSchemas.update.safeParse(base).success).toBe(true);
+    expect(eventSchemas.update.safeParse({ ...base, date: "2026-02-30" }).success).toBe(false);
+    expect(eventSchemas.update.safeParse({ ...base, startTime: "25:00" }).success).toBe(false);
+  });
+
   it("refuses couple-access actions for an event that doesn't exist", async () => {
     const missingId = "22222222-3333-4000-8000-444444444444";
     await expect(eventActionCore.unlockCouple({ eventId: missingId }, ctx)).rejects.toThrow("Настанот не постои.");

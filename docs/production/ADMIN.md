@@ -166,6 +166,7 @@ Every `admin_*` action currently recorded (from `lib/admin/*-actions-core.ts`):
 | `admin_event_override_saved` | Events — feature override |
 | `admin_couple_login_unlocked` | Events — unlock couple login (the couple's and every co-organizer login of the event) |
 | `admin_couple_password_regenerated` | Events — regenerate couple password |
+| `admin_organizer_password_reset` | Events: new password for one organizer's own login (the panel shows their name and username, never the e-mail or phone) |
 | `admin_plan_created` | Plans — create |
 | `admin_plan_updated` | Plans — edit name/description/order/visibility |
 | `admin_plan_features_saved` | Plans — feature/limit editor |

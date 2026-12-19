@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
+import { attachmentsError } from "@/lib/admin/attachment-limits";
 import type { AdminAccount, AdminTaskComment, AdminTaskRow } from "@/lib/admin/queries";
 import { todayIn } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
@@ -24,14 +26,18 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
   const [description, setDescription] = useState("");
   const [assignedTo, setAssignedTo] = useState(EVERYONE);
   const [files, setFiles] = useState<File[]>([]);
+  // A file field can't be emptied through React: a new key gives an empty one.
+  const [formKey, setFormKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const refused = attachmentsError(files);
+    if (refused) return setError(refused);
     setBusy(true);
     setError(null);
-    const r = await createAdminTask({ title, description, assignedTo: assignedTo === EVERYONE ? null : assignedTo, files });
+    const r = await attempt(() => createAdminTask({ title, description, assignedTo: assignedTo === EVERYONE ? null : assignedTo, files }));
     setBusy(false);
     if (!r.ok) {
       setError(r.error);
@@ -41,6 +47,7 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
     setDescription("");
     setAssignedTo(EVERYONE);
     setFiles([]);
+    setFormKey((k) => k + 1);
     router.push(`/admin/support?view=sent`);
   }
 
@@ -82,14 +89,19 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
         </div>
         <div className="ev-field ev-field-wide">
           <label className="lab-s" htmlFor="task-files">
-            Прилози (фотографии или PDF, најмногу 5)
+            Прилози (фотографии или PDF, најмногу 5, заедно до 4 MB)
           </label>
           <input
+            key={formKey}
             id="task-files"
             type="file"
             accept="image/jpeg,image/png,image/webp,application/pdf"
             multiple
-            onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []);
+              setFiles(picked);
+              setError(attachmentsError(picked));
+            }}
             disabled={busy}
           />
         </div>
@@ -156,6 +168,7 @@ export function AdminTaskDetail({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const entries = comments.map((c) => ({
     id: c.id,
@@ -178,11 +191,15 @@ export function AdminTaskDetail({
               className="sq sq-danger"
               aria-label="Избриши задача"
               title="Избриши задача"
+              disabled={deleting}
               onClick={async () => {
                 if (!window.confirm("Да се избрише задачата? Ова не може да се врати.")) return;
-                const r = await deleteAdminTask({ id: task.id });
-                if (r.ok) router.push("/admin/support");
-                else setError(r.error);
+                setDeleting(true);
+                setError(null);
+                const r = await attempt(() => deleteAdminTask({ id: task.id }));
+                if (r.ok) return router.push("/admin/support");
+                setDeleting(false);
+                setError(r.error);
               }}
             >
               <Icon name="trash" size="sm" />
@@ -221,7 +238,12 @@ export function AdminTaskDetail({
             submitLabel="Испрати"
             allowFiles
             onSend={async (body, files) => {
-              const r = await commentOnAdminTask({ id: task.id, body, files });
+              const refused = attachmentsError(files);
+              if (refused) {
+                setError(refused);
+                return false;
+              }
+              const r = await attempt(() => commentOnAdminTask({ id: task.id, body, files }));
               setError(r.ok ? null : r.error);
               return r.ok;
             }}

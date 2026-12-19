@@ -10,31 +10,28 @@ import { sniffImageType } from "@/lib/image-type";
 // Action that creates the task or the comment (lib/admin/task-actions-core.ts).
 
 export const ATTACHMENT_BUCKET = "admin-task-attachments";
-export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
-export const MAX_ATTACHMENTS = 5;
+const CONTENT_TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" } as const;
 
-export const ATTACHMENT_TOO_LARGE_ERROR = "Прилогот е преголем (најмногу 8 MB).";
 export const UNSUPPORTED_ATTACHMENT_ERROR = "Неподдржан тип прилог. Изберете JPEG, PNG, WebP или PDF.";
-export const TOO_MANY_ATTACHMENTS_ERROR = `Најмногу ${MAX_ATTACHMENTS} прилози.`;
 
 function isPdf(bytes: Uint8Array): boolean {
   return bytes.length >= 5 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2d;
 }
 
 /** Sniffs the real file type from its first bytes and, if it's a photo or a
- * PDF, uploads it under a fresh name. Throws a user-facing message (too
- * large, unsupported type) otherwise — the caller never writes a row for a
+ * PDF, uploads it under a fresh name with that type. Throws a user-facing
+ * message (unsupported type) otherwise — the caller never writes a row for a
  * file this rejected. */
 export async function uploadTaskAttachment(file: File): Promise<string> {
-  if (file.size > MAX_ATTACHMENT_BYTES) throw new Error(ATTACHMENT_TOO_LARGE_ERROR);
-  const head = new Uint8Array(await file.slice(0, 32).arrayBuffer());
-  const image = sniffImageType(head);
-  const extension = image === "jpg" || image === "png" || image === "webp" ? image : isPdf(head) ? "pdf" : null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const image = sniffImageType(bytes);
+  const extension = image === "jpg" || image === "png" || image === "webp" ? image : isPdf(bytes) ? "pdf" : null;
   if (!extension) throw new Error(UNSUPPORTED_ATTACHMENT_ERROR);
   const path = `${randomUUID()}.${extension}`;
   const { error } = await createServiceRoleClient()
     .storage.from(ATTACHMENT_BUCKET)
-    .upload(path, file, { cacheControl: "31536000" });
+    // Bytes, not the File: for a File the browser-declared type wins over contentType.
+    .upload(path, bytes, { contentType: CONTENT_TYPES[extension], cacheControl: "31536000" });
   if (error) throw error;
   return path;
 }

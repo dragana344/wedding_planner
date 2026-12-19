@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { listPlans, listVenues } from "@/lib/admin/queries";
+import { parseVenueFilters, type RawParams } from "@/lib/admin/list-filters";
 import { formatMkDate, todayIn } from "@/lib/date";
 import { billingStatus } from "@/lib/admin/billing";
 import { RESTRICTION_LABELS } from "@/lib/venue/restriction";
@@ -14,9 +15,9 @@ import { errorFields, log } from "@/lib/log";
 
 export const dynamic = "force-dynamic";
 
-export default async function VenuesPage({ searchParams }: { searchParams: Promise<{ q?: string; plan?: string }> }) {
+export default async function VenuesPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   await requireAdmin({ page: true });
-  const { q, plan } = await searchParams;
+  const { q, planId: plan } = parseVenueFilters(await searchParams);
   const [venues, plans] = await Promise.all([listVenues({ q, planId: plan }), listPlans()]);
   // One call for the listed venues (0208). A failed read shows "—", never an error page.
   const storage = await getVenuesStorageTotals(venues.map((v) => v.id)).catch((err: unknown) => {

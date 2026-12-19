@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import type { PlanRow } from "@/lib/admin/queries";
 import { FEATURES } from "@/lib/entitlements/features";
 import { PlanFeaturesEditor } from "@/components/admin/PlanFeaturesEditor";
@@ -54,10 +55,14 @@ function PlanDetailsForm({ plan }: { plan: PlanRow }) {
   const [sortOrder, setSortOrder] = useState(plan.sortOrder);
   const [isPublic, setIsPublic] = useState(plan.isPublic);
   const [status, setStatus] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const result = await updatePlan({ planId: plan.id, name, description: description.trim() || null, sortOrder, isPublic });
+    setPending(true);
+    setStatus(null);
+    const result = await attempt(() => updatePlan({ planId: plan.id, name, description: description.trim() || null, sortOrder, isPublic }));
+    setPending(false);
     setStatus(result.ok ? "Зачувано." : result.error);
   }
 
@@ -87,7 +92,7 @@ function PlanDetailsForm({ plan }: { plan: PlanRow }) {
             stay hidden unless an admin explicitly opts one in here. */}
         <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Прикажи на страницата Пакети
       </label>
-      <button type="submit" className="btn btn-gold">
+      <button type="submit" className="btn btn-gold" disabled={pending}>
         Зачувај
       </button>
       {status ? <span className="muted"> {status}</span> : null}
@@ -112,7 +117,7 @@ function DefaultPanel({ plan }: { plan: PlanRow }) {
     // and button while `pending`.
     setPending(true);
     setStatus(null);
-    const result = await makeDefaultPlan({ planId: plan.id });
+    const result = await attempt(() => makeDefaultPlan({ planId: plan.id }));
     setPending(false);
     setStatus(result.ok ? "Готово." : result.error);
   }
@@ -158,7 +163,7 @@ function DeletePlanPanel({ planId, planName }: { planId: string; planName: strin
     // before the first request resolves.
     setPending(true);
     setError(null);
-    const result = await deletePlan({ planId });
+    const result = await attempt(() => deletePlan({ planId }));
     if (result.ok) {
       router.push("/admin/plans");
       return;

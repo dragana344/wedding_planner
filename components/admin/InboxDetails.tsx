@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import type { InboxTicket, InboxTicketMessage, MessageRow } from "@/lib/admin/queries";
 import { deleteMessage, replyToTicket, setMessageStatus, setTicketStatus } from "@/app/admin/(panel)/messages/actions";
 import { ThreadMessages, ThreadReplyForm } from "@/components/support/ThreadMessages";
@@ -12,17 +13,22 @@ import { StatusButtons } from "./StatusButtons";
 export function ContactMessageActions({ message }: { message: MessageRow }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   return (
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
       <StatusButtons status={message.status} onChange={(status) => setMessageStatus({ id: message.id, status })} />
       <button
         type="button"
         className="btn btn-ghost"
+        disabled={pending}
         onClick={async () => {
           if (!window.confirm("Да се избрише пораката?")) return;
-          const r = await deleteMessage({ id: message.id });
-          if (r.ok) router.push("/admin/messages");
-          else setError(r.error);
+          setPending(true);
+          setError(null);
+          const r = await attempt(() => deleteMessage({ id: message.id }));
+          if (r.ok) return router.push("/admin/messages");
+          setPending(false);
+          setError(r.error);
         }}
       >
         Избриши
@@ -70,7 +76,7 @@ export function AdminTicketThread({ ticket, messages }: { ticket: InboxTicket; m
           placeholder={ticket.submittedBy === "couple" ? "Одговор до парот..." : "Одговор до локалот..."}
           submitLabel="Испрати одговор"
           onSend={async (body) => {
-            const r = await replyToTicket({ id: ticket.id, body });
+            const r = await attempt(() => replyToTicket({ id: ticket.id, body }));
             setError(r.ok ? null : r.error);
             return r.ok;
           }}

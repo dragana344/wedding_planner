@@ -87,6 +87,8 @@ export function ThreadReplyForm({
   const router = useRouter();
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  // A file field can't be emptied through React: a new key gives an empty one.
+  const [filesKey, setFilesKey] = useState(0);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -97,6 +99,7 @@ export function ThreadReplyForm({
       if (await onSend(body.trim(), files)) {
         setBody("");
         setFiles([]);
+        setFilesKey((k) => k + 1);
         // onSend's own revalidatePath() only refreshes the route the next
         // time it's visited — without this, the new message/attachment
         // doesn't show up until a manual reload.
@@ -124,6 +127,7 @@ export function ThreadReplyForm({
       />
       {allowFiles ? (
         <input
+          key={filesKey}
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           multiple

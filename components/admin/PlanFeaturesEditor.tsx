@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { attempt } from "@/components/admin/attempt";
 import { FEATURES, type FeatureKey } from "@/lib/entitlements/features";
 import type { ActionResult } from "@/lib/admin/actions";
 
@@ -29,6 +30,24 @@ export function PlanFeaturesEditor({
     Object.fromEntries(FEATURES.map((f) => [f.key, { enabled: initial[f.key]?.enabled ?? false, limit: initial[f.key]?.limit?.toString() ?? "" }]))
   );
   const [status, setStatus] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function save() {
+    setPending(true);
+    setStatus(null);
+    const result = await attempt(() =>
+      onSave(
+        FEATURES.map((f) => ({
+          featureKey: f.key,
+          enabled: values[f.key].enabled,
+          limitValue: f.kind === "limit" && values[f.key].limit !== "" ? Number(values[f.key].limit) : null,
+        }))
+      )
+    );
+    setPending(false);
+    setStatus(result.ok ? "Зачувано." : result.error);
+  }
+
   const set = (k: string, v: Partial<Value>) => setValues((s) => ({ ...s, [k]: { ...s[k], ...v } }));
 
   return (
@@ -74,16 +93,8 @@ export function PlanFeaturesEditor({
       <button
         type="button"
         className="btn btn-gold"
-        onClick={async () => {
-          const result = await onSave(
-            FEATURES.map((f) => ({
-              featureKey: f.key,
-              enabled: values[f.key].enabled,
-              limitValue: f.kind === "limit" && values[f.key].limit !== "" ? Number(values[f.key].limit) : null,
-            }))
-          );
-          setStatus(result.ok ? "Зачувано." : result.error);
-        }}
+        disabled={pending}
+        onClick={() => void save()}
       >
         Зачувај
       </button>

@@ -55,6 +55,8 @@ export function VenueRestrictionPanel({
     setPending(false);
     if (result.ok) {
       setStatus({ text: "Зачувано.", error: false });
+      // Lifted: the old reason is gone, so it is not offered again with the next restriction.
+      if (next === "none") setText("");
       router.refresh();
     } else setStatus({ text: result.error, error: true });
   }

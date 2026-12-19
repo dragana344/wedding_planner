@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { todayIn } from "@/lib/date";
 import { createClient } from "@supabase/supabase-js";
 
 // Every read query calls requireAdmin() first (defense in depth: Next can
@@ -89,7 +90,7 @@ describe("admin read models", () => {
       const s = await getOverviewStats();
       const lastBucket = s.signupsByWeek[3];
       expect(lastBucket.count).toBeGreaterThanOrEqual(1);
-      expect(lastBucket.week).toBe(new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10));
+      expect(lastBucket.week).toBe(todayIn(undefined, new Date(Date.now() - 7 * DAY)));
     } finally {
       await admin.from("venues").delete().eq("id", recent);
     }
@@ -111,6 +112,18 @@ describe("admin read models", () => {
       expect(weeks.reduce((sum, w) => sum + w.count, 0)).toBeGreaterThanOrEqual(1);
     } finally {
       await admin.from("venues").delete().eq("id", recent);
+    }
+  });
+
+  it("labels each week with its Skopje date, also across a clock change, and counts midnight on the right day (T1.5)", async () => {
+    // 00:30 on 1 June in Skopje is still 31 May in UTC.
+    const { data } = await admin.from("venues").insert({ name: `June Venue ${stamp}`, created_at: "2021-05-31T22:30:00Z" }).select("id").single();
+    try {
+      expect(await getSignupsByWeek({ from: "2021-06-01", to: "2021-06-10" })).toEqual([{ week: "2021-06-01", count: 1 }, { week: "2021-06-08", count: 0 }]);
+      expect((await getSignupsByWeek({ from: "2021-05-25", to: "2021-05-31" })).map((w) => w.count)).toEqual([0]);
+      expect((await getSignupsByWeek({ from: "2021-10-25", to: "2021-11-14" })).map((w) => w.week)).toEqual(["2021-10-25", "2021-11-01", "2021-11-08"]);
+    } finally {
+      await admin.from("venues").delete().eq("id", data!.id);
     }
   });
 

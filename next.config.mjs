@@ -97,9 +97,11 @@ export const nextConfig = {
     // Server Actions default to a 1 MB request body, which a phone photo or
     // a scanned PDF easily exceeds (vendor-partner photo uploads and, since
     // 0153, admin-task attachments both send the file straight through a
-    // Server Action, not a signed Storage URL).
+    // Server Action, not a signed Storage URL). Vercel refuses bodies over
+    // 4.5 MB whatever is set here, so both forms stop at 4 MB of files
+    // (lib/vendor-partners/photo-limits.ts, lib/admin/attachment-limits.ts).
     serverActions: {
-      bodySizeLimit: "10mb",
+      bodySizeLimit: "4.5mb",
     },
   },
   async headers() {

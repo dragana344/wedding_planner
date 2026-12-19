@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import {
   createVendorPartner,
   updateVendorPartner,
@@ -68,10 +69,14 @@ export function VendorPartnersClient({ vendors }: { vendors: VendorPartner[] }) 
   const [addKey, setAddKey] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   async function remove(vendorId: string, name: string) {
     if (!window.confirm(`Да се избрише „${name}“?`)) return;
-    const result = await deleteVendorPartner({ vendorId });
+    setRemoving(vendorId);
+    setStatus(null);
+    const result = await attempt(() => deleteVendorPartner({ vendorId }));
+    setRemoving(null);
     if (result.ok) router.refresh();
     else setStatus(result.error);
   }
@@ -111,7 +116,7 @@ export function VendorPartnersClient({ vendors }: { vendors: VendorPartner[] }) 
               <button type="button" className="btn btn-ghost" onClick={() => setEditingId(v.id)}>
                 Уреди
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => remove(v.id, v.name)}>
+              <button type="button" className="btn btn-ghost" disabled={removing === v.id} onClick={() => void remove(v.id, v.name)}>
                 Избриши
               </button>
             </div>
@@ -170,7 +175,7 @@ function VendorForm({
     setPending(true);
     setError(null);
     const input = toInput(draft);
-    const result = vendorId ? await updateVendorPartner({ vendorId, ...input }) : await createVendorPartner(input);
+    const result = await attempt<unknown>(() => (vendorId ? updateVendorPartner({ vendorId, ...input }) : createVendorPartner(input)));
     setPending(false);
     if (result.ok) onDone();
     else setError(result.error);
@@ -196,7 +201,10 @@ function VendorForm({
 
   async function removeGalleryPhoto(path: string) {
     if (!vendorId) return;
-    const result = await removeVendorPartnerGalleryPhoto({ vendorId, path });
+    setPending(true);
+    setError(null);
+    const result = await attempt(() => removeVendorPartnerGalleryPhoto({ vendorId, path }));
+    setPending(false);
     if (!result.ok) setError(result.error);
   }
 
@@ -294,7 +302,7 @@ function VendorForm({
             </label>
             <input id={`vp-gallery-${uid}`} className="fld" type="file" accept="image/*" onChange={(e) => void upload("gallery", e)} disabled={pending} />
             {galleryPhotoPaths.map((p) => (
-              <button key={p} type="button" className="btn btn-ghost" onClick={() => removeGalleryPhoto(p)}>
+              <button key={p} type="button" className="btn btn-ghost" disabled={pending} onClick={() => void removeGalleryPhoto(p)}>
                 Отстрани {p.split("/").pop()}
               </button>
             ))}

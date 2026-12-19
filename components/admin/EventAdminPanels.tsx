@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
+import type { OrganizerLogin } from "@/lib/couple/organizers";
 import type { EventRow, OverrideRow } from "@/lib/admin/queries";
 import type { FeatureMap } from "@/lib/entitlements/features";
 import { FeatureOverridesEditor } from "@/components/admin/FeatureOverridesEditor";
 import { ActionButton } from "@/components/admin/ActionButton";
-import { updateEvent, saveEventOverride, unlockCoupleLogin, regenerateCouplePassword, extendCoupleAccess } from "@/app/admin/(panel)/events/actions";
+import { updateEvent, saveEventOverride, unlockCoupleLogin, regenerateCouplePassword, resetOrganizerPassword, extendCoupleAccess } from "@/app/admin/(panel)/events/actions";
 import { TimeInput } from "@/components/shared/TimeInput";
 import { addMonths, coupleAccessEnd, coupleAccessPhase, type CoupleAccessPhase } from "@/lib/couple/access";
 import { formatMkDate, todayIn } from "@/lib/date";
@@ -29,7 +32,18 @@ const STATUSES: { value: string; label: string }[] = [
 // benefit overrides, and couple-access support (unlock login, regenerate
 // password). Same composition pattern as VenueAdminPanels (task 3.3) and
 // PlanAdminPanels (task 3.4).
-export function EventAdminPanels({ event, overrides, features }: { event: EventRow; overrides: OverrideRow[]; features: FeatureMap }) {
+export function EventAdminPanels({
+  event,
+  overrides,
+  features,
+  organizers = [],
+}: {
+  event: EventRow;
+  overrides: OverrideRow[];
+  features: FeatureMap;
+  /** The organizers' own logins (0217): name and username only. */
+  organizers?: OrganizerLogin[];
+}) {
   return (
     <>
       <section className="panel">
@@ -54,7 +68,8 @@ export function EventAdminPanels({ event, overrides, features }: { event: EventR
           <h2 className="panel-t">Пристап на парот</h2>
         </div>
         <AccessEndPanel event={event} />
-        <CoupleAccessPanel eventId={event.id} />
+        {/* After the erasure there is no login left to unlock or reset. */}
+        {event.personalDataErasedAt ? null : <CoupleAccessPanel eventId={event.id} organizers={organizers} />}
       </section>
     </>
   );
@@ -67,18 +82,23 @@ function EditForm({ event }: { event: EventRow }) {
   const [status, setStatus] = useState(event.status);
   const [error, setError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSaveMessage(null);
-    const result = await updateEvent({
-      eventId: event.id,
-      date,
-      startTime: startTime || null,
-      endTime: endTime || null,
-      status,
-    });
+    setPending(true);
+    const result = await attempt(() =>
+      updateEvent({
+        eventId: event.id,
+        date,
+        startTime: startTime || null,
+        endTime: endTime || null,
+        status,
+      })
+    );
+    setPending(false);
     if (result.ok) {
       setSaveMessage("Зачувано.");
     } else {
@@ -121,7 +141,7 @@ function EditForm({ event }: { event: EventRow }) {
           ))}
         </select>
       </div>
-      <button type="submit" className="btn btn-gold">
+      <button type="submit" className="btn btn-gold" disabled={pending}>
         Зачувај
       </button>
       {saveMessage ? <span className="muted"> {saveMessage}</span> : null}
@@ -133,8 +153,10 @@ function EditForm({ event }: { event: EventRow }) {
 // 0170: when the couple's access ends and the event's personal data is
 // erased. Only the admin can move it; the date is audited.
 function AccessEndPanel({ event }: { event: EventRow }) {
+  const router = useRouter();
   const today = todayIn();
-  const [extendedUntil, setExtendedUntil] = useState(event.accessExtendedUntil);
+  // From the server, never a copy kept here: moving the event's date drops the extension (0233).
+  const extendedUntil = event.accessExtendedUntil;
   const accessUntil = extendedUntil ?? event.accessUntil;
   const end = coupleAccessEnd(event.date, accessUntil);
   const [date, setDate] = useState("");
@@ -148,10 +170,10 @@ function AccessEndPanel({ event }: { event: EventRow }) {
   async function save(until: string | null) {
     setPending(true);
     setMessage(null);
-    const result = await extendCoupleAccess({ eventId: event.id, until });
+    const result = await attempt(() => extendCoupleAccess({ eventId: event.id, until }));
     setPending(false);
     if (result.ok) {
-      setExtendedUntil(until);
+      router.refresh();
       setDate("");
       setMessage("Зачувано.");
     } else {
@@ -184,40 +206,81 @@ function AccessEndPanel({ event }: { event: EventRow }) {
   );
 }
 
-function CoupleAccessPanel({ eventId }: { eventId: string }) {
-  const [password, setPassword] = useState<string | null>(null);
+function CoupleAccessPanel({ eventId, organizers }: { eventId: string; organizers: OrganizerLogin[] }) {
+  // Whose new password is on screen: shown once, one at a time.
+  const [shown, setShown] = useState<{ label: string; password: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function regenerate() {
-    if (!window.confirm("Стара лозинка на парот престанува да важи и активните сесии на парот се прекинуваат. Продолжи?")) return;
+  async function reset(label: string, question: string, action: () => ReturnType<typeof regenerateCouplePassword>) {
+    if (!window.confirm(question)) return;
     setPending(true);
     setError(null);
-    setPassword(null);
-    const result = await regenerateCouplePassword({ eventId });
+    setShown(null);
+    const result = await attempt(action);
     setPending(false);
-    if (result.ok) {
-      setPassword(result.data.password);
-    } else {
-      setError(result.error);
-    }
+    if (result.ok) setShown({ label, password: result.data.password });
+    else setError(result.error);
   }
 
   return (
     <div style={{ padding: "0 20px 16px", display: "flex", flexDirection: "column", gap: 12, alignItems: "start" }}>
       <ActionButton label="Отклучи најава на парот" action={() => unlockCoupleLogin({ eventId })} />
       <div>
-        <button type="button" className="btn btn-ghost" disabled={pending} onClick={regenerate}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          disabled={pending}
+          onClick={() =>
+            void reset("заедничката најава", "Старата лозинка на парот престанува да важи и активните сесии на парот се прекинуваат. Продолжи?", () =>
+              regenerateCouplePassword({ eventId })
+            )
+          }
+        >
           Нова лозинка за парот
         </button>
-        {error ? <span className="muted"> {error}</span> : null}
       </div>
-      {password ? (
+      {organizers.length > 0 ? (
+        <table className="s1-tbl s1-cards">
+          <thead>
+            <tr>
+              <th>Организатор</th>
+              <th>Корисничко име</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {organizers.map((o) => (
+              <tr key={o.id}>
+                <td data-label="Организатор" className="tc-main">{o.fullName}</td>
+                <td data-label="Корисничко име">{o.username}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    disabled={pending}
+                    aria-label={`Нова лозинка за ${o.fullName}`}
+                    onClick={() =>
+                      void reset(o.fullName, `${o.fullName} ќе биде одјавен/а и ќе мора да се најави со новата лозинка. Продолжи?`, () =>
+                        resetOrganizerPassword({ eventId, organizerId: o.id })
+                      )
+                    }
+                  >
+                    Нова лозинка
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : null}
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      {shown ? (
         <div className="panel" style={{ padding: 16, border: "1px solid var(--gold, #b8935f)" }}>
           <p>
-            Нова лозинка: <strong>{password}</strong>
+            Нова лозинка за {shown.label}: <strong>{shown.password}</strong>
           </p>
-          <p className="muted">Зачувајте ја сега — нема повторно да се прикаже.</p>
+          <p className="muted">Зачувајте ја сега, нема повторно да се прикаже.</p>
         </div>
       ) : null}
     </div>

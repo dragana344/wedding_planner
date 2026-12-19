@@ -23,6 +23,9 @@ function throwIfUniqueViolation(error: { code?: string } | null): void {
   if (error) throw error.code === "23505" ? new Error(NAME_TAKEN) : error;
 }
 
+// The plan pages and the venue pages that name the plan ("Ниво"): all under /admin.
+const revalidatePlans = () => revalidatePathSafe("/admin", "layout");
+
 const uuid = z.string().uuid();
 const featureKey = z.enum(FEATURE_KEYS as unknown as [string, ...string[]]);
 
@@ -87,7 +90,7 @@ export const planActionCore = {
     throwIfUniqueViolation(error);
     const planId = data!.id as string;
     await check(db().from("plan_features").insert(FEATURE_KEYS.map((k) => defaultFeatureRow(planId, k))));
-    revalidatePathSafe("/admin/plans");
+    revalidatePlans();
     return { data: { id: planId }, audit: { action: "admin_plan_created", targetId: planId } };
   },
 
@@ -100,7 +103,7 @@ export const planActionCore = {
       .select("id");
     throwIfUniqueViolation(error);
     if (!data || data.length === 0) throw new Error(NOT_FOUND);
-    revalidatePathSafe(`/admin/plans/${i.planId}`);
+    revalidatePlans();
     return { data: null, audit: { action: "admin_plan_updated", targetId: i.planId } };
   },
 
@@ -115,7 +118,7 @@ export const planActionCore = {
       return { plan_id: i.planId, feature_key: k, enabled: f?.enabled ?? false, limit_value: isLimit ? f?.limitValue ?? null : null };
     });
     await check(db().from("plan_features").upsert(rows));
-    revalidatePathSafe(`/admin/plans/${i.planId}`);
+    revalidatePlans();
     return {
       data: null,
       audit: { action: "admin_plan_features_saved", targetId: i.planId, details: { enabled: rows.filter((r) => r.enabled).length } },
@@ -136,7 +139,7 @@ export const planActionCore = {
     // reach the admin UI.
     const { error: deleteError } = await db().from("plans").delete().eq("id", i.planId);
     if (deleteError) throw deleteError.code === "23503" ? new Error(IN_USE) : deleteError;
-    revalidatePathSafe("/admin/plans");
+    revalidatePlans();
     return { data: null, audit: { action: "admin_plan_deleted", targetId: i.planId } };
   },
 
@@ -148,7 +151,7 @@ export const planActionCore = {
     // plan's is_default).
     const { error } = await db().rpc("admin_make_default_plan", { p_plan_id: i.planId });
     if (error) throw error.message?.includes("plan_not_found") ? new Error(NOT_FOUND) : error;
-    revalidatePathSafe("/admin/plans");
+    revalidatePlans();
     return { data: null, audit: { action: "admin_plan_made_default", targetId: i.planId } };
   },
 };

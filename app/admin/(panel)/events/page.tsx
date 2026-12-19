@@ -2,7 +2,8 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { FilterBar } from "@/components/admin/FilterBar";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
-import { listEvents, listVenues } from "@/lib/admin/queries";
+import { listEvents, listVenueNames } from "@/lib/admin/queries";
+import { parseEventFilters, type RawParams } from "@/lib/admin/list-filters";
 import { formatMkDate, todayIn } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +19,11 @@ const STATUSES: { value: string; label: string }[] = [
 export default async function EventsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ venue?: string; from?: string; to?: string; status?: string }>;
+  searchParams: Promise<RawParams>;
 }) {
   await requireAdmin({ page: true });
-  const { venue, from, to, status } = await searchParams;
-  const [events, venues] = await Promise.all([listEvents({ venueId: venue, from, to, status }), listVenues({})]);
+  const { venueId: venue, from, to, status } = parseEventFilters(await searchParams);
+  const [events, venues] = await Promise.all([listEvents({ venueId: venue, from, to, status }), listVenueNames()]);
   const today = todayIn();
   return (
     <div className="wrap">

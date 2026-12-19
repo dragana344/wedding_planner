@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { attempt } from "@/components/admin/attempt";
 import type { ActionResult } from "@/lib/admin/actions";
 import type { SupportStatus } from "@/lib/support/status";
 
@@ -19,7 +20,7 @@ export function StatusButtons({
 
   function set(next: SupportStatus) {
     start(async () => {
-      const r = await onChange(next);
+      const r = await attempt(() => onChange(next));
       setError(r.ok ? null : r.error);
     });
   }

@@ -11,12 +11,19 @@ vi.mock("@/lib/admin/queries", () => ({
     { id: PAST_ID, venueId: "v1", venueName: "Сала Езеро", date: "2000-01-01", startTime: null, endTime: null, coupleNames: "Пар Минато", status: "completed", type: null, guestEstimate: null },
     { id: FUTURE_ID, venueId: "v1", venueName: "Сала Езеро", date: "2999-01-01", startTime: null, endTime: null, coupleNames: "Пар Иднина", status: "confirmed", type: null, guestEstimate: null },
   ]),
-  listVenues: vi.fn(async () => []),
+  listVenueNames: vi.fn(async () => [{ id: "v1", name: "Сала Езеро" }]),
 }));
 
 import EventsPage from "@/app/admin/(panel)/events/page";
+import { listEvents } from "@/lib/admin/queries";
 
 describe("admin EventsPage", () => {
+  it("drops filters the database would refuse, instead of failing (T1.5)", async () => {
+    render(await EventsPage({ searchParams: Promise.resolve({ venue: "bad", from: "2026-02-30", to: "x", status: "y" }) }));
+    expect(listEvents).toHaveBeenLastCalledWith({ venueId: undefined, from: undefined, to: undefined, status: undefined });
+    expect(screen.getByLabelText("Од датум")).toHaveValue("");
+  });
+
   it("marks a past event's row as row-past, and leaves a future event's row unmarked", async () => {
     render(await EventsPage({ searchParams: Promise.resolve({}) }));
     const pastRow = screen.getByText("Пар Минато").closest("tr")!;

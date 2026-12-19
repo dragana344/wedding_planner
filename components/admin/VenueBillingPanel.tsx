@@ -8,7 +8,7 @@ import { addVenuePayment, deleteVenuePayment, setVenueBilling, updateVenuePaymen
 import { BillingStatusPill } from "@/components/admin/BillingStatusPill";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 import { formatVenueDatePadded } from "@/lib/date";
-import { formatDen } from "@/lib/money";
+import { formatDenExact } from "@/lib/money";
 
 type ActionResult = { ok: boolean; error?: string };
 
@@ -39,15 +39,18 @@ export function VenueBillingPanel({
   const router = useRouter();
   const [editing, setEditing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Outlives the settings form, which starts over (key) after each refresh.
   const [settingsSaved, setSettingsSaved] = useState(false);
   const status = billingStatus(paidUntil, today);
 
   async function remove(p: VenuePaymentRow) {
-    if (!confirmDelete(null, `плаќањето од ${formatDen(p.amount)} (${fmt(p.receivedOn)})`, "„Платено до“ се враќа на последното преостанато плаќање.")) return;
+    if (!confirmDelete(null, `плаќањето од ${formatDenExact(p.amount)} (${fmt(p.receivedOn)})`, "„Платено до“ се враќа на последното преостанато плаќање.")) return;
     setError(null);
+    setDeleting(p.id);
     const result = await deleteVenuePayment({ venueId, paymentId: p.id }).catch(() => ({ ok: false, error: "Акцијата не успеа. Обидете се повторно." }));
+    setDeleting(null);
     if (result.ok) router.refresh();
     else setError(result.error ?? "Акцијата не успеа.");
   }
@@ -110,7 +113,7 @@ export function VenueBillingPanel({
               ) : (
                 <tr key={p.id}>
                   <td data-label="Примено" className="tc-main">{fmt(p.receivedOn)}</td>
-                  <td data-label="Износ">{formatDen(p.amount)}</td>
+                  <td data-label="Износ">{formatDenExact(p.amount)}</td>
                   <td data-label="Период">
                     {fmt(p.periodFrom)} – {fmt(p.periodTo)}
                   </td>
@@ -120,7 +123,7 @@ export function VenueBillingPanel({
                       <button type="button" className="btn btn-ghost" onClick={() => setEditing(p.id)}>
                         Измени
                       </button>
-                      <button type="button" className="btn btn-ghost" style={{ color: "var(--bad)" }} onClick={() => void remove(p)}>
+                      <button type="button" className="btn btn-ghost" style={{ color: "var(--bad)" }} disabled={deleting === p.id} onClick={() => void remove(p)}>
                         Избриши
                       </button>
                     </div>

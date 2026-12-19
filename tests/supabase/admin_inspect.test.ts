@@ -141,7 +141,7 @@ describe("inspect: read-only look at one venue", () => {
   it("counts what the venue has", async () => {
     const overview = await getInspectOverview(venueId);
     expect(overview).toMatchObject({
-      events: 2, upcomingEvents: 1, cancelledEvents: 0, halls: 1, archivedHalls: 1, tables: 12, menus: 1, managers: 1, loginAccounts: 0,
+      events: 2, upcomingEvents: 1, cancelledEvents: 0, halls: 1, archivedHalls: 1, tables: 12, menus: 1, managers: 1, lastSignInAt: null,
       reservationsNext30Days: 2,
     });
     expect(overview.storageBytes).toBe(3_000_000 + 1_000_000 + 50_000_000 + 7_000_000 + PNG.length);

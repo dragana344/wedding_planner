@@ -6,6 +6,7 @@ import { FEATURES, featureDef, type FeatureKey } from "@/lib/entitlements/featur
 import { regenerateEventPassword, generateRandomPassword } from "@/lib/venue/credentials";
 import { coupleAccessEnd, coupleAccessUntil } from "@/lib/couple/access";
 import { todayIn, isCalendarDate } from "@/lib/date";
+import { resetOrganizerPasswordForVenue } from "@/lib/couple/organizers";
 
 // Core logic for every event Server Action (task 3.5). Kept apart from
 // app/admin/(panel)/events/actions.ts so it can be exercised directly from a
@@ -22,18 +23,25 @@ import { todayIn, isCalendarDate } from "@/lib/date";
 // anywhere under lib/admin).
 
 const NOT_FOUND = "Настанот не постои.";
+const DATA_ERASED = "Личните податоци на овој настан се избришани.";
+const ORGANIZER_NOT_FOUND = "Организаторот не постои.";
+/** Who the venue's notifications name for an organizer's password the platform reset. */
+const SUPPORT_NAME = "Поддршка (Каде Си)";
 
 const uuid = z.string().uuid();
 const eventFeatureKey = z.enum(FEATURES.filter((f) => f.scope === "event").map((f) => f.key) as [FeatureKey, ...FeatureKey[]]);
 const time = z
   .string()
-  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Неважечко време.")
+  .regex(/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/, "Неважечко време.")
   .nullable();
 
 export const eventSchemas = {
   update: z.object({
     eventId: uuid,
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Неважечки датум."),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Неважечки датум.")
+      .refine(isCalendarDate, "Неважечки датум: таков ден не постои во календарот."),
     startTime: time,
     endTime: time,
     status: z.enum(["preparation", "confirmed", "in_progress", "completed", "cancelled"]),
@@ -47,6 +55,7 @@ export const eventSchemas = {
     note: z.string().max(1000, "Белешката е предолга.").nullable(),
   }),
   id: z.object({ eventId: uuid }),
+  organizer: z.object({ eventId: uuid, organizerId: uuid }),
   // null removes the extension (back to 6 months after the event, or the
   // cancellation date).
   extendAccess: z.object({
@@ -68,6 +77,15 @@ async function venueOfOrThrow(eventId: string): Promise<string> {
   const { data, error } = await db().from("events").select("venue_id").eq("id", eventId).maybeSingle();
   if (error) throw error;
   if (!data) throw new Error(NOT_FOUND);
+  return data.venue_id;
+}
+
+/** As venueOfOrThrow, for the couple's logins: after the erasure (0170) there is nothing left to sign in to. */
+async function venueOfOpenEvent(eventId: string): Promise<string> {
+  const { data, error } = await db().from("events").select("venue_id, personal_data_erased_at").eq("id", eventId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error(NOT_FOUND);
+  if (data.personal_data_erased_at) throw new Error(DATA_ERASED);
   return data.venue_id;
 }
 
@@ -175,21 +193,38 @@ export const eventActionCore = {
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async unlockCouple(i: z.infer<typeof eventSchemas.id>, _ctx: AdminContext) {
-    const venueId = await venueOfOrThrow(i.eventId);
+    const venueId = await venueOfOpenEvent(i.eventId);
     await check(db().rpc("admin_unlock_couple_login", { p_event_id: i.eventId }));
     return { data: null, audit: { action: "admin_couple_login_unlocked", eventId: i.eventId, venueId } };
   },
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async regenerateCouplePassword(i: z.infer<typeof eventSchemas.id>, _ctx: AdminContext) {
-    const venueId = await venueOfOrThrow(i.eventId);
+    const venueId = await venueOfOpenEvent(i.eventId);
     const password = generateRandomPassword();
     // regenerate_event_password ends the SHARED login's open sessions (SEC-009;
     // 0225: organizers with their own login keep theirs) and refuses a retired
     // shared login (0228): reset an organizer's password instead.
-    await regenerateEventPassword(i.eventId, password, db());
+    try {
+      await regenerateEventPassword(i.eventId, password, db());
+    } catch (err) {
+      // P0001: the database's own sentence for the admin (the shared login is switched off).
+      const { code, message } = err as { code?: string; message?: string };
+      if (code === "P0001" && message) throw new Error(message);
+      throw err;
+    }
     // The password is returned once for the UI to show and never logged or
     // put in the audit row's `details` — only the fact that a reset happened.
     return { data: { password }, audit: { action: "admin_couple_password_regenerated", eventId: i.eventId, venueId } };
+  },
+
+  // 0217: each organizer has their own login; the admin resets it like the venue does.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async resetOrganizerPassword(i: z.infer<typeof eventSchemas.organizer>, _ctx: AdminContext) {
+    const venueId = await venueOfOpenEvent(i.eventId);
+    const password = generateRandomPassword();
+    if (!(await resetOrganizerPasswordForVenue(i.eventId, i.organizerId, password, SUPPORT_NAME))) throw new Error(ORGANIZER_NOT_FOUND);
+    revalidatePathSafe(`/admin/events/${i.eventId}`);
+    return { data: { password }, audit: { action: "admin_organizer_password_reset", eventId: i.eventId, venueId, targetId: i.organizerId } };
   },
 };

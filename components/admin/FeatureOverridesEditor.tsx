@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import { FEATURES, type FeatureKey, type FeatureMap } from "@/lib/entitlements/features";
 import type { OverrideRow } from "@/lib/admin/queries";
 import type { ActionResult } from "@/lib/admin/actions";
@@ -62,17 +63,27 @@ function OverrideRowEditor({
   const [status, setStatus] = useState<string | null>(null);
   // Phones only: the edit fields stay folded until "Уреди" (CSS ignores it on wider screens).
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const router = useRouter();
+  // The note belongs to the exception: "Од нивото" without its own limit
+  // removes the exception, and the note with it.
+  const isException = mode !== "inherit" || limitOverride;
 
   async function save() {
-    const result = await onSave({
-      featureKey: def.key,
-      enabled: mode === "inherit" ? null : mode === "on",
-      limitOverride,
-      limitValue: limitOverride && limit !== "" ? Number(limit) : null,
-      note: note.trim() || null,
-    });
-    setStatus(result.ok ? "Зачувано." : result.error);
+    setPending(true);
+    setStatus(null);
+    const result = await attempt(() =>
+      onSave({
+        featureKey: def.key,
+        enabled: mode === "inherit" ? null : mode === "on",
+        limitOverride,
+        limitValue: limitOverride && limit !== "" ? Number(limit) : null,
+        note: isException ? note.trim() || null : null,
+      })
+    );
+    setPending(false);
+    if (result.ok && !isException) setNote("");
+    setStatus(!result.ok ? result.error : isException ? "Зачувано." : "Важи нивото, без исклучок.");
     // Without this, "Важи сега" and the resolved limit — both computed
     // server-side and passed down as props — stay stale until a manual
     // reload, even though the save itself succeeded.
@@ -129,10 +140,10 @@ function OverrideRowEditor({
         )}
       </td>
       <td data-label="Белешка" className="ov-detail">
-        <input className="fld" aria-label={`Белешка за ${def.label}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
+        <input className="fld" aria-label={`Белешка за ${def.label}`} value={isException ? note : ""} onChange={(e) => setNote(e.target.value)} maxLength={1000} disabled={!isException || pending} placeholder={isException ? undefined : "само за исклучок"} />
       </td>
       <td className="ov-detail">
-        <button type="button" className="btn btn-ghost" onClick={save} aria-label={`Зачувај ${def.label}`}>
+        <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => void save()} aria-label={`Зачувај ${def.label}`}>
           Зачувај
         </button>
         {status ? <span className="muted"> {status}</span> : null}

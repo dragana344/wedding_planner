@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { EARLY_DELETION_LABELS, EARLY_DELETION_REASONS, type EarlyDeletionReason } from "@/lib/admin/early-deletion";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import type { VenueDetail, OverrideRow } from "@/lib/admin/queries";
 import type { FeatureMap } from "@/lib/entitlements/features";
 import { FeatureOverridesEditor } from "@/components/admin/FeatureOverridesEditor";
@@ -309,10 +310,14 @@ function DeleteVenuePanel({ venueId, venueName, scheduledFor }: { venueId: strin
 function RenameForm({ venueId, initialName }: { venueId: string; initialName: string }) {
   const [name, setName] = useState(initialName);
   const [status, setStatus] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const result = await renameVenue({ venueId, name });
+    setPending(true);
+    setStatus(null);
+    const result = await attempt(() => renameVenue({ venueId, name }));
+    setPending(false);
     setStatus(result.ok ? "Зачувано." : result.error);
   }
 
@@ -322,9 +327,9 @@ function RenameForm({ venueId, initialName }: { venueId: string; initialName: st
         <label className="lab-s" htmlFor="venue-name">
           Име на локалот
         </label>
-        <input id="venue-name" className="fld" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input id="venue-name" className="fld" value={name} onChange={(e) => setName(e.target.value)} required disabled={pending} />
       </div>
-      <button type="submit" className="btn btn-gold">
+      <button type="submit" className="btn btn-gold" disabled={pending}>
         Зачувај
       </button>
       {status ? <span className="muted"> {status}</span> : null}
@@ -335,11 +340,20 @@ function RenameForm({ venueId, initialName }: { venueId: string; initialName: st
 function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: string; plans: { id: string; name: string }[] }) {
   const [selected, setSelected] = useState(planId);
   const [status, setStatus] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  async function change(e: React.ChangeEvent<HTMLSelectElement>) {
-    const next = e.target.value;
+  async function change(next: string) {
+    const name = plans.find((p) => p.id === next)?.name ?? "";
+    // The change is live for the venue and its couples at once.
+    if (!window.confirm(`Локалот преминува на ниво „${name}“ веднаш. Продолжи?`)) return;
+    const before = selected;
     setSelected(next);
-    const result = await setVenuePlan({ venueId, planId: next });
+    setPending(true);
+    setStatus(null);
+    const result = await attempt(() => setVenuePlan({ venueId, planId: next }));
+    setPending(false);
+    // A refused change is not the venue's plan: show the one it still has.
+    if (!result.ok) setSelected(before);
     setStatus(result.ok ? "Зачувано." : result.error);
   }
 
@@ -348,7 +362,7 @@ function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: strin
       <label className="lab-s" htmlFor="venue-plan">
         Ниво
       </label>
-      <select id="venue-plan" className="fld" value={selected} onChange={change}>
+      <select id="venue-plan" className="fld" value={selected} onChange={(e) => void change(e.target.value)} disabled={pending}>
         {plans.map((p) => (
           <option key={p.id} value={p.id}>
             {p.name}

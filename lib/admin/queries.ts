@@ -282,7 +282,7 @@ export async function getOverviewStats(): Promise<OverviewStats> {
     const start = new Date(Date.now() - (DEFAULT_SIGNUP_WEEKS - i) * 7 * DAY);
     const end = new Date(start.getTime() + 7 * DAY);
     return {
-      week: start.toISOString().slice(0, 10),
+      week: skopjeDateString(start),
       count: (venues ?? []).filter((v) => new Date(v.created_at) >= start && new Date(v.created_at) < end).length,
     };
   });
@@ -309,14 +309,17 @@ export async function getSignupsByWeek(range: { from: string; to: string }): Pro
   await requireAdmin();
   const { data: venues, error } = await db().from("venues").select("created_at").limit(10000);
   if (error) throw error;
-  const start = new Date(startOfDaySkopjeIso(range.from));
+  const days = (Date.parse(range.to) - Date.parse(range.from)) / DAY + 1;
+  const weekCount = Math.min(MAX_RANGE_WEEKS, Math.max(1, Math.ceil(days / 7)));
   const end = new Date(endOfDaySkopjeIso(range.to));
-  const weekCount = Math.min(MAX_RANGE_WEEKS, Math.max(1, Math.ceil((end.getTime() - start.getTime() + 1) / (7 * DAY))));
   return Array.from({ length: weekCount }, (_, i) => {
-    const bucketStart = new Date(start.getTime() + i * 7 * DAY);
-    const bucketEnd = new Date(Math.min(bucketStart.getTime() + 7 * DAY, end.getTime() + 1));
+    // Counted in calendar days, not in 24-hour steps: Skopje's midnight is the
+    // evening before in UTC, and moves by an hour when the clocks change.
+    const week = addDaysToIso(range.from, i * 7);
+    const bucketStart = new Date(startOfDaySkopjeIso(week));
+    const bucketEnd = new Date(Math.min(Date.parse(startOfDaySkopjeIso(addDaysToIso(week, 7))), end.getTime() + 1));
     return {
-      week: bucketStart.toISOString().slice(0, 10),
+      week,
       count: (venues ?? []).filter((v) => {
         const t = new Date(v.created_at).getTime();
         return t >= bucketStart.getTime() && t < bucketEnd.getTime();
@@ -369,6 +372,14 @@ export async function listVenues(filter: { q?: string; planId?: string }): Promi
         .sort()
         .at(-1) ?? null,
   }));
+}
+
+/** Just the names, for the Настани filter: listVenues also reads every login and event. */
+export async function listVenueNames(): Promise<{ id: string; name: string }[]> {
+  await requireAdmin();
+  const { data, error } = await db().from("venues").select("id, name").order("name").limit(10000);
+  if (error) throw error;
+  return (data ?? []) as { id: string; name: string }[];
 }
 
 type VenueDetailDb = {

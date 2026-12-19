@@ -25,10 +25,9 @@ import {
   InspectSettings,
 } from "@/components/admin/inspect/InspectSections";
 import { todayIn } from "@/lib/date";
+import { dateParam, firstParam, type RawParams } from "@/lib/admin/list-filters";
 
 export const dynamic = "force-dynamic";
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // "Погледни како локалот": a read-only look at one venue for the admin
 // (lib/admin/inspect.ts). Rendered on the server with the service role; it
@@ -39,23 +38,23 @@ export default async function InspectVenuePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; page?: string; from?: string }>;
+  searchParams: Promise<RawParams>;
 }) {
   await requireAdmin({ page: true });
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const venue = await getInspectVenue(id);
   if (!venue) notFound();
-  const section = parseInspectSection(query.tab);
+  const section = parseInspectSection(firstParam(query.tab));
   await recordInspection(venue.id, section);
   const today = todayIn();
 
   let body: React.ReactNode;
   if (section === "events") {
-    const page = Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1);
+    const page = Math.max(1, Number.parseInt(firstParam(query.page) ?? "1", 10) || 1);
     const { events, total, pageCount } = await listInspectEvents(venue.id, page);
     body = <InspectEvents venueId={venue.id} events={events} page={Math.min(page, pageCount)} pageCount={pageCount} total={total} today={today} />;
   } else if (section === "reservations") {
-    const from = query.from && ISO_DATE.test(query.from) && !Number.isNaN(Date.parse(query.from)) ? query.from : today;
+    const from = dateParam(query.from) ?? today;
     body = <InspectReservations venueId={venue.id} from={from} days={await listInspectReservationDays(venue.id, from)} />;
   } else if (section === "halls") {
     body = <InspectHalls halls={await listInspectHalls(venue.id)} />;

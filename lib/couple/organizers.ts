@@ -43,6 +43,25 @@ export async function listOrganizers(eventId: string): Promise<EventOrganizer[]>
   return data as EventOrganizer[];
 }
 
+/** For the platform admin's event page: who can sign in, never their contact details. */
+export interface OrganizerLogin {
+  id: string;
+  fullName: string;
+  username: string;
+  lockedUntil: string | null;
+}
+
+export async function listOrganizerLogins(eventId: string): Promise<OrganizerLogin[]> {
+  const { data, error } = await createServiceRoleClient()
+    .from("event_co_organizers")
+    .select("id, full_name, username, locked_until")
+    .eq("event_id", eventId)
+    .eq("access", "full")
+    .order("created_at");
+  if (error) throw error;
+  return (data ?? []).map((o) => ({ id: o.id, fullName: o.full_name ?? o.username, username: o.username, lockedUntil: o.locked_until }));
+}
+
 export async function createOrganizer(
   eventId: string,
   input: { full_name: string; email: string; phone?: string; party?: string | null; username: string; password: string },

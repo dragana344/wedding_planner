@@ -237,7 +237,8 @@ export const venueActionCore = {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async rename(i: z.infer<typeof venueSchemas.rename>, _ctx: AdminContext) {
     await updateVenueOrThrow(i.venueId, { name: i.name });
-    revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    // The name is in the lists, the filters and the events too.
+    revalidatePathSafe("/admin", "layout");
     return { data: null, audit: { action: "admin_venue_renamed", venueId: i.venueId } };
   },
 
@@ -245,8 +246,13 @@ export const venueActionCore = {
   async setPlan(i: z.infer<typeof venueSchemas.setPlan>, _ctx: AdminContext) {
     const before = await check<{ plan_id: string } | null>(db().from("venues").select("plan_id").eq("id", i.venueId).maybeSingle());
     if (!before) throw new Error("Локалот не постои.");
-    await updateVenueOrThrow(i.venueId, { plan_id: i.planId });
-    revalidatePathSafe(`/admin/venues/${i.venueId}`);
+    await updateVenueOrThrow(i.venueId, { plan_id: i.planId }).catch((err: { code?: string }) => {
+      // 23503: the plan was deleted meanwhile.
+      if (err?.code === "23503") throw new Error("Нивото не постои.");
+      throw err;
+    });
+    // The plans' venue counts change with it.
+    revalidatePathSafe("/admin", "layout");
     return {
       data: null,
       audit: { action: "admin_venue_plan_changed", venueId: i.venueId, details: { plan_from: before.plan_id, plan_to: i.planId } },
@@ -446,6 +452,7 @@ export const venueActionCore = {
     if (early && !i.reason) throw new Error(`Рокот од ${VENUE_DELETION_DELAY_DAYS} дена не е поминат. Изберете причина за бришење пред рокот.`);
     const deleted = await deleteVenueAccount(i.venueId, { actorId: ctx.adminUserId, requestId: ctx.requestId });
     if (!deleted) throw new Error("Локалот не постои.");
+    revalidatePathSafe("/admin", "layout");
     // No top-level venueId: the row is gone by the time this audit entry is
     // written (audit_log has no FK to venues, so this is only a style
     // choice — deleteVenueAccount already wrote its own audit row for the

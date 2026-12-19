@@ -60,7 +60,7 @@ export function InspectOverview({ overview }: { overview: InspectOverviewData })
     { label: "Маси", value: overview.tables },
     { label: "Менија", value: overview.menus },
     { label: "Менаџери", value: overview.managers },
-    { label: "Најави", value: overview.loginAccounts },
+    { label: "Последна најава", value: overview.lastSignInAt ? dmy(overview.lastSignInAt) : "Сè уште нема" },
     { label: "Простор", value: formatStorage(overview.storageBytes) },
   ];
   return (

@@ -220,12 +220,19 @@ describe("admin tasks", () => {
       expect(await listBucket()).toHaveLength(before.length);
     });
 
-    it("refuses a file over 8 MB", async () => {
-      const big = new Uint8Array(8 * 1024 * 1024 + 1);
+    it("refuses files over 4 MB together", async () => {
+      const big = new Uint8Array(4 * 1024 * 1024);
       big.set(JPEG);
       await expect(
-        core.create({ title: "Преголема", description: "", assignedTo: null, files: [file(big, "big.jpg", "image/jpeg")] }, as(sender)),
-      ).rejects.toThrow("Прилогот е преголем (најмногу 8 MB).");
+        core.create({ title: "Преголема", description: "", assignedTo: null, files: [file(big, "big.jpg", "image/jpeg"), file(JPEG, "a.jpg", "image/jpeg")] }, as(sender)),
+      ).rejects.toThrow("Прилозите заедно се поголеми од 4 MB.");
+    });
+
+    it("stores the type read from the bytes, not the one the browser declared (T1.5)", async () => {
+      const { data } = await core.create({ title: "Тип", description: "", assignedTo: receiver, files: [file(PDF, "x.html", "text/html")] }, as(sender));
+      const { task } = (await getAdminTask(data.id))!;
+      expect((await fetch(task.attachments[0].url)).headers.get("content-type")).toBe("application/pdf");
+      await core.remove({ id: data.id }, as(sender));
     });
 
     it("deleting a task removes its own and its comments' attachments from storage", async () => {

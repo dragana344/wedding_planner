@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import { createVenue } from "@/app/admin/(panel)/venues/actions";
 import type { CreatedVenue } from "@/lib/admin/venue-actions-core";
 
@@ -28,7 +29,7 @@ export function CreateVenueForm({ plans }: { plans: PlanOption[] }) {
     e.preventDefault();
     setPending(true);
     setError(null);
-    const result = await createVenue({ venueName, ownerName, email, phone: phone.trim() || undefined, planId });
+    const result = await attempt(() => createVenue({ venueName, ownerName, email, phone: phone.trim() || undefined, planId }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);

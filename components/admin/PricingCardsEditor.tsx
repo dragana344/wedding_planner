@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import type { PricingCardRow } from "@/lib/admin/queries";
 import { createPricingCard, deletePricingCard, updatePricingCard } from "@/app/admin/(panel)/pricing/actions";
 
@@ -59,7 +60,7 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
     setPending(true);
     setStatus(null);
     const input = { ...draft, period: draft.period?.trim() || null };
-    const result = cardId ? await updatePricingCard({ cardId, ...input }) : await createPricingCard(input);
+    const result = await attempt<unknown>(() => (cardId ? updatePricingCard({ cardId, ...input }) : createPricingCard(input)));
     setPending(false);
     setStatus(result.ok ? "Зачувано." : result.error);
     if (result.ok) router.refresh();
@@ -68,7 +69,7 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
   async function remove() {
     if (!cardId || !window.confirm(`Да се избрише картичката „${draft.name}“?`)) return;
     setPending(true);
-    const result = await deletePricingCard({ cardId });
+    const result = await attempt(() => deletePricingCard({ cardId }));
     setPending(false);
     if (result.ok) router.refresh();
     else setStatus(result.error);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import { createPlan } from "@/app/admin/(panel)/plans/actions";
 
 // New plans start with every switch off and every limit enabled/unlimited
@@ -22,7 +23,7 @@ export function CreatePlanForm() {
     e.preventDefault();
     setPending(true);
     setError(null);
-    const result = await createPlan({ name, description: description.trim() || null, sortOrder, isPublic });
+    const result = await attempt(() => createPlan({ name, description: description.trim() || null, sortOrder, isPublic }));
     if (result.ok) {
       router.push(`/admin/plans/${result.data.id}`);
       return;

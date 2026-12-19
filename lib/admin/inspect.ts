@@ -122,7 +122,8 @@ export type InspectOverview = {
   tables: number;
   menus: number;
   managers: number;
-  loginAccounts: number;
+  /** The newest sign-in of the venue's own login; null = nobody has signed in yet. */
+  lastSignInAt: string | null;
   reservationsNext30Days: number;
   storageBytes: number;
 };
@@ -133,21 +134,33 @@ const countOf = async (p: PromiseLike<{ error: unknown; count: number | null }>)
   return count ?? 0;
 };
 
+async function lastVenueSignIn(venueId: string): Promise<string | null> {
+  const staff = await check<{ user_id: string }[]>(db().from("venue_staff").select("user_id").eq("venue_id", venueId));
+  const times = await Promise.all(
+    (staff ?? []).map(async ({ user_id }) => {
+      const { data, error } = await db().auth.admin.getUserById(user_id);
+      if (error) throw error;
+      return data.user?.last_sign_in_at ?? null;
+    }),
+  );
+  return times.filter((t): t is string => t !== null).sort().at(-1) ?? null;
+}
+
 export async function getInspectOverview(venueId: string): Promise<InspectOverview> {
   await requireAdmin();
   const today = todayIn();
   const head = { count: "exact" as const, head: true };
-  const [events, upcomingEvents, cancelledEvents, rooms, tableTypes, menus, managers, loginAccounts, reservationDays, storage, ownStorage] = await Promise.all([
+  const [events, upcomingEvents, cancelledEvents, rooms, tableTypes, menus, managers, lastSignInAt, reservationDays, storage, ownStorage] = await Promise.all([
     countOf(db().from("events").select("id", head).eq("venue_id", venueId)),
     countOf(db().from("events").select("id", head).eq("venue_id", venueId).gte("event_date", today).neq("status", "cancelled")),
     countOf(db().from("events").select("id", head).eq("venue_id", venueId).eq("status", "cancelled")),
     check<{ id: string; archived_at: string | null }[]>(db().from("rooms").select("id, archived_at").eq("venue_id", venueId)),
     check<{ quantity: number | null; rooms: { venue_id: string } }[]>(
-      db().from("table_types").select("quantity, rooms!inner(venue_id)").eq("rooms.venue_id", venueId)
+      db().from("table_types").select("quantity, rooms!inner(venue_id)").eq("rooms.venue_id", venueId).is("rooms.archived_at", null)
     ),
     countOf(db().from("menu_templates").select("id", head).eq("venue_id", venueId).is("event_id", null).is("archived_at", null)),
     countOf(db().from("venue_managers").select("id", head).eq("venue_id", venueId)),
-    countOf(db().from("venue_staff").select("user_id", head).eq("venue_id", venueId)),
+    lastVenueSignIn(venueId),
     check<{ reservations: number }[]>(
       db().rpc("admin_venue_reservation_days", { p_venue_id: venueId, p_from: today, p_to: addDaysToIso(today, 29) })
     ),
@@ -164,7 +177,7 @@ export async function getInspectOverview(venueId: string): Promise<InspectOvervi
     tables: tableTypes.reduce((sum, t) => sum + (t.quantity ?? 0), 0),
     menus,
     managers,
-    loginAccounts,
+    lastSignInAt,
     reservationsNext30Days: (reservationDays ?? []).reduce((sum, d) => sum + Number(d.reservations), 0),
     storageBytes: (storage ?? []).reduce((sum, s) => sum + storageTotal(s), 0) + (ownStorage ?? []).reduce((sum, s) => sum + Number(s.bytes), 0),
   };

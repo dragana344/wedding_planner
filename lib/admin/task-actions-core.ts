@@ -2,7 +2,8 @@ import "server-only";
 import { db, revalidatePathSafe, check } from "@/lib/admin/action-kit";
 import { z } from "zod";
 import type { AdminContext } from "@/lib/admin/guard";
-import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS_ERROR, removeTaskAttachments, uploadTaskAttachment } from "@/lib/admin/task-attachments";
+import { MAX_ATTACHMENTS, TOO_MANY_ATTACHMENTS_ERROR, attachmentsError } from "@/lib/admin/attachment-limits";
+import { removeTaskAttachments, uploadTaskAttachment } from "@/lib/admin/task-attachments";
 
 // Core logic for the internal admin-task Server Actions (0150), kept apart
 // from app/admin/(panel)/support/actions.ts so it can be exercised directly
@@ -49,7 +50,8 @@ async function uploadAll(fileList: File[] | undefined): Promise<string[]> {
   // re-checked here so a direct core call (every DB test; a future caller
   // that skips the Server Action) gets the same message, not a raw
   // check-constraint error from the insert.
-  if (list.length > MAX_ATTACHMENTS) throw new Error(TOO_MANY_ATTACHMENTS_ERROR);
+  const refused = attachmentsError(list);
+  if (refused) throw new Error(refused);
   const paths: string[] = [];
   try {
     for (const file of list) paths.push(await uploadTaskAttachment(file));

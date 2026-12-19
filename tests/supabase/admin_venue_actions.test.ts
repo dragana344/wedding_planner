@@ -155,6 +155,10 @@ describe("admin venue actions", () => {
       await venueActionCore.setBilling({ venueId: vid, billingPeriod: "monthly", paidUntil: "2027-06-30" }, ctx);
       await venueActionCore.updatePayment({ venueId: vid, paymentId: year.data.id, receivedOn: "2027-01-01", amount: 150, periodFrom: "2027-01-01", periodTo: "2027-01-15", note: "" }, ctx);
       expect(await paidUntil()).toBe("2027-06-30");
+      // T1.5 (0239): also a date set by hand to EARLIER than the payment's end. A new note does not push it forward again.
+      await venueActionCore.setBilling({ venueId: vid, billingPeriod: "monthly", paidUntil: "2027-01-10" }, ctx);
+      await venueActionCore.updatePayment({ venueId: vid, paymentId: year.data.id, receivedOn: "2027-01-01", amount: 150.5, periodFrom: "2027-01-01", periodTo: "2027-01-15", note: "исправка" }, ctx);
+      expect(await paidUntil()).toBe("2027-01-10");
       // The last payment gone, with paid-until standing on it: none left, so no date.
       await venueActionCore.setBilling({ venueId: vid, billingPeriod: "monthly", paidUntil: "2027-01-15" }, ctx);
       await venueActionCore.deletePayment({ venueId: vid, paymentId: year.data.id }, ctx);

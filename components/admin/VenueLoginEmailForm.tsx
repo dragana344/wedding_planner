@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import { changeVenueLoginEmail, sendVenueLoginResetLink } from "@/app/admin/(panel)/venues/[id]/login-actions";
 
 // Change the venue's sign-in address (after a confirm step that says what it
@@ -17,7 +18,7 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
   async function change() {
     setPending(true);
     setMessage(null);
-    const result = await changeVenueLoginEmail({ venueId, newEmail });
+    const result = await attempt(() => changeVenueLoginEmail({ venueId, newEmail }));
     setPending(false);
     setConfirming(false);
     if (!result.ok) {
@@ -32,7 +33,7 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
   async function sendLink() {
     setPending(true);
     setMessage(null);
-    const result = await sendVenueLoginResetLink({ venueId });
+    const result = await attempt(() => sendVenueLoginResetLink({ venueId }));
     setPending(false);
     if (!result.ok) setMessage(result.error);
     else

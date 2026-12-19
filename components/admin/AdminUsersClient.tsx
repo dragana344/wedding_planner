@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { attempt } from "@/components/admin/attempt";
 import { addAdminUser, removeAdminUser } from "@/app/admin/(panel)/admins/actions";
 import type { AddedAdmin, AdminUser } from "@/lib/admin/admin-users-core";
 import { dmy } from "@/lib/admin/inspect-format";
@@ -51,7 +52,7 @@ function AdminRow({ admin, isSelf, isLast }: { admin: AdminUser; isSelf: boolean
   async function remove() {
     setPending(true);
     setError(null);
-    const result = await removeAdminUser({ userId: admin.id });
+    const result = await attempt(() => removeAdminUser({ userId: admin.id }));
     setPending(false);
     setConfirming(false);
     if (!result.ok) setError(result.error);
@@ -106,7 +107,7 @@ function AddAdminForm() {
     e.preventDefault();
     setPending(true);
     setError(null);
-    const result = await addAdminUser({ email, confirmEmail });
+    const result = await attempt(() => addAdminUser({ email, confirmEmail }));
     setPending(false);
     if (!result.ok) {
       setError(result.error);

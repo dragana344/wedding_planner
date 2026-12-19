@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { attempt } from "@/components/admin/attempt";
 import type { ActionResult } from "@/lib/admin/actions";
 
 // One button that calls an admin Server Action and reports its result
@@ -26,7 +27,7 @@ export function ActionButton({
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
           start(async () => {
-            const r = await action();
+            const r = await attempt(action);
             setMessage(r.ok ? "Готово." : r.error);
           });
         }}

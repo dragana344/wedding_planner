@@ -45,7 +45,7 @@ beforeEach(() => {
     deletionScheduledFor: null, restriction: { level: "read_only", reason: "Доцни" },
   });
   m.getInspectOverview.mockResolvedValue({
-    events: 12, upcomingEvents: 4, cancelledEvents: 1, halls: 2, archivedHalls: 0, tables: 30, menus: 3, managers: 2, loginAccounts: 1,
+    events: 12, upcomingEvents: 4, cancelledEvents: 1, halls: 2, archivedHalls: 0, tables: 30, menus: 3, managers: 2, lastSignInAt: null,
     reservationsNext30Days: 9, storageBytes: 0,
   });
   m.listInspectEvents.mockResolvedValue({
