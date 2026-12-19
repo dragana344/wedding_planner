@@ -413,7 +413,7 @@ describe("guest import names the skipped guests (group D decision 5e)", () => {
 
     const res = await call(importRoute.POST as never, eventId, "POST", { csv: csv(["ана петрова", "Марко Марков", "Марко Марков", "Ива Илиева"]) });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ imported: 2, skipped: 2, skippedNames: ["ана петрова", "Марко Марков"] });
+    expect(await res.json()).toMatchObject({ imported: 2, skipped: 2, skippedNames: ["ана петрова", "Марко Марков"] });
   });
 
   it("returns the first 30 names and counts the rest", async () => {

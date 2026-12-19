@@ -40,10 +40,10 @@ describe("0004 RLS: venue staff isolation", () => {
     );
     await client.auth.signInWithPassword({ email: staffAEmail, password: staffAPassword });
 
-    const { data: ownVenue } = await client.from("venues").select().eq("id", venueAId);
+    const { data: ownVenue } = await client.from("venues").select("id").eq("id", venueAId);
     expect(ownVenue).toHaveLength(1);
 
-    const { data: otherVenue } = await client.from("venues").select().eq("id", venueBId);
+    const { data: otherVenue } = await client.from("venues").select("id").eq("id", venueBId);
     expect(otherVenue).toHaveLength(0);
   });
 });

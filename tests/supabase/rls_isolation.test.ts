@@ -200,6 +200,8 @@ interface TableCase {
 const CASES: TableCase[] = [
   {
     table: "venues",
+    // layout_lock_password_hash is not readable by staff (0237).
+    columns: "id, name",
     key: (f) => ({ id: f.venueId }),
     update: () => ({ name: "hijacked" }),
     // No insert policy: nobody but service role creates venues.

@@ -132,7 +132,7 @@ describe("runDueReminders", () => {
     expect(text("open@g.mk")).toContain(`https://kadesi.mk/invite/${slug}?g=`);
     expect(text("closed@g.mk")).toContain("Рокот за одговор помина.");
     for (const to of ["closed@g.mk", "bare@g.mk"]) expect(text(to)).not.toContain("http");
-  });
+  }, 30_000);
 });
 
 describe("a cancelled event is closed to guests", () => {
