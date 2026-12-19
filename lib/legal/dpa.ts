@@ -201,8 +201,8 @@ const dpaDocument: BiDocument = {
           type: "ul",
           items: [
             bi(
-              "Хостинг во ЕУ: база на податоци, најава и складиште кај Supabase во регионот eu-west-1 (Ирска); серверски функции кај Vercel во регионот dub1 (Даблин).",
-              "EU hosting: database, sign-in and storage at Supabase in region eu-west-1 (Ireland); server functions at Vercel in region dub1 (Dublin).",
+              "Хостинг во ЕУ: база на податоци, најава и складиште кај Supabase во регионот eu-west-1 (Ирска); серверски функции кај Vercel во регионот dub1 (Даблин). Албумот на гостите и видео-честитките се чуваат кај Cloudflare R2 во регионот Источна Европа.",
+              "EU hosting: database, sign-in and storage at Supabase in region eu-west-1 (Ireland); server functions at Vercel in region dub1 (Dublin). The guests' album and video greetings are stored at Cloudflare R2 in the Eastern Europe region.",
             ),
             bi("Шифрирање при пренос: целиот сообраќај оди преку HTTPS.", "Encryption in transit: all traffic uses HTTPS."),
             bi(
@@ -295,7 +295,7 @@ const dpaDocument: BiDocument = {
                 "Фотографиите и видеата од гостите и нивна копија; шифрирана копија од базата и другите фотографии",
                 "The guests' photos and videos and a copy of them; an encrypted copy of the database and the other photos",
               ),
-              bi("ЕУ", "EU"),
+              bi("Албумот: Европа (регион Источна Европа на Cloudflare); резервните копии: ЕУ", "The album: Europe (Cloudflare's Eastern Europe region); backups: EU"),
               bi("Активен", "Active"),
             ],
             [
@@ -320,8 +320,8 @@ const dpaDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Пренос надвор од ЕУ: податоците се чуваат во ЕУ. Подобработувачите се компании со седиште во САД; кога нивниот персонал пристапува од земја надвор од ЕУ, или кога задачата за резервни копии се извршува надвор од ЕУ, се применуваат заштитните мерки од нивните договори за обработка (на пример стандардни договорни клаузули).",
-            "Transfers outside the EU: the data is stored in the EU. The sub-processors are companies headquartered in the United States; when their staff access data from a country outside the EU, or when the backup job runs outside the EU, the safeguards in their data processing agreements apply (for example standard contractual clauses).",
+            "Пренос надвор од ЕУ: податоците се чуваат во ЕУ, освен албумот на гостите и видео-честитките: тие се во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Подобработувачите се компании со седиште во САД; кога нивниот персонал пристапува од земја надвор од ЕУ, кога албумот се чува надвор од ЕУ, или кога задачата за резервни копии се извршува надвор од ЕУ, се применуваат заштитните мерки од нивните договори за обработка (на пример стандардни договорни клаузули).",
+            "Transfers outside the EU: the data is stored in the EU, except the guests' album and video greetings: they are in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. The sub-processors are companies headquartered in the United States; when their staff access data from a country outside the EU, when the album is stored outside the EU, or when the backup job runs outside the EU, the safeguards in their data processing agreements apply (for example standard contractual clauses).",
           ),
         },
       ],

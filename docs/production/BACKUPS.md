@@ -17,7 +17,7 @@ Supabase's own backups do **not** contain Storage objects; the nightly archive i
 
 1. Supabase → Database → Backups: confirm daily backups are listed (Pro). Optional: enable PITR.
 2. Cloudflare R2: bucket `kade-si-backups`, jurisdiction EU, no public access, lifecycle rule "delete objects older than 35 days" **for the prefix `daily/` only** (without the prefix it would delete the album copies); API token *Object Read & Write* scoped to that bucket. A second token, *Object Read only*, scoped to `kade-si-media`: the job can read the albums but never change them.
-   An EU-jurisdiction bucket has its own address: `https://<account_id>.eu.r2.cloudflarestorage.com` (with `.eu`). The address without it answers "bucket not found".
+   An EU-jurisdiction bucket has its own address: `https://<account_id>.eu.r2.cloudflarestorage.com` (with `.eu`). The address without it answers "bucket not found". `kade-si-media` is not an EU-jurisdiction bucket (location Eastern Europe), so its address has no `.eu`; `copy-albums.mjs` derives it from `R2_ENDPOINT` (set `R2_MEDIA_ENDPOINT` in the workflow if the albums ever move).
 3. Add these **repository** secrets (GitHub → Settings → Secrets and variables → Actions, or `gh secret set <NAME>`):
    - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` (the address above), `R2_BUCKET` (`kade-si-backups`).
    - `R2_MEDIA_BUCKET` (`kade-si-media`), `R2_MEDIA_READ_KEY_ID`, `R2_MEDIA_READ_SECRET` (the read-only token).

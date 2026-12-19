@@ -1,8 +1,12 @@
 # Legal review record (COMP-001, COMP-005)
 
+## Version 1.7 (2026-12-19): what changed
+
+1.6 said the album files are stored in the EU. The bucket `kade-si-media` has Cloudflare's location Eastern Europe (EEUR), which is best effort and not a guarantee of an EU country; only the EU jurisdiction is, and it cannot be set on an existing bucket. The privacy policy (processors, transfers, security) and the DPA (security, sub-processors, transfers) now say so. Backups are unchanged (EU jurisdiction bucket). Venues accept the terms again. **For the lawyer:** confirm that the safeguards in Cloudflare's DPA cover this storage.
+
 ## Version 1.6 (2026-12-19): what changed
 
-The guests' album photos, videos and video greetings are stored in Cloudflare R2 (EU jurisdiction) instead of Supabase, with a second copy in a separate R2 bucket. Cloudflare R2 moves from "Planned" to "Active" in the sub-processor tables, the backup texts say how long an album copy is kept, and venues accept the terms again (new sub-processor for existing data, DPA section 8).
+The guests' album photos, videos and video greetings are stored in Cloudflare R2 (stated as EU, corrected in 1.7) instead of Supabase, with a second copy in a separate R2 bucket. Cloudflare R2 moves from "Planned" to "Active" in the sub-processor tables, the backup texts say how long an album copy is kept, and venues accept the terms again (new sub-processor for existing data, DPA section 8).
 
 ## Version 1.5 (2026-12-19): what changed
 

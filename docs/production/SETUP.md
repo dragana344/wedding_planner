@@ -202,7 +202,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ## 5. Cloudflare R2 — off-site backup
 
-Апликацијата **не** користи R2 за слики, тие се во Supabase Storage. R2 служи само за backup (DATA-001).
+Албумите на гостите се во посебна кофа `kade-si-media` (види SECRETS.md, `R2_MEDIA_*`). Овој чекор е само за backup (DATA-001).
 
 - [ ] 🧑 Cloudflare → R2 → Enable (бара картичка; 10 GB бесплатно)
 - [ ] 🧑 Create bucket `kade-si-backups` (копии) и `kade-si-media` (албуми на гостите), локација **EU**, **без** public access

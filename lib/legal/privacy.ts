@@ -443,8 +443,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Користиме следниве даватели на услуги (подобработувачи). Податоците се чуваат во Европската Унија; ноќната задача за резервни копии се извршува на серверите на GitHub (види табела).",
-            "We use the following service providers (sub-processors). The data is stored in the European Union; the nightly backup job runs on GitHub's servers (see the table).",
+            "Користиме следниве даватели на услуги (подобработувачи). Податоците се чуваат во Европската Унија, освен албумот на гостите и видео-честитките, кои се чуваат во Европа (регион Источна Европа на Cloudflare); ноќната задача за резервни копии се извршува на серверите на GitHub (види табела).",
+            "We use the following service providers (sub-processors). The data is stored in the European Union, except the guests' album and video greetings, which are stored in Europe (Cloudflare's Eastern Europe region); the nightly backup job runs on GitHub's servers (see the table).",
           ),
         },
         {
@@ -492,7 +492,7 @@ const privacyDocument: BiDocument = {
                 "Фотографиите и видеата од гостите и нивна копија; шифрирана копија од базата на податоци и другите фотографии",
                 "The guests' photos and videos and a copy of them; an encrypted copy of the database and the other photos",
               ),
-              bi("ЕУ", "EU"),
+              bi("Албумот: Европа (регион Источна Европа на Cloudflare); резервните копии: ЕУ", "The album: Europe (Cloudflare's Eastern Europe region); backups: EU"),
               bi("Активен", "Active"),
             ],
             [
@@ -526,8 +526,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Серверите и складиштето се во ЕУ. Давателите се компании со седиште во САД. Ако нивниот персонал пристапи до податоците од земја надвор од ЕУ, или ако задачата за резервни копии се изврши надвор од ЕУ, преносот се заснова на заштитните мерки од нивните договори за обработка на податоци, како што се стандардните договорни клаузули. Барањата може да минуваат низ најблиската точка од глобалната мрежа на Vercel.",
-            "The servers and storage are in the EU. The providers are companies headquartered in the United States. If their staff access data from a country outside the EU, or if the backup job runs outside the EU, the transfer relies on the safeguards in their data processing agreements, such as standard contractual clauses. Requests may pass through the nearest point of Vercel's global network.",
+            "Серверите и складиштето се во ЕУ, освен складиштето на албумот на гостите и видео-честитките: тоа е во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Давателите се компании со седиште во САД. Ако нивниот персонал пристапи до податоците од земја надвор од ЕУ, или ако албумот се чува или задачата за резервни копии се изврши надвор од ЕУ, преносот се заснова на заштитните мерки од нивните договори за обработка на податоци, како што се стандардните договорни клаузули. Барањата може да минуваат низ најблиската точка од глобалната мрежа на Vercel.",
+            "The servers and storage are in the EU, except the storage of the guests' album and video greetings: it is in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. The providers are companies headquartered in the United States. If their staff access data from a country outside the EU, or if the album is stored or the backup job runs outside the EU, the transfer relies on the safeguards in their data processing agreements, such as standard contractual clauses. Requests may pass through the nearest point of Vercel's global network.",
           ),
         },
       ],
@@ -650,8 +650,8 @@ const privacyDocument: BiDocument = {
               "Requests to public forms and sign-ins are rate-limited, and security-relevant actions are written to an audit log.",
             ),
             bi(
-              "Секојдневни резервни копии, шифрирани пред да се пренесат надвор од главната инфраструктура, и хостинг во ЕУ. Пристап до производствените податоци има само мал број овластени лица.",
-              "Daily backups, encrypted before they leave the main infrastructure, and hosting in the EU. Only a small number of authorised people can access production data.",
+              "Секојдневни резервни копии, шифрирани пред да се пренесат надвор од главната инфраструктура, и хостинг во Европа. Пристап до производствените податоци има само мал број овластени лица.",
+              "Daily backups, encrypted before they leave the main infrastructure, and hosting in Europe. Only a small number of authorised people can access production data.",
             ),
           ],
         },

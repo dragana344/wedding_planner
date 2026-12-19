@@ -24,10 +24,11 @@ export const LEGAL_LAST_UPDATED = "2026-12-19";
  * 1.5: guests' email, what the emails are sent for, every browser storage entry, and allergies by table and seat
  *      without a name are stated; the notice on the answer form says the same as the policy.
  * 1.6: the guests' album photos and videos are stored in Cloudflare R2 in the EU; their backup copies described.
+ * 1.7: that album storage is Cloudflare's Eastern Europe region, not guaranteed to be in the EU (1.6 said EU).
  * Stored on venues.terms_version when the owner accepts on first login (POST /api/venue/terms);
  * a new version shows the terms screen to every venue again (lib/venue/onboarding.ts).
  */
-export const LEGAL_VERSION = "1.6";
+export const LEGAL_VERSION = "1.7";
 
 export const RETENTION_FACTS = {
   /** LIVE: daily cron /api/cron/retention → due_retention_event_ids() + erase_event_personal_data() per event (0170, 0178); admin can extend per event. */
