@@ -1,0 +1,72 @@
+/* /primer-pokana: a sample of the guests' invitation, at phone width. */
+.pp {
+  min-height: 100dvh;
+  background: #ece4d5;
+  color: #2b2620;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+.pp-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 20px;
+  background: #fffdf8;
+  border-bottom: 1px solid #e4d8c3;
+}
+.pp-bar h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.pp-bar p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: #5e554a;
+}
+.pp-actions {
+  display: flex;
+  gap: 8px;
+}
+.pp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #cdbd9c;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pp-btn-main {
+  background: #7a5d1c;
+  border-color: #7a5d1c;
+  color: #fff;
+}
+.pp-phone {
+  max-width: 430px;
+  margin: 0 auto;
+  box-shadow: 0 10px 40px rgba(60, 45, 20, 0.18);
+}
+@media (min-width: 640px) {
+  .pp-phone {
+    margin: 28px auto 48px;
+    border-radius: 26px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 560px) {
+  .pp-actions {
+    width: 100%;
+  }
+  .pp-actions .pp-btn {
+    flex: 1;
+  }
+}

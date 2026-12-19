@@ -150,7 +150,8 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 | `RESEND_API_KEY` | Resend `app` клуч (чекор 4) | — | ✅ | за мејлови (покани, потсетници, контакт, известувања); без него не се праќа ништо |
 | `EMAIL_FROM` | `КАДЕ СУМ? <no-reply@mail.<tvojdomen>>` | — | не | со `RESEND_API_KEY` |
 | `CONTACT_NOTIFY_EMAIL` | тимски inbox за контакт формата | — | не | препорачано |
-| `SUPPORT_EMAIL` | адреса на страницата „Поддршка“ (инаку `CONTACT_NOTIFY_EMAIL`) | — | не | по желба |
+| `SUPPORT_EMAIL` | адреса на страницата „Поддршка“ (инаку `CONTACT_NOTIFY_EMAIL`) и на почетната страница (инаку `support@kadesi.mk`) | — | не | по желба |
+| `CONTACT_PHONE` | телефон за копчињата Viber, WhatsApp и „Јави се“ на почетната страница, на пр. `070 123 456`; без него копчињата не се прикажуваат | — | не | препорачано |
 | `SECURITY_CONTACT_EMAIL` | за `/.well-known/security.txt` | — | не | препорачано |
 | `MEDIA_RETENTION_ENABLED` | **не го сетирај** додека не одобриш (RETENTION.md); потоа `true` | — | не | не — исклучено = албумите не се бришат |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN (чекор 6) | истиот | не | по желба (празно = Sentry исклучен) |

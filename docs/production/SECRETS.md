@@ -26,6 +26,7 @@ Rules:
 | `CONTACT_NOTIFY_EMAIL` | No | Team inbox for contact-form messages | set | unset | unset | — | — |
 | `SECURITY_CONTACT_EMAIL` | No | Contact in `/.well-known/security.txt` (SEC-026) | set | unset | unset | — | — |
 | `SUPPORT_EMAIL` | No | Address shown on the venue panel's Support page (ARCH-003); falls back to `CONTACT_NOTIFY_EMAIL` | set | unset | unset | — | — |
+| `CONTACT_PHONE` | No | Phone behind the Viber, WhatsApp and call buttons on the landing page; the buttons are hidden while it is unset | unset | unset | unset | — | — |
 | `ADMIN_MFA_REQUIRED` | No | `0` lets admins in without the authenticator code ([ADMIN.md](ADMIN.md)); anything else, or unset, requires it | unset | unset | unset | on-call | Only while TOTP is off in Supabase |
 | `MAINTENANCE_MODE` | No | `1` serves the maintenance page to everyone but the team (REL-007) | unset normally | unset | unset | on-call | — |
 | `MAINTENANCE_BYPASS_TOKEN` | **Yes** | Team bypass: open any URL once with `?maintenance_bypass=<token>` | Sensitive | — | — | on-call | Change after each maintenance window |

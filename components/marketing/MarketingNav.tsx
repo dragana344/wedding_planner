@@ -13,7 +13,7 @@ const SECTIONS = [
 ];
 
 /** Highlights the nav link for whichever marketing section is currently in view. */
-export function MarketingNav() {
+export function MarketingNav({ showPricing = true }: { /** False when no price card is published: the section is not on the page. */ showPricing?: boolean }) {
   const [activeId, setActiveId] = useState("home");
   const [open, setOpen] = useState(false);
 
@@ -42,7 +42,7 @@ export function MarketingNav() {
           <Wordmark id="nav-word" className="brand-word" />
         </a>
         <div className="nav-links">
-          {SECTIONS.map((s) => (
+          {SECTIONS.filter((s) => showPricing || s.id !== "pricing").map((s) => (
             <a key={s.id} href={`#${s.id}`} className={s.id === activeId ? "on" : ""} onClick={() => setOpen(false)}>
               {s.label}
             </a>

@@ -40,7 +40,7 @@ const COUPLE_PAGES = [
 ];
 
 test("public pages load without CSP violations", async ({ page }) => {
-  for (const path of ["/", "/login", "/signup", "/couple/login", "/does-not-exist"]) {
+  for (const path of ["/", "/primer-pokana", "/login", "/signup", "/couple/login", "/does-not-exist"]) {
     const res = await page.goto(path);
     expect(res!.status(), path).toBeLessThan(path === "/does-not-exist" ? 500 : 400);
     await page.waitForLoadState("networkidle");

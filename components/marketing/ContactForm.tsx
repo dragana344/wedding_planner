@@ -34,7 +34,7 @@ export function ContactForm() {
   }
 
   if (sent) {
-    return <p className="contact-sent">Благодариме! Ќе Ве контактираме наскоро.</p>;
+    return <p className="contact-sent">Благодариме! Ќе ве контактираме наскоро.</p>;
   }
 
   return (

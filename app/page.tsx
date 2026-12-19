@@ -9,14 +9,15 @@ import { montserrat, nunito } from "@/components/marketing/fonts";
 import { DashboardPreview } from "@/components/marketing/DashboardPreview";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { VendorPartnersSection } from "@/components/marketing/VendorPartnersSection";
+import { contactLinks, SUPPORT_EMAIL } from "@/lib/marketing/contact";
 import { getPricingCards } from "@/lib/marketing/pricing";
 import { listVendorPartners } from "@/lib/vendor-partners/partners";
 import { errorFields, log } from "@/lib/log";
 import "./landing.css";
 
 export const metadata: Metadata = {
-  title: "Каде си? — Платформа за организирање настани",
-  description: "Сè на едно место: настани, резервации, гости, покани, менија и повеќе.",
+  title: "Каде си? | Софтвер за свадбени сали и ресторани",
+  description: "Настани, резервации, распоред на маси, менија и дигитални покани за вашата сала. Младенците сами ги внесуваат гостите.",
 };
 
 const FEATURES = [
@@ -51,7 +52,7 @@ const FEATURES = [
     ),
   },
   {
-    title: "Менија & Пакети",
+    title: "Менија и пакети",
     desc: "составете менија и пакети за секој настан.",
     icon: (
       <svg viewBox="0 0 48 48" fill="none" stroke="var(--orange)" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
@@ -264,6 +265,21 @@ function Leaf({ flip = false }: { flip?: boolean }) {
   );
 }
 
+/** Viber, WhatsApp and a call, when a number is set (CONTACT_PHONE). */
+function ContactLinks({ className }: { className: string }) {
+  const links = contactLinks();
+  if (links.length === 0) return null;
+  return (
+    <p className={className}>
+      {links.map((l) => (
+        <a key={l.key} href={l.href} className="btn btn-ghost btn-sm" {...(l.key === "whatsapp" ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          {l.label}
+        </a>
+      ))}
+    </p>
+  );
+}
+
 function Check() {
   return (
     <svg viewBox="0 0 24 24">
@@ -289,26 +305,26 @@ export default async function Home() {
   return (
     <div className={`lp ${montserrat.variable} ${nunito.variable}`}>
       <RecoveryRedirect />
-      <MarketingNav />
+      <MarketingNav showPricing={pricing.length > 0} />
 
       <header id="home" className="hero">
         <div className="wrap hero-grid">
           <LogoMark id="hero-mark" className="hero-mark" />
           <div className="hero-copy">
             <Wordmark id="hero-word" className="hero-word" />
-            <h1>Платформа за организирање на вашите посебни моменти</h1>
+            <h1>Водете ги настаните, масите и менијата на вашата свадбена сала на едно место</h1>
+            <p className="hero-lead">
+              За сопственици и менаџери на сали и ресторани. Младенците сами ги внесуваат гостите и праќаат дигитални покани, а вие ги гледате потврдените гости и порциите по мени.
+            </p>
             <div className="hero-ctas">
               <Link href="/signup" className="btn btn-red">
                 Побарај демо
               </Link>
-              <a href="#how" className="btn btn-outline">
-                <svg className="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <circle cx={12} cy={12} r={10} />
-                  <path d="M10 8.5v7l6-3.5z" fill="currentColor" stroke="none" />
-                </svg>
-                Како работи?
-              </a>
+              <Link href="/primer-pokana" className="btn btn-outline">
+                Погледни пример покана
+              </Link>
             </div>
+            <ContactLinks className="hero-contact" />
           </div>
         </div>
       </header>
@@ -354,8 +370,8 @@ export default async function Home() {
                 <path
                   d="M6 6.5c2 .3 3 1.6 2.6 3.2-.3 1.3 1 2 2 2.6 1.3.8.6 2.6-.4 3.4-.9.8-.9 2.5-.2 3.7M14 3.2c-.6 1.4.3 2.8 1.8 3 1.6.3 1.8 2 .8 3-1.1 1.1-.2 2.8 1.3 3 1.3.1 2.5-.4 3.4-1.1"
                   fill="none"
-                  stroke="var(--eco)"
-                  strokeWidth={2.4}
+                  stroke="#fff"
+                  strokeWidth={1.6}
                   strokeLinecap="round"
                 />
               </svg>
@@ -467,13 +483,17 @@ export default async function Home() {
             <div className="section-head">
               <p className="eyebrow">Пакети за ресторани</p>
               <h2>Планови</h2>
-              <p>Пакетите подолу се наменети за ресторани и сали за настани. Контактирајте нè за да дознаете кој пакет одговара на вашиот локал.</p>
+              <p>Пакетите подолу се наменети за ресторани и сали за настани. Контактирајте нè ако не сте сигурни кој пакет одговара на вашиот локал.</p>
             </div>
             <div className="plans" data-count={pricing.length}>
               {pricing.map((tier) => (
                 <article key={tier.id} className={`plan${tier.featured ? " featured" : ""}`}>
                   {tier.featured ? <span className="badge">Препорачано</span> : null}
                   <h3>{tier.name}</h3>
+                  <p className="plan-price">
+                    {tier.price}
+                    {tier.period ? <span> {tier.period}</span> : null}
+                  </p>
                   <ul>
                     {tier.features.map((f, i) => (
                       <li key={i}>
@@ -517,8 +537,9 @@ export default async function Home() {
             <p className="contact-lead">Имате прашање за плановите или сакате демо за вашиот локал? Пишете ни и ќе ви одговориме во рок од еден работен ден.</p>
             <p className="contact-direct">
               Или пишете директно на{" "}
-              <a href="mailto:support@kadesi.mk">support@kadesi.mk</a>
+              <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             </p>
+            <ContactLinks className="contact-phone" />
           </div>
           <ContactForm />
         </div>

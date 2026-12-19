@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/marketing/BrandLogo";
-
-// The address shown to visitors. SUPPORT_EMAIL (also used by the venue panel's
-// support page) wins when set, so the inbox can change without a code change.
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? "support@kadesi.mk";
+import { SUPPORT_EMAIL } from "@/lib/marketing/contact";
 
 const COLUMNS = [
   {
@@ -12,6 +9,7 @@ const COLUMNS = [
       { href: "/#platform", label: "За платформата" },
       { href: "/#how", label: "Како работи" },
       { href: "/#pricing", label: "Планови" },
+      { href: "/primer-pokana", label: "Пример покана" },
       { href: "/#faq", label: "Често поставувани прашања" },
     ],
   },
