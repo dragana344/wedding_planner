@@ -39,6 +39,7 @@ export default async function InvitationPage() {
           coupleNames={summary.couple_names}
           eventDate={summary.event_date}
           allTemplates={features.invitation_all_templates.enabled}
+          photoEnabled={features.invitation_photo.enabled}
           previewBase={previewBase ? invitationForGuest(previewBase, null) : null}
           photoUrlPrefix={getInvitationPhotoUrlPrefix()}
           themePaletteId={themePaletteId}

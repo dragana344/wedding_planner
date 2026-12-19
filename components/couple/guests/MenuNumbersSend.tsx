@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { diffMenuNumbers, estimateNote, NO_MEAL_LABEL, sentHeadcount, sentMenus, type AllergyNoteGuestGroup, type MenuNumbers, type MenuSubmission } from "@/lib/menu-numbers";
 import { formatVenueDateTime } from "@/lib/date";
 import type { TimelineStage } from "@/lib/menu-timeline";
@@ -41,6 +42,7 @@ export function answersLine(a: NonNullable<State["answers"]>): string {
 
 /** The main couple login sends the menu numbers to the venue; the stats prop changing re-reads them. */
 export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
+  const readOnly = useReadOnly();
   const [state, setState] = useState<State | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [allergySummary, setAllergySummary] = useState("");
@@ -107,7 +109,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
   const preview = { numbers: current, estimate: needsEstimate ? { menus: current.menus.map((m) => ({ id: m.id, name: m.name, count: estimated(m.id) })), total: current.menus.reduce((sum, m) => sum + estimated(m.id), 0) } : null };
   const previewEstimate = preview.estimate?.total ?? 0;
   // 25..16 days out with nothing sent: the venue is waiting for the numbers.
-  const remind = !latest && state.coupleReminder === true;
+  const remind = !readOnly && !latest && state.coupleReminder === true;
   const changes = latest && changedSinceLatest ? (state.changesSinceLatest ?? diffMenuNumbers(latest.numbers, current)) : [];
 
   return (
@@ -196,7 +198,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
             Откажи
           </button>
         </div>
-      ) : !latest || changedSinceLatest ? (
+      ) : !readOnly && (!latest || changedSinceLatest) ? (
         <button type="button" className="btn btn-primary" onClick={openConfirm}>
           {latest ? "Испрати повторно" : "Испрати бројки до салата"}
         </button>

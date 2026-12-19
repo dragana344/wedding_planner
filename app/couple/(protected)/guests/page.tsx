@@ -8,7 +8,6 @@ import { StepBar } from "@/components/couple/steps/StepBar";
 import { StepIntro } from "@/components/couple/steps/StepIntro";
 import { getStepFlow } from "@/lib/couple/step-flow-server";
 import { GuestsClient } from "@/components/couple/GuestsClient";
-import { ReminderPanel } from "@/components/couple/guests/ReminderPanel";
 import { getReminder } from "@/lib/couple/reminders";
 import { getEventFeatures } from "@/lib/entitlements/server";
 import { loadCoupleMarks } from "@/lib/couple/change-marks";
@@ -86,8 +85,8 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
         deadlineText={coupleDeadlineText({ deadline: summary.rsvp_deadline, eventDate: summary.event_date, status: summary.status, today: todayIn() })}
         // 0181: the home page's "Менијата се променети" warning links here.
         initialMenuFilter={menu === "none" ? "none" : ""}
+        reminder={remindersEnabled ? reminder : null}
       />
-      {remindersEnabled ? <ReminderPanel initial={reminder} guests={guests} share={share} /> : null}
         </div>
         {flow ? <StepBar flow={flow} /> : null}
       </div>

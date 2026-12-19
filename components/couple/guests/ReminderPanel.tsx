@@ -5,6 +5,7 @@ import type { Guest } from "@/lib/couple/guests";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { reminderMessage, shareLinks } from "@/lib/couple/invite-share";
 import { isoToSkopjeLocal, skopjeLocalToIso } from "@/lib/skopje-time";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { guestLink, useOrigin, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { TimeInput } from "@/components/shared/TimeInput";
@@ -52,11 +53,14 @@ export function ReminderPanel({
   share: ShareContext;
 }) {
   const origin = useOrigin();
+  // After the event nothing more is sent: only what happened stays.
+  const readOnly = useReadOnly();
   const [reminder, setReminder] = useState(initial);
   const [when, setWhen] = useState(isoToSkopjeLocal(initial.sendAt));
   const [enabled, setEnabled] = useState(initial.status !== "cancelled");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [mountedAt] = useState(() => Date.now());
   const done = reminder.status === "sent" || reminder.status === "sending";
   // After "Прати сега" the time is in the past but the cron has not picked it up yet.
@@ -64,6 +68,8 @@ export function ReminderPanel({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
@@ -78,6 +84,8 @@ export function ReminderPanel({
       setNotice("Потсетникот е зачуван.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не успеа зачувувањето на потсетникот.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -124,11 +132,13 @@ export function ReminderPanel({
       <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
         Email до гостите што потврдиле или ќе одговорат подоцна.
       </p>
+      {readOnly ? null : (
       <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
         Ако не направите ништо, потсетникот се праќа сам 15 дена пред настанот; 2–3 дена претходно ќе ве известиме.
       </p>
+      )}
 
-      {reminder.dateChange && !done ? (
+      {reminder.dateChange && !done && !readOnly ? (
         <p role="status" style={{ margin: 0, padding: "8px 12px", borderRadius: 9, background: "var(--gold-tint)", fontSize: 13.5 }}>
           {reminder.dateChange === "moved_after_sent"
             ? "Датумот на настанот е променет по праќањето. Изберете време за нов потсетник или оставете го исклучен."
@@ -140,7 +150,9 @@ export function ReminderPanel({
         </p>
       ) : null}
 
-      {pendingSend ? (
+      {readOnly && !done ? (
+        <p style={{ margin: 0, fontSize: 14 }}>Потсетникот не е испратен.</p>
+      ) : pendingSend ? (
         <p style={{ margin: 0, fontSize: 14 }}>Потсетникот ќе се прати при следното праќање — најдоцна до утре.</p>
       ) : done ? (
         <p style={{ margin: 0, fontSize: 14 }}>
@@ -171,12 +183,12 @@ export function ReminderPanel({
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             Прати потсетник по email
           </label>
-          <button type="submit" className="btn btn-ghost">
-            Зачувај потсетник
+          <button type="submit" className="btn btn-ghost" disabled={busy}>
+            {busy ? "Се зачувува..." : "Зачувај потсетник"}
           </button>
         </form>
       )}
-      {!share.emailEnabled ? (
+      {!share.emailEnabled && !readOnly ? (
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--warn)" }}>
           Email не е вклучен — потсетете ги гостите рачно.
         </p>
@@ -188,7 +200,7 @@ export function ReminderPanel({
         </p>
       ) : null}
 
-      {share.slug && toRemind.length > 0 ? (
+      {!readOnly && share.slug && toRemind.length > 0 ? (
         <details className="cg-remind">
           <summary>Прати рачно ({toRemind.length})</summary>
           <ul aria-label="Прати рачно" className="cg-remind-list">
@@ -202,7 +214,7 @@ export function ReminderPanel({
         </details>
       ) : null}
 
-      {failed.length > 0 ? (
+      {!readOnly && failed.length > 0 ? (
         <div className="cg-remind-failed">
           <h3 style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 600 }}>Не пристигна до</h3>
           <ul aria-label="Не пристигна до" className="cg-remind-list">

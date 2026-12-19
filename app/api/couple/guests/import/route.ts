@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { withCoupleEvent } from "@/lib/api/handler";
 import { guestImportBody } from "@/lib/api/schemas";
-import { parseGuestCsv } from "@/lib/couple/guest-csv";
+import { guestCsvColumns, parseGuestCsv } from "@/lib/couple/guest-csv";
 import { importGuests } from "@/lib/couple/guests";
 import { coupleActorName } from "@/lib/changes/server";
 import { noteNumbersChange } from "@/lib/couple/numbers-changes";
@@ -23,7 +23,12 @@ export const POST = withCoupleEvent(
     await noteNumbersChange(eventId, await coupleActorName(request, eventId));
     // Lines with a cell that was not understood (e.g. an unknown "Присуство") went in with the default.
     const warningTexts = (warnings ?? []).slice(0, 5).map((w) => `Ред ${w.line}: ${w.message}`);
-    return NextResponse.json(warningTexts.length > 0 ? { ...result, warnings: warningTexts, warningCount: warnings!.length } : result);
+    return NextResponse.json({
+      ...result,
+      // Shown after the import, so a column that was left out (e.g. an unknown name) is noticed.
+      columns: guestCsvColumns(body.csv),
+      ...(warningTexts.length > 0 ? { warnings: warningTexts, warningCount: warnings!.length } : {}),
+    });
   },
   { body: guestImportBody, fallbackError: "Не успеа увозот на гостите." },
 );

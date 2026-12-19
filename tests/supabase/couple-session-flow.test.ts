@@ -64,6 +64,18 @@ describe("couple login → middleware → logout", () => {
     const after = await middleware(couplePageRequest(cookie));
     expect(after.status).toBe(401);
   });
+
+  it("T1.2: signing out with a session that already ran out still reaches the route and clears the cookie", async () => {
+    const request = () =>
+      new NextRequest("http://localhost:3000/api/couple/logout", {
+        method: "POST",
+        headers: { host: "localhost:3000", origin: "http://localhost:3000", cookie: `couple_session=${"0".repeat(64)}` },
+      });
+    expect((await middleware(request())).status).toBe(200);
+    const res = await logout(request());
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("couple_session")?.value).toBe("");
+  });
 });
 
 describe("organizer login (0217)", () => {

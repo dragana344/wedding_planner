@@ -43,6 +43,23 @@ describe("lib/couple/notes", () => {
     await admin.from("venues").delete().eq("id", venue!.id);
   });
 
+  it("T1.2: a note changed since it was loaded is not deleted; the fresh one comes back", async () => {
+    const { data: venue } = await admin.from("venues").insert({ name: "Notes Stale Delete" }).select().single();
+    const { data: event } = await admin.from("events").insert({ venue_id: venue!.id, couple_names: "Notes Stale", event_date: "2027-06-01" }).select().single();
+    const loaded = await createNote(event!.id, { title: "Цвеќе", content: "Рози" });
+    const changed = await updateNote(event!.id, loaded.id, { title: "Цвеќе", content: "Рози и лале" });
+
+    await expect(deleteNote(event!.id, loaded.id, loaded.updated_at)).rejects.toMatchObject({ current: { id: loaded.id, content: "Рози и лале" } });
+    expect(await listNotes(event!.id)).toHaveLength(1);
+
+    await deleteNote(event!.id, loaded.id, changed.updated_at);
+    expect(await listNotes(event!.id)).toEqual([]);
+    // Already gone: nothing to refuse.
+    await deleteNote(event!.id, loaded.id, changed.updated_at);
+
+    await admin.from("venues").delete().eq("id", venue!.id);
+  });
+
   it("derives a list-row title and preview the way Apple Notes does", () => {
     // Explicit title present: title stays as-is, preview is the content's
     // first non-blank line (title hasn't "consumed" any of it).

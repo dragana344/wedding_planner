@@ -15,9 +15,11 @@ export const PATCH = withCoupleEvent(
 );
 
 export const DELETE = withCoupleEvent(
-  async ({ eventId, params }) => {
-    await deleteNote(eventId, params.id);
-    return NextResponse.json({ ok: true });
-  },
+  ({ request, eventId, params }) =>
+    // The same check as a save: a note someone changed meanwhile is not deleted unseen.
+    refuseStale(async () => {
+      await deleteNote(eventId, params.id, new URL(request.url).searchParams.get("updated_at"));
+      return NextResponse.json({ ok: true });
+    }),
   { feature: "notes", params: idParams, fallbackError: "Не успеа бришењето на белешката." },
 );

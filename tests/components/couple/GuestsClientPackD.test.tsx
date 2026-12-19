@@ -117,7 +117,7 @@ describe("GuestsClient pack D", () => {
     fireEvent.change(screen.getByLabelText("Кои гости да се извезат"), { target: { value: "table:Маса 1" } });
     expect(screen.getByRole("link", { name: "Извези Excel" })).toHaveAttribute("href", `/api/couple/guests/export/xlsx?filter=${encodeURIComponent("table:Маса 1")}`);
     expect(screen.getByRole("link", { name: "Печати листа" })).toHaveAttribute("href", `/couple/guests/print?filter=${encodeURIComponent("table:Маса 1")}`);
-    expect(screen.getByRole("link", { name: "Извези CSV" })).toHaveAttribute("href", "/api/couple/guests/export");
+    expect(screen.getByRole("link", { name: "Извези CSV" })).toHaveAttribute("href", `/api/couple/guests/export?filter=${encodeURIComponent("table:Маса 1")}`);
   });
 
   it("a wedding's export choices include both sides", () => {

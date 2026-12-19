@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 import type { Note } from "@/lib/couple/notes";
 import {
@@ -68,9 +69,10 @@ async function updateNoteApi(id: string, title: string, content: string, loadedA
     }),
   );
 }
-async function deleteNoteApi(id: string): Promise<void> {
+/** A note someone changed since this screen loaded it is refused (409), like a save. */
+async function deleteNoteApi(id: string, loadedAt?: string): Promise<void> {
   await jsonOrThrow(
-    await fetch(`/api/couple/notes/${id}`, { method: "DELETE" }),
+    await fetch(`/api/couple/notes/${id}${loadedAt ? `?updated_at=${encodeURIComponent(loadedAt)}` : ""}`, { method: "DELETE" }),
   );
 }
 
@@ -95,6 +97,7 @@ export function NotesClient({
   coupleNames: string;
   initialNotes: Note[];
 }) {
+  const readOnly = useReadOnly();
   const [notes, setNotes] = useState(initialNotes);
   const [search, setSearch] = useState("");
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -375,11 +378,16 @@ export function NotesClient({
     if (id) {
       setError(null);
       try {
-        await deleteNoteApi(id);
+        await deleteNoteApi(id, versions.get(id));
         versions.delete(id);
         dropUnsent(id);
         setNotes((prev) => prev.filter((n) => n.id !== id));
       } catch (err) {
+        if (err instanceof StaleSaveError) {
+          // Nothing was deleted: their version shows above the editor, as after a refused save.
+          handleSaveError(err, generationRef.current);
+          return;
+        }
         setError(
           err instanceof Error
             ? err.message
@@ -545,7 +553,7 @@ export function NotesClient({
           )}
         </section>
 
-        <section className="cs-card nt-editor" ref={editorRef}>
+        <section className="cs-card nt-editor" ref={editorRef} hidden={readOnly && draftId === null}>
           <h2 className="nt-card-head nt-editor-head">
             <button
               type="button"
@@ -555,7 +563,7 @@ export function NotesClient({
             >
               <Icon name={draftId ? "edit" : "plus"} size="sm" />
               <span className="nt-card-title">
-                {draftId ? "Измени белешка" : "Нова белешка"}
+                {readOnly ? "Белешка" : draftId ? "Измени белешка" : "Нова белешка"}
               </span>
               <Icon name="down" size="sm" className="nt-caret" />
             </button>
@@ -588,7 +596,7 @@ export function NotesClient({
                   </div>
                 </div>
               ) : null}
-              {unsent && !conflict ? (
+              {unsent && !conflict && !readOnly ? (
                 <div role="status" className="nt-unsent">
                   <p className="nt-unsent-msg">
                     Имате незачуван текст од претходно.
@@ -615,6 +623,7 @@ export function NotesClient({
                   id="note-title"
                   className="fld"
                   value={draftTitle}
+                  readOnly={readOnly}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Наслов на белешката"
                 />
@@ -628,6 +637,7 @@ export function NotesClient({
                   className="fld nt-textarea"
                   rows={10}
                   value={draftContent}
+                  readOnly={readOnly}
                   onChange={(e) => handleContentChange(e.target.value)}
                   placeholder="Запишете било што..."
                 />
@@ -652,6 +662,7 @@ export function NotesClient({
               </div>
               {error ? <p className="cs-error">{error}</p> : null}
 
+              {readOnly ? null : (
               <div className="nt-actions">
                 <button
                   type="button"
@@ -679,6 +690,7 @@ export function NotesClient({
                   </button>
                 </div>
               </div>
+              )}
             </div>
           ) : null}
         </section>

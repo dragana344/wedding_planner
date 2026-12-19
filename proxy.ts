@@ -9,7 +9,8 @@ import { supabaseAnonKey, supabaseUrl } from "@/lib/env";
 import { REQUEST_ID_HEADER } from "@/lib/log";
 import { safeEqual } from "@/lib/security/safe-equal";
 
-const UNGATED_COUPLE_PATHS = new Set(["/couple/login", "/api/couple/login"]);
+// Signing out has to work with a session that already ran out, too: it only clears the cookie.
+const UNGATED_COUPLE_PATHS = new Set(["/couple/login", "/api/couple/login", "/api/couple/logout"]);
 /**
  * Who the couple's request is for. Only gateCouple sets these; proxy() drops
  * any the browser sent before it looks at the path, so no route can be handed

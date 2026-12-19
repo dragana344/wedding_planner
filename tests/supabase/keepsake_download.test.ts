@@ -202,3 +202,25 @@ describe("keepsake download", () => {
     expect((await zipNames(res)).names).toEqual(["Покана/Покана.png"]);
   });
 });
+
+// Last: it replaces the fixture's invitation photo.
+describe("the book's photo and places", () => {
+  it("T1.2: converts a WebP, AVIF or GIF invitation photo for the PDF, and lists the programme's own places", async () => {
+    const { default: sharp } = await import("sharp");
+    await must(
+      admin
+        .from("event_agenda_items")
+        .insert({ event_id: eventId, title: "Венчавка", location: "Црква Св. Климент", address: "бул. Партизански 1", map_url: "https://maps.app.goo.gl/abc", audience: "all_day", sort_order: 90 }),
+    );
+    for (const type of ["webp", "avif", "gif"] as const) {
+      const path = `${eventId}-t12.${type}`;
+      const bytes = await sharp({ create: { width: 40, height: 30, channels: 3, background: "#aa3344" } }).toFormat(type).toBuffer();
+      await must(admin.storage.from("invitation-photos").upload(path, new Blob([new Uint8Array(bytes)], { type: `image/${type}` }), { contentType: `image/${type}` }));
+      await must(admin.from("event_invitations").update({ photo_path: path }).eq("event_id", eventId));
+      const data = await loadKeepsake(eventId);
+      expect(data.invitation!.photo?.format, type).toBe("jpg");
+      expect((await sharp(data.invitation!.photo!.data).metadata()).format).toBe("jpeg");
+      expect(data.locations).toContainEqual({ label: "Црква Св. Климент", address: "бул. Партизански 1", mapUrl: "https://maps.app.goo.gl/abc" });
+    }
+  }, 60_000);
+});

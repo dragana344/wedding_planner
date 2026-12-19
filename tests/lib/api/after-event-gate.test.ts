@@ -71,7 +71,7 @@ const ALLOWED_AFTER_EVENT: Record<string, string> = {
   "app/api/couple/support/route.ts": "reporting a problem",
   "app/api/couple/support/[id]/route.ts": "replying in a support conversation",
   "app/api/couple/album/photos/[id]/route.ts": "hiding/deleting a guest's photo (2 handlers)",
-  "app/api/couple/greetings/[id]/route.ts": "deleting a guest's greeting",
+  "app/api/couple/greetings/[id]/route.ts": "hiding/deleting a guest's greeting (2 handlers)",
   "app/api/couple/changes/seen/route.ts": "a read marker the screens send on their own",
   "app/api/couple/account/password/route.ts": "changing the login's own password: account safety, not planning",
   "app/api/couple/organizers/me/route.ts": "an organizer's own contact details: the account, not planning data",
@@ -86,9 +86,8 @@ describe("after-event allow-list", () => {
     expect(declaring).toEqual(Object.keys(ALLOWED_AFTER_EVENT).sort());
   });
 
-  it("the greetings route allows deleting only, not hiding", () => {
+  it("T1.2: a greeting can be hidden and deleted after the event (guests keep reading them)", () => {
     const source = readFileSync("app/api/couple/greetings/[id]/route.ts", "utf8");
-    expect(source.match(/allowAfterEvent: true/g)).toHaveLength(1);
-    expect(source.indexOf("allowAfterEvent")).toBeGreaterThan(source.indexOf("export const DELETE"));
+    expect(source.match(/allowAfterEvent: true/g)).toHaveLength(2);
   });
 });

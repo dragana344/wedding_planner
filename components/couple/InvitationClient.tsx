@@ -3,6 +3,7 @@
 import { OptionalBadge } from "@/components/couple/steps/OptionalBadge";
 import "@/components/couple/steps/steps.css";
 import { useEffect, useState } from "react";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import QRCode from "qrcode";
 import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
 import { INVITATION_FONTS, INVITATION_PALETTES, getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
@@ -17,6 +18,7 @@ export function InvitationClient({
   coupleNames,
   eventDate,
   allTemplates = true,
+  photoEnabled = true,
   previewBase = null,
   photoUrlPrefix = "",
   themePaletteId = null,
@@ -26,6 +28,8 @@ export function InvitationClient({
   eventDate: string;
   /** The package includes `invitation_all_templates`; else premium designs are locked. */
   allTemplates?: boolean;
+  /** The package includes `invitation_photo`; without it a photo can only be taken off. */
+  photoEnabled?: boolean;
   /** The invitation as guests get it (narrowed for the shared link), which the live preview draws with the choices made here. */
   previewBase?: PublicInvitation | null;
   /** Where the invitation photos are served from (ends in "/"), so a photo shows in the preview once uploaded. */
@@ -33,6 +37,8 @@ export function InvitationClient({
   /** The palette the event's colour gives the invitation when none is chosen here (null: the design's own), so the preview matches what guests see. */
   themePaletteId?: string | null;
 }) {
+  // After the event the invitation is only looked at: the link, the QR code and the preview stay.
+  const readOnly = useReadOnly();
   const [invitation, setInvitation] = useState(initialInvitation);
   const [templateId, setTemplateId] = useState(initialInvitation?.template_id ?? INVITATION_TEMPLATES[0].id);
   const [message, setMessage] = useState(initialInvitation?.message ?? "");
@@ -46,6 +52,7 @@ export function InvitationClient({
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   // Group D decision 3: after a save refused as stale, the invitation as
   // someone else left it. The design and message chosen here stay as they
@@ -160,6 +167,20 @@ export function InvitationClient({
     }
   }
 
+  async function handlePhotoRemove() {
+    if (!window.confirm("Да се избрише фотографијата од поканата?")) return;
+    setError(null);
+    setIsRemovingPhoto(true);
+    try {
+      await jsonOrThrow(await fetch("/api/couple/invitation/photo", { method: "DELETE" }));
+      setInvitation((prev) => (prev ? { ...prev, photo_path: null } : prev));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не успеа бришењето на фотографијата.");
+    } finally {
+      setIsRemovingPhoto(false);
+    }
+  }
+
   // The page guests get, drawn with the choices made here (nothing saved yet counts).
   const previewInvitation: PublicInvitation = {
     ...(previewBase ?? {
@@ -184,7 +205,7 @@ export function InvitationClient({
 
   return (
     <div className="inv-grid">
-     <div className="inv-main">
+     <fieldset className="inv-main" disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
       <div>
         <p className="lab-s" style={{ marginBottom: 8 }}>Изберете дизајн</p>
         {/* Inline grid, not the `grid` class: panel.css gives `.vp .grid` a 1010px min-width. */}
@@ -286,12 +307,23 @@ export function InvitationClient({
       </div>
 
       <div>
-        <label htmlFor="invitation-photo" className="lab-s">
+        <label htmlFor={photoEnabled ? "invitation-photo" : undefined} className="lab-s">
           Фотографија <OptionalBadge />
         </label>
-        <input id="invitation-photo" aria-label="Фотографија (опционално)" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto} />
+        {photoEnabled ? (
+          <input id="invitation-photo" aria-label="Фотографија (опционално)" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
+        ) : (
+          <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Не е вклучено во вашиот пакет.</p>
+        )}
         {isUploadingPhoto ? <p style={{ color: "var(--muted)", fontSize: 13.5 }}>Се прикачува...</p> : null}
-        {invitation?.photo_path ? <p style={{ color: "var(--muted)", fontSize: 13.5 }}>Фотографијата е прикачена.</p> : null}
+        {invitation?.photo_path ? (
+          <p style={{ color: "var(--muted)", fontSize: 13.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+            Фотографијата е прикачена.
+            <button type="button" className="btn btn-ghost" disabled={isRemovingPhoto || isUploadingPhoto} onClick={() => void handlePhotoRemove()}>
+              {isRemovingPhoto ? "Се брише..." : "Избриши слика"}
+            </button>
+          </p>
+        ) : null}
       </div>
 
       {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
@@ -328,11 +360,13 @@ export function InvitationClient({
           Поканата е зачувана.
         </p>
       ) : null}
-      <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold inv-save" style={{ alignSelf: "flex-start" }}>
-        {isSaving ? "Се зачувува..." : invitation ? "Зачувај промени" : "Генерирај линк"}
-      </button>
+      {readOnly ? null : (
+        <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold inv-save" style={{ alignSelf: "flex-start" }}>
+          {isSaving ? "Се зачувува..." : invitation ? "Зачувај промени" : "Генерирај линк"}
+        </button>
+      )}
 
-     </div>
+     </fieldset>
      <div className="inv-side">
       <div className="panel" style={{ padding: 16 }}>
         <p id="invitation-preview-label" className="lab-s" style={{ marginBottom: 8 }}>Преглед</p>

@@ -8,6 +8,7 @@ import { formatVenueDateTime } from "@/lib/date";
 import { isGuestDone } from "@/lib/couple/guest-menus";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { overInvited, overInvitedLabel } from "@/lib/couple/rsvp-answer-view";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { AnswerHistory, AttendanceEditor, CoupleAnswerForm, InvitedEditor } from "@/components/couple/guests/GuestAnswers";
 
 /** Mirrors lib/media/greetings `Greeting` (a server-only module). */
@@ -133,10 +134,126 @@ function MenuCountsEditor({
   );
 }
 
+/** The whole plain edit: the guest as loaded (with its version), with what this editor changes. */
+async function saveGuest(guest: Guest, changes: Partial<Pick<Guest, "full_name" | "phone" | "email" | "notes" | "group_name">>): Promise<Guest> {
+  return (await jsonOrThrow(
+    await fetch(`/api/couple/guests/${guest.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: guest.full_name,
+        phone: guest.phone,
+        email: guest.email,
+        party_size: guest.party_size,
+        notes: guest.notes,
+        side: guest.side,
+        group_name: guest.group_name ?? "",
+        // Sent unchanged: it tells the API this edit moves no menu numbers.
+        attendance: guest.attendance ?? "all_day",
+        invited_party_size: guest.invited_party_size ?? null,
+        ...changes,
+        ...(guest.updated_at ? { updated_at: guest.updated_at } : {}),
+      }),
+    }),
+  )) as Guest;
+}
+
+const STALE_GUEST_ERROR = "Некој друг веќе го смени гостинот. Проверете и зачувајте повторно.";
+
+const errorStyle: React.CSSProperties = { margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" };
+
+/** "Измени податоци": name, phone, email and notes. A stale save hands up the fresh guest and keeps what was typed. */
+function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function start() {
+    setName(guest.full_name);
+    setPhone(guest.phone ?? "");
+    setEmail(guest.email ?? "");
+    setNotes(guest.notes ?? "");
+    setError(null);
+    setOpen(true);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("Внесете име и презиме.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const saved = await saveGuest(guest, {
+        full_name: name.trim(),
+        phone: phone.trim() || null,
+        email: email.trim() || null,
+        notes: notes.trim() || null,
+      });
+      setOpen(false);
+      onSaved(saved);
+    } catch (err) {
+      if (err instanceof StaleSaveError) onSaved(err.current as Guest);
+      setError(err instanceof StaleSaveError ? STALE_GUEST_ERROR : err instanceof Error ? err.message : "Не успеа зачувувањето.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" className="btn" style={{ marginTop: 14 }} onClick={start}>
+        Измени податоци
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={save} noValidate aria-label="Измени податоци" style={{ marginTop: 14, display: "grid", gap: 10 }}>
+      <label className="cg-field">
+        <span className="lab-s">Име и презиме</span>
+        <input className="fld" value={name} maxLength={300} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <label className="cg-field">
+        <span className="lab-s">Телефон</span>
+        <input className="fld" type="tel" value={phone} maxLength={50} onChange={(e) => setPhone(e.target.value)} />
+      </label>
+      <label className="cg-field">
+        <span className="lab-s">Email</span>
+        <input className="fld" type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      <label className="cg-field">
+        <span className="lab-s">Белешки</span>
+        <textarea className="fld" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+      </label>
+      {error ? (
+        <p role="alert" style={{ ...errorStyle, margin: 0 }}>
+          {error}
+        </p>
+      ) : null}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="submit" className="btn btn-gold" disabled={saving}>
+          {saving ? "Се зачувува..." : "Зачувај податоци"}
+        </button>
+        <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setOpen(false)}>
+          Откажи
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** Edits the guest's free-text group / family (empty clears it); a stale save hands up the fresh guest. */
 function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
   const current = guest.group_name ?? "";
-  const [value, setValue] = useState(current);
+  /** null until something is typed: the field then follows the guest. */
+  const [typed, setTyped] = useState<string | null>(null);
+  const value = typed ?? current;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,33 +261,12 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
     setSaving(true);
     setError(null);
     try {
-      const saved = (await jsonOrThrow(
-        await fetch(`/api/couple/guests/${guest.id}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            full_name: guest.full_name,
-            phone: guest.phone,
-            email: guest.email,
-            party_size: guest.party_size,
-            notes: guest.notes,
-            side: guest.side,
-            group_name: value.trim(),
-            // Sent unchanged: it tells the API this edit moves no menu numbers.
-            attendance: guest.attendance ?? "all_day",
-            invited_party_size: guest.invited_party_size ?? null,
-            ...(guest.updated_at ? { updated_at: guest.updated_at } : {}),
-          }),
-        }),
-      )) as Guest;
+      const saved = await saveGuest(guest, { group_name: value.trim() });
+      setTyped(null);
       onSaved(saved);
     } catch (err) {
-      if (err instanceof StaleSaveError) {
-        onSaved(err.current as Guest);
-        setError("Некој друг веќе го смени гостинот. Проверете и зачувајте повторно.");
-      } else {
-        setError(err instanceof Error ? err.message : "Не успеа зачувувањето.");
-      }
+      if (err instanceof StaleSaveError) onSaved(err.current as Guest);
+      setError(err instanceof StaleSaveError ? STALE_GUEST_ERROR : err instanceof Error ? err.message : "Не успеа зачувувањето.");
     } finally {
       setSaving(false);
     }
@@ -188,7 +284,7 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
             maxLength={60}
             placeholder="—"
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
           />
           <button type="button" className="btn" aria-label="Зачувај група" disabled={saving || value.trim() === current} onClick={() => void save()}>
             {saving ? "Се зачувува..." : "Зачувај"}
@@ -196,7 +292,7 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
         </span>
       </label>
       {error ? (
-        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={errorStyle}>
           {error}
         </p>
       ) : null}
@@ -233,6 +329,7 @@ export function GuestDetail({
   onMenusSaved?: (guest: Guest) => void;
   onClose: () => void;
 }) {
+  const readOnly = useReadOnly();
   const [seat, setSeat] = useState<GuestSeat | null | undefined>(undefined);
   const [greetings, setGreetings] = useState<GuestGreeting[] | undefined>(undefined);
 
@@ -340,13 +437,19 @@ export function GuestDetail({
           <dt style={{ color: "var(--muted)" }}>Маса</dt>
           <dd style={{ margin: 0, color: "var(--ink)" }}>{seat === undefined ? "…" : seat ? seatText(seat) : "Сè уште нема маса"}</dd>
         </dl>
-        {menus.length > 1 && guest.rsvp_status === "confirmed" ? (
+        {readOnly ? null : <DetailsEditor key={`det-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />}
+        {!readOnly && menus.length > 1 && guest.rsvp_status === "confirmed" ? (
           <MenuCountsEditor key={`${guest.id}-${guest.party_size}-${guest.no_meal_count ?? 0}-${JSON.stringify(guest.menu_counts)}`} guest={guest} menus={menus} onSaved={onMenusSaved} />
         ) : null}
-        <AttendanceEditor personalLinks={personalLinks} key={`att-${guest.id}-${guest.attendance ?? "all_day"}-${guest.updated_at ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
-        <GroupEditor key={`grp-${guest.id}-${guest.group_name ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
-        <InvitedEditor key={`inv-${guest.id}-${guest.invited_party_size ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
-        <CoupleAnswerForm key={`ans-${guest.id}-${guest.rsvp_status}-${guest.party_size}`} guest={guest} menus={menus} onSaved={(g) => onMenusSaved?.(g)} />
+        {readOnly ? null : (
+          <>
+            {/* Keyed by the guest only: a refused save brings the fresh guest in, and its message has to stay. */}
+            <AttendanceEditor personalLinks={personalLinks} key={`att-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+            <GroupEditor key={`grp-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+            <InvitedEditor key={`inv-${guest.id}-${guest.invited_party_size ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+            <CoupleAnswerForm key={`ans-${guest.id}-${guest.rsvp_status}-${guest.party_size}`} guest={guest} menus={menus} onSaved={(g) => onMenusSaved?.(g)} />
+          </>
+        )}
         <AnswerHistory key={`hist-${guest.id}-${guest.rsvp_status}-${guest.party_size}-${JSON.stringify(guest.menu_counts)}`} guestId={guest.id} menus={menus} />
         {greetingsEnabled ? (
           <>
@@ -369,11 +472,15 @@ export function GuestDetail({
             )}
           </>
         ) : null}
-        <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
-        {!sendingEnabled ? (
-          <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
-        ) : (
-          <GuestSendButtons guest={guest} share={share} actions={actions} />
+        {readOnly ? null : (
+          <>
+            <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
+            {!sendingEnabled ? (
+              <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
+            ) : (
+              <GuestSendButtons guest={guest} share={share} actions={actions} />
+            )}
+          </>
         )}
       </div>
     </div>

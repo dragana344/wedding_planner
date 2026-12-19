@@ -87,43 +87,71 @@ export function guestsToCsv(guests: readonly Guest[], menus: readonly { id: stri
 // ---------------------------------------------------------------------------
 // Import
 
-/** RFC 4180 records with the given delimiter (quotes may span lines). */
-function parseRecords(text: string, delimiter: string): string[][] {
-  const records: string[][] = [];
-  let record: string[] = [];
+interface CsvRecord {
+  /** 1-based line of the file the record starts on (a quoted cell may span lines). */
+  line: number;
+  cells: string[];
+}
+
+/**
+ * RFC 4180 records with the given delimiter (quotes may span lines).
+ * `badQuoteLine` is the line of a quote that is never closed, or is closed in
+ * the middle of a cell: everything after it would be read as one guest, so
+ * the file is refused instead.
+ */
+function parseRecords(text: string, delimiter: string): { records: CsvRecord[]; badQuoteLine: number | null } {
+  const records: CsvRecord[] = [];
+  let cells: string[] = [];
   let field = "";
   let quoted = false;
+  /** A quoted cell has just been closed: only a space may stand before the next delimiter. */
+  let closed = false;
+  let line = 1;
+  let startLine = 1;
+  let quoteLine = 1;
+  const endField = () => {
+    cells.push(field);
+    field = "";
+    closed = false;
+  };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
+    const newline = ch === "\n" || (ch === "\r" && text[i + 1] !== "\n");
     if (quoted) {
       if (ch === '"' && text[i + 1] === '"') {
         field += '"';
         i++;
       } else if (ch === '"') {
         quoted = false;
+        closed = true;
       } else {
         field += ch;
       }
-    } else if (ch === '"' && field === "") {
+      if (newline) line++;
+    } else if (ch === '"' && field === "" && !closed) {
       quoted = true;
+      quoteLine = line;
     } else if (ch === delimiter) {
-      record.push(field);
-      field = "";
+      endField();
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text[i + 1] === "\n") i++;
-      record.push(field);
-      records.push(record);
-      record = [];
-      field = "";
+      endField();
+      records.push({ line: startLine, cells });
+      cells = [];
+      line++;
+      startLine = line;
+    } else if (closed) {
+      if (ch.trim() !== "") return { records, badQuoteLine: quoteLine };
     } else {
       field += ch;
     }
   }
-  if (field !== "" || record.length > 0) {
-    record.push(field);
-    records.push(record);
+  if (quoted) return { records, badQuoteLine: quoteLine };
+  if (field !== "" || closed || cells.length > 0) {
+    endField();
+    records.push({ line: startLine, cells });
   }
-  return records;
+  return { records, badQuoteLine: null };
 }
 
 type Column = keyof GuestImportRow;
@@ -192,23 +220,57 @@ function unguard(value: string): string {
   return value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value;
 }
 
+export const UNCLOSED_QUOTE_ERROR = "Наводникот (\") во овој ред не е правилно затворен. Поправете го редот и увезете ја датотеката повторно.";
+
+function columnOf(header: string): Column | undefined {
+  return HEADER_ALIASES[header.trim().toLowerCase()];
+}
+
+function readCsv(input: string): ReturnType<typeof parseRecords> {
+  const text = input.replace(/^﻿/, "");
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
+  const delimiter = [";", "\t", ","].reduce((best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best), ",");
+  return parseRecords(text, delimiter);
+}
+
+/**
+ * The file's column names, as written, split into the ones the import reads
+ * and the ones it leaves out (unknown, or a second column for the same thing).
+ */
+export function guestCsvColumns(input: string): { recognised: string[]; ignored: string[] } {
+  const recognised: string[] = [];
+  const ignored: string[] = [];
+  const seen = new Set<Column>();
+  for (const raw of readCsv(input).records[0]?.cells ?? []) {
+    const name = raw.trim();
+    if (!name) continue;
+    const column = columnOf(name);
+    if (column && !seen.has(column)) {
+      seen.add(column);
+      recognised.push(name);
+    } else {
+      ignored.push(name);
+    }
+  }
+  return { recognised, ignored };
+}
+
 /**
  * Guests from a CSV the couple uploads: name required; phone, email, side and
  * party size optional, in any order, with Macedonian or English headers and a
  * comma, semicolon or tab delimiter. Bad lines are reported, good ones kept.
+ * Which columns were read and which were left out: `guestCsvColumns`.
  */
 export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: GuestImportError[]; warnings?: GuestImportError[] } {
-  const text = input.replace(/^﻿/, "");
-  const firstLine = text.split(/\r?\n/, 1)[0] ?? "";
-  const delimiter = [";", "\t", ","].reduce((best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best), ",");
-  const records = parseRecords(text, delimiter);
-  const header = (records[0] ?? []).map((h) => HEADER_ALIASES[h.trim().toLowerCase()]);
+  const { records, badQuoteLine } = readCsv(input);
+  if (badQuoteLine !== null) return { rows: [], errors: [{ line: badQuoteLine, message: UNCLOSED_QUOTE_ERROR }] };
+  const header = (records[0]?.cells ?? []).map(columnOf);
 
   if (!header.includes("full_name")) {
     return { rows: [], errors: [{ line: 1, message: "Недостасува колона „Име и презиме“." }] };
   }
   const body = records.slice(1);
-  const nonBlank = body.filter((r) => r.some((v) => v.trim() !== ""));
+  const nonBlank = body.filter((r) => r.cells.some((v) => v.trim() !== ""));
   if (nonBlank.length > GUEST_IMPORT_MAX_ROWS) {
     return { rows: [], errors: [{ line: 1, message: `Најмногу ${GUEST_IMPORT_MAX_ROWS} гости во една датотека.` }] };
   }
@@ -217,9 +279,8 @@ export function parseGuestCsv(input: string): { rows: GuestImportRow[]; errors: 
   const errors: GuestImportError[] = [];
   // Lines that were imported, but with something not understood (they do not stop the import).
   const warnings: GuestImportError[] = [];
-  body.forEach((record, index) => {
+  body.forEach(({ line, cells: record }) => {
     if (!record.some((v) => v.trim() !== "")) return;
-    const line = index + 2;
     const get = (column: Column) => {
       const at = header.indexOf(column);
       return at === -1 ? "" : unguard((record[at] ?? "").trim());

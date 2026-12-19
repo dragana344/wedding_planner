@@ -41,6 +41,7 @@ function itemSummary(item: { title: string; due_date: string | null }): string {
 }
 
 function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onChanged: () => void; autoFocus: boolean }) {
+  const readOnly = useReadOnly();
   const [newTitle, setNewTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -162,19 +163,24 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
               </li>
             ) : (
             <li key={subtask.id} className={`ck-subtask${subtask.is_done ? " is-done" : ""}`}>
-              <input type="checkbox" className="ck-check ck-check-sm" checked={subtask.is_done} onChange={() => handleToggle(subtask)} aria-label={subtask.title} />
+              <input type="checkbox" className="ck-check ck-check-sm" checked={subtask.is_done} disabled={readOnly} onChange={() => handleToggle(subtask)} aria-label={subtask.title} />
               <span className="ck-subtask-title">{subtask.title}</span>
+              {readOnly ? null : (
+              <>
               <button type="button" onClick={() => startEdit(subtask)} aria-label={`Измени ${subtask.title}`} className="ck-icon-btn">
                 <Icon name="edit" size="sm" />
               </button>
               <button type="button" onClick={() => handleDelete(subtask.id)} aria-label={`Избриши ${subtask.title}`} className="ck-icon-btn">
                 <Icon name="x" size="sm" />
               </button>
+              </>
+              )}
             </li>
             )
           )}
         </ul>
       ) : null}
+      {readOnly ? null : (
       <form onSubmit={handleAdd} className="ck-subtask-add">
         <input
           ref={inputRef}
@@ -188,6 +194,7 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
           Додај
         </button>
       </form>
+      )}
       {error ? <p className="ck-error">{error}</p> : null}
     </div>
   );
@@ -410,6 +417,13 @@ export function ChecklistClient({
         </label>
       </div>
 
+      {/* Outside the add card, which is hidden after the event and may be folded: edits and deletes fail here too. */}
+      {error ? (
+        <p role="alert" className="ck-error">
+          {error}
+        </p>
+      ) : null}
+
       <div className="ck-grid">
         <section className="cs-card ck-tasks" aria-labelledby="ck-tasks-h">
           <div className="ck-card-head">
@@ -450,14 +464,16 @@ export function ChecklistClient({
               }
               return (
                 <li key={item.id} className={`ck-row${item.is_done ? " is-done" : ""}`}>
-                  <input type="checkbox" className="ck-check" checked={item.is_done} onChange={() => handleToggle(item)} aria-label={item.title} />
+                  <input type="checkbox" className="ck-check" checked={item.is_done} disabled={readOnly} onChange={() => handleToggle(item)} aria-label={item.title} />
                   <div className="ck-row-main">
                     <p className="ck-title">{item.title}</p>
                     <div className="ck-row-sub">
-                      <button type="button" className="ck-pill-btn" onClick={() => openSubtaskForm(item.id)} aria-label={`Додај подзадача за ${item.title}`}>
-                        <Icon name="plus" size="sm" />
-                        Додај подзадача
-                      </button>
+                      {readOnly ? null : (
+                        <button type="button" className="ck-pill-btn" onClick={() => openSubtaskForm(item.id)} aria-label={`Додај подзадача за ${item.title}`}>
+                          <Icon name="plus" size="sm" />
+                          Додај подзадача
+                        </button>
+                      )}
                       {item.subtasks.length > 0 ? (
                         <span className="ck-muted">
                           {subDone}/{item.subtasks.length} подзадачи
@@ -475,6 +491,7 @@ export function ChecklistClient({
                     {item.due_date ? formatMkDate(item.due_date) : "Без рок"}
                     {isOverdue ? <b>Задоцнето</b> : null}
                   </span>
+                  {readOnly ? null : (
                   <div className="ck-actions">
                     <button type="button" onClick={() => startEdit(item)} aria-label={`Измени ${item.title}`} className="ck-action">
                       <Icon name="edit" size="sm" />
@@ -486,6 +503,7 @@ export function ChecklistClient({
                       Избриши
                     </button>
                   </div>
+                  )}
                   <button
                     type="button"
                     className="ck-icon-btn ck-expand"
@@ -524,13 +542,10 @@ export function ChecklistClient({
                 </label>
                 <input id="checklist-due-date" className="fld" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
               </div>
-              {error ? <p className="ck-error">{error}</p> : null}
               <button type="submit" disabled={isSubmitting} className="cs-btn cs-btn-primary ck-submit">
                 {isSubmitting ? "Се додава..." : "Додај задача"}
               </button>
             </form>
-          ) : error ? (
-            <p className="ck-error" style={{ padding: "0 20px 16px" }}>{error}</p>
           ) : null}
         </section>
       </div>

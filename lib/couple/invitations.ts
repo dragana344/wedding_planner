@@ -171,6 +171,13 @@ export async function confirmInvitationPhotoUpload(eventId: string, uploadPath: 
   return finalPath;
 }
 
+/** Takes the photo off the invitation (the file is queued for deletion by the trigger). Without one there is nothing to do. */
+export async function removeInvitationPhoto(eventId: string): Promise<void> {
+  const { error } = await createServiceRoleClient().from("event_invitations").update({ photo_path: null }).eq("event_id", eventId);
+  if (error) throw error;
+  await drainStorageCleanupQueue().catch(() => {}); // the daily cron retries on failure
+}
+
 export interface PublicInvitation {
   couple_names: string;
   event_date: string;

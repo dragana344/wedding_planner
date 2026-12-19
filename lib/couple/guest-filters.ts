@@ -104,6 +104,8 @@ export const EXPORT_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: "side:shared", label: "Заедничка страна" },
 ];
 
+export const INVALID_EXPORT_FILTER_ERROR = "Непознат избор за извоз.";
+
 const TABLE_FILTER_MAX = 200;
 const GROUP_FILTER_MAX = 60;
 

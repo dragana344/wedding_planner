@@ -132,8 +132,9 @@ export function AttendanceEditor({ guest, onSaved, personalLinks = true }: { gue
       onSaved(saved);
     } catch (err) {
       if (err instanceof StaleSaveError) {
-        // Someone else changed the guest: hand the fresh version up, which re-mounts this editor on it.
+        // Someone else changed the guest: hand the fresh version up and say why the choice went back.
         onSaved(err.current as Guest);
+        setError("Некој друг веќе го смени гостинот. Проверете и изберете повторно.");
       } else {
         setError(err instanceof Error ? err.message : "Не успеа зачувувањето.");
       }

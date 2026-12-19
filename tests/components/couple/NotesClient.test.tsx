@@ -122,7 +122,7 @@ describe("NotesClient", () => {
     await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
     fireEvent.click(screen.getByRole("button", { name: "Избриши" }));
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith("/api/couple/notes/n1", { method: "DELETE" }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/couple\/notes\/n1\?updated_at=/), { method: "DELETE" }));
     await waitFor(() => expect(screen.queryByText("Прашања за локал")).not.toBeInTheDocument());
     confirm.mockRestore();
   });
@@ -312,7 +312,7 @@ describe("NotesClient", () => {
       confirm.mockReturnValue(true);
       fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
       fireEvent.click(screen.getByRole("button", { name: "Избриши" }));
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/couple/notes/n1", { method: "DELETE" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/couple\/notes\/n1\?updated_at=/), { method: "DELETE" }));
       await waitFor(() => expect(screen.queryByText("Празна белешка")).not.toBeInTheDocument());
       confirm.mockRestore();
     });

@@ -11,7 +11,8 @@ export const PATCH = withCoupleEvent(
     await setGreetingHidden(eventId, params.id, body.hidden);
     return NextResponse.json({ ok: true });
   },
-  { feature: "guest_greetings", params: idParams, body: z.object({ hidden: z.boolean() }), fallbackError: "Не успеа промената на честитката." },
+  // Hiding one too: guests keep reading the greetings after the event.
+  { feature: "guest_greetings", allowAfterEvent: true, params: idParams, body: z.object({ hidden: z.boolean() }), fallbackError: "Не успеа промената на честитката." },
 );
 
 export const DELETE = withCoupleEvent(

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Guest } from "@/lib/couple/guests";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { formatVenueDateTime } from "@/lib/date";
@@ -52,6 +53,7 @@ function PendingAnswer({
   menus: { id: string; name: string }[];
   onResolved: (answerId: string, guest: Guest | null) => void;
 }) {
+  const readOnly = useReadOnly();
   const suggested = new Set(answer.suggestions.map((s) => s.id));
   const others = guests.filter((g) => !suggested.has(g.id)).sort((a, b) => a.full_name.localeCompare(b.full_name, "mk"));
   // Until the couple picks, the one guest it surely is — also one added while
@@ -110,6 +112,7 @@ function PendingAnswer({
           <p className="cg-meta">Повеќе гости одговараат на ова име. Изберете кој е.</p>
         ) : null}
         <AnswerDetails answer={answer} menus={menus} />
+        {readOnly ? null : (
         <div className="ca-actions">
           <label className="ca-pick">
             <span className="lab-s">Ова е</span>
@@ -160,6 +163,7 @@ function PendingAnswer({
             Игнорирај
           </button>
         </div>
+        )}
         {conflict ? (
           <div role="alert" className="ca-conflict" style={{ marginTop: 8 }}>
             <p className="cg-over" style={{ margin: "0 0 6px" }}>
@@ -233,6 +237,7 @@ export function AnswersInbox({
   onGuestChanged: (guest: Guest) => void;
   onPendingChange: (pending: number) => void;
 }) {
+  const readOnly = useReadOnly();
   const [answers, setAnswers] = useState<InboxAnswer[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -275,9 +280,11 @@ export function AnswersInbox({
           <h2 className="panel-t" style={{ margin: 0 }}>
             Да се провери ({pending.length})
           </h2>
-          <p className="cg-meta" style={{ margin: 0 }}>
-            Изберете го гостинот, додајте го како нов или игнорирајте.
-          </p>
+          {readOnly ? null : (
+            <p className="cg-meta" style={{ margin: 0 }}>
+              Изберете го гостинот, додајте го како нов или игнорирајте.
+            </p>
+          )}
           {pending.map((a) => (
             <PendingAnswer key={a.id} answer={a} guests={guests} menus={menus} onResolved={handleResolved} />
           ))}

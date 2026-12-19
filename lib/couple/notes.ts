@@ -63,10 +63,21 @@ export async function updateNote(eventId: string, noteId: string, input: NoteInp
   throw new StaleError(current);
 }
 
-export async function deleteNote(eventId: string, noteId: string): Promise<void> {
+/**
+ * Deletes the note. With `loadedUpdatedAt` only that version goes: a note
+ * someone changed since is kept and comes back in a StaleError. One that is
+ * already gone is fine.
+ */
+export async function deleteNote(eventId: string, noteId: string, loadedUpdatedAt?: string | null): Promise<void> {
   const client = createServiceRoleClient();
-  const { error } = await client.from("event_notes").delete().eq("id", noteId).eq("event_id", eventId);
+  let query = client.from("event_notes").delete().eq("id", noteId).eq("event_id", eventId);
+  if (loadedUpdatedAt) query = query.eq("updated_at", loadedUpdatedAt);
+  const { data, error } = await query.select("id");
   if (error) throw error;
+  if (!loadedUpdatedAt || data.length > 0) return;
+  const { data: current, error: currentError } = await client.from("event_notes").select(COLUMNS).eq("id", noteId).eq("event_id", eventId).maybeSingle();
+  if (currentError) throw currentError;
+  if (current) throw new StaleError(current);
 }
 
 // Pure display helper, kept in its own module so client components can use it

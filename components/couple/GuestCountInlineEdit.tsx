@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { Icon } from "@/components/venue/shell/Icon";
 
 export const ESTIMATE_INVALID_ERROR = "Внесете цел број (0 или повеќе).";
@@ -10,6 +11,7 @@ export const ESTIMATE_INVALID_ERROR = "Внесете цел број (0 или 
  * (0181: a half-typed number used to be saved on blur), and anything but a
  * whole number ≥ 0 is refused with a message. */
 export function GuestCountInlineEdit({ initialValue, initialUpdatedAt = null }: { initialValue: number | null; initialUpdatedAt?: string | null }) {
+  const readOnly = useReadOnly();
   // The version of the estimate this screen last saw (0225); sent with a save so a change made by someone else in between is refused.
   const versionRef = useRef<string | null>(initialUpdatedAt);
   const [conflict, setConflict] = useState<{ current: number | null; updated_at: string | null } | null>(null);
@@ -95,6 +97,8 @@ export function GuestCountInlineEdit({ initialValue, initialUpdatedAt = null }: 
       setBusy(false);
     }
   }
+
+  if (readOnly) return guests !== null ? <span>Проценка: {guests}</span> : null;
 
   if (editing) {
     return (

@@ -868,7 +868,7 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
       POST: async () => {
         const csv = `Име и презиме\n${RUN} imported guest\n`;
         const res = await call(guestsImportRoute.POST, NONE, "POST", { body: { csv, event_id: B.eventId } });
-        expect(res.json).toEqual({ imported: 1, skipped: 0, skippedNames: [] });
+        expect(res.json).toMatchObject({ imported: 1, skipped: 0, skippedNames: [] });
         const { data } = await admin.from("event_guests").select("event_id").eq("full_name", `${RUN} imported guest`);
         expect(data).toEqual([{ event_id: A.eventId }]);
       },
@@ -1023,6 +1023,14 @@ const ROUTES: Record<string, { module: Record<string, unknown>; methods: MethodT
         expect(res.status).toBe(200);
         const { path } = res.json as { path: string; token: string };
         expect(path.startsWith(`uploads/${A.eventId}/`)).toBe(true);
+      },
+      DELETE: async () => {
+        const photoOf = async (id: string) => (await admin.from("event_invitations").select("photo_path").eq("event_id", id).single()).data!.photo_path;
+        const before = await photoOf(A.eventId);
+        expect((await call(invitationPhotoRoute.DELETE, NONE, "DELETE")).status).toBe(200);
+        expect(await photoOf(A.eventId)).toBeNull();
+        expect(await photoOf(B.eventId)).toBe(`${RUN}-b-photo.jpg`);
+        await admin.from("event_invitations").update({ photo_path: before }).eq("event_id", A.eventId);
       },
     },
   },

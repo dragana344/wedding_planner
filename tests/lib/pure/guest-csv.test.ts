@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { guestsToCsv, parseGuestCsv, GUEST_IMPORT_MAX_ROWS } from "@/lib/couple/guest-csv";
+import { guestCsvColumns, guestsToCsv, parseGuestCsv, GUEST_IMPORT_MAX_ROWS, UNCLOSED_QUOTE_ERROR } from "@/lib/couple/guest-csv";
 import type { Guest } from "@/lib/couple/guests";
 
 const base: Guest = {
@@ -123,6 +123,22 @@ describe("parseGuestCsv (A20)", () => {
       { line: 5, message: "Неважечки email." },
       { line: 6, message: "Страната мора да е „невеста, младоженец или заедничка“." },
     ]);
+  });
+
+  it("T1.2: refuses an unclosed quote with its line, instead of reading the rest as one guest", () => {
+    expect(parseGuestCsv('Име и презиме;Телефон\nАна;070\n"Марко;071\nИва;072\n')).toEqual({ rows: [], errors: [{ line: 3, message: UNCLOSED_QUOTE_ERROR }] });
+    // A later quote would close it in the middle of someone else's cell.
+    expect(parseGuestCsv('Име и презиме;Телефон\n"Марко;071\n"Ива";072\n').errors).toEqual([{ line: 2, message: UNCLOSED_QUOTE_ERROR }]);
+  });
+
+  it("T1.2: a properly quoted cell may span lines, and the lines after it keep their own numbers", () => {
+    const { rows, errors } = parseGuestCsv('Име и презиме;Лица\r\n"Ана\r\nПетровска" ;2\r\n;1\r\nИва;""\r\n');
+    expect(rows.map((r) => [r.full_name, r.party_size])).toEqual([["Ана\r\nПетровска", 2], ["Ива", 1]]);
+    expect(errors).toEqual([{ line: 4, message: "Недостасува име." }]);
+  });
+
+  it("T1.2: names the columns it reads and the ones it leaves out", () => {
+    expect(guestCsvColumns("﻿Име;Телефон;Адреса;phone;\nАна;070;x;;\n")).toEqual({ recognised: ["Име", "Телефон"], ignored: ["Адреса", "phone"] });
   });
 
   it("needs a name column and caps the number of rows", () => {

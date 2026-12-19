@@ -439,7 +439,7 @@ describe("GuestsClient final list (A7, A8, A17)", () => {
 describe("GuestsClient CSV (A20)", () => {
   it("links the export download", () => {
     render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
-    expect(screen.getByRole("link", { name: "Извези CSV" })).toHaveAttribute("href", "/api/couple/guests/export");
+    expect(screen.getByRole("link", { name: "Извези CSV" })).toHaveAttribute("href", "/api/couple/guests/export?filter=all");
   });
 
   it("uploads a CSV, then reloads the list and says how many were added", async () => {

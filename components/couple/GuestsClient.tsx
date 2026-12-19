@@ -26,8 +26,10 @@ import { GuestsSummary } from "@/components/couple/guests/GuestsSummary";
 import { BulkSendDialog, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { Icon } from "@/components/venue/shell/Icon";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { AnswersInbox } from "@/components/couple/guests/AnswersInbox";
+import { ReminderPanel, type ReminderView } from "@/components/couple/guests/ReminderPanel";
 import { overInvited, overInvitedLabel } from "@/lib/couple/rsvp-answer-view";
 import "@/components/couple/guests/guest-list-extras.css";
 
@@ -87,6 +89,12 @@ function importResultText(result: { imported: number; skipped: number; skippedNa
   if (names.length === 0) return `${added} Прескокнати (веќе постојат): ${result.skipped}.`;
   const more = result.skipped - names.length;
   return `${added} Прескокнати (веќе постојат): ${names.join(", ")}${more > 0 ? ` и уште ${more}` : ""}.`;
+}
+
+/** Which of the file's columns the import read, and which it left out. */
+function importColumnsText(columns?: { recognised: string[]; ignored: string[] }): string {
+  if (!columns || columns.recognised.length === 0) return "";
+  return ` Препознаени колони: ${columns.recognised.join(", ")}.${columns.ignored.length > 0 ? ` Прескокнати колони: ${columns.ignored.join(", ")}.` : ""}`;
 }
 
 type SentFilter = "" | "sent" | "unsent";
@@ -156,6 +164,7 @@ export function GuestsClient({
   deadlineText = null,
   initialMenuFilter = "",
   seatsByGuest = null,
+  reminder = null,
 }: {
   initialGuests: Guest[];
   initialStats: GuestStats;
@@ -183,7 +192,10 @@ export function GuestsClient({
    * the package has no seating, so the table filter and column are left out.
    */
   seatsByGuest?: GuestSeatMap | null;
+  /** The guests' reminder, shown under the list and fed by it (null = not in the package). */
+  reminder?: ReminderView | null;
 }) {
+  const readOnly = useReadOnly();
   const isWedding = eventType === "wedding";
 
   const [guests, setGuests] = useState(initialGuests);
@@ -419,7 +431,7 @@ export function GuestsClient({
         }),
       );
       await reload();
-      setNotice(importResultText(result));
+      setNotice(importResultText(result) + importColumnsText(result.columns));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не успеа увозот на гостите.");
     } finally {
@@ -511,6 +523,8 @@ export function GuestsClient({
         <span className={`cg-status cg-st-${guest.rsvp_status}`} aria-hidden="true">
           {STATUS_LABELS[guest.rsvp_status] ?? guest.rsvp_status}
         </span>
+        {readOnly ? null : (
+        <>
         <button
           type="button"
           className="cg-more"
@@ -561,6 +575,8 @@ export function GuestsClient({
             Избриши
           </button>
         </div>
+        </>
+        )}
       </div>
     );
   }
@@ -792,7 +808,7 @@ export function GuestsClient({
           ) : null}
           {/* Also for replies no row shows (e.g. a deleted guest): the nav dot counts them, so they must be clearable. */}
           {newestReplyAt ? <ClearNewButton upTo={newestReplyAt} /> : null}
-          {sendingEnabled ? (
+          {sendingEnabled && !readOnly ? (
             <button type="button" className="btn btn-gold" onClick={() => setBulkOpen(true)}>
               Масовно праќање
             </button>
@@ -813,7 +829,7 @@ export function GuestsClient({
               <a href={`/api/couple/guests/export/xlsx?filter=${encodeURIComponent(shownExportChoice)}`} className="btn btn-ghost" download>
                 Извези Excel
               </a>
-              <a href="/api/couple/guests/export" className="btn btn-ghost" download>
+              <a href={`/api/couple/guests/export?filter=${encodeURIComponent(shownExportChoice)}`} className="btn btn-ghost" download>
                 Извези CSV
               </a>
               <a href={`/couple/guests/print?filter=${encodeURIComponent(shownExportChoice)}`} className="btn btn-ghost" target="_blank" rel="noopener noreferrer">
@@ -821,17 +837,19 @@ export function GuestsClient({
               </a>
             </div>
           </details>
-          <label className="btn btn-ghost" style={{ cursor: "pointer", position: "relative" }}>
-            Увези CSV
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              onChange={handleImport}
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
-            />
-          </label>
+          {readOnly ? null : (
+            <label className="btn btn-ghost" style={{ cursor: "pointer", position: "relative" }}>
+              Увези CSV
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleImport}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer" }}
+              />
+            </label>
+          )}
         </div>
-        {activeGroup && personalLinks ? (
+        {activeGroup && personalLinks && !readOnly ? (
           <div className="cg-groupbar" role="group" aria-label={`Присуство за групата ${activeGroup}`}>
             <p className="cg-groupbar-t">
               Група „{activeGroup}“: {groupMembers.length} {groupMembers.length === 1 ? "гостин" : "гости"}
@@ -930,6 +948,8 @@ export function GuestsClient({
 
         </>
       )}
+
+      {reminder && share ? <ReminderPanel initial={reminder} guests={guests} share={share} /> : null}
 
       {openGuest ? (
         <GuestDetail

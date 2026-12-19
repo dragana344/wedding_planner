@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { EventOrganizer } from "@/lib/couple/organizers";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useOrigin } from "@/components/couple/guests/InviteSend";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
 
@@ -57,6 +58,8 @@ const hintStyle = { margin: "5px 0 0", fontSize: 12.5, color: "var(--cs-muted)" 
  */
 export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrganizer[]; me?: OwnOrganizer; eventType?: string }) {
   const isWedding = eventType === "wedding";
+  // After the event no one new is added; "Мои податоци" stays, the API takes it.
+  const readOnly = useReadOnly();
   const origin = useOrigin();
   const [rows, setRows] = useState(initial);
   const [fullName, setFullName] = useState("");
@@ -157,7 +160,7 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
         </div>
       ) : null}
 
-      {rows.length < MAX_ORGANIZERS ? (
+      {!readOnly && rows.length < MAX_ORGANIZERS ? (
         <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h4 className="panel-t" style={{ margin: 0, fontSize: 15 }}>
             Додади организатор
