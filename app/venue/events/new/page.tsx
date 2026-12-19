@@ -13,6 +13,7 @@ import { Icon } from "@/components/venue/shell/Icon";
 import type { Room } from "@/lib/venue/rooms";
 import { listMenuTemplatesWithItems } from "@/lib/venue/menus";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -73,7 +74,7 @@ export default function NewEventPage() {
       {venueReadOnly ? (
         <p className="mgr-note muted">{VENUE_READ_ONLY_MESSAGE}</p>
       ) : !managerName ? (
-        <p className="mgr-note muted">Само менаџер или сопственик може да креира настан. Најавете се како менаџер од менито горе десно.</p>
+        <ManagerNote className="muted">Само менаџер или сопственик може да креира настан.</ManagerNote>
       ) : loadError ? (
         <section className="panel">
           <div style={{ padding: 20 }}>

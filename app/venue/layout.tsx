@@ -53,7 +53,7 @@ export default async function VenueLayout({ children }: { children: React.ReactN
         reason={access.reason}
         deletionScheduledFor={access.deletionScheduledFor}
         hasOwner={hasOwner}
-        support={<BlockedSupport tickets={tickets} unreadCoupleTickets={unreadCoupleTickets} />}
+        support={<BlockedSupport venueId={access.venueId} tickets={tickets} unreadCoupleTickets={unreadCoupleTickets} />}
       />
     );
   }

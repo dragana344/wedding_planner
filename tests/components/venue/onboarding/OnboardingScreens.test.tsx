@@ -5,6 +5,7 @@ vi.mock("@/lib/supabase/client", () => ({ createBrowserSupabaseClient: () => ({ 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/venue" }));
 
 import { FirstLoginPassword } from "@/components/venue/onboarding/FirstLoginPassword";
+import { readManagerSession } from "@/components/venue/shell/manager-session";
 import { TermsAcceptance } from "@/components/venue/onboarding/TermsAcceptance";
 
 // Both screens leave with a hard `window.location.href` assignment; jsdom's
@@ -100,10 +101,14 @@ describe("TermsAcceptance", () => {
   });
 
   it("starts the onboarding tour after a new venue's first acceptance", async () => {
-    reply(200, { ok: true, startTour: true });
+    // T1.1: the owner's password was just checked, so the panel opens with them signed in.
+    const manager = { token: "tok-1", expiresAt: new Date(Date.now() + 60_000).toISOString(), managerName: "Марија", isOwner: true, passwordResetNoticeAt: null };
+    reply(200, { ok: true, startTour: true, manager });
     render(<TermsAcceptance venueName="Сала" ownerName="Марија" />);
     accept();
     await waitFor(() => expect(locationHref).toBe("/venue?tour=1"));
+    expect(readManagerSession("Сала")).toEqual(manager);
+    sessionStorage.clear();
     expect(fetchMock).toHaveBeenCalledWith("/api/venue/terms", expect.objectContaining({ body: JSON.stringify({ password: "сопственик-1", accepted: true }) }));
   });
 

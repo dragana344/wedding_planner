@@ -7,6 +7,7 @@ import { formatMkDate, formatVenueDatePadded } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import { ThreadMessages, ThreadReplyForm } from "./ThreadMessages";
+import { ManagerLoginButton } from "@/components/venue/shell/ManagerNote";
 
 // "Пораки од парови" (decision 7, 0206): the venue's couples' support
 // tickets, on the venue's Поддршка page. A ticket's text can carry personal
@@ -77,7 +78,10 @@ export function VenueCoupleTickets({ unreadCount }: { unreadCount: number }) {
         {newCount > 0 ? <span className="pill p-bad">{newCount === 1 ? "1 нова" : `${newCount} нови`}</span> : null}
       </div>
       {!managerName || !token ? (
-        <p className="s1-empty">Пораките од парови ги гледа менаџер. Најавете се како менаџер за да ги прочитате и одговорите.</p>
+        <div className="s1-empty">
+          <p style={{ margin: "0 0 8px" }}>Пораките од парови ги гледа менаџер. Најавете се како менаџер за да ги прочитате и одговорите.</p>
+          <ManagerLoginButton />
+        </div>
       ) : error ? (
         <p role="alert" className="s1-empty" style={{ color: "var(--bad)" }}>
           {error}

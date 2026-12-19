@@ -112,7 +112,7 @@ describe("venue layout: blocked venue (0172, group E decision 4)", () => {
     expect(el.props).toMatchObject({ reason: "неплатено", deletionScheduledFor: "2026-12-04T10:00:00Z", hasOwner: true });
     const support = el.props.support as ReactElement<Record<string, unknown>>;
     expect(support.type).toBe(BlockedSupport);
-    expect(support.props).toEqual({ tickets: [{ id: "t1" }], unreadCoupleTickets: 2 });
+    expect(support.props).toEqual({ venueId: "venue-1", tickets: [{ id: "t1" }], unreadCoupleTickets: 2 });
   });
 
   it("offers the export without a scheduled deletion too; without an owner login the form is left out", async () => {

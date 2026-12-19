@@ -53,7 +53,8 @@ vi.mock("@/lib/venue/room-presets", () => presetsLib);
 vi.mock("@/lib/venue/room-layout-history", () => historyLib);
 vi.mock("@/lib/venue/rooms-client", () => apiLib);
 vi.mock("@/lib/venue/venue-profile", () => profileLib);
-vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
+vi.mock("@/components/venue/shell/ManagerElevationContext", async () => ({
+  ManagerElevationContext: (await import("react")).createContext(null),
   useManagerElevation: () => ({ managerName: elevation.managerName, isOwner: elevation.isOwner, token: elevation.managerName ? "test-token" : null }),
   useManagerToken: () => (elevation.managerName ? "test-token" : null),
 }));

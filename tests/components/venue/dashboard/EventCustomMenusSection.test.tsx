@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => ({
   listCustom: vi.fn(),
   listItems: vi.fn(),
 }));
-vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
+vi.mock("@/components/venue/shell/ManagerElevationContext", async () => ({
+  ManagerElevationContext: (await import("react")).createContext(null),
   useManagerElevation: () => mocks.elevation,
   useManagerToken: () => mocks.elevation.token ?? null,
   reportElevationRejected: vi.fn(),

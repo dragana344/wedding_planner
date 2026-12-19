@@ -7,6 +7,7 @@ import { roomUsage, type Room } from "@/lib/venue/rooms";
 import { deleteRoomViaApi, restoreRoomViaApi, updateRoomViaApi } from "@/lib/venue/rooms-client";
 import { errorMessage } from "@/lib/venue/user-error";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 /**
  * The room itself: rename (name, address, map link), delete/archive with its
@@ -132,9 +133,9 @@ export function useRoomIdentity({
           ) : null}
         </p>
       ) : !isManager ? (
-        <p className="mgr-note rp-presets-note" role="status">
-          Распоредот на салата го менува само менаџер. Најавете се како менаџер од менито горе десно.
-        </p>
+        <ManagerNote className="rp-presets-note" role="status">
+          Распоредот на салата го менува само менаџер.
+        </ManagerNote>
       ) : null}
       {restoreRoomError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{restoreRoomError}</p> : null}
       {isEditingRoomName ? (

@@ -16,6 +16,7 @@ function Probe() {
 const mockFetch = vi.fn();
 beforeEach(() => {
   mockFetch.mockReset();
+  sessionStorage.clear();
   vi.stubGlobal("fetch", mockFetch);
 });
 
@@ -154,5 +155,52 @@ describe("ManagerElevationContext", () => {
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("Марко"));
     act(() => reportElevationRejected(message));
     expect(screen.getByTestId("status")).toHaveTextContent(expected);
+  });
+});
+
+// T1.1: the sign-in is kept for this tab, for this venue, as long as the server honours it.
+describe("the manager's sign-in after a reload", () => {
+  const answer = (expiresIn = 60_000) => ({ ok: true, json: async () => ({ token: "abc123", expiresAt: new Date(Date.now() + expiresIn).toISOString(), managerName: "Марко", isOwner: true }) });
+  const open = (venueName = "Сала Езеро") => render(<ManagerElevationProvider venueName={venueName}><Probe /></ManagerElevationProvider>);
+  async function signIn() {
+    mockFetch.mockResolvedValueOnce(answer());
+    const page = open();
+    fireEvent.click(screen.getByText("elevate"));
+    await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("Марко"));
+    return page;
+  }
+
+  it("is still there", async () => {
+    (await signIn()).unmount();
+    open();
+    expect(screen.getByTestId("status")).toHaveTextContent("Марко");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("is gone for another venue, after it ran out, and when the stored text is broken", async () => {
+    (await signIn()).unmount();
+    const stored = sessionStorage.getItem("kadesi.venue-manager")!;
+    const other = open("Друга сала");
+    expect(screen.getByTestId("status")).toHaveTextContent("staff");
+    expect(sessionStorage.length).toBe(0);
+    other.unmount();
+
+    for (const text of [JSON.stringify({ ...JSON.parse(stored), expiresAt: new Date(Date.now() - 1000).toISOString() }), "{"]) {
+      sessionStorage.setItem("kadesi.venue-manager", text);
+      const page = open();
+      expect(screen.getByTestId("status")).toHaveTextContent("staff");
+      page.unmount();
+    }
+  });
+
+  it.each([
+    ["the manager signs out", () => fireEvent.click(screen.getByText("deauthorize"))],
+    ["the server refuses the token", () => act(() => reportElevationRejected("Потребна е најава како менаџер."))],
+  ])("is forgotten when %s", async (_name, end) => {
+    await signIn();
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+    end();
+    expect(screen.getByTestId("status")).toHaveTextContent("staff");
+    expect(sessionStorage.length).toBe(0);
   });
 });

@@ -80,7 +80,7 @@ export function EventSeatingPage({
    * read-only too. Zoom, "Сите маси" and printing still work. */
   viewOnly?: boolean;
   /** Shown above the plan while `viewOnly`, saying why it can't be edited. */
-  viewOnlyNotice?: string;
+  viewOnlyNotice?: React.ReactNode;
   /** B7: the printable A4 plan and per-table QR cards. */
   printLinks?: { plan: string; qr?: string };
   /** Project A §6: flags when it exceeds this room's current seat capacity. */
@@ -324,9 +324,9 @@ export function EventSeatingPage({
         ) : null}
         <SeatingFlags flags={seating?.flags} className="cs-note" />
         {viewOnly && viewOnlyNotice ? (
-          <p role="status" className="cs-note">
+          <div role="status" className="cs-note">
             {viewOnlyNotice}
-          </p>
+          </div>
         ) : null}
         {proposals.items ? <div className="cs-proposals">{proposals.items}</div> : null}
 
@@ -591,9 +591,9 @@ export function EventSeatingPage({
 
       <SeatingFlags flags={seating?.flags} className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800" />
       {viewOnly && viewOnlyNotice ? (
-        <p role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+        <div role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
           {viewOnlyNotice}
-        </p>
+        </div>
       ) : null}
 
       <div className="mb-3 flex flex-wrap gap-2">

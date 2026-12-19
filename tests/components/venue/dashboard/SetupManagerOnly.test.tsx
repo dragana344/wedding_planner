@@ -8,7 +8,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 const elevation = vi.hoisted(() => ({ token: "t1" as string | null }));
 const rooms = vi.hoisted(() => ({ listArchivedRooms: vi.fn(), listRoomsWithSeatTotals: vi.fn() }));
 const roomsClient = vi.hoisted(() => ({ restoreRoomViaApi: vi.fn(), createRoomViaApi: vi.fn() }));
-vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
+vi.mock("@/components/venue/shell/ManagerElevationContext", async () => ({
+  ManagerElevationContext: (await import("react")).createContext(null),
   useManagerToken: () => elevation.token,
   useManagerElevation: () => ({ managerName: elevation.token ? "М" : null, token: elevation.token, isOwner: false }),
 }));

@@ -6,6 +6,7 @@ import { STATUS_META, TYPE_META } from "@/lib/venue/event-display";
 import type { ReportData, ReportFilters } from "@/lib/venue/reports";
 import { estimateNote } from "@/lib/menu-numbers";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 // Spelled out rather than Intl: browsers without Macedonian month data
 // (some phone/headless builds) print "2026 M07" instead of a name.
@@ -99,7 +100,11 @@ export function ReportsClient({
   }, [managerToken, filters.from, filters.to, filters.roomId, initialReport]);
 
   if (!managerToken && !initialReport) {
-    return <p className="muted" style={{ padding: 24 }}>Извештаите се достапни само за менаџери.</p>;
+    return (
+      <div className="wrap">
+        <ManagerNote className="muted">Извештаите се достапни само за менаџери.</ManagerNote>
+      </div>
+    );
   }
   if (!report) {
     return reportError ? (

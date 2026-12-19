@@ -2751,12 +2751,12 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
         </span>
       </div>
     </header>
-    <p
+    <div
       class="cs-note"
       role="status"
     >
       Само преглед
-    </p>
+    </div>
     <div
       class="cs-proposals"
     >
@@ -5521,12 +5521,12 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
          седишта
       </span>
     </p>
-    <p
+    <div
       class="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"
       role="status"
     >
       Само преглед
-    </p>
+    </div>
     <div
       class="mb-3 flex flex-wrap gap-2"
     >

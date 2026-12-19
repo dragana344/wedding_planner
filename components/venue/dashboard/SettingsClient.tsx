@@ -21,6 +21,8 @@ import { errorMessage } from "@/lib/venue/user-error";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import { ManagersSection } from "./ManagersSection";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
+import { forgetManagerSession } from "@/components/venue/shell/manager-session";
 
 type SettingsData = {
   venueName: string;
@@ -217,6 +219,7 @@ export function SettingsClient() {
   async function handleSignOut(scope: "local" | "global") {
     setIsSigningOut(true);
     const supabase = createBrowserSupabaseClient();
+    forgetManagerSession();
     await supabase.auth.signOut({ scope });
     // A hard navigation, not router.push: same reasoning as the other
     // sign-outs — a client-side transition right after signOut() can race
@@ -270,6 +273,7 @@ export function SettingsClient() {
         throw new Error(body?.error ?? "Не успеа бришењето на сметката.");
       }
       // The auth user is gone; clear the local session cookie too.
+      forgetManagerSession();
       await createBrowserSupabaseClient().auth.signOut({ scope: "local" }).catch(() => undefined);
       // A hard navigation, not router.push: same reasoning as the other
       // sign-outs — a client-side transition right after signOut() can race
@@ -285,7 +289,7 @@ export function SettingsClient() {
   if (!isOwner) {
     return (
       <div className="wrap">
-        <p className="mgr-note muted">Оваа страница е достапна само за сопственикот.</p>
+        <ManagerNote className="muted">Оваа страница е достапна само за сопственикот.</ManagerNote>
       </div>
     );
   }

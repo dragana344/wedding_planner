@@ -117,17 +117,21 @@ export async function createVenueAccount(opts: { termsAccepted: boolean; mustCha
  */
 export async function elevateAsOwner(page: Page, account: VenueAccount): Promise<void> {
   await page.getByRole("button", { name: account.venueName }).click();
-  await page.getByRole("menuitem", { name: "Логирај се како менаџер" }).click();
+  const signIn = page.getByRole("menuitem", { name: "Логирај се како менаџер" });
+  const signedIn = page.getByRole("menuitem", { name: "Одјави се од менаџер" });
+  await expect(signIn.or(signedIn)).toBeVisible();
+  // The sign-in lasts through reloads (sessionStorage), so it may still be there.
+  if (await signedIn.isVisible()) {
+    await page.keyboard.press("Escape");
+    return;
+  }
+  await signIn.click();
   await page.getByLabel("Име").fill(account.ownerName);
   await page.getByLabel("Лозинка", { exact: true }).fill(account.ownerPassword);
   await page.getByRole("button", { name: "Најави се" }).click();
   await expect(page.getByText(`Менаџер: ${account.ownerName}`)).toBeVisible();
-  // The dropdown stays open after a successful elevation (by design — it
-  // swaps the login form for the menu list rather than closing). At phone
-  // width that open menu overlaps page content underneath it, intercepting
-  // clicks meant for e.g. "ДОДАДИ НАСТАН" (final review follow-up finding).
-  // Escape is the menu's own documented close path.
-  await page.keyboard.press("Escape");
+  // The menu closes by itself, so it can't cover the page on a phone.
+  await expect(signIn.or(signedIn)).toHaveCount(0);
 }
 
 /** The wizard's date step: an event needs a start and an end time (0191). */

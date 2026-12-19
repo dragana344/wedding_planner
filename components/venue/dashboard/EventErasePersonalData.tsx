@@ -4,6 +4,7 @@ import { useState } from "react";
 import { reportElevationRejected, useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { confirmationMatches } from "@/lib/privacy/confirm";
 import { errorMessage } from "@/lib/venue/user-error";
+import { ManagerLoginButton } from "@/components/venue/shell/ManagerNote";
 
 /**
  * DATA-006: erase this event's couple and guest data (typed confirmation).
@@ -70,7 +71,10 @@ export function EventErasePersonalData({
     <fieldset className="ev-fieldset">
       <legend className="lab-s">Лични податоци</legend>
       {!canEdit ? (
-        <p className="ev-hint">Само менаџер или сопственик може да ги избрише личните податоци.</p>
+        <>
+          <p className="ev-hint">Само менаџер или сопственик може да ги избрише личните податоци.</p>
+          <ManagerLoginButton />
+        </>
       ) : confirmingErase ? (
         <form onSubmit={handleErasePersonalData}>
           <p className="ev-hint" style={{ margin: "0 0 8px" }}>

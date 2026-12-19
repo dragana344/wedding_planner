@@ -25,6 +25,7 @@ import {
   type MenuItem,
   type MenuTemplate,
 } from "@/lib/venue/menus";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 type Tab = "dishes" | "packages";
 type TemplateWithItems = MenuTemplate & { items: MenuItem[] };
@@ -158,9 +159,7 @@ export function MenusClient({
           )}
         </div>
         {canEdit ? null : (
-          <p className="mgr-note ev-hint">
-            Јадења, цени и пакети менува само менаџер. Најавете се како менаџер од менито горе десно.
-          </p>
+          <ManagerNote className="ev-hint">Јадења, цени и пакети менува само менаџер.</ManagerNote>
         )}
 
         {tab === "packages" ? (

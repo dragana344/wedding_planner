@@ -6,8 +6,13 @@ import { useMemo, type ComponentProps } from "react";
 import { EventSeatingPage } from "./EventSeatingPage";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { venueSeatingClientActions } from "@/lib/venue/seating-client";
+import { ManagerLoginButton } from "@/components/venue/shell/ManagerNote";
 
-const STAFF_NOTICE = "Само преглед: најавете се како менаџер за да го уредувате распоредот.";
+const STAFF_NOTICE = (
+  <>
+    Само преглед: најавете се како менаџер за да го уредувате распоредот. <ManagerLoginButton />
+  </>
+);
 const PAST_EVENT_NOTICE = "Само преглед: настанот е завршен.";
 
 /**

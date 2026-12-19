@@ -24,7 +24,7 @@ const onboarding = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/venue/onboarding", () => onboarding);
 
-const elevation = vi.hoisted(() => ({ verifyVenueManager: vi.fn() }));
+const elevation = vi.hoisted(() => ({ verifyVenueManager: vi.fn(), createManagerElevation: vi.fn() }));
 vi.mock("@/lib/venue/manager-elevation", () => elevation);
 
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn(async () => undefined) }));
@@ -62,7 +62,11 @@ beforeEach(() => {
   onboarding.venueOwnerName.mockResolvedValue("Марија");
   onboarding.acceptVenueTerms.mockResolvedValue({ firstAcceptance: true });
   elevation.verifyVenueManager.mockResolvedValue({ managerId: "owner-1", managerName: "Марија", isOwner: true });
+  elevation.createManagerElevation.mockResolvedValue({ token: "tok-1", expiresAt: new Date("2027-01-01T10:00:00Z"), managerName: "Марија", isOwner: true });
 });
+
+/** T1.1: the owner whose password was just checked is signed in as a manager too. */
+const manager = { token: "tok-1", expiresAt: "2027-01-01T10:00:00.000Z", managerName: "Марија", isOwner: true, passwordResetNoticeAt: null };
 
 describe("POST /api/venue/first-login", () => {
   it("sets the owner's own password, clears the flag, signs other devices out and audits", async () => {
@@ -105,7 +109,8 @@ describe("POST /api/venue/first-login", () => {
 
 describe("POST /api/venue/terms", () => {
   it("records the acceptance with the owner's password, audits it and starts the tour for a new venue", async () => {
-    expect(await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true })).toEqual({ status: 200, body: { ok: true, startTour: true } });
+    expect(await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true })).toEqual({ status: 200, body: { ok: true, startTour: true, manager } });
+    expect(elevation.createManagerElevation).toHaveBeenCalledWith("venue-1", "owner-1", "Марија", true);
     expect(elevation.verifyVenueManager).toHaveBeenCalledWith("venue-1", "Марија", "сопственик-1");
     expect(onboarding.acceptVenueTerms).toHaveBeenCalledWith("venue-1");
     expect(audit.recordAudit).toHaveBeenCalledWith({
@@ -120,7 +125,12 @@ describe("POST /api/venue/terms", () => {
 
   it("does not start the tour when a venue re-accepts a new version", async () => {
     onboarding.acceptVenueTerms.mockResolvedValue({ firstAcceptance: false });
-    expect((await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true })).body).toEqual({ ok: true, startTour: false });
+    expect((await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true })).body).toEqual({ ok: true, startTour: false, manager });
+  });
+
+  it("still accepts when the manager sign-in can't be made", async () => {
+    elevation.createManagerElevation.mockRejectedValue(new Error("db down"));
+    expect(await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true })).toEqual({ status: 200, body: { ok: true, startTour: true, manager: null } });
   });
 
   it("refuses a wrong or locked owner password and records nothing", async () => {
@@ -129,6 +139,7 @@ describe("POST /api/venue/terms", () => {
     expect(res.status).toBe(401);
     expect(res.body.error).toMatch(/Неточна лозинка на сопственикот/);
     expect(onboarding.acceptVenueTerms).not.toHaveBeenCalled();
+    expect(elevation.createManagerElevation).not.toHaveBeenCalled();
     expect(audit.recordAudit).not.toHaveBeenCalled();
   });
 

@@ -12,6 +12,7 @@ import { restoreRoomViaApi } from "@/lib/venue/rooms-client";
 import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
 import { formatVenueDatePadded } from "@/lib/date";
 import { errorMessage } from "@/lib/venue/user-error";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 /** Reads ?addRoom=1 (e.g. from the onboarding tour's CTA) and opens the add-
  * room modal once, then strips the param. Isolated behind Suspense per
@@ -131,9 +132,7 @@ export function TablesClient({
           </div>
         </>
       ) : (
-        <p className="mgr-note ev-hint">
-          Простории, маси и планови менува само менаџер. Најавете се како менаџер од менито горе десно.
-        </p>
+        <ManagerNote className="ev-hint">Простории, маси и планови менува само менаџер.</ManagerNote>
       )}
 
       <section className="tiles tiles-compact" aria-label="Преглед" style={{ gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>

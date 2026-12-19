@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { GENERIC_ERROR } from "@/lib/auth-messages";
 import { SignOutLink } from "./SignOutLink";
+import { keepManagerSession } from "@/components/venue/shell/manager-session";
+import type { VenueManagerSession } from "@/components/venue/shell/ManagerElevationContext";
 
 /**
  * The venue accepts the current Terms (incl. the DPA). Shown by
@@ -34,11 +36,12 @@ export function TermsAcceptance({ venueName, ownerName, embedded = false }: { ve
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password, accepted: true }),
       });
-      const data = (await response.json().catch(() => ({}))) as { error?: string; startTour?: boolean };
+      const data = (await response.json().catch(() => ({}))) as { error?: string; startTour?: boolean; manager?: VenueManagerSession | null };
       if (!response.ok) {
         setError(data.error ?? GENERIC_ERROR);
         return;
       }
+      if (data.manager) keepManagerSession(venueName, data.manager);
       // A brand-new venue opens with the onboarding tour; the in-panel page
       // goes back to the dashboard; otherwise reload the page the visitor
       // was on.

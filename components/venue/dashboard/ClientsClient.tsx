@@ -17,6 +17,7 @@ import { todayIn } from "@/lib/date";
 import { deleteEventViaApi } from "@/lib/venue/events-client";
 import { errorMessage } from "@/lib/venue/user-error";
 import { hasEventEnded } from "@/lib/venue/event-end";
+import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 type ClientsData = { venueId: string; events: EventDetail[]; rooms: Room[]; menuTemplates: (MenuTemplate & { items: MenuItem[] })[] };
 
@@ -168,9 +169,7 @@ export function ClientsClient() {
   if (!managerName) {
     return (
       <div className="wrap">
-        <p className="mgr-note muted">
-          Само менаџер или сопственик може да пристапи до клиентите. Најавете се како менаџер од менито горе десно.
-        </p>
+        <ManagerNote className="muted">Само менаџер или сопственик може да пристапи до клиентите.</ManagerNote>
       </div>
     );
   }

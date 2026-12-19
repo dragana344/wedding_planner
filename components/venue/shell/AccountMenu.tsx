@@ -4,15 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useManagerElevation, reportElevationRejected } from "./ManagerElevationContext";
+import { ManagerLoginForm } from "./ManagerLoginForm";
+import { forgetManagerSession } from "./manager-session";
 import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
 
 export function AccountMenu({ venueName }: { venueName: string }) {
   const [open, setOpen] = useState(false);
   const [showElevateForm, setShowElevateForm] = useState(false);
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [elevateError, setElevateError] = useState<string | null>(null);
-  const [isElevating, setIsElevating] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [showChangePasswordForm, setShowChangePasswordForm] = useState(false);
   const [currentManagerPassword, setCurrentManagerPassword] = useState("");
@@ -21,7 +19,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
   const [changePasswordIsError, setChangePasswordIsError] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const { managerName, token, elevate, deAuthorize } = useManagerElevation();
+  const { managerName, token, deAuthorize } = useManagerElevation();
 
   useEffect(() => {
     if (!open) return;
@@ -49,6 +47,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
 
   async function handleSignOut() {
     setIsSigningOut(true);
+    forgetManagerSession();
     await createBrowserSupabaseClient().auth.signOut({ scope: "local" });
     // A hard navigation, not router.push: the login page's server-side
     // check reads the session from cookies, and a client-side transition
@@ -58,28 +57,11 @@ export function AccountMenu({ venueName }: { venueName: string }) {
     window.location.href = "/login";
   }
 
-  async function handleElevateSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setElevateError(null);
-    setIsElevating(true);
-    const result = await elevate(name, password);
-    setIsElevating(false);
-    if (!result.ok) {
-      setElevateError(result.error);
-      return;
-    }
-    setName("");
-    setPassword("");
-    setShowElevateForm(false);
-  }
-
   /** Back to the menu list from either form, forgetting what was typed. */
   function backToMenu() {
     setShowElevateForm(false);
     setShowChangePasswordForm(false);
-    setElevateError(null);
     setChangePasswordStatus(null);
-    setPassword("");
     setCurrentManagerPassword("");
     setNewManagerPassword("");
   }
@@ -140,31 +122,14 @@ export function AccountMenu({ venueName }: { venueName: string }) {
       {open ? (
         <div className="who-menu" role="menu">
           {showElevateForm ? (
-            <form onSubmit={handleElevateSubmit} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 10px" }}>
-              <div>
-                <label className="lab-s" htmlFor="elevate-name">Име</label>
-                <input id="elevate-name" className="fld" value={name} onChange={(e) => setName(e.target.value)} required disabled={isElevating} />
-              </div>
-              <div>
-                <label className="lab-s" htmlFor="elevate-password">Лозинка</label>
-                <input id="elevate-password" className="fld" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={isElevating} />
-              </div>
-              {elevateError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 12.5, margin: 0 }}>{elevateError}</p> : null}
-              <button type="submit" className="btn btn-gold" disabled={isElevating}>
-                {isElevating ? "Се најавува..." : "Најави се"}
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={backToMenu} disabled={isElevating}>
-                Откажи
-              </button>
-              {/* No self-service reset: there's only one email per venue, so
-               * a "forgot password" link can't be bound to a specific
-               * manager. The app owner's decision is that recovery goes
-               * through support instead, who reset it from the admin
-               * dashboard after verifying the caller by phone. */}
-              <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
-                Ја заборавивте лозинката? Контактирајте поддршка за ресетирање.
-              </p>
-            </form>
+            <ManagerLoginForm
+              style={{ padding: "6px 10px" }}
+              onCancel={backToMenu}
+              onDone={() => {
+                backToMenu();
+                setOpen(false);
+              }}
+            />
           ) : showChangePasswordForm ? (
             <form onSubmit={handleChangePasswordSubmit} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 10px" }}>
               {passwordChanged ? (

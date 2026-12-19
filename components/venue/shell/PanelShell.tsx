@@ -17,6 +17,7 @@ import type { BrandVars } from "@/lib/venue/brand-palette";
 import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
 import { AccountMenu } from "./AccountMenu";
 import { ManagerElevationProvider } from "./ManagerElevationContext";
+import { ManagerLoginModal } from "./ManagerNote";
 import { PasswordResetNotice } from "./PasswordResetNotice";
 import { VenueDeletionBanner } from "./VenueDeletionBanner";
 import { TermsUpdateBanner, VENUE_TERMS_HREF } from "./TermsUpdateBanner";
@@ -100,7 +101,7 @@ export function PanelShell({
     <div className={`vp vp-venue app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
       <IconSprite />
 
-      <ManagerElevationProvider>
+      <ManagerElevationProvider venueName={venueName}>
       <button
         className="side-toggle"
         type="button"
@@ -217,6 +218,7 @@ export function PanelShell({
       <Suspense fallback={null}>
         <OnboardingTour />
       </Suspense>
+      <ManagerLoginModal />
       </ManagerElevationProvider>
     </div>
   );

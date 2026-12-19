@@ -11,10 +11,11 @@ import { VenueCoupleTickets } from "@/components/support/VenueCoupleTickets";
  * the venue's own tickets, and its couples' tickets (decision 7), which only
  * an elevated manager reads. The panel's account menu (where a manager
  * normally signs in) is out of reach while blocked, so the sign-in is here.
+ * A blocked venue's name is not read, so its id ties the sign-in to the venue.
  */
-export function BlockedSupport({ tickets, unreadCoupleTickets }: { tickets: SupportTicket[]; unreadCoupleTickets: number }) {
+export function BlockedSupport({ venueId, tickets, unreadCoupleTickets }: { venueId: string; tickets: SupportTicket[]; unreadCoupleTickets: number }) {
   return (
-    <ManagerElevationProvider>
+    <ManagerElevationProvider venueName={venueId}>
       <ManagerSignIn />
       <VenueCoupleTickets unreadCount={unreadCoupleTickets} />
       <SupportTicketPanel endpoint="/api/venue/support" initialTickets={tickets} />

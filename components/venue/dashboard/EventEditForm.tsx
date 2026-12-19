@@ -46,6 +46,7 @@ import { TimeInput } from "@/components/shared/TimeInput";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR, endsNextDay } from "@/lib/venue/event-end";
 import { DEFAULT_RSVP_DEADLINE_DAYS, effectiveRsvpDeadline, formatDeadline, rsvpDeadlineResets } from "@/lib/rsvp-deadline";
 import { RETENTION_FACTS } from "@/lib/legal/facts";
+import { ManagerLoginButton } from "@/components/venue/shell/ManagerNote";
 
 export function EventEditForm({
   event,
@@ -342,7 +343,14 @@ export function EventEditForm({
           {readOnly ? (
             <span className="ev-hint">Настанот заврши</span>
           ) : !canEdit ? (
-            <span className="ev-hint">{venueReadOnly ? VENUE_READ_ONLY_MESSAGE : "Потребна е најава како менаџер за уредување"}</span>
+            venueReadOnly ? (
+              <span className="ev-hint">{VENUE_READ_ONLY_MESSAGE}</span>
+            ) : (
+              <>
+                <span className="ev-hint">Потребна е најава како менаџер за уредување</span>
+                <ManagerLoginButton />
+              </>
+            )
           ) : (
             <button
               className="btn btn-gold"

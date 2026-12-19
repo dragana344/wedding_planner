@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
 import { Modal } from "@/components/venue/dashboard/Modal";
 
@@ -12,12 +13,11 @@ import { Modal } from "@/components/venue/dashboard/Modal";
  * so the arrow reads as "more options for this title" rather than an
  * unrelated action floating on the other side of the panel.
  *
- * The form has no onSubmit — it's a plain GET to the current page (same
- * convention as the Audit log and Messages filters), so picking a range is
- * a normal server round trip, not client-side fetching. `isOpen` comes from
- * the server already knowing (from searchParams) whether a range is
- * active, so a page reload after submitting the form reopens this popup
- * pre-filled with its result instead of losing it behind the arrow again.
+ * Picking a range is a client-side navigation to the same page with the range
+ * in its address, next to whatever was already there (colour, person, another
+ * panel's range); the server reads it from searchParams as before. `isOpen`
+ * comes from the server already knowing whether a range is active, so opening
+ * that address later shows this popup pre-filled with its result.
  */
 export function RangePanel({
   title,
@@ -44,6 +44,19 @@ export function RangePanel({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(isOpen);
+  const router = useRouter();
+
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const range = new FormData(e.currentTarget);
+    const params = new URLSearchParams(window.location.search);
+    for (const name of [fromName, toName]) {
+      const value = String(range.get(name) ?? "");
+      if (value) params.set(name, value);
+      else params.delete(name);
+    }
+    router.push(`${window.location.pathname}?${params}`);
+  }
 
   return (
     <>
@@ -65,7 +78,7 @@ export function RangePanel({
       )}
       {open ? (
         <Modal title={title} onClose={() => setOpen(false)}>
-          <form className="bar" aria-label={`Период за ${title}`}>
+          <form className="bar" aria-label={`Период за ${title}`} onSubmit={handleSubmit}>
             <div>
               <label className="lab-s" htmlFor={`${fromName}-input`}>
                 Од датум

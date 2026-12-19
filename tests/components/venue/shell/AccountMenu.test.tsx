@@ -13,6 +13,7 @@ const mockFetch = vi.fn();
 beforeEach(() => {
   mockPush.mockReset();
   signOut.mockClear();
+  sessionStorage.clear();
   mockFetch.mockReset();
   vi.stubGlobal("fetch", mockFetch);
 });
@@ -24,6 +25,8 @@ function renderMenu() {
     </ManagerElevationProvider>
   );
 }
+
+const reopenMenu = () => fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
 
 describe("AccountMenu — manager elevation", () => {
   it("shows 'Логирај се како менаџер' when not elevated", () => {
@@ -53,7 +56,9 @@ describe("AccountMenu — manager elevation", () => {
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Власник" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument());
+    await screen.findByText(/^Менаџер: /);
+    reopenMenu();
+    expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /Поставки/ })).not.toBeInTheDocument();
   });
 
@@ -67,10 +72,11 @@ describe("AccountMenu — manager elevation", () => {
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
 
-    // The dropdown stays open after a successful submit (just swaps the
-    // form back out for the menu list) — no need to reopen it.
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument());
-    expect(screen.getByText("Менаџер: Марко")).toBeInTheDocument();
+    // T1.1: the menu closes by itself, so it can't cover the page on a phone.
+    expect(await screen.findByText("Менаџер: Марко")).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).toBeNull();
+    reopenMenu();
+    expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
   });
 
   it("shows the server's error message on a failed elevation attempt", async () => {
@@ -94,7 +100,9 @@ describe("AccountMenu — manager elevation", () => {
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument());
+    await screen.findByText(/^Менаџер: /);
+    reopenMenu();
+    expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Смени ја мојата лозинка/ }));
     fireEvent.change(screen.getByLabelText("Тековна лозинка"), { target: { value: "pw-1" } });
@@ -130,7 +138,9 @@ describe("AccountMenu — manager elevation", () => {
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
-    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument());
+    await screen.findByText(/^Менаџер: /);
+    reopenMenu();
+    expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Смени ја мојата лозинка/ }));
     // Submitting without the current password never reaches the server —

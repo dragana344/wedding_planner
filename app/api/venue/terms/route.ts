@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { verifyVenueManager } from "@/lib/venue/manager-elevation";
+import { createManagerElevation, verifyVenueManager } from "@/lib/venue/manager-elevation";
 import { acceptVenueTerms, venueOwnerName, verifyAccountPassword } from "@/lib/venue/onboarding";
 import { NOT_AUTHENTICATED_ERROR, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR } from "@/lib/api/schemas";
 import { LEGAL_VERSION } from "@/lib/legal/facts";
 import { RATE_LIMITS, checkRateLimit, clientIp, rateLimitedResponse } from "@/lib/security/rate-limit";
 import { recordAudit } from "@/lib/audit";
-import { logSecurityEvent } from "@/lib/log";
+import { errorFields, log, logSecurityEvent } from "@/lib/log";
 
 const termsBody = z.object({ password: z.string().min(1).max(200), accepted: z.literal(true) });
 // Same wording for a wrong password and a locked owner login (as elevation).
@@ -24,7 +24,9 @@ const WRONG_ACCOUNT_PASSWORD = "Неточна лозинка за најава 
  * owner's manager password, checked like an elevation (same rate limit and
  * lockout). A venue with no owner manager login uses its own sign-in
  * password instead. `startTour` is true on the venue's first-ever
- * acceptance, i.e. a brand-new venue.
+ * acceptance, i.e. a brand-new venue. The password just checked is the one
+ * that signs the owner in as a manager, so the answer carries that sign-in
+ * (`manager`) and the panel opens ready to work.
  */
 export const POST = withPublic(
   async ({ request, body }) => {
@@ -72,7 +74,16 @@ export const POST = withPublic(
       managerName: result.managerName,
       details: { terms_version: LEGAL_VERSION },
     });
-    return NextResponse.json({ ok: true, startTour: firstAcceptance });
+    // The terms are accepted either way: without this the owner signs in from the menu.
+    const manager = await createManagerElevation(venueId, result.managerId, result.managerName, true).catch((err) => {
+      log("error", "terms_elevation_failed", { venue_id: venueId, ...errorFields(err) });
+      return null;
+    });
+    return NextResponse.json({
+      ok: true,
+      startTour: firstAcceptance,
+      manager: manager && { token: manager.token, expiresAt: manager.expiresAt.toISOString(), managerName: manager.managerName, isOwner: true, passwordResetNoticeAt: null },
+    });
   },
   {
     invalidJsonError: INVALID_JSON_ERROR,

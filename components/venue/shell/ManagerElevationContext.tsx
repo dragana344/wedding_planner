@@ -1,16 +1,20 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
 import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
+import { forgetManagerSession, keepManagerSession, readManagerSession } from "./manager-session";
 
-type ElevationState = {
+export type VenueManagerSession = {
   token: string;
   managerName: string;
   expiresAt: string;
   isOwner: boolean;
   passwordResetNoticeAt: string | null;
-} | null;
+};
+
+// On the server there is no layout to run before.
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 type ManagerElevationValue = {
   managerName: string | null;
@@ -26,6 +30,10 @@ type ManagerElevationValue = {
    * clears it locally so the banner disappears without waiting for a
    * refresh/re-elevation. */
   dismissPasswordResetNotice: () => Promise<void>;
+  /** The sign-in window every ManagerNote opens (ManagerLoginModal). */
+  loginOpen?: boolean;
+  openLogin?: () => void;
+  closeLogin?: () => void;
 };
 
 // Exported so tests can pre-seed an elevated state via
@@ -52,13 +60,24 @@ export function reportElevationRejected(error?: string | null): void {
   onElevationRejected?.();
 }
 
-/** Elevation state lives only in this component's React state — never a
- * cookie, never localStorage. PanelShell (the host of this provider) is
- * rendered fresh per page load in this app, so a plain useState initializer
- * already satisfies "drops on refresh" with no extra code; do not add any
- * persistence here. */
-export function ManagerElevationProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<ElevationState>(null);
+/** The manager signed in on this tab. Kept in sessionStorage for the venue
+ * (manager-session.ts) so it survives a reload; never localStorage, and never
+ * longer than the server honours it. */
+export function ManagerElevationProvider({ venueName = "", children }: { venueName?: string; children: React.ReactNode }) {
+  const [state, setSession] = useState<VenueManagerSession | null>(null);
+  const [loginOpen, setLoginOpen] = useState(false);
+
+  const setState = useCallback(
+    (next: VenueManagerSession | null) => {
+      setSession(next);
+      if (next) keepManagerSession(venueName, next);
+      else forgetManagerSession();
+    },
+    [venueName],
+  );
+
+  // After hydration (the server can't know it), before the page is painted.
+  useBeforePaint(() => setSession(readManagerSession(venueName)), [venueName]);
 
   // Covers the common case (the 4-hour expiry just runs out) without
   // waiting for a gated action to fail first.
@@ -71,7 +90,7 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
     }
     const id = setTimeout(() => setState(null), msRemaining);
     return () => clearTimeout(id);
-  }, [state]);
+  }, [state, setState]);
 
   // Covers the other ways elevation ends early on the server (an admin
   // reset, the manager being removed): any gated fetch that gets a 403
@@ -82,7 +101,7 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
     return () => {
       onElevationRejected = null;
     };
-  }, []);
+  }, [setState]);
 
   const elevate = useCallback(async (name: string, password: string) => {
     let response: Response;
@@ -108,7 +127,7 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
       passwordResetNoticeAt: data.passwordResetNoticeAt ?? null,
     });
     return { ok: true as const };
-  }, []);
+  }, [setState]);
 
   const dismissPasswordResetNotice = useCallback(async () => {
     if (!state) return;
@@ -116,7 +135,7 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
     // Optimistic: drop it from view immediately rather than waiting on the
     // network round trip — worst case (the request fails) it can reappear
     // next elevation, same as never having dismissed it.
-    setState((prev) => (prev ? { ...prev, passwordResetNoticeAt: null } : prev));
+    setState({ ...state, passwordResetNoticeAt: null });
     try {
       await fetch("/api/venue/managers/password-reset-notice/dismiss", {
         method: "POST",
@@ -126,7 +145,7 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
     } catch {
       // Best-effort — see deAuthorize's identical rationale above.
     }
-  }, [state]);
+  }, [state, setState]);
 
   const deAuthorize = useCallback(() => {
     if (state) {
@@ -150,7 +169,10 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
       })();
     }
     setState(null);
-  }, [state]);
+  }, [state, setState]);
+
+  const openLogin = useCallback(() => setLoginOpen(true), []);
+  const closeLogin = useCallback(() => setLoginOpen(false), []);
 
   return (
     <ManagerElevationContext.Provider
@@ -162,6 +184,9 @@ export function ManagerElevationProvider({ children }: { children: React.ReactNo
         elevate,
         deAuthorize,
         dismissPasswordResetNotice,
+        loginOpen,
+        openLogin,
+        closeLogin,
       }}
     >
       {children}

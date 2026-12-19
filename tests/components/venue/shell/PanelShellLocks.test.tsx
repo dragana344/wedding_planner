@@ -20,6 +20,7 @@ import { PanelShell } from "@/components/venue/shell/PanelShell";
 const mockFetch = vi.fn();
 beforeEach(() => {
   mockFetch.mockReset();
+  sessionStorage.clear(); // a manager sign-in is kept for the tab
   vi.stubGlobal("fetch", mockFetch);
 });
 
@@ -33,7 +34,9 @@ async function elevateAsManager() {
   fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
   fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
   fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
-  await waitFor(() => expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument());
+  // The menu closes by itself once the manager is in.
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Најави се" })).not.toBeInTheDocument());
+  expect(screen.getByRole("link", { name: /Извештаи/ })).toBeInTheDocument();
 }
 
 describe("venue lock UI (spec §4.4)", () => {
