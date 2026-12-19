@@ -230,8 +230,8 @@ const dpaDocument: BiDocument = {
               "Error reports (Sentry, if enabled): configured to exclude request content, cookies, user identity and invitation links.",
             ),
             bi(
-              `Резервни копии: дневни копии кај Supabase (${R.databaseBackupDays} дена) и ноќни копии во Cloudflare R2 во ЕУ (${R.offsiteBackupDays} дена, планирано), шифрирани пред да се прикачат.`,
-              `Backups: daily copies at Supabase (${R.databaseBackupDays} days) and nightly copies in Cloudflare R2 in the EU (${R.offsiteBackupDays} days, planned), encrypted before upload.`,
+              `Резервни копии: дневни копии кај Supabase (${R.databaseBackupDays} дена) и ноќни копии во Cloudflare R2 во ЕУ (${R.offsiteBackupDays} дена), шифрирани пред да се прикачат. Фотографиите и видеата од албумот се копираат во посебно приватно складиште кај Cloudflare R2, кое ги шифрира при складирање.`,
+              `Backups: daily copies at Supabase (${R.databaseBackupDays} days) and nightly copies in Cloudflare R2 in the EU (${R.offsiteBackupDays} days), encrypted before upload. The album's photos and videos are copied to a separate private store at Cloudflare R2, which encrypts them at rest.`,
             ),
             bi(
               "Контрола на пристап на персоналот: пристап до производствените податоци има само мал број овластени лица, а листата се прегледува редовно.",
@@ -290,10 +290,13 @@ const dpaDocument: BiDocument = {
             ],
             [
               bi("Cloudflare R2", "Cloudflare R2"),
-              bi("Резервни копии надвор од главната инфраструктура", "Off-site backups"),
-              bi("Шифрирана копија од базата и фотографиите", "An encrypted copy of the database and the photos"),
+              bi("Складирање на албумот на гостите и видео-честитките; резервни копии", "Storage of the guests' album and video greetings; backups"),
+              bi(
+                "Фотографиите и видеата од гостите и нивна копија; шифрирана копија од базата и другите фотографии",
+                "The guests' photos and videos and a copy of them; an encrypted copy of the database and the other photos",
+              ),
               bi("ЕУ", "EU"),
-              bi("Планиран", "Planned"),
+              bi("Активен", "Active"),
             ],
             [
               bi("GitHub", "GitHub"),

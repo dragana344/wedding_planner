@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { R2_QUEUE_BUCKET, removeR2Objects } from "@/lib/media/r2";
 
 /**
  * Deletes the storage objects queued by migration 0038's triggers (DATA-011)
@@ -26,8 +27,12 @@ export async function drainStorageCleanupQueue(batchSize = 500): Promise<{ remov
 
   let removed = 0;
   for (const [bucket, { ids, paths }] of Array.from(byBucket)) {
-    const { error: removeError } = await client.storage.from(bucket).remove(paths);
-    if (removeError) throw removeError;
+    if (bucket === R2_QUEUE_BUCKET) {
+      await removeR2Objects(paths);
+    } else {
+      const { error: removeError } = await client.storage.from(bucket).remove(paths);
+      if (removeError) throw removeError;
+    }
     const { error: dequeueError } = await client.from("storage_cleanup_queue").delete().in("id", ids);
     if (dequeueError) throw dequeueError;
     removed += paths.length;

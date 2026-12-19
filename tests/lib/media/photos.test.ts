@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
+import { supabaseUpload } from "@/tests/helpers/supabase-upload";
 import {
   createPhotoUpload, confirmPhotoUpload, listPhotos, setPhotoHidden, deletePhoto, listPhotoFiles,
   PHOTO_TOO_LARGE_ERROR, UNSUPPORTED_MEDIA_ERROR, INVALID_MEDIA_UPLOAD_ERROR,
@@ -24,7 +25,7 @@ const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
 async function upload(event: string, bytes: Uint8Array<ArrayBuffer>, type = "image/jpeg") {
-  const { path, token, bucket } = await createPhotoUpload(event, bytes.length);
+  const { path, token, bucket } = supabaseUpload(await createPhotoUpload(event, bytes.length));
   expect(bucket).toBe(PHOTO_UPLOAD_BUCKET);
   const { error } = await guest.storage.from(bucket).uploadToSignedUrl(path, token, new Blob([bytes], { type }), { contentType: type });
   expect(error).toBeNull();
@@ -103,7 +104,7 @@ describe("guest photo upload", () => {
 
   it("caps what an unconfirmed photo upload can store at 15 MB, whatever was declared", { timeout: 60_000 }, async () => {
     // Review: signed uploads are never confirmed by an abuser, so the bucket's own limit is the bound.
-    const { path, token, bucket } = await createPhotoUpload(eventId, 10);
+    const { path, token, bucket } = supabaseUpload(await createPhotoUpload(eventId, 10));
     const big = new Uint8Array(MAX_PHOTO_BYTES + 1024);
     big.set(JPEG);
     const { error } = await guest.storage.from(bucket).uploadToSignedUrl(path, token, new Blob([big], { type: "image/jpeg" }), { contentType: "image/jpeg" });
@@ -122,7 +123,7 @@ describe("guest photo upload", () => {
   it("re-checks the quota with the real size at confirm, deleting the file and adding no row", async () => {
     const big = new Uint8Array(2000);
     big.set(JPEG);
-    const { path, token } = await createPhotoUpload(fullEventId, 10); // the browser under-declares
+    const { path, token } = supabaseUpload(await createPhotoUpload(fullEventId, 10)); // the browser under-declares
     await guest.storage.from(PHOTO_UPLOAD_BUCKET).uploadToSignedUrl(path, token, new Blob([big], { type: "image/jpeg" }), { contentType: "image/jpeg" });
     const { count: before } = await admin.from("event_photos").select("*", { count: "exact", head: true }).eq("event_id", fullEventId);
     await expect(confirmPhotoUpload(fullEventId, { path })).rejects.toThrow(QUOTA_FULL_ERROR);

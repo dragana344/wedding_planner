@@ -9,6 +9,10 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
 const supabaseWs = supabaseOrigin.replace(/^http/, "ws");
 
+// The guests' album files in Cloudflare R2 (lib/media/r2.ts): phones upload
+// there directly and the album shows them from there.
+const r2MediaOrigin = process.env.R2_MEDIA_ENDPOINT ? new URL(process.env.R2_MEDIA_ENDPOINT).origin : "";
+
 // Browser error reports go straight to Sentry's ingest host (OBS-001).
 const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 const sentryOrigin = sentryDsn ? new URL(sentryDsn).origin : "";
@@ -22,10 +26,10 @@ export const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabaseOrigin}`.trim(),
-  `media-src 'self' blob: ${supabaseOrigin}`.trim(),
+  `img-src 'self' data: blob: ${supabaseOrigin} ${r2MediaOrigin}`.replace(/\s+/g, " ").trim(),
+  `media-src 'self' blob: ${supabaseOrigin} ${r2MediaOrigin}`.replace(/\s+/g, " ").trim(),
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseWs} ${sentryOrigin}`.replace(/\s+/g, " ").trim(),
+  `connect-src 'self' ${supabaseOrigin} ${supabaseWs} ${r2MediaOrigin} ${sentryOrigin}`.replace(/\s+/g, " ").trim(),
   "frame-ancestors 'none'",
   "frame-src 'none'",
   "object-src 'none'",
@@ -61,6 +65,8 @@ const noindexHeader = { key: "X-Robots-Tag", value: "noindex, nofollow" };
 /** @type {import('next').NextConfig} */
 export const nextConfig = {
   poweredByHeader: false,
+  // Which R2 address this build's Content-Security-Policy allows (lib/media/r2.ts).
+  env: { R2_MEDIA_ORIGIN: r2MediaOrigin },
   // The wedding book reads its embedded fonts from disk at runtime (group A
   // task 7); the file tracer cannot see a path built with path.join.
   outputFileTracingIncludes: {

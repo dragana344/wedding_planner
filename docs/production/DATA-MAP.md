@@ -443,7 +443,7 @@ All three buckets are created `public = true`. That means any object can be down
 | `menu-item-photos` | `0007_menu_item_price_photo.sql` | Dish photos (not personal) | `{venue_id}/...` | staff, via storage policies `"venue staff upload/update/delete own menu item photos"` (`is_venue_staff_for(foldername[1])`) | public: `"public read menu item photos"` |
 | `event-showcase-photos` | `0008_event_showcase_photos.sql` | **Photos of events, likely showing people** | `{venue_id}/{event_id}-{timestamp}.{ext}` (`lib/venue/showcase.ts`) | staff: none since 0109 (uploads go through a manager-gated signed URL) | public: `"public read event showcase photos"` |
 | `invitation-photos` | `0022_organizer_tools.sql` | **Couples' personal photos** (engagement/portrait) | `{event_id}-{timestamp}.{ext}` at bucket root (`uploadInvitationPhoto` in `lib/couple/invitations.ts`) | service role only (couple route) | public: `"public read invitation photos"` |
-| `event-media` (+ `event-media-uploads`) | `0080`, `0081` | **Guests' album photos/videos and video greetings** | under the event's id | service role only (signed upload URLs) | **private**: the couple's routes only (§2.12a); since 0211 also the agenda items' photos (`<event>/agenda/`), the couple's routes and the filtered public-invitation route |
+| Cloudflare R2 `kade-si-media`, `albums/…` (albums from before R2: `event-media` + `event-media-uploads`) | `0080`, `0081`, `0242` | **Guests' album photos/videos and video greetings** (agenda photos stay in `event-media`) | under the event's id | service role only (signed upload URLs) | **private**: the couple's routes only (§2.12a); since 0211 also the agenda items' photos (`<event>/agenda/`), the couple's routes and the filtered public-invitation route |
 
 Observations for SEC/DATA tasks:
 
@@ -502,7 +502,8 @@ Operations
   ├─ Vercel function / request logs: IP, URL (including /invite/<slug> and a personal link's ?g=<invite_token>), user agent
   ├─ Sentry (planned, OBS-001): errors from server and browser, PII scrubbed
   ├─ Postgres rate_limits (SEC-002, same Supabase project): hashed counters (IP; for album uploads the device cookie's id), purged after 1 day
-  └─ Supabase → Cloudflare R2 (planned, DATA-001): encrypted off-site DB dumps
+  ├─ Guest's phone → Cloudflare R2 (`kade-si-media`, signed link, 0242): album photos and videos
+  └─ Supabase → Cloudflare R2 (`kade-si-backups`, DATA-001): encrypted off-site DB dumps; album files copied R2 → R2
 ```
 
 Note: Vercel Edge Middleware may run in the edge location nearest the visitor rather than only in `dub1`. The `couple_session` token and URLs pass through it. Confirm whether this counts as processing outside the EU (COMP-001).
@@ -517,7 +518,7 @@ Note: Vercel Edge Middleware may run in the edge location nearest the visitor ra
 | **Vercel** | **Live** (being configured) | Hosting, serverless functions, Edge Middleware, request/function logs | Everything in transit. Request logs hold **IP addresses, URLs (including invitation slugs), user agents** | Functions **dub1 (Dublin, EU)** (`vercel.json` `"regions": ["dub1"]`). Edge network is global | Vercel Inc. is US-based. DPA, SCCs/DPF | INFRA-* / COMP-001 |
 | **Resend** | **Planned** | Transactional email and auth emails (custom SMTP for Supabase Auth) | Recipient email, email content (names, event details, reset links) | EU region to select when configured | US company. DPA | INFRA-006 |
 | **Sentry** | **Planned** | Error and performance monitoring | Stack traces, request metadata. **Must scrub PII**: no emails, names, cookies, `couple_session`, slugs, IPs (`sendDefaultPii: false`, `beforeSend` scrubbing) | **EU data region, `de.sentry.io` (Frankfurt)** | US company, EU storage. DPA | OBS-001 |
-| **Cloudflare R2** | **Planned** | Off-site database backups | A full copy of the database (all of section 2, plus the `auth` schema if included) | **EU jurisdiction bucket** | Encrypt dumps before upload. DPA | DATA-001 |
+| **Cloudflare R2** | Live with `R2_MEDIA_*` set (0242) | Guests' album files; off-site backups | Album photos, videos and video greetings, and a second copy of them; a full copy of the database (all of section 2, plus the `auth` schema) | **EU jurisdiction bucket** | Encrypt dumps before upload. DPA | DATA-001 |
 | **GitHub** | **Planned** (with R2) | GitHub Actions runs `.github/workflows/backup.yml` nightly on GitHub-hosted runners | Temporarily, during the job: a full database dump and all Storage objects, before encryption and upload to R2 | GitHub-hosted runner region (not guaranteed EU; to confirm) | GitHub/Microsoft, US. DPA (GitHub customer agreement / DPA) | DATA-001, COMP-001 (legal review R1-07) |
 
 There are no other integrations (no analytics, payments, CRM or maps API; `map_url` is a stored link only).

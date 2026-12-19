@@ -69,20 +69,11 @@ export function videoDuration(file: File): Promise<number> {
   });
 }
 
-/**
- * Sends a file to Storage through a signed upload URL (from our API). A plain
- * PUT rather than the supabase-js client: guests have no session to manage,
- * and the page ships less JavaScript to their phones.
- */
-export async function putSignedUpload(bucket: string, path: string, token: string, blob: Blob): Promise<void> {
-  const url = `${supabaseUrl()}/storage/v1/object/upload/sign/${bucket}/${path}?token=${encodeURIComponent(token)}`;
+/** A PUT of the file to a signed link, with what went wrong in words a guest can use. */
+async function putFile(url: string, headers: Record<string, string>, blob: Blob): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(url, {
-      method: "PUT",
-      headers: { apikey: supabaseAnonKey(), "content-type": blob.type || "application/octet-stream", "x-upsert": "false" },
-      body: blob,
-    });
+    response = await fetch(url, { method: "PUT", headers: { "content-type": blob.type || "application/octet-stream", ...headers }, body: blob });
   } catch {
     // The request never got an answer: offline, a dropped connection or a
     // phone that went to sleep mid-upload.
@@ -91,6 +82,16 @@ export async function putSignedUpload(bucket: string, path: string, token: strin
   if (response.status === 413) throw new Error(UPLOAD_REFUSED_TOO_BIG);
   if (response.status === 401 || response.status === 403) throw new Error(UPLOAD_EXPIRED);
   if (!response.ok) throw new Error("upload failed");
+}
+
+/**
+ * Sends a file to Storage through a signed upload URL (from our API). A plain
+ * PUT rather than the supabase-js client: guests have no session to manage,
+ * and the page ships less JavaScript to their phones.
+ */
+export async function putSignedUpload(bucket: string, path: string, token: string, blob: Blob): Promise<void> {
+  const url = `${supabaseUrl()}/storage/v1/object/upload/sign/${bucket}/${path}?token=${encodeURIComponent(token)}`;
+  await putFile(url, { apikey: supabaseAnonKey(), "x-upsert": "false" }, blob);
 }
 
 export const UPLOAD_FAILED = "Не успеа прикачувањето. Обидете се повторно.";
@@ -139,7 +140,8 @@ export type UploadStart = <T>(run: () => Promise<T>) => Promise<T>;
 
 /**
  * Uploads a blob through a signed URL from `startUrl`, which gets `{ bytes,
- * ...extra }`; returns the pending path to confirm.
+ * ...extra }`; returns the pending path to confirm. The API answers with a
+ * ready link (R2) or with a Supabase bucket and token (lib/media/storage).
  */
 export async function signedUpload(
   startUrl: string,
@@ -147,11 +149,12 @@ export async function signedUpload(
   extra: Record<string, unknown> = {},
   start: UploadStart = (run) => run(),
 ): Promise<string> {
-  const { path, token, bucket } = await start(() => postJson<{ path: string; token: string; bucket: string }>(startUrl, { ...extra, bytes: blob.size }));
+  const upload = await start(() => postJson<{ path: string; url: string } | { path: string; token: string; bucket: string }>(startUrl, { ...extra, bytes: blob.size }));
   try {
-    await putSignedUpload(bucket, path, token, blob);
+    if ("url" in upload) await putFile(upload.url, {}, blob);
+    else await putSignedUpload(upload.bucket, upload.path, upload.token, blob);
   } catch (err) {
     throw new Error(err instanceof Error && UPLOAD_MESSAGES.has(err.message) ? err.message : UPLOAD_FAILED);
   }
-  return path;
+  return upload.path;
 }

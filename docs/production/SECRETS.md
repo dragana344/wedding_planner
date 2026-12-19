@@ -28,11 +28,13 @@ Rules:
 | `SUPPORT_EMAIL` | No | Address shown on the venue panel's Support page (ARCH-003); falls back to `CONTACT_NOTIFY_EMAIL` | set | unset | unset | — | — |
 | `CONTACT_PHONE` | No | Phone behind the Viber, WhatsApp and call buttons on the landing page; the buttons are hidden while it is unset | unset | unset | unset | — | — |
 | `ADMIN_MFA_REQUIRED` | No | `0` lets admins in without the authenticator code ([ADMIN.md](ADMIN.md)); anything else, or unset, requires it | unset | unset | unset | on-call | Only while TOTP is off in Supabase |
+| `R2_MEDIA_ACCESS_KEY_ID`, `R2_MEDIA_SECRET_ACCESS_KEY` | **Yes** | The guests' album files in Cloudflare R2 (`lib/media/r2.ts`): token *Object Read & Write*, only the bucket `kade-si-media`. Unset = new uploads go to Supabase | set, Sensitive | unset | local S3 (tests) | Cloudflare account owner | Create a new token, update Vercel, redeploy, delete the old one |
+| `R2_MEDIA_ENDPOINT`, `R2_MEDIA_BUCKET` | No | Same; the address is `https://<account_id>.eu.r2.cloudflarestorage.com`. **Not Sensitive**: the build puts the address in the Content-Security-Policy, and `vercel pull` cannot read Sensitive values (uploads then stay on Supabase) | set | unset | local S3 (tests) | Cloudflare account owner | Changes only if the bucket moves |
 | `MAINTENANCE_MODE` | No | `1` serves the maintenance page to everyone but the team (REL-007) | unset normally | unset | unset | on-call | — |
 | `MAINTENANCE_BYPASS_TOKEN` | **Yes** | Team bypass: open any URL once with `?maintenance_bypass=<token>` | Sensitive | — | — | on-call | Change after each maintenance window |
 | `IP_PSEUDONYM_SECRET` | **Yes** | HMAC key for IP pseudonyms (rate limits, RSVP audit). Optional: falls back to the service-role key | Sensitive (random 32+ bytes) | Sensitive | unset | Vercel team owner | Rotating starts fresh rate-limit windows; old audit pseudonyms stop matching |
 
-CI-only secrets (GitHub → Settings → Secrets → Actions, `production` environment):
+CI-only secrets (GitHub → Settings → Secrets and variables → Actions, repository secrets):
 
 | Secret | Purpose | Rotation |
 |---|---|---|
@@ -41,6 +43,7 @@ CI-only secrets (GitHub → Settings → Secrets → Actions, `production` envir
 | `SUPABASE_PROJECT_REF` | Not secret; project to link | — |
 | `BACKUP_ENCRYPTION_KEY` | Encrypts backup archives (AES-256) — keep an offline copy in the password manager | Never rotate without re-encrypting or keeping the old key until old archives expire (35 days) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET` | Off-site backups (DATA-001) | Cloudflare → R2 → API tokens: create new (bucket-scoped), update secrets, delete old |
+| `R2_MEDIA_BUCKET`, `R2_MEDIA_READ_KEY_ID`, `R2_MEDIA_READ_SECRET` | Copying the guests' albums to the backup bucket: a token that can only **read** `kade-si-media` | Same |
 
 ## Supabase keys
 

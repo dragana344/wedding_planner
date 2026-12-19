@@ -2,7 +2,8 @@ import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { QUOTA_FULL_ERROR, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
 import { acceptVideo } from "@/lib/media/videos";
-import { MEDIA_BUCKET, removeObject } from "@/lib/media/storage";
+import { removeObject, signedViewUrls } from "@/lib/media/storage";
+import { isR2Path } from "@/lib/media/r2";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
 // Guests' greetings (C2, C7): a message, and optionally a short video that goes
@@ -62,7 +63,8 @@ export async function createGreeting(
     p_limit: video ? await getStorageLimitBytes(eventId) : null,
   });
   if (error) {
-    if (video) await removeObject(video.path);
+    // 23505 in R2: the same video sent twice; the file belongs to the greeting already there.
+    if (video && !(error.code === "23505" && isR2Path(video.path))) await removeObject(video.path);
     throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }
   return { id: data as string };
@@ -70,8 +72,7 @@ export async function createGreeting(
 
 /** The couple's greetings, newest first, with signed video links valid for an hour. */
 export async function listGreetings(eventId: string, opts: { includeHidden?: boolean } = {}): Promise<Greeting[]> {
-  const client = createServiceRoleClient();
-  let query = client
+  let query = createServiceRoleClient()
     .from("event_greetings")
     .select("id, guest_id, first_name, last_name, message, video_path, hidden_at, created_at")
     .eq("event_id", eventId)
@@ -83,12 +84,7 @@ export async function listGreetings(eventId: string, opts: { includeHidden?: boo
   const rows = data ?? [];
 
   const videoPaths = rows.map((r) => r.video_path).filter((p): p is string => !!p);
-  const urls = new Map<string, string>();
-  if (videoPaths.length) {
-    const { data: signed, error: signError } = await client.storage.from(MEDIA_BUCKET).createSignedUrls(videoPaths, SIGNED_VIEW_SECONDS);
-    if (signError) throw signError;
-    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
-  }
+  const urls = await signedViewUrls(videoPaths, SIGNED_VIEW_SECONDS);
 
   return rows.map((r) => ({
     id: r.id,

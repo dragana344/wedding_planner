@@ -1,10 +1,10 @@
 import "server-only";
-import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sniffImageType } from "@/lib/image-type";
 import { MAX_PHOTO_BYTES } from "@/lib/media/limits";
 import { QUOTA_FULL_ERROR, assertQuotaFor, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
-import { MEDIA_BUCKET, PENDING_PREFIX, PHOTO_UPLOAD_BUCKET, readObjectHead, removeObject } from "@/lib/media/storage";
+import { PENDING_PREFIX, PHOTO_UPLOAD_BUCKET, createMediaUpload, moveToAlbum, readObjectHead, removeObject, signedViewUrls, type MediaUpload } from "@/lib/media/storage";
+import { ALBUM_PREFIX, isR2Path } from "@/lib/media/r2";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
 // Guests' album photos (C1, C3, C10); since 0151 the same rows hold their
@@ -42,14 +42,15 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const SIGNED_VIEW_SECONDS = 60 * 60;
 
 /**
- * The id in a pending upload's path (`pending/<event>/<id>`), or null when the
+ * The id in a pending upload's path (`pending/<event>/<id>`, in R2 under
+ * `albums/`), or null when the
  * path is not one of this event's. It becomes the album row's id, which is
  * what makes confirming idempotent: a second confirm of the same upload (the
  * first one's answer was lost on the way) finds that row instead of failing
  * or adding the file twice.
  */
 export function pendingUploadId(eventId: string, path: string): string | null {
-  return new RegExp(`^${PENDING_PREFIX}/${eventId}/(${UUID})$`).exec(path)?.[1] ?? null;
+  return new RegExp(`^(?:${ALBUM_PREFIX})?${PENDING_PREFIX}/${eventId}/(${UUID})$`).exec(path)?.[1] ?? null;
 }
 
 /** True when this pending upload already joined the album (see `pendingUploadId`). */
@@ -60,14 +61,10 @@ export async function albumUploadConfirmed(eventId: string, id: string): Promise
 }
 
 /** Step 1: a signed upload for a server-chosen path, if the album has room. */
-export async function createPhotoUpload(eventId: string, declaredBytes: number): Promise<{ path: string; token: string; bucket: string }> {
+export async function createPhotoUpload(eventId: string, declaredBytes: number): Promise<MediaUpload> {
   if (declaredBytes > MAX_PHOTO_BYTES) throw new Error(PHOTO_TOO_LARGE_ERROR);
   await assertQuotaFor(eventId, declaredBytes);
-  const { data, error } = await createServiceRoleClient()
-    .storage.from(PHOTO_UPLOAD_BUCKET)
-    .createSignedUploadUrl(`${PENDING_PREFIX}/${eventId}/${randomUUID()}`);
-  if (error) throw error;
-  return { path: data.path, token: data.token, bucket: PHOTO_UPLOAD_BUCKET };
+  return createMediaUpload(eventId, declaredBytes, PHOTO_UPLOAD_BUCKET);
 }
 
 /**
@@ -82,6 +79,9 @@ export async function confirmPhotoUpload(
 ): Promise<{ id: string }> {
   const id = pendingUploadId(eventId, input.path);
   if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  // An R2 link can be used again until it expires: a file sent to it after
+  // the photo was confirmed must not replace the one in the album.
+  if (isR2Path(input.path) && (await albumUploadConfirmed(eventId, id))) return { id };
   const object = await readObjectHead(input.path, PHOTO_UPLOAD_BUCKET);
   if (!object) {
     // Confirmed before (the file has moved on): the same answer again.
@@ -102,10 +102,10 @@ export async function confirmPhotoUpload(
     return refuse((err as Error).message);
   }
 
-  const client = createServiceRoleClient();
-  const finalPath = `${eventId}/photos/${id}.${extension}`;
-  const { error: moveError } = await client.storage.from(PHOTO_UPLOAD_BUCKET).move(input.path, finalPath, { destinationBucket: MEDIA_BUCKET });
-  if (moveError) {
+  let finalPath: string;
+  try {
+    finalPath = await moveToAlbum(input.path, `${eventId}/photos/${id}.${extension}`, ALBUM_TYPES[extension], PHOTO_UPLOAD_BUCKET);
+  } catch (moveError) {
     // Two confirms of the same upload at once: the other one moved the file.
     if (await albumUploadConfirmed(eventId, id)) return { id };
     throw moveError;
@@ -179,8 +179,7 @@ export async function listPhotos(
   eventId: string,
   opts: { includeHidden?: boolean; limit?: number; before?: string; uploaderDevice?: string } = {},
 ): Promise<EventPhoto[]> {
-  const client = createServiceRoleClient();
-  let query = client
+  let query = createServiceRoleClient()
     .from("event_photos")
     .select("id, storage_path, mime, bytes, width, height, uploader_name, hidden_at, created_at")
     .eq("event_id", eventId)
@@ -195,11 +194,7 @@ export async function listPhotos(
   const rows = (data ?? []) as PhotoRow[];
   if (rows.length === 0) return [];
 
-  const { data: signed, error: signError } = await client.storage
-    .from(MEDIA_BUCKET)
-    .createSignedUrls(rows.map((r) => r.storage_path), SIGNED_VIEW_SECONDS);
-  if (signError) throw signError;
-  const urls = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
+  const urls = await signedViewUrls(rows.map((r) => r.storage_path), SIGNED_VIEW_SECONDS);
 
   return rows.map((r) => ({
     id: r.id,

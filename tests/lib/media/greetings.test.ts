@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
+import { supabaseUpload } from "@/tests/helpers/supabase-upload";
 import {
   createGreeting, createVideoUpload, deleteGreeting, listGreetings, setGreetingHidden,
   NAME_REQUIRED_ERROR, MESSAGE_REQUIRED_ERROR, UNSUPPORTED_VIDEO_ERROR, VIDEO_TOO_LARGE_ERROR,
@@ -24,7 +25,7 @@ const MP4 = Uint8Array.from([0, 0, 0, 0x18, ...Array.from(new TextEncoder().enco
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 0]);
 
 async function uploadVideo(event: string, bytes: Uint8Array<ArrayBuffer>, type = "video/mp4") {
-  const { path, token } = await createVideoUpload(event, bytes.length);
+  const { path, token } = supabaseUpload(await createVideoUpload(event, bytes.length));
   const { error } = await guest.storage.from(MEDIA_BUCKET).uploadToSignedUrl(path, token, new Blob([bytes], { type }), { contentType: type });
   expect(error).toBeNull();
   return path;

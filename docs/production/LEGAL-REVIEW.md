@@ -1,5 +1,9 @@
 # Legal review record (COMP-001, COMP-005)
 
+## Version 1.6 (2026-12-19): what changed
+
+The guests' album photos, videos and video greetings are stored in Cloudflare R2 (EU jurisdiction) instead of Supabase, with a second copy in a separate R2 bucket. Cloudflare R2 moves from "Planned" to "Active" in the sub-processor tables, the backup texts say how long an album copy is kept, and venues accept the terms again (new sub-processor for existing data, DPA section 8).
+
 ## Version 1.5 (2026-12-19): what changed
 
 A new `LEGAL_VERSION`, so every venue sees the terms screen once more. Nothing new is collected; the texts now state what the app already did:

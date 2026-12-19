@@ -1,9 +1,18 @@
 import "server-only";
+import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sweepStaleUploads } from "@/lib/storage-cleanup";
 import type { ReadBytes } from "@/lib/media/duration";
+import { ALBUM_PREFIX, albumUploadsGoToR2, isR2Path, moveR2Object, presignDownload, presignUpload, removeR2Objects, sweepStaleR2Uploads } from "@/lib/media/r2";
 
-/** Private bucket for guests' album photos and video greetings (0080). */
+// Album files are in Cloudflare R2 when their path starts with "albums/"
+// (lib/media/r2.ts) and in Supabase Storage otherwise: every function below
+// that takes a path works for both.
+
+/**
+ * Private bucket for guests' album photos and video greetings from before R2
+ * (0080), and for the couple's agenda photos, which stay here.
+ */
 export const MEDIA_BUCKET = "event-media";
 
 /**
@@ -14,6 +23,53 @@ export const PHOTO_UPLOAD_BUCKET = "event-media-uploads";
 
 /** Where signed uploads land until confirmed: pending/<event>/<uuid>. */
 export const PENDING_PREFIX = "pending";
+
+/** Where the browser sends a file: straight to `url` (R2), or to Supabase with the token. */
+export type MediaUpload = { path: string; url: string } | { path: string; token: string; bucket: string };
+
+/** A signed upload for a server-chosen pending path; `supabaseBucket` is used when R2 is off. */
+export async function createMediaUpload(eventId: string, bytes: number, supabaseBucket: string): Promise<MediaUpload> {
+  const pending = `${PENDING_PREFIX}/${eventId}/${randomUUID()}`;
+  if (albumUploadsGoToR2()) {
+    const path = `${ALBUM_PREFIX}${pending}`;
+    return { path, url: await presignUpload(path, bytes) };
+  }
+  const { data, error } = await createServiceRoleClient().storage.from(supabaseBucket).createSignedUploadUrl(pending);
+  if (error) throw error;
+  return { path: data.path, token: data.token, bucket: supabaseBucket };
+}
+
+/** Gives a checked upload its final name, in the store it was uploaded to; returns that path. */
+export async function moveToAlbum(from: string, name: string, mime: string, fromBucket: string): Promise<string> {
+  if (isR2Path(from)) {
+    const to = `${ALBUM_PREFIX}${name}`;
+    await moveR2Object(from, to, mime);
+    return to;
+  }
+  const { error } = await createServiceRoleClient().storage.from(fromBucket).move(from, name, { destinationBucket: MEDIA_BUCKET });
+  if (error) throw error;
+  return name;
+}
+
+/** Links to view album files, by path; a file Storage could not sign is missing from the answer. */
+export async function signedViewUrls(paths: string[], seconds: number): Promise<Map<string, string>> {
+  const urls = new Map<string, string>();
+  const inSupabase = paths.filter((p) => !isR2Path(p));
+  if (inSupabase.length > 0) {
+    const { data, error } = await createServiceRoleClient().storage.from(MEDIA_BUCKET).createSignedUrls(inSupabase, seconds);
+    if (error) throw error;
+    for (const s of data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+  await Promise.all(paths.filter(isR2Path).map(async (p) => urls.set(p, await presignDownload(p, seconds))));
+  return urls;
+}
+
+async function signedReadUrl(path: string, bucket: string, seconds: number): Promise<string> {
+  if (isR2Path(path)) return presignDownload(path, seconds);
+  const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, seconds);
+  if (error || !data) throw error ?? new Error("signed URL missing");
+  return data.signedUrl;
+}
 
 const HEAD_BYTES = 32;
 
@@ -38,9 +94,9 @@ export async function readObjectHead(path: string, bucket = MEDIA_BUCKET): Promi
 const HEAD_READ_RETRY_MS = [300, 1000];
 
 async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head: Uint8Array; size: number } | null> {
-  const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, 60);
-  if (error || !data) return null;
-  const response = await fetch(data.signedUrl, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "no-store" }).catch(() => null);
+  const url = await signedReadUrl(path, bucket, 60).catch(() => null);
+  if (!url) return null;
+  const response = await fetch(url, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "no-store" }).catch(() => null);
   if (!response || !response.ok || !response.body) return null;
 
   const range = response.headers.get("content-range")?.match(/\/(\d+)$/);
@@ -71,10 +127,9 @@ async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head:
  * (the caller can try again); a range past the end is null.
  */
 export async function objectReader(path: string, bucket = MEDIA_BUCKET): Promise<ReadBytes> {
-  const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, 5 * 60);
-  if (error || !data) throw error ?? new Error("signed URL missing");
+  const url = await signedReadUrl(path, bucket, 5 * 60);
   return async (start, length) => {
-    const response = await fetch(data.signedUrl, { headers: { Range: `bytes=${start}-${start + length - 1}` }, cache: "no-store" });
+    const response = await fetch(url, { headers: { Range: `bytes=${start}-${start + length - 1}` }, cache: "no-store" });
     if (response.status === 416) return null;
     if (response.status !== 206) {
       void response.body?.cancel().catch(() => {});
@@ -85,6 +140,11 @@ export async function objectReader(path: string, bucket = MEDIA_BUCKET): Promise
 }
 
 export async function removeObject(path: string, bucket = MEDIA_BUCKET): Promise<void> {
+  if (isR2Path(path)) {
+    // Like Supabase's remove() below, a failed delete is not thrown: the caller is already reporting why.
+    await removeR2Objects([path]).catch(() => {});
+    return;
+  }
   await createServiceRoleClient().storage.from(bucket).remove([path]);
 }
 
@@ -96,14 +156,13 @@ export async function sweepStalePendingMedia(maxAgeMs = 24 * 60 * 60 * 1000): Pr
   let removed = 0;
   // The last two: the venue's logo, showcase and dish photos (lib/venue/photo-upload.ts).
   for (const bucket of [PHOTO_UPLOAD_BUCKET, MEDIA_BUCKET, "event-showcase-photos", "menu-item-photos"]) removed += await sweepStaleUploads(bucket, PENDING_PREFIX, maxAgeMs);
+  removed += await sweepStaleR2Uploads(maxAgeMs);
   return { removed };
 }
 
 /** The object's bytes as a stream (for "download all"); nothing is buffered. */
 export async function openObjectStream(path: string, bucket = MEDIA_BUCKET): Promise<ReadableStream<Uint8Array>> {
-  const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, 15 * 60);
-  if (error || !data) throw error ?? new Error("signed URL missing");
-  const response = await fetch(data.signedUrl, { cache: "no-store" });
+  const response = await fetch(await signedReadUrl(path, bucket, 15 * 60), { cache: "no-store" });
   if (!response.ok || !response.body) throw new Error(`storage download failed: ${response.status}`);
   return response.body;
 }

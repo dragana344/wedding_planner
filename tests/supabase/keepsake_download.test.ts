@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { supabaseUpload } from "@/tests/helpers/supabase-upload";
 import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
@@ -100,7 +101,7 @@ beforeAll(async () => {
 
   const jpeg = new Uint8Array(80);
   jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
-  const upload = await createPhotoUpload(eventId, jpeg.length);
+  const upload = supabaseUpload(await createPhotoUpload(eventId, jpeg.length));
   await guestClient.storage.from(upload.bucket).uploadToSignedUrl(upload.path, upload.token, new Blob([jpeg], { type: "image/jpeg" }), { contentType: "image/jpeg" });
   await confirmPhotoUpload(eventId, { path: upload.path, uploaderName: "Тетка Роса" });
 

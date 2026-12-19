@@ -487,10 +487,13 @@ const privacyDocument: BiDocument = {
             ],
             [
               bi("Cloudflare R2", "Cloudflare R2"),
-              bi("Резервни копии надвор од главната инфраструктура", "Off-site backups"),
-              bi("Шифрирана копија од базата на податоци и фотографиите", "An encrypted copy of the database and the photos"),
+              bi("Складирање на албумот на гостите и видео-честитките; резервни копии", "Storage of the guests' album and video greetings; backups"),
+              bi(
+                "Фотографиите и видеата од гостите и нивна копија; шифрирана копија од базата на податоци и другите фотографии",
+                "The guests' photos and videos and a copy of them; an encrypted copy of the database and the other photos",
+              ),
               bi("ЕУ", "EU"),
-              bi("Планиран", "Planned"),
+              bi("Активен", "Active"),
             ],
             [
               bi("GitHub", "GitHub"),
@@ -607,8 +610,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Резервни копии", "Backups"),
               bi(
-                `Дневните копии кај Supabase се чуваат ${R.databaseBackupDays} дена, а шифрираните копии во Cloudflare R2 (откако ќе се вклучат) ${R.offsiteBackupDays} дена. Избришаните податоци исчезнуваат од резервните копии најдоцна по ${R.offsiteBackupDays} дена. Ако некогаш вратиме резервна копија, повторно ги применуваме сите бришења направени по нејзиното создавање.`,
-                `Daily copies at Supabase are kept for ${R.databaseBackupDays} days and encrypted copies in Cloudflare R2 (once enabled) for ${R.offsiteBackupDays} days. Erased data disappears from backups after ${R.offsiteBackupDays} days at the latest. If we ever restore a backup, we re-apply every erasure made since it was created.`,
+                `Дневните копии кај Supabase се чуваат ${R.databaseBackupDays} дена, а шифрираните копии во Cloudflare R2 ${R.offsiteBackupDays} дена. Копијата на фотографија или видео од албумот се чува додека постои оригиналот. Избришаните податоци исчезнуваат од резервните копии најдоцна по ${R.offsiteBackupDays} дена. Ако некогаш вратиме резервна копија, повторно ги применуваме сите бришења направени по нејзиното создавање.`,
+                `Daily copies at Supabase are kept for ${R.databaseBackupDays} days and encrypted copies in Cloudflare R2 for ${R.offsiteBackupDays} days. The copy of an album photo or video is kept as long as the original exists. Erased data disappears from backups after ${R.offsiteBackupDays} days at the latest. If we ever restore a backup, we re-apply every erasure made since it was created.`,
               ),
             ],
             [

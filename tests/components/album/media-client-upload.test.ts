@@ -51,6 +51,24 @@ describe("signedUpload error messages", () => {
   });
 });
 
+describe("where the file goes", () => {
+  const calls = () => vi.mocked(fetch).mock.calls as unknown as [string, RequestInit][];
+
+  it("sends it straight to the link the API gave (R2), with no Supabase key", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.startsWith("/api/") ? Response.json({ path: "albums/pending/e/1", url: "https://r2.test/put?sig=1" }) : new Response(null, { status: 200 }))));
+    await expect(signedUpload("/api/x", blob)).resolves.toBe("albums/pending/e/1");
+    expect(calls()[1][0]).toBe("https://r2.test/put?sig=1");
+    // The bucket's CORS rule allows this one header only.
+    expect(calls()[1][1].headers).toEqual({ "content-type": "video/mp4" });
+  });
+
+  it("sends it to Supabase Storage when the API gave a token", async () => {
+    stubFetch(() => Promise.resolve(new Response("{}", { status: 200 })));
+    await expect(signedUpload("/api/x", blob)).resolves.toBe("p");
+    expect(calls()[1][0]).toBe("http://storage.test/storage/v1/object/upload/sign/b/p?token=t");
+  });
+});
+
 describe("refusals from our API carry their status (a 429 is a limit, shown as a calm notice)", () => {
   it("postJson throws the server's message with the HTTP status", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." }, { status: 429 })));

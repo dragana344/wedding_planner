@@ -1,12 +1,12 @@
 import "server-only";
 import { randomUUID } from "crypto";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sniffVideoType } from "@/lib/media/sniff";
 import { videoSeconds } from "@/lib/media/duration";
 import { MAX_VIDEO_BYTES, storedVideoFits, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
 import { QUOTA_FULL_ERROR, assertQuotaFor, isQuotaRefusal } from "@/lib/media/album";
 import { getEventFeatures } from "@/lib/entitlements/server";
-import { MEDIA_BUCKET, PENDING_PREFIX, objectReader, readObjectHead, removeObject } from "@/lib/media/storage";
+import { MEDIA_BUCKET, createMediaUpload, moveToAlbum, objectReader, readObjectHead, removeObject, type MediaUpload } from "@/lib/media/storage";
+import { isR2Path } from "@/lib/media/r2";
 import { INVALID_MEDIA_UPLOAD_ERROR, albumUploadConfirmed, insertAlbumFile, pendingUploadId } from "@/lib/media/photos";
 
 // Guests' videos: a video greeting (C7) or a video in the shared album (0151).
@@ -19,22 +19,18 @@ import { INVALID_MEDIA_UPLOAD_ERROR, albumUploadConfirmed, insertAlbumFile, pend
 export const VIDEO_TOO_LARGE_ERROR = "Видеото е преголемо (најмногу 500 MB).";
 export const UNSUPPORTED_VIDEO_ERROR = "Видеото не е поддржано. Снимете MP4, MOV или WebM.";
 
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const VIDEO_MIME = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" } as const;
 
-export async function createVideoUpload(eventId: string, declaredBytes: number): Promise<{ path: string; token: string; bucket: string }> {
+export async function createVideoUpload(eventId: string, declaredBytes: number): Promise<MediaUpload> {
   if (declaredBytes > MAX_VIDEO_BYTES) throw new Error(VIDEO_TOO_LARGE_ERROR);
   await assertQuotaFor(eventId, declaredBytes);
-  const { data, error } = await createServiceRoleClient()
-    .storage.from(MEDIA_BUCKET)
-    .createSignedUploadUrl(`${PENDING_PREFIX}/${eventId}/${randomUUID()}`);
-  if (error) throw error;
-  return { path: data.path, token: data.token, bucket: MEDIA_BUCKET };
+  return createMediaUpload(eventId, declaredBytes, MEDIA_BUCKET);
 }
 
 /** Checks an uploaded video and moves it to its final name; returns path, size and type. */
 export async function acceptVideo(eventId: string, pendingPath: string): Promise<{ path: string; bytes: number; mime: string }> {
-  if (!new RegExp(`^${PENDING_PREFIX}/${eventId}/${UUID}$`).test(pendingPath)) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  const id = pendingUploadId(eventId, pendingPath);
+  if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
   const object = await readObjectHead(pendingPath);
   if (!object) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
 
@@ -57,9 +53,11 @@ export async function acceptVideo(eventId: string, pendingPath: string): Promise
     return refuse((err as Error).message);
   }
 
-  const finalPath = `${eventId}/videos/${randomUUID()}.${extension}`;
-  const { error } = await createServiceRoleClient().storage.from(MEDIA_BUCKET).move(pendingPath, finalPath);
-  if (error) throw error;
+  // In R2 two confirms of one upload can both copy it (S3 has no move): the
+  // upload's own id as the name makes that one file, and the row's unique path
+  // lets only one of them in.
+  const name = `${eventId}/videos/${isR2Path(pendingPath) ? id : randomUUID()}.${extension}`;
+  const finalPath = await moveToAlbum(pendingPath, name, VIDEO_MIME[extension], MEDIA_BUCKET);
   return { path: finalPath, bytes: object.size, mime: VIDEO_MIME[extension] };
 }
 
@@ -74,6 +72,7 @@ export async function confirmAlbumVideo(
 ): Promise<{ id: string }> {
   const id = pendingUploadId(eventId, input.path);
   if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  if (isR2Path(input.path) && (await albumUploadConfirmed(eventId, id))) return { id };
   let video: Awaited<ReturnType<typeof acceptVideo>>;
   try {
     video = await acceptVideo(eventId, input.path);
@@ -92,8 +91,10 @@ export async function confirmAlbumVideo(
     uploaderDevice: input.uploaderDevice,
   });
   if (error) {
+    // 23505: the row is already there. In R2 this is its file; in Supabase it
+    // has its own, and this copy was a second upload to the same pending name.
+    if (error.code === "23505" && isR2Path(video.path)) return { id };
     await removeObject(video.path);
-    // 23505: the row is already there with its own file; this copy was a second upload to the same pending name.
     if (error.code === "23505") return { id };
     throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }

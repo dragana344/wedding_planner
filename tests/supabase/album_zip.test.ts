@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { supabaseUpload } from "@/tests/helpers/supabase-upload";
 import { execFileSync } from "child_process";
 import fs from "fs";
 import os from "os";
@@ -40,7 +41,7 @@ beforeAll(async () => {
   for (const [i, name] of ["Тетка Роса", null, "Вујко"].entries()) {
     const bytes = jpeg(i + 1);
     contents.push(bytes);
-    const upload = await createPhotoUpload(eventId, bytes.length);
+    const upload = supabaseUpload(await createPhotoUpload(eventId, bytes.length));
     await guest.storage.from(upload.bucket).uploadToSignedUrl(upload.path, upload.token, new Blob([bytes], { type: "image/jpeg" }), { contentType: "image/jpeg" });
     ids.push((await confirmPhotoUpload(eventId, { path: upload.path, uploaderName: name })).id);
   }
@@ -80,7 +81,7 @@ describe("album zip", () => {
     const pin = downloadPin();
     await new Promise((r) => setTimeout(r, 5));
     const bytes = jpeg(9);
-    const upload = await createPhotoUpload(eventId, bytes.length);
+    const upload = supabaseUpload(await createPhotoUpload(eventId, bytes.length));
     await guest.storage.from(upload.bucket).uploadToSignedUrl(upload.path, upload.token, new Blob([bytes], { type: "image/jpeg" }), { contentType: "image/jpeg" });
     await confirmPhotoUpload(eventId, { path: upload.path, uploaderName: "Доцна" });
 

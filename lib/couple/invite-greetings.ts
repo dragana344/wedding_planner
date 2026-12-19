@@ -8,6 +8,7 @@ import { INVITE_TOKEN_RE } from "@/lib/couple/rsvp";
 import { readRememberToken } from "@/lib/couple/rsvp-remember";
 import { createGreeting, NAME_REQUIRED_ERROR } from "@/lib/media/greetings";
 import { createVideoUpload } from "@/lib/media/videos";
+import type { MediaUpload } from "@/lib/media/storage";
 import { fitsVideoLength, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
 import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
 import { isEventCancelled } from "@/lib/couple/rsvp-window";
@@ -190,7 +191,7 @@ export async function startInvitationGreetingVideo(
   slug: string,
   who: GreetingSender,
   video: { bytes: number; seconds?: number | null },
-): Promise<{ path: string; token: string; bucket: string }> {
+): Promise<MediaUpload> {
   const sender = await senderFor(slug, who);
   const limit = sender.options.videoSeconds;
   if (limit === 0) throw new Error(LOCKED_MESSAGE);
