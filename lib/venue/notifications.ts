@@ -213,7 +213,7 @@ export async function listVenueNotifications(
   const wantCouple = !person && (!color || color === "yellow" || color === "green");
   const none = { data: [] as never[], error: null };
   // Read on the server, not with the staff login's session, which may not see
-  // the managers' names (0240): every query names the venue itself.
+  // the managers' names (0241): every query names the venue itself.
   const log = createServiceRoleClient();
   let auditQuery = log
     .from("audit_log")

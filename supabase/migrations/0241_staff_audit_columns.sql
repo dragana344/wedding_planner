@@ -1,4 +1,4 @@
--- 0240: the managers' names in the audit log are for the managers only.
+-- 0241: the managers' names in the audit log are for the managers only.
 --
 -- Staff share one login, and its table grant (0042) covered every column, so
 -- the names hidden on Известувања could still be read with that login's own

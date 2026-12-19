@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { attempt } from "@/components/admin/attempt";
 import type { VenueDetail, OverrideRow } from "@/lib/admin/queries";
 import type { FeatureMap } from "@/lib/entitlements/features";
+import { planLosses, type PlanFeatures } from "@/lib/entitlements/plan-diff";
 import { FeatureOverridesEditor } from "@/components/admin/FeatureOverridesEditor";
 import { ConfirmTyped } from "@/components/admin/ConfirmTyped";
 import { ActionButton } from "@/components/admin/ActionButton";
@@ -40,7 +41,7 @@ export function VenueAdminPanels({
   today = todayIn(),
 }: {
   venue: VenueDetail;
-  plans: { id: string; name: string }[];
+  plans: PlanOption[];
   overrides: OverrideRow[];
   features: FeatureMap;
   /** Skopje "YYYY-MM-DD" from the page, so the billing status matches the server's. */
@@ -337,15 +338,25 @@ function RenameForm({ venueId, initialName }: { venueId: string; initialName: st
   );
 }
 
-function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: string; plans: { id: string; name: string }[] }) {
+type PlanOption = { id: string; name: string; description: string | null; features: PlanFeatures };
+
+function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: string; plans: PlanOption[] }) {
   const [selected, setSelected] = useState(planId);
   const [status, setStatus] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const description = plans.find((p) => p.id === selected)?.description;
+
   async function change(next: string) {
-    const name = plans.find((p) => p.id === next)?.name ?? "";
+    const target = plans.find((p) => p.id === next);
+    const losses = planLosses(plans.find((p) => p.id === selected)?.features ?? {}, target?.features ?? {});
     // The change is live for the venue and its couples at once.
-    if (!window.confirm(`Локалот преминува на ниво „${name}“ веднаш. Продолжи?`)) return;
+    const question = [
+      `Локалот преминува на ниво „${target?.name ?? ""}“ веднаш.`,
+      losses.length > 0 ? `Губи: ${losses.join(", ")}.` : "Не губи ниту една функција.",
+      "Продолжи?",
+    ].join("\n\n");
+    if (!window.confirm(question)) return;
     const before = selected;
     setSelected(next);
     setPending(true);
@@ -369,6 +380,11 @@ function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: strin
           </option>
         ))}
       </select>
+      {description ? (
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>
+          {description}
+        </p>
+      ) : null}
       {status ? <span className="muted"> {status}</span> : null}
     </div>
   );

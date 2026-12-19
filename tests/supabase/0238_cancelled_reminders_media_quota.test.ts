@@ -13,7 +13,7 @@ import { getAlbumByToken, getOrCreateAlbumToken, readAlbumToken } from "@/lib/me
 import { acceptVideo } from "@/lib/media/videos";
 import { runMediaRetention, type RetentionNotify } from "@/lib/media/retention";
 
-// T1.4 (0238, 0240): cancelled events are closed to guests, reminders are
+// T1.4 (0238, 0241): cancelled events are closed to guests, reminders are
 // claimed only while still due, the album's quota holds under simultaneous
 // confirms, and retention reaches greetings without an album.
 
@@ -238,7 +238,7 @@ describe("media retention", () => {
   });
 });
 
-describe("0240: the staff login cannot read the managers' names", () => {
+describe("0241: the staff login cannot read the managers' names", () => {
   it("neither from the table nor through venue_audit_people", async () => {
     const email = `audit-names-${Date.now()}@test.local`;
     const { data: user } = await admin.auth.admin.createUser({ email, password: "test-password-123", email_confirm: true });

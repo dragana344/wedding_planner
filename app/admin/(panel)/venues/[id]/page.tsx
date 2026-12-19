@@ -33,7 +33,7 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
       <BackButton label="Назад кон локали" />
       <InspectLink venueId={venue.id} />
 
-      <VenueAdminPanels venue={venue} plans={plans.map((p) => ({ id: p.id, name: p.name }))} overrides={overrides} features={features} today={today} />
+      <VenueAdminPanels venue={venue} plans={plans.map((p) => ({ id: p.id, name: p.name, description: p.description, features: p.features }))} overrides={overrides} features={features} today={today} />
       <VenueLoginEmailPanel venueId={venue.id} />
       <VenueTicketsPanel venueId={venue.id} />
       <VenueStoragePanel venueId={venue.id} />

@@ -79,7 +79,7 @@ describe("venue NotificationsPage", () => {
 
   it("doesn't name the managers to plain staff, neither as a filter nor through the address (T1.3)", async () => {
     listManagers.mockResolvedValue([{ name: "Горан" }]);
-    // Plain staff get only the names staff typed themselves; the managers' are left out by the query (0240).
+    // Plain staff get only the names staff typed themselves; the managers' are left out by the query (0241).
     listAuditPeople.mockResolvedValue(["Ивана", "Стефан"]);
     listVenueNotifications.mockResolvedValue([item]);
     const { container } = render(await NotificationsPage({ searchParams: Promise.resolve({ manager: "Горан" }) }));

@@ -114,7 +114,12 @@ describe("the venue's plan", () => {
     blockedReason: null, restriction: "none", restrictionReason: null, restrictedAt: null, billingPeriod: "monthly", paidUntil: null, payments: [],
     deletionScheduledFor: null, staff: [], managers: [], rooms: [], events: [],
   } as unknown as Parameters<typeof VenueAdminPanels>[0]["venue"];
-  const plans = [{ id: "p1", name: "Основен" }, { id: "p2", name: "Премиум" }];
+  const on = { enabled: true, limit: null };
+  const plans = [
+    { id: "p1", name: "Основен", description: "До 2 простории.", features: { reports: on, max_rooms: { enabled: true, limit: 2 } } },
+    { id: "p2", name: "Премиум", description: null, features: { reports: { enabled: false, limit: null }, max_rooms: { enabled: true, limit: 1 } } },
+    { id: "p3", name: "Про", description: null, features: { reports: on, max_rooms: on } },
+  ];
   const show = () => render(<VenueAdminPanels venue={venue} plans={plans} overrides={[]} features={features} today="2026-12-19" />);
   const select = () => document.querySelector<HTMLSelectElement>("#venue-plan")!;
 
@@ -129,6 +134,21 @@ describe("the venue's plan", () => {
     fireEvent.change(select(), { target: { value: "p2" } });
     expect(await screen.findByText("Нивото не постои.")).toBeInTheDocument();
     expect(select()).toHaveValue("p1");
+  });
+
+  it("T3.1: the question names what the venue loses, and says so when it loses nothing", () => {
+    show();
+    const label = (key: string) => FEATURES.find((f) => f.key === key)!.label;
+    vi.mocked(window.confirm).mockReturnValue(false);
+    fireEvent.change(select(), { target: { value: "p2" } });
+    const worse = vi.mocked(window.confirm).mock.lastCall![0]!;
+    expect(worse).toContain("Губи: ");
+    expect(worse).toContain(label("reports"));
+    expect(worse).toContain(`${label("max_rooms")} (2 → 1)`);
+    fireEvent.change(select(), { target: { value: "p3" } });
+    const better = vi.mocked(window.confirm).mock.lastCall![0]!;
+    expect(better).not.toContain("Губи");
+    expect(better).toContain("Не губи ниту една функција.");
   });
 });
 
