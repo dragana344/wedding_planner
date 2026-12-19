@@ -10,7 +10,7 @@ const FOREST_TEXT = "rgb(243, 238, 223)";
 const FOREST_ACCENT = "rgb(79, 93, 58)";
 
 const preview = (page: Page) => page.locator("[data-preview]");
-const namesIn = (root: Locator, coupleNames: string) => root.locator("p", { hasText: coupleNames }).first();
+const namesIn = (root: Locator, coupleNames: string) => root.locator("h1, p", { hasText: coupleNames }).first();
 const family = (el: Locator) => el.evaluate((node) => getComputedStyle(node).fontFamily);
 const color = (el: Locator) => el.evaluate((node) => getComputedStyle(node).color);
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

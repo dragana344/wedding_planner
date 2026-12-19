@@ -33,4 +33,9 @@ describe("shared look", () => {
     expect(coloured.length).toBeGreaterThan(0);
     for (const [, selector] of coloured) expect(selector).toContain(":where(");
   });
+
+  it("the themes' link colour leaves the start button readable when it leads to the guests", () => {
+    const rule = read("components/couple/theme/event-theme.css").match(/a\[href\^="\/couple\/guests"\][^{]*\{/)![0];
+    expect(rule).toContain(":not(.st-btn)");
+  });
 });

@@ -136,7 +136,7 @@
   --on-gold-soft: var(--ct-on-btn);
 }
 .vp.cs-themed[data-cs-recolor="true"] .agenda-link,
-.vp.cs-themed[data-cs-recolor="true"] .cs-page.home a[href^="/couple/guests"]:not(.hd-stat):not(.hd-step-btn) {
+.vp.cs-themed[data-cs-recolor="true"] .cs-page.home a[href^="/couple/guests"]:not(.hd-stat):not(.hd-step-btn):not(.st-btn) {
   color: var(--ct-gold-dark) !important;
 }
 

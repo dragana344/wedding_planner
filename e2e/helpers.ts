@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../lib/legal/facts";
+import { countOf } from "../lib/plural";
 
 // Shared steps for the smoke tests. Every test creates its own uniquely named
 // venue/event/guest data, so tests are independent and the suite can be re-run
@@ -189,7 +190,7 @@ export async function createEventWithCouple(
     for (const dishId of customMenu.dishIds) await page.getByTestId(`pkg-toggle-${dishId}`).click();
     await page.getByRole("textbox", { name: "Име на пакетот" }).fill(customMenu.name);
     await page.getByRole("button", { name: "Зачувај мени" }).click();
-    await expect(page.getByText("Сопствено мени · " + customMenu.dishIds.length + " јадења")).toBeVisible();
+    await expect(page.getByText(`Сопствено мени · ${countOf(customMenu.dishIds.length, "јадење", "јадења")}`)).toBeVisible();
   }
   await page.getByRole("button", { name: "Понатаму" }).click();
   // Asserted, not just clicked: the wizard's step count has shifted before

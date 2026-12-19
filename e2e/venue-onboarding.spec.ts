@@ -21,7 +21,7 @@ test("first login: own password, then the Terms, then the tour", async ({ page }
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Прифаќам" }).click();
 
-  await expect(page.getByText("Тука креирате нов настан за клиент.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Тука додавате простории и типови маси.")).toBeVisible({ timeout: 30_000 });
   // T1.1: accepting the Terms signs the owner in, and a reload keeps it.
   await expect(page.getByText(`Менаџер: ${account.ownerName}`)).toBeVisible();
   await page.goto("/venue/tables");

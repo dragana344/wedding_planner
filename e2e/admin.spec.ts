@@ -98,8 +98,16 @@ test("admin builds a plan, locks seating for a venue, then unlocks it for one ev
     // Step 2: put the venue on the new plan (components/admin/VenueAdminPanels.tsx's
     // real "Ниво" select, id="venue-plan" — matches the brief exactly).
     await page.goto(`${ADMIN_BASE}/venues/${event.venue_id}`);
+    // The question names what the venue loses (T3.1).
+    let asked = "";
+    page.once("dialog", (dialog) => {
+      asked = dialog.message();
+      void dialog.accept();
+    });
     await page.getByLabel("Ниво", { exact: true }).selectOption({ label: planName });
     await expect(page.getByText("Зачувано.")).toBeVisible();
+    expect(asked).toContain("Губи: ");
+    expect(asked).toContain("Распоред на седење");
 
     const locked = await postSeatingElement();
     expect(locked.status).toBe(403);

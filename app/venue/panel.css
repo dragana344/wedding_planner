@@ -713,7 +713,7 @@
 }
 .vp .p-ok {
   background: var(--ok-bg);
-  color: var(--ok);
+  color: #0b7a43; /* --ok is too light for small text on this background */
 }
 .vp .p-warn {
   background: var(--warn-bg);
