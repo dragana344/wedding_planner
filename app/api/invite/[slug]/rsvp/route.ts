@@ -47,7 +47,8 @@ export const POST = withPublic(
           ...(saved.remember ? { remember: saved.remember } : {}),
         });
       }
-      if (!saved.guestId) return NextResponse.json({ ok: true });
+      // More people than invited: the answer waits for the couple, and the guest is told so.
+      if (!saved.guestId) return NextResponse.json({ ok: true, review: true });
       const greeted = await hasGreeted(saved.guestId).catch(() => false);
       return NextResponse.json({ ok: true, greeting: { ticket: issueGreetingTicket(saved.eventId, saved.guestId), sent: greeted } });
     } catch (err) {

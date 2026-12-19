@@ -34,14 +34,25 @@ export function inviteMessage(input: InviteMessageInput): string {
 }
 
 /** A10: the reminder sent 15 days before (email, or WhatsApp/Viber for guests without email). */
-export function reminderMessage(input: InviteMessageInput): string {
+export function reminderMessage(
+  input: Omit<InviteMessageInput, "link"> & {
+    /** Null when the event has no invitation to open. */
+    link: string | null;
+    /** The answer form is closed (past the deadline): the guest is told whom to ask instead. */
+    closed?: boolean;
+  },
+): string {
   const occasion = !input.eventType || input.eventType === "wedding" ? "свадбата" : "прославата";
   return (
     `Почитуван/а ${input.guestName},\n` +
-    `Ве потсетуваме на ${occasion} на ${input.coupleNames} на ${formatDate(input.eventDate)} во ${input.venueName}. Ве очекуваме!\n` +
-    ((input.menuCount ?? 0) >= 2
-      ? `Потврдете доаѓање и изберете мени: ${input.link}`
-      : `Вашата покана, агенда и потврда за доаѓање: ${input.link}`)
+    `Ве потсетуваме на ${occasion} на ${input.coupleNames} на ${formatDate(input.eventDate)} во ${input.venueName}. Ве очекуваме!` +
+    (input.closed
+      ? "\nРокот за одговор помина. За промени јавете се на младенците."
+      : !input.link
+        ? ""
+        : (input.menuCount ?? 0) >= 2
+          ? `\nПотврдете доаѓање и изберете мени: ${input.link}`
+          : `\nВашата покана, агенда и потврда за доаѓање: ${input.link}`)
   );
 }
 

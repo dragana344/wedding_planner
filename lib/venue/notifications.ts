@@ -211,13 +211,16 @@ export async function listVenueNotifications(
   const wantEvents = !person && (!color || venueKindColor("event_created") === color);
   const wantCouple = !person && (!color || color === "yellow" || color === "green");
   const none = { data: [] as never[], error: null };
-  let auditQuery = client
+  // Read on the server, not with the staff login's session, which may not see
+  // the managers' names (0240): every query names the venue itself.
+  const log = createServiceRoleClient();
+  let auditQuery = log
     .from("audit_log")
     .select("id, occurred_at, action, event_id, target_id, details, manager_name, staff_name")
     .eq("venue_id", venueId)
     .in("action", actions);
   // actor_name = manager_name, else staff_name (0188).
-  if (person) auditQuery = auditQuery.eq("actor_name", person);
+  if (person) auditQuery = managerNames ? auditQuery.eq("actor_name", person) : auditQuery.eq("staff_name", person).is("manager_name", null);
   let eventsQuery = client.from("events").select("id, couple_names, event_date, created_at").eq("venue_id", venueId);
   if (range) {
     auditQuery = auditQuery.gte("occurred_at", range.from).lte("occurred_at", range.to);
@@ -235,7 +238,7 @@ export async function listVenueNotifications(
   let auditRows = (audit.data ?? []) as AuditRow[];
   const createdIds = auditRows.filter((r) => r.action === "reservation_created" && r.target_id).map((r) => r.target_id as string);
   if (createdIds.length) {
-    const { data: discarded, error: discardedError } = await client
+    const { data: discarded, error: discardedError } = await log
       .from("audit_log")
       .select("target_id")
       .eq("venue_id", venueId)
@@ -403,9 +406,12 @@ async function coupleNotifications(venueId: string, limit: number, range?: { fro
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
-/** Everyone named on this venue's audit rows, managers and staff (0188), for the person filter. */
-export async function listAuditPeople(client: SupabaseClient, venueId: string): Promise<string[]> {
-  const { data, error } = await client.rpc("venue_audit_people", { p_venue_id: venueId });
+/**
+ * The names on this venue's audit rows, for the person filter: managers and
+ * staff (0188), or without `managerNames` only the ones staff typed (0238).
+ */
+export async function listAuditPeople(venueId: string, { managerNames }: { managerNames: boolean }): Promise<string[]> {
+  const { data, error } = await createServiceRoleClient().rpc(managerNames ? "venue_audit_people" : "venue_audit_staff_names", { p_venue_id: venueId });
   if (error) throw error;
-  return ((data ?? []) as (string | { venue_audit_people: string })[]).map((r) => (typeof r === "string" ? r : r.venue_audit_people));
+  return (data ?? []) as string[];
 }

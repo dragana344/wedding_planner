@@ -115,8 +115,24 @@ export function videoTooLongError(limitSeconds: number): string {
   return `Видеото е подолго од ${formatVideoLength(limitSeconds)}.`;
 }
 
-/** Whether a video of `seconds` fits the limit; a length the browser couldn't read (NaN/null) is let through. */
+/**
+ * Whether a video of `seconds` fits the limit. A length the browser couldn't
+ * read (NaN/null) passes here: the file itself is measured once it is
+ * uploaded (storedVideoFits), whatever the page said.
+ */
 export function fitsVideoLength(limitSeconds: number | null, seconds: number | null | undefined): boolean {
   if (limitSeconds === null || seconds == null || !Number.isFinite(seconds)) return true;
   return seconds <= limitSeconds;
+}
+
+/** A recording stopped at the limit ends a moment after it. */
+const LENGTH_TOLERANCE_SECONDS = 2;
+/** What a file that does not say its length may weigh per allowed second (8 Mbit/s; the page itself records at 2.5). */
+const UNMEASURED_BYTES_PER_SECOND = 1_000_000;
+
+/** Whether an uploaded file fits the limit, by its own length or, when it has none (a browser's webm), by its size. */
+export function storedVideoFits(limitSeconds: number | null, seconds: number | null, bytes: number): boolean {
+  if (limitSeconds === null) return true;
+  if (seconds === null) return bytes <= limitSeconds * UNMEASURED_BYTES_PER_SECOND;
+  return seconds <= limitSeconds + LENGTH_TOLERANCE_SECONDS;
 }

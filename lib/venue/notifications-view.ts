@@ -33,12 +33,9 @@ export async function loadNotificationsView(
 ): Promise<NotificationsView> {
   const range = parseNotificationsFilters(params) ?? null;
   const color = isNotificationColor(params.color) ? params.color : null;
-  const [managers, audited] = await Promise.all([listManagers(venueId), listAuditPeople(client, venueId)]);
-  const isManager = new Set(managers.map((m) => m.name));
+  const [managers, audited] = await Promise.all([managerNames ? listManagers(venueId) : [], listAuditPeople(venueId, { managerNames })]);
   // The venue's managers are listed even before they have done anything.
-  const people = Array.from(new Set(managerNames ? [...isManager, ...audited] : audited.filter((name) => !isManager.has(name)))).sort((a, b) =>
-    a.localeCompare(b, "mk"),
-  );
+  const people = Array.from(new Set([...managers.map((m) => m.name), ...audited])).sort((a, b) => a.localeCompare(b, "mk"));
   const asked = params.manager?.trim() || null;
   const person = asked && (managerNames || people.includes(asked)) ? asked : null;
 

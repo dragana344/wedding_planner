@@ -346,6 +346,7 @@ Created in `0080` (album, greetings, public token), `0081` (unconfirmed uploads 
 | `event_photos.uploader_device` (0200) | **Yes — pseudonymous id.** A keyed hash (HMAC-SHA-256, 64 hex) of the random id in the guest's `album_device` cookie, made per event (`uploaderDeviceHash`, `lib/media/device.ts`): the same phone gets a different value in every album, and the raw id is never stored. Links a guest's uploads to their device so `/api/e/<token>/mine` can list and delete them. Null for uploads from before 0200. Not in the venue export (neither is the rest of the table) |
 | `event_greetings.first_name`, `last_name`, `message`, `video_path`, `guest_id` | **Yes** |
 | `event_greetings.rsvp_answer_id` (0180) | No — a link to the pending RSVP answer the greeting was sent with; it moves to the guest the couple picks |
+| `event_greetings.retention_notice_sent_at` (0238) | No. When the couple was told that the greetings of an event without an album will be deleted |
 | `event_albums.public_token` | Credential (the album link/QR) |
 | sizes, mime, dimensions, `hidden_at`, timestamps | No / low |
 

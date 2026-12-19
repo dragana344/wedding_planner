@@ -12,11 +12,12 @@ import { STATUS_LABELS } from "@/lib/couple/guest-labels";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import type { RsvpStatus } from "@/lib/couple/guests";
 import type { MenuCounts } from "@/lib/couple/guest-menus";
-import type { AnswerMatch } from "@/lib/couple/rsvp-answer-view";
+import { exceedsInvited, type AnswerMatch } from "@/lib/couple/rsvp-answer-view";
 import { applyAnswer, insertAnswer, prepareAnswer } from "@/lib/couple/rsvp-answers";
 import { issueRememberToken, readRememberToken } from "@/lib/couple/rsvp-remember";
 import { assertGuestCanAnswer } from "@/lib/couple/rsvp-window";
 import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
+import { eventEmailRecipients } from "@/lib/couple/reminder-heads-up";
 
 export type RsvpAnswer = "confirmed" | "declined" | "later";
 
@@ -156,13 +157,16 @@ export interface RsvpResult {
  * phone and name pointing at different guests) — is stored for the couple to
  * resolve and changes nobody; it never adds a guest. The guest is thanked
  * the same way either way, and never told about other guests.
+ *
+ * On every link a yes for more people than were invited waits for the couple
+ * too: one forwarded link must not change the kitchen's numbers by itself.
  */
 export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester: RsvpRequester = {}): Promise<RsvpResult> {
   const client = createServiceRoleClient();
 
   const { data: invitation, error: invitationError } = await client
     .from("event_invitations")
-    .select("event_id, events(venue_id, contact_email, event_type)")
+    .select("event_id, events(venue_id, event_type)")
     .eq("public_slug", slug)
     .maybeSingle();
   if (invitationError) throw invitationError;
@@ -180,7 +184,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   // Checked before anything is written (children, menus for 2+).
   const answer = await prepareAnswer(eventId, input);
 
-  const eventInfo = invitation.events as unknown as { venue_id: string; contact_email: string | null; event_type: string | null } | null;
+  const eventInfo = invitation.events as unknown as { venue_id: string; event_type: string | null } | null;
   // A wedding invitation has no allergy question: whatever a client sends is dropped.
   const asksAllergies = eventAsksAllergies(eventInfo?.event_type);
   if (!asksAllergies) answer.allergies = null;
@@ -237,19 +241,33 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
     target = { guestId: decision.guestId, match: decision.match };
   }
 
+  const shared = !input.guestToken;
+  const { data: known, error: knownError } = await client
+    .from("event_guests")
+    .select("full_name, allergies, invited_party_size, party_size")
+    .eq("id", target.guestId)
+    .single();
+  if (knownError) throw knownError; // a failed read must not wipe the couple's note
+
+  if (exceedsInvited(answer, known)) {
+    const answerId = await insertAnswer({
+      eventId, guestId: target.guestId, source: shared ? "shared" : "personal", fullName: shared ? fullName : known.full_name,
+      phone: shared ? (input.phone ?? null) : null, answer,
+      match: target.match, reviewState: "pending", reviewReason: "over_invited", before: null, after: null,
+    });
+    await audit(target.guestId, null, true);
+    return { eventId, guestId: null, answerId, remember: shared ? issueRememberToken(eventId, answerId) : null };
+  }
+
   // The shared form starts empty (it doesn't know the guest yet), so an empty
   // field there is not "no allergy": a listed guest keeps the note already on
-  // file. The personal link shows that note, so clearing it there counts.
-  if (!input.guestToken && !answer.allergies && answer.status === "confirmed") {
-    const { data: known, error: knownError } = await client.from("event_guests").select("allergies").eq("id", target.guestId).maybeSingle();
-    if (knownError) throw knownError; // a failed read must not wipe the couple's note
-    answer.allergies = known?.allergies ?? null;
-  }
+  // file. The personal link shows that note, so clearing it there counts, except
+  // on a wedding, whose form has no allergy question at all.
+  if ((shared || !asksAllergies) && !answer.allergies && answer.status === "confirmed") answer.allergies = known.allergies;
 
   // SEC-021: anyone with the link can answer for a listed guest (guests may
   // change their mind), so every change is recorded with what it replaced.
   // One transaction (0184): the answer and its row together.
-  const shared = !input.guestToken;
   const applied = await applyAnswer(eventId, { guestId: target.guestId }, answer, {
     viaLink: true,
     phone: shared ? input.phone : null,
@@ -258,8 +276,8 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   const answerId = applied.answerId;
   const previous = applied.before?.status ?? null;
   await audit(applied.guestId, previous);
-  if (previous && ANSWERS.has(previous) && previous !== answer.status && eventInfo?.contact_email) {
-    await notifyCoupleOfChange(eventInfo.contact_email, applied.guestName, previous, answer.status, answer.comment);
+  if (previous && ANSWERS.has(previous) && previous !== answer.status) {
+    await notifyCoupleOfChange(eventId, applied.guestName, previous, answer.status, answer.comment);
   }
   return { eventId, guestId: applied.guestId, answerId, remember: shared && answerId ? issueRememberToken(eventId, answerId) : null };
 }
@@ -287,19 +305,21 @@ async function rememberedGuestId(eventId: string, rememberedId: string | null): 
 const ANSWERS = new Set(["confirmed", "declined", "later"]);
 
 /**
- * A11: tells the couple a guest changed an earlier answer. Best effort: the
- * guest's answer is already saved, so a failed email is only logged.
+ * A11: tells the couple and the organizers with full access that a guest
+ * changed an earlier answer. Best effort: the guest's answer is already
+ * saved, so a failed email is only logged.
  */
-async function notifyCoupleOfChange(to: string, guestName: string, from: string, next: string, comment: string | null): Promise<void> {
+async function notifyCoupleOfChange(eventId: string, guestName: string, from: string, next: string, comment: string | null): Promise<void> {
   if (!emailConfigured()) return;
   const label = (s: string) => STATUS_LABELS[s as RsvpStatus] ?? s;
   const text =
     `${guestName} го смени одговорот на поканата: ${label(from)} → ${label(next)}.` +
     (comment ? `\nПорака: ${comment}` : "") +
     "\nДеталите се во листата на гости.";
-  try {
-    await sendEmail({ to, subject: `Промена на одговор: ${guestName}`, text });
-  } catch (err) {
-    log("error", "rsvp_change_email_failed", { error: err instanceof Error ? err.message : String(err) });
-  }
+  const failed = (err: unknown) => log("error", "rsvp_change_email_failed", { event_id: eventId, error: err instanceof Error ? err.message : String(err) });
+  const recipients = await eventEmailRecipients(createServiceRoleClient(), eventId).catch((err) => {
+    failed(err);
+    return [];
+  });
+  await Promise.all(recipients.map((to) => sendEmail({ to, subject: `Промена на одговор: ${guestName}`, text }).catch(failed)));
 }

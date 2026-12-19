@@ -35,28 +35,48 @@ export async function drainStorageCleanupQueue(batchSize = 500): Promise<{ remov
   return { removed };
 }
 
+const LIST_PAGE = 1000;
+
+type Bucket = ReturnType<ReturnType<typeof createServiceRoleClient>["storage"]["from"]>;
+
+/** Everything directly under `prefix`, page by page (a list call returns at most 1000 entries). */
+async function listAll(storage: Bucket, prefix: string) {
+  const all: NonNullable<Awaited<ReturnType<Bucket["list"]>>["data"]> = [];
+  for (let offset = 0; ; offset += LIST_PAGE) {
+    const { data, error } = await storage.list(prefix, { limit: LIST_PAGE, offset, sortBy: { column: "name", order: "asc" } });
+    if (error) throw error;
+    all.push(...(data ?? []));
+    if ((data ?? []).length < LIST_PAGE) return all;
+  }
+}
+
 /**
- * SEC-005: invitation photos are uploaded to uploads/<event>/<uuid> and moved
- * out on confirm. Uploads never confirmed (tab closed, file refused) are
- * removed once they are a day old.
+ * Removes the files in `<prefix>/<folder>/` that are at least `maxAgeMs` old:
+ * uploads that were started and never confirmed (tab closed, file refused).
+ * Each list is read to its end before anything is removed, so no page shifts.
  */
-export async function sweepStaleInvitationUploads(maxAgeMs = 24 * 60 * 60 * 1000): Promise<{ removed: number }> {
-  const storage = createServiceRoleClient().storage.from("invitation-photos");
-  const { data: folders, error } = await storage.list("uploads", { limit: 1000 });
-  if (error) throw error;
+export async function sweepStaleUploads(bucket: string, prefix: string, maxAgeMs: number): Promise<number> {
+  const storage = createServiceRoleClient().storage.from(bucket);
   const cutoff = Date.now() - maxAgeMs;
   let removed = 0;
-  for (const folder of folders ?? []) {
-    const { data: files, error: listError } = await storage.list(`uploads/${folder.name}`, { limit: 1000 });
-    if (listError) throw listError;
-    const stale = (files ?? [])
-      .filter((f) => f.id !== null && new Date(f.created_at ?? 0).getTime() < cutoff)
-      .map((f) => `uploads/${folder.name}/${f.name}`);
-    if (stale.length) {
-      const { error: removeError } = await storage.remove(stale);
-      if (removeError) throw removeError;
-      removed += stale.length;
+  for (const folder of await listAll(storage, prefix)) {
+    const stale = (await listAll(storage, `${prefix}/${folder.name}`))
+      .filter((f) => f.id !== null && new Date(f.created_at ?? 0).getTime() <= cutoff)
+      .map((f) => `${prefix}/${folder.name}/${f.name}`);
+    for (let i = 0; i < stale.length; i += LIST_PAGE) {
+      const batch = stale.slice(i, i + LIST_PAGE);
+      const { error } = await storage.remove(batch);
+      if (error) throw error;
+      removed += batch.length;
     }
   }
-  return { removed };
+  return removed;
+}
+
+/**
+ * SEC-005: invitation photos are uploaded to uploads/<event>/<uuid> and moved
+ * out on confirm. Uploads never confirmed are removed once they are a day old.
+ */
+export async function sweepStaleInvitationUploads(maxAgeMs = 24 * 60 * 60 * 1000): Promise<{ removed: number }> {
+  return { removed: await sweepStaleUploads("invitation-photos", "uploads", maxAgeMs) };
 }

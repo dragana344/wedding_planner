@@ -624,7 +624,8 @@ describe("lib/venue/events: writes", () => {
   it("updateEvent refuses, in this order: an ended event, a missing one, a foreign room, a late deadline, a foreign menu, an unsaved row", async () => {
     const ended = fakeClient(() => ({ data: { event_date: "2000-01-01", start_time: "10:00", end_time: "12:00" } }));
     await expect(events.updateEvent("e1", "v1", update, ended.client)).rejects.toBeInstanceOf(events.PastEventError);
-    expect(targets(ended.calls)).toEqual(["from:events"]);
+    // The second read (T1.3): could it be a wrongly typed date on an event created today?
+    expect(targets(ended.calls)).toEqual(["from:events", "from:events"]);
     const missing = fakeClient(() => ({ data: null }));
     await expect(events.updateEvent("e1", "v1", update, missing.client)).rejects.toBeInstanceOf(events.EventNotFoundError);
 

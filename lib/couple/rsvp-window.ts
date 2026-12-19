@@ -69,6 +69,13 @@ export async function assertGuestCanAnswer(eventId: string, now: Date = new Date
   if (phase !== "open") throw new Error(RSVP_DEADLINE_PASSED_ERROR);
 }
 
+/** The venue cancelled the event: its seats, greetings and album are closed to guests. */
+export async function isEventCancelled(eventId: string): Promise<boolean> {
+  const { data, error } = await createServiceRoleClient().from("events").select("status").eq("id", eventId).single();
+  if (error) throw error;
+  return data.status === "cancelled";
+}
+
 /** The event's latest real date move (the time may change too; only a new day counts). */
 export async function latestDateChange(eventId: string): Promise<{ date: string; changedAt: string } | null> {
   const { data, error } = await createServiceRoleClient()

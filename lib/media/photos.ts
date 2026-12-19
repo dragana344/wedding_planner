@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sniffImageType } from "@/lib/image-type";
 import { MAX_PHOTO_BYTES } from "@/lib/media/limits";
-import { assertQuotaFor } from "@/lib/media/album";
+import { QUOTA_FULL_ERROR, assertQuotaFor, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
 import { MEDIA_BUCKET, PENDING_PREFIX, PHOTO_UPLOAD_BUCKET, readObjectHead, removeObject } from "@/lib/media/storage";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
@@ -112,25 +112,54 @@ export async function confirmPhotoUpload(
   }
 
   const uploaderName = input.uploaderName?.trim().slice(0, 120) || null;
-  const { error } = await client.from("event_photos").insert({
+  const { error } = await insertAlbumFile({
     id,
-    event_id: eventId,
-    storage_path: finalPath,
+    eventId,
+    path: finalPath,
     bytes: object.size,
     mime: ALBUM_TYPES[extension],
-    width: input.width ?? null,
-    height: input.height ?? null,
-    uploader_name: uploaderName,
-    uploader_device: input.uploaderDevice ?? null,
-    consent_at: new Date().toISOString(),
+    width: input.width,
+    height: input.height,
+    uploaderName,
+    uploaderDevice: input.uploaderDevice,
   });
   if (error) {
     // 23505: the row is already there, and this file is its file — it stays.
     if (error.code === "23505") return { id };
     await removeObject(finalPath);
-    throw error;
+    throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }
   return { id };
+}
+
+/**
+ * The album row of a file already at its final name. The quota is checked
+ * again in the same step (0238 add_event_photo): the check before the move
+ * cannot see uploads being confirmed at the same moment.
+ */
+export async function insertAlbumFile(file: {
+  id: string;
+  eventId: string;
+  path: string;
+  bytes: number;
+  mime: string;
+  width?: number;
+  height?: number;
+  uploaderName: string | null;
+  uploaderDevice?: string | null;
+}) {
+  return createServiceRoleClient().rpc("add_event_photo", {
+    p_id: file.id,
+    p_event_id: file.eventId,
+    p_storage_path: file.path,
+    p_bytes: file.bytes,
+    p_mime: file.mime,
+    p_width: file.width ?? null,
+    p_height: file.height ?? null,
+    p_uploader_name: file.uploaderName,
+    p_uploader_device: file.uploaderDevice ?? null,
+    p_limit: await getStorageLimitBytes(file.eventId),
+  });
 }
 
 type PhotoRow = {

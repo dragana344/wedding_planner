@@ -62,7 +62,9 @@ describe("events-client", () => {
   it("a locked plan refuses the create but keeps the manager login", async () => {
     respond(403, { error: LOCKED_MESSAGE });
     await expect(createEventViaApi(newEvent, "tok")).rejects.toThrow(LOCKED_MESSAGE);
-    expect(rejected).not.toHaveBeenCalled();
+    // The message goes along: reportElevationRejected itself leaves the login alone for it.
+    expect(rejected.mock.calls).toEqual([[LOCKED_MESSAGE]]);
+    rejected.mockClear();
   });
 
   it.each([
@@ -104,7 +106,9 @@ describe("custom-menu-client", () => {
   it("locked keeps the login; a refused login is reported", async () => {
     respond(403, { error: LOCKED_MESSAGE });
     await expect(saveCustomMenuViaApi("e1", { name: "М", itemIds: [] }, "tok")).rejects.toThrow(LOCKED_MESSAGE);
-    expect(rejected).not.toHaveBeenCalled();
+    // The message goes along: reportElevationRejected itself leaves the login alone for it.
+    expect(rejected.mock.calls).toEqual([[LOCKED_MESSAGE]]);
+    rejected.mockClear();
     respond(403, { error: "Потребна е најава како менаџер." });
     await expect(deleteCustomMenuViaApi("c1", "tok")).rejects.toThrow("Потребна е најава како менаџер.");
     expect(rejected).toHaveBeenCalledTimes(1);

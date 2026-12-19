@@ -240,6 +240,39 @@ describe("FullInvitation", () => {
     expect(screen.queryByRole("region", { name: "Каде седам?" })).not.toBeInTheDocument();
   });
 
+  it("T1.4: a cancelled event says so first and shows no countdown, programme, menu, message or album", () => {
+    const { container } = render(
+      <FullInvitation
+        slug="abc123"
+        invitation={{ ...withProgramme, message: "Дојдете со нас" }}
+        photoUrl={null}
+        invitee={{ ...invitee, rsvpStatus: "confirmed" }}
+        guestToken={"t".repeat(24)}
+        albumPath="/e/abc"
+        rsvp={{ phase: "cancelled", deadline: "2027-05-28", postponedTo: null, reconfirm: false }}
+      />,
+    );
+    const text = container.textContent!;
+    expect(text.indexOf("Настанот е откажан.")).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf("Настанот е откажан.")).toBeLessThan(text.indexOf("Ана и Марко"));
+    expect(screen.getAllByText("Настанот е откажан.")).toHaveLength(1);
+    for (const gone of ["Програма", "Венчавка", "Печено пиле", "Дојдете со нас", "покануваме", "дена", "Фото"]) expect(text).not.toContain(gone);
+  });
+
+  it("T1.4: 'Одговори за друго лице' takes the first person's album QR away with their answer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, remember: "r1" }) }));
+    const { container } = render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} albumPath="/e/abc" />);
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Ана Петрова" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    expect(container.querySelector("#fotografii")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Испрати одговор" }));
+    await screen.findByRole("button", { name: "Одговори за друго лице" });
+    expect(container.querySelector("#fotografii")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Одговори за друго лице" }));
+    expect(container.querySelector("#fotografii")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("0180: the deadline is shown above the form", () => {
     render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} rsvp={{ phase: "open", deadline: "2027-05-28", postponedTo: null, reconfirm: false }} />);
     expect(screen.getByText("Ве молиме одговорете до 28.05.2027")).toBeInTheDocument();

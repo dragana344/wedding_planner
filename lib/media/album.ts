@@ -35,18 +35,18 @@ export async function getOrCreateAlbumToken(eventId: string): Promise<string> {
   return token;
 }
 
-/** The album behind a guest's QR link, or null if there is none. */
+/** The album behind a guest's QR link, or null if there is none or its event was cancelled. */
 export async function getAlbumByToken(token: string): Promise<PublicAlbum | null> {
   const { data, error } = await createServiceRoleClient()
     .from("event_albums")
-    .select("event_id, events(couple_names, event_date, personal_data_erased_at, venues(name))")
+    .select("event_id, events(couple_names, event_date, status, personal_data_erased_at, venues(name))")
     .eq("public_token", token)
     .maybeSingle();
   if (error) throw error;
   const event = data?.events as unknown as
-    | { couple_names: string; event_date: string; personal_data_erased_at: string | null; venues: { name: string } | null }
+    | { couple_names: string; event_date: string; status: string; personal_data_erased_at: string | null; venues: { name: string } | null }
     | null;
-  if (!data || !event || event.personal_data_erased_at) return null;
+  if (!data || !event || event.personal_data_erased_at || event.status === "cancelled") return null;
   return { eventId: data.event_id, coupleNames: event.couple_names, eventDate: event.event_date, venueName: event.venues?.name ?? "" };
 }
 
@@ -72,4 +72,9 @@ export async function getStorageUsage(eventId: string): Promise<StorageUsage> {
 export async function assertQuotaFor(eventId: string, extraBytes: number): Promise<void> {
   const { limitBytes, photoBytes, videoBytes } = await getStorageUsage(eventId);
   if (!fitsQuota(limitBytes, photoBytes + videoBytes, extraBytes)) throw new Error(QUOTA_FULL_ERROR);
+}
+
+/** add_event_photo / add_event_greeting (0238) refused the row: the album filled up in the meantime. */
+export function isQuotaRefusal(error: { code?: string }): boolean {
+  return error.code === "MQ001";
 }

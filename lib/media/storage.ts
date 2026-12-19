@@ -1,5 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { sweepStaleUploads } from "@/lib/storage-cleanup";
+import type { ReadBytes } from "@/lib/media/duration";
 
 /** Private bucket for guests' album photos and video greetings (0080). */
 export const MEDIA_BUCKET = "event-media";
@@ -64,6 +66,24 @@ async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head:
   return { head: head.subarray(0, offset), size };
 }
 
+/**
+ * Reads parts of a stored object over one signed URL. A failed read throws
+ * (the caller can try again); a range past the end is null.
+ */
+export async function objectReader(path: string, bucket = MEDIA_BUCKET): Promise<ReadBytes> {
+  const { data, error } = await createServiceRoleClient().storage.from(bucket).createSignedUrl(path, 5 * 60);
+  if (error || !data) throw error ?? new Error("signed URL missing");
+  return async (start, length) => {
+    const response = await fetch(data.signedUrl, { headers: { Range: `bytes=${start}-${start + length - 1}` }, cache: "no-store" });
+    if (response.status === 416) return null;
+    if (response.status !== 206) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error(`storage range read failed: ${response.status}`);
+    }
+    return new Uint8Array(await response.arrayBuffer());
+  };
+}
+
 export async function removeObject(path: string, bucket = MEDIA_BUCKET): Promise<void> {
   await createServiceRoleClient().storage.from(bucket).remove([path]);
 }
@@ -75,28 +95,8 @@ export async function removeObject(path: string, bucket = MEDIA_BUCKET): Promise
 export async function sweepStalePendingMedia(maxAgeMs = 24 * 60 * 60 * 1000): Promise<{ removed: number }> {
   let removed = 0;
   // The last two: the venue's logo, showcase and dish photos (lib/venue/photo-upload.ts).
-  for (const bucket of [PHOTO_UPLOAD_BUCKET, MEDIA_BUCKET, "event-showcase-photos", "menu-item-photos"]) removed += await sweepBucket(bucket, Date.now() - maxAgeMs);
+  for (const bucket of [PHOTO_UPLOAD_BUCKET, MEDIA_BUCKET, "event-showcase-photos", "menu-item-photos"]) removed += await sweepStaleUploads(bucket, PENDING_PREFIX, maxAgeMs);
   return { removed };
-}
-
-async function sweepBucket(bucket: string, cutoff: number): Promise<number> {
-  const storage = createServiceRoleClient().storage.from(bucket);
-  const { data: folders, error } = await storage.list(PENDING_PREFIX, { limit: 1000 });
-  if (error) throw error;
-  let removed = 0;
-  for (const folder of folders ?? []) {
-    const { data: files, error: listError } = await storage.list(`${PENDING_PREFIX}/${folder.name}`, { limit: 1000 });
-    if (listError) throw listError;
-    const stale = (files ?? [])
-      .filter((f) => f.id !== null && new Date(f.created_at ?? 0).getTime() <= cutoff)
-      .map((f) => `${PENDING_PREFIX}/${folder.name}/${f.name}`);
-    if (stale.length) {
-      const { error: removeError } = await storage.remove(stale);
-      if (removeError) throw removeError;
-      removed += stale.length;
-    }
-  }
-  return removed;
 }
 
 /** The object's bytes as a stream (for "download all"); nothing is buffered. */

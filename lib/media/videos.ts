@@ -2,16 +2,19 @@ import "server-only";
 import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { sniffVideoType } from "@/lib/media/sniff";
-import { MAX_VIDEO_BYTES } from "@/lib/media/limits";
-import { assertQuotaFor } from "@/lib/media/album";
-import { MEDIA_BUCKET, PENDING_PREFIX, readObjectHead, removeObject } from "@/lib/media/storage";
-import { INVALID_MEDIA_UPLOAD_ERROR, albumUploadConfirmed, pendingUploadId } from "@/lib/media/photos";
+import { videoSeconds } from "@/lib/media/duration";
+import { MAX_VIDEO_BYTES, storedVideoFits, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
+import { QUOTA_FULL_ERROR, assertQuotaFor, isQuotaRefusal } from "@/lib/media/album";
+import { getEventFeatures } from "@/lib/entitlements/server";
+import { MEDIA_BUCKET, PENDING_PREFIX, objectReader, readObjectHead, removeObject } from "@/lib/media/storage";
+import { INVALID_MEDIA_UPLOAD_ERROR, albumUploadConfirmed, insertAlbumFile, pendingUploadId } from "@/lib/media/photos";
 
 // Guests' videos: a video greeting (C7) or a video in the shared album (0151).
 // Both go browser → Storage through a signed URL, then a confirm step checks
-// the bytes, the size and the quota before the file gets its final name. The
-// length limit (the package's max_video_seconds) is checked in the browser:
-// the server can't read a video's duration from its first bytes.
+// the bytes, the size, the quota and the length (the package's
+// max_video_seconds) before the file gets its final name. The browser checks
+// the length first, so a long video is not uploaded for nothing; the confirm
+// step reads it from the file itself.
 
 export const VIDEO_TOO_LARGE_ERROR = "Видеото е преголемо (најмногу 500 MB).";
 export const UNSUPPORTED_VIDEO_ERROR = "Видеото не е поддржано. Снимете MP4, MOV или WebM.";
@@ -42,6 +45,12 @@ export async function acceptVideo(eventId: string, pendingPath: string): Promise
   if (object.size > MAX_VIDEO_BYTES) return refuse(VIDEO_TOO_LARGE_ERROR);
   const extension = sniffVideoType(object.head);
   if (!extension) return refuse(UNSUPPORTED_VIDEO_ERROR);
+  const limit = videoSecondsLimit((await getEventFeatures(eventId)).max_video_seconds);
+  // 0 (no videos in the package) is refused by the callers, with their own message.
+  if (limit) {
+    const seconds = await videoSeconds(extension, object.size, await objectReader(pendingPath));
+    if (!storedVideoFits(limit, seconds, object.size)) return refuse(videoTooLongError(limit));
+  }
   try {
     await assertQuotaFor(eventId, object.size);
   } catch (err) {
@@ -73,23 +82,20 @@ export async function confirmAlbumVideo(
     if (await albumUploadConfirmed(eventId, id)) return { id };
     throw err;
   }
-  const { error } = await createServiceRoleClient()
-    .from("event_photos")
-    .insert({
-      id,
-      event_id: eventId,
-      storage_path: video.path,
-      bytes: video.bytes,
-      mime: video.mime,
-      uploader_name: input.uploaderName?.trim().slice(0, 120) || null,
-      uploader_device: input.uploaderDevice ?? null,
-      consent_at: new Date().toISOString(),
-    });
+  const { error } = await insertAlbumFile({
+    id,
+    eventId,
+    path: video.path,
+    bytes: video.bytes,
+    mime: video.mime,
+    uploaderName: input.uploaderName?.trim().slice(0, 120) || null,
+    uploaderDevice: input.uploaderDevice,
+  });
   if (error) {
     await removeObject(video.path);
     // 23505: the row is already there with its own file; this copy was a second upload to the same pending name.
     if (error.code === "23505") return { id };
-    throw error;
+    throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }
   return { id };
 }

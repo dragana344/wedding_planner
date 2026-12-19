@@ -10,6 +10,8 @@ import { createGreeting, NAME_REQUIRED_ERROR } from "@/lib/media/greetings";
 import { createVideoUpload } from "@/lib/media/videos";
 import { fitsVideoLength, videoSecondsLimit, videoTooLongError } from "@/lib/media/limits";
 import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
+import { isEventCancelled } from "@/lib/couple/rsvp-window";
+import { RSVP_EVENT_CANCELLED_MESSAGE } from "@/lib/rsvp-deadline";
 
 // Greetings sent back with the invitation (0151, and 0152's "before
 // answering" relaxation): a guest can send the couple a message and a video
@@ -176,6 +178,7 @@ export async function resolveGreetingSender(slug: string, who: GreetingSender): 
 async function senderFor(slug: string, who: GreetingSender): Promise<Sender & { options: GreetingOptions }> {
   const sender = await resolveGreetingSender(slug, who);
   if (!sender) throw new Error(GREETING_ANSWER_FIRST_ERROR);
+  if (await isEventCancelled(sender.eventId)) throw new Error(RSVP_EVENT_CANCELLED_MESSAGE);
   const options = await getGreetingOptions(sender.eventId);
   if (!options.enabled) throw new Error(LOCKED_MESSAGE);
   if (await senderHasGreeted(sender)) throw new Error(GREETING_ALREADY_SENT_ERROR);
@@ -236,6 +239,7 @@ export async function identifyGreetingSender(
   if (error) throw error;
   if (!invitation) return null;
   const eventId = invitation.event_id as string;
+  if (await isEventCancelled(eventId)) throw new Error(RSVP_EVENT_CANCELLED_MESSAGE);
   if (!(await getGreetingOptions(eventId)).enabled) return null;
 
   const answerId = await rememberedAnswerId(eventId, readRememberToken(eventId, who.remember));

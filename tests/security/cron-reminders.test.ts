@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const reminders = vi.hoisted(() => ({ runDueReminders: vi.fn(async () => [{ eventId: "e1", sent: 3, failed: 1 }]) }));
+const reminders = vi.hoisted(() => ({ runDueReminders: vi.fn(async (): Promise<{ eventId: string; sent: number; failed: number; error?: true }[]> => [{ eventId: "e1", sent: 3, failed: 1 }]) }));
 vi.mock("@/lib/couple/reminders", () => reminders);
 const headsUp = vi.hoisted(() => ({ runReminderHeadsUps: vi.fn(async () => [{ eventId: "e1", emailed: true }, { eventId: "e2", emailed: false }]) }));
 vi.mock("@/lib/couple/reminder-heads-up", () => headsUp);
@@ -34,7 +34,7 @@ describe("reminders cron (A10)", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://kadesum.mk";
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 1 });
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, errors: 0, headsUps: 1 });
     expect(reminders.runDueReminders).toHaveBeenCalledWith(expect.any(Date), "https://kadesum.mk");
   });
 
@@ -57,7 +57,15 @@ describe("reminders cron (A10)", () => {
     headsUp.runReminderHeadsUps.mockRejectedValueOnce(new Error("boom"));
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 0 });
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, errors: 0, headsUps: 0 });
+  });
+
+  it("answers 500 when an event failed as a whole, so the run shows as failed (T1.4)", async () => {
+    process.env.CRON_SECRET = "s3cret";
+    reminders.runDueReminders.mockResolvedValueOnce([{ eventId: "e1", sent: 2, failed: 0 }, { eventId: "e2", sent: 0, failed: 0, error: true }]);
+    const res = await GET(req("Bearer s3cret"));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ events: 2, sent: 2, failed: 0, errors: 1, headsUps: 1 });
   });
 
   it("without a configured site, links use the Host header, never x-forwarded-host", async () => {
@@ -78,7 +86,7 @@ describe("reminders cron (A10)", () => {
     autoSend.runMenuAutoSend.mockRejectedValueOnce(new Error("boom"));
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, headsUps: 1 });
+    expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, errors: 0, headsUps: 1 });
   });
 
   // Daily (09:07 UTC) while the project is on the Hobby plan; hourly on Pro.

@@ -13,7 +13,7 @@ import { getEventFeatures } from "@/lib/entitlements/server";
 import { loadCoupleMarks } from "@/lib/couple/change-marks";
 import { countPendingAnswers } from "@/lib/couple/rsvp-answers";
 import { todayIn } from "@/lib/date";
-import { coupleDeadlineText } from "@/lib/rsvp-deadline";
+import { coupleDeadlineText, invitationPhase } from "@/lib/rsvp-deadline";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +63,9 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
     eventType: summary.event_type,
     emailEnabled: emailConfigured(),
     menuCount: stats.menus.length,
+    // Past the deadline the reminder to copy no longer asks for an answer.
+    answersClosed:
+      invitationPhase({ deadline: summary.rsvp_deadline, eventDate: summary.event_date, status: summary.status, today: todayIn() }) !== "open",
   };
   return (
     <main>

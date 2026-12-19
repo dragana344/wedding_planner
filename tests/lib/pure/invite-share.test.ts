@@ -44,6 +44,17 @@ describe("reminderMessage (A10)", () => {
   });
 });
 
+describe("reminderMessage without a way to answer (T1.4)", () => {
+  it("past the deadline it asks for nothing and sends no link", () => {
+    const text = reminderMessage({ guestName: "Петар", link: "https://x.mk/invite/s?g=t", ...event, menuCount: 2, closed: true });
+    expect(text).not.toContain("http");
+    expect(text.split("\n").pop()).toBe("Рокот за одговор помина. За промени јавете се на младенците.");
+  });
+  it("without an invitation it ends after the greeting", () => {
+    expect(reminderMessage({ guestName: "Петар", link: null, ...event }).endsWith("Ве очекуваме!")).toBe(true);
+  });
+});
+
 describe("internationalPhone", () => {
   it("turns Macedonian numbers into international digits", () => {
     expect(internationalPhone("070 123 456")).toBe("38970123456");

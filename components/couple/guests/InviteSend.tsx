@@ -15,6 +15,8 @@ export interface ShareContext {
   emailEnabled: boolean;
   /** How many menus the event offers (the reminder asks for a choice at 2+). */
   menuCount?: number;
+  /** The answer form is closed, so the reminder no longer asks for an answer. */
+  answersClosed?: boolean;
 }
 
 export interface SendActions {

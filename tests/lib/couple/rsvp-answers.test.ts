@@ -90,13 +90,30 @@ describe("answers are kept, one row each (0179)", () => {
     expect(error).not.toBeNull();
   });
 
-  it("accepts any party size up to the database's 100, above the invited number, and flags it", async () => {
+  it("a yes above the invited number waits for the couple; once accepted it stands (T1.4)", async () => {
     const { eventId, slug } = await setup("Invited");
     const g = await guest(eventId, { full_name: "Марко Марков", party_size: 2, invited_party_size: 2 });
     await submitRsvpBySlug(slug, { guestToken: g.invite_token, status: "confirmed", partySize: 7 });
-    expect((await row(g.id)).party_size).toBe(7);
+    expect(await row(g.id)).toMatchObject({ rsvp_status: "invited", party_size: 2 });
     const [a] = await listAnswers(eventId);
-    expect(a).toMatchObject({ partySize: 7, invitedPartySize: 2, guestName: "Марко Марков" });
+    expect(a).toMatchObject({ partySize: 7, invitedPartySize: 2, guestId: g.id, guestName: "Марко Марков", reviewState: "pending", reviewReason: "over_invited" });
+    expect(a.suggestions).toEqual([{ id: g.id, fullName: "Марко Марков" }]);
+
+    await resolveAnswer(eventId, a.id, { kind: "guest", guestId: g.id }, "couple");
+    expect(await row(g.id)).toMatchObject({ rsvp_status: "confirmed", party_size: 7 });
+    // The accepted number is known now: the same yes again goes straight in.
+    await submitRsvpBySlug(slug, { guestToken: g.invite_token, status: "confirmed", partySize: 6 });
+    expect((await row(g.id)).party_size).toBe(6);
+  });
+
+  it("without an invited number the line is 10, on the shared link as well (T1.4)", async () => {
+    const { eventId, slug } = await setup("Unset");
+    const g = await guest(eventId, { full_name: "Васил Васев", party_size: 1 });
+    const result = await submitRsvpBySlug(slug, { fullName: "Васил Васев", status: "confirmed", partySize: 50 });
+    expect(result.guestId).toBeNull();
+    expect((await row(g.id)).party_size).toBe(1);
+    await submitRsvpBySlug(slug, { guestToken: g.invite_token, status: "confirmed", partySize: 10 });
+    expect((await row(g.id)).party_size).toBe(10);
   });
 });
 

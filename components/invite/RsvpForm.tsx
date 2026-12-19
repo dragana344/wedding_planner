@@ -34,6 +34,8 @@ const THANKS: Record<RsvpAnswer, string> = {
   later: "Во ред — можете да одговорите подоцна преку истиот линк.",
 };
 
+const THANKS_WAITING = "Ви благодариме! Пријавивте повеќе лица отколку што се поканети, па бројот чека потврда од домаќините.";
+
 function isAnswer(status: string | undefined): status is RsvpAnswer {
   return status === "confirmed" || status === "declined" || status === "later";
 }
@@ -123,8 +125,8 @@ export function RsvpForm({
   postponedTo?: string | null;
   /** 0180: this personal-link guest said yes before the date moved: offer a one-tap confirmation. */
   reconfirm?: boolean;
-  /** Called with the answer once it is saved, so the page can update around the form. */
-  onSaved?: (status: RsvpAnswer) => void;
+  /** Called with the answer once it is saved (null: the form is empty again, for another person), so the page can update around the form. */
+  onSaved?: (status: RsvpAnswer | null) => void;
 }) {
   const personal = Boolean(invitee && guestToken);
   const asksAllergies = eventAsksAllergies(eventType);
@@ -171,6 +173,8 @@ export function RsvpForm({
   // The answer on record: shown as a summary until the guest asks to change it (A2).
   const [savedStatus, setSavedStatus] = useState<RsvpAnswer | null>(initialStatus);
   const [justSent, setJustSent] = useState(false);
+  // A personal answer for more people than invited waits for the hosts.
+  const [waiting, setWaiting] = useState(false);
   const [editing, setEditing] = useState(!initialStatus || needsMenu);
   const [reconfirmed, setReconfirmed] = useState(false);
   // Who a greeting is from, set by the RSVP response (on the shared link the
@@ -341,7 +345,7 @@ export function RsvpForm({
         setError(message ?? "Нешто тргна наопаку. Обидете се повторно.");
         return false;
       }
-      const saved = (await response.json().catch(() => ({}))) as { greeting?: { ticket: string; sent: boolean }; remember?: string };
+      const saved = (await response.json().catch(() => ({}))) as { greeting?: { ticket: string; sent: boolean }; remember?: string; review?: boolean };
       setGreetingTicket(saved.greeting ?? null);
       if (!personal && saved.remember) {
         const next = { token: saved.remember, name: typedName };
@@ -351,6 +355,7 @@ export function RsvpForm({
       setSavedStatus(status);
       setSavedMenuCounts(menuCounts);
       setSavedNoMeal(status === "confirmed" && offerNoMeal ? noMeal : 0);
+      setWaiting(saved.review === true);
       setJustSent(true);
       setEditing(false);
       onSaved?.(status);
@@ -437,7 +442,7 @@ export function RsvpForm({
     return (
       <div className="mt-8 rounded-2xl border p-6 text-center" style={{ borderColor: accentColor }}>
         {postponedTo && !justSent ? postponedBanner : null}
-        {justSent ? <p className="font-medium text-neutral-800">{THANKS[savedStatus]}</p> : null}
+        {justSent ? <p className="font-medium text-neutral-800">{waiting ? THANKS_WAITING : THANKS[savedStatus]}</p> : null}
         {personal ? (
           <>
             <p className={justSent ? "mt-3 text-sm text-neutral-600" : "font-medium text-neutral-800"}>Вашиот одговор: {summary}</p>
@@ -484,15 +489,23 @@ export function RsvpForm({
               setStatus(null);
               setPartySize("1");
               setChildrenCount("0");
+              setNoMealCount("0");
+              setSavedNoMeal(0);
               setMenuInputs(countsOf(undefined));
               setSavedMenuCounts({});
               setAllergies("");
               setComment("");
               setHousehold([]);
               setPhone("");
+              // This device now answers as someone else: the first person's answer is not overwritten by it.
               setRemembered(null);
+              saveRemembered(slug, null);
               setGreetingTicket(null);
+              setIdentifyTicket(null);
+              setIdentifyError(null);
+              setError(null);
               setEditing(true);
+              onSaved?.(null);
             }}
             className="mt-4 min-h-11 rounded-lg border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: accentColor, color: accentColor }}

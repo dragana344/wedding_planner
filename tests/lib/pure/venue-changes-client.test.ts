@@ -83,7 +83,9 @@ describe("remindCoupleViaApi", () => {
   it("a locked 403 leaves the login alone", async () => {
     respond(403, { error: LOCKED_MESSAGE });
     await expect(remindCoupleViaApi("e1", "tok")).rejects.toThrow(LOCKED_MESSAGE);
-    expect(rejected).not.toHaveBeenCalled();
+    // The message goes along: reportElevationRejected itself leaves the login alone for it.
+    expect(rejected.mock.calls).toEqual([[LOCKED_MESSAGE]]);
+    rejected.mockClear();
   });
 });
 

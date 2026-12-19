@@ -8,9 +8,9 @@ vi.mock("@/lib/venue/current-venue", () => ({ getCurrentVenueId: vi.fn(async () 
 const listVenueNotifications = vi.fn();
 vi.mock("@/lib/venue/notifications", () => ({
   listVenueNotifications: (...args: unknown[]) => listVenueNotifications(...args),
-  listAuditPeople: () => listAuditPeople(),
+  listAuditPeople: (...a: [string, { managerNames: boolean }]) => listAuditPeople(...a),
 }));
-const listAuditPeople = vi.fn(async (): Promise<string[]> => []);
+const listAuditPeople = vi.fn<(venueId: string, options: { managerNames: boolean }) => Promise<string[]>>(async () => []);
 // Only shown once there are 2+ managers (see the page); empty here keeps these tests focused on the notification list itself.
 const listManagers = vi.fn(async (): Promise<{ name: string }[]> => []);
 vi.mock("@/lib/venue/managers", () => ({ listManagers: () => listManagers() }));
@@ -79,9 +79,11 @@ describe("venue NotificationsPage", () => {
 
   it("doesn't name the managers to plain staff, neither as a filter nor through the address (T1.3)", async () => {
     listManagers.mockResolvedValue([{ name: "Горан" }]);
-    listAuditPeople.mockResolvedValue(["Горан", "Ивана", "Стефан"]);
+    // Plain staff get only the names staff typed themselves; the managers' are left out by the query (0240).
+    listAuditPeople.mockResolvedValue(["Ивана", "Стефан"]);
     listVenueNotifications.mockResolvedValue([item]);
     const { container } = render(await NotificationsPage({ searchParams: Promise.resolve({ manager: "Горан" }) }));
+    expect(listAuditPeople).toHaveBeenCalledWith("v1", NO_NAMES);
     expect(container).not.toHaveTextContent("Горан");
     expect(container).toHaveTextContent("Ивана");
     expect(listVenueNotifications).toHaveBeenCalledWith({}, "v1", 50, undefined, undefined, undefined, NO_NAMES);

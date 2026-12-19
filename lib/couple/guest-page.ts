@@ -5,6 +5,7 @@ import { matchGuestByName } from "@/lib/couple/rsvp-match";
 import { getGuestSeat, type GuestSeat } from "@/lib/couple/guests";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { lookupInvitationEvent } from "@/lib/couple/invitation-slug";
+import { isEventCancelled } from "@/lib/couple/rsvp-window";
 
 // A15/A16: where a guest sits, for the guest's own page (personal link) and
 // the public "Каде седам?" lookup. `found: false` covers an unknown guest, a
@@ -16,12 +17,13 @@ export type SeatLookup = { found: boolean; seat: GuestSeat | null };
 const NOT_FOUND: SeatLookup = { found: false, seat: null };
 const TOKEN_RE = /^[A-Za-z0-9_-]{22,64}$/;
 
-/** The invitation's event, when its package includes seating (else no table is ever shown). */
+/** The invitation's event, when it still happens and its package includes seating (else no table is ever shown). */
 async function eventIdForSlug(slug: string): Promise<string | null> {
   const { data, error } = await lookupInvitationEvent(slug);
   if (error) throw error;
   if (!data) return null;
-  return (await eventHasFeature(data.event_id, "seating")) ? data.event_id : null;
+  const [seating, cancelled] = await Promise.all([eventHasFeature(data.event_id, "seating"), isEventCancelled(data.event_id)]);
+  return seating && !cancelled ? data.event_id : null;
 }
 
 export async function getSeatByToken(slug: string, token: string): Promise<SeatLookup> {

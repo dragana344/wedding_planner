@@ -362,7 +362,11 @@ export async function listAnswers(eventId: string): Promise<InboxAnswer[]> {
       invitedPartySize: guest?.invited_party_size ?? null,
       before: a.before,
       after: a.after,
-      suggestions: a.review_state === "pending" ? suggestGuests(guestRows, a.full_name, a.phone).map((g) => ({ id: g.id, fullName: g.full_name })) : [],
+      // An answer over the invited number already knows its guest.
+      suggestions:
+        a.review_state !== "pending"
+          ? []
+          : (guest ? [guest] : suggestGuests(guestRows, a.full_name, a.phone)).map((g) => ({ id: g.id, fullName: g.full_name })),
     };
   });
 }

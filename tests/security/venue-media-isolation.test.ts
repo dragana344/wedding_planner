@@ -69,6 +69,8 @@ describe("venue code never reads guests by name", () => {
       allow: {
         // Counts only (party sizes, no names): the manager's per-guest price total.
         "lib/venue/event-reads.ts": "confirmed party sizes and no-meal counts for the manager's price total, no names",
+        // A count only (T1.3): may the wrongly typed, already past date of a new event still be corrected?
+        "lib/venue/event-update.ts": "how many guests answered, head-only count, no names",
         // Counts only: how many guests chose each menu; ids never leave the route.
         "app/api/venue/events/[eventId]/menu-usage/route.ts": "per-menu guest counts, no names",
       },
@@ -78,7 +80,11 @@ describe("venue code never reads guests by name", () => {
       pattern: /event_guest_menu_counts/,
       allow: { "app/api/venue/events/[eventId]/menu-usage/route.ts": "per-menu guest counts, no names" },
     },
-    { name: "event_rsvp_answers", pattern: /event_rsvp_answers/, allow: {} },
+    {
+      name: "event_rsvp_answers",
+      pattern: /event_rsvp_answers/,
+      allow: { "lib/venue/event-update.ts": "whether any answer came in, head-only count, no names (T1.3)" },
+    },
     // The restaurant's own bookers (reservations.guest_name) are not wedding guests; the one other
     // file is the server-side undo snapshot (service role, never returned to staff).
     {

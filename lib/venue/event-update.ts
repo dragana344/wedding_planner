@@ -87,7 +87,7 @@ async function wrongDateFixable(eventId: string, venueId: string, client: Supaba
     .maybeSingle();
   if (error) throw error;
   if (!data) return false;
-  if (now.getTime() - new Date(data.created_at).getTime() >= WRONG_DATE_WINDOW_MS) return false;
+  if (!(now.getTime() - new Date(data.created_at).getTime() < WRONG_DATE_WINDOW_MS)) return false;
   if (Number(data.deposit_paid ?? 0) > 0 || Number(data.amount_paid ?? 0) > 0) return false;
   const counts = await Promise.all([
     client.from("event_rsvp_answers").select("event_id", { count: "exact", head: true }).eq("event_id", eventId),

@@ -9,13 +9,16 @@ import { getSeatByToken } from "@/lib/couple/guest-page";
 import { getInvitationGreetingState } from "@/lib/couple/invite-greetings";
 import { getInvitationAlbumPath } from "@/lib/couple/invite-album";
 import { getInvitationRsvpState } from "@/lib/couple/rsvp-window";
-import { needsReconfirm } from "@/lib/rsvp-deadline";
+import { RSVP_EVENT_CANCELLED_MESSAGE, needsReconfirm } from "@/lib/rsvp-deadline";
 import { FullInvitation } from "@/components/invite/FullInvitation";
 import { getEventThemeIdBySlug } from "@/lib/couple/event-theme-server";
 import { invitationPaletteFor } from "@/lib/couple/event-theme";
 
 // One read per request, shared by the metadata and the page.
 const loadInvitation = cache(getInvitationBySlug);
+// 0180: the venue's deadline, the event's state and a moved date. If it can't
+// be read the form stays as it was (the server still checks).
+const loadRsvpState = cache((slug: string) => getInvitationRsvpState(slug).catch(() => null));
 
 const MK_MONTHS = ["јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"];
 
@@ -27,6 +30,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const invitation = await loadInvitation(slug);
   if (!invitation) return { title: "Покана", robots };
+  if ((await loadRsvpState(slug))?.phase === "cancelled") {
+    const title = `Настанот е откажан: ${invitation.couple_names}`;
+    return { title, description: RSVP_EVENT_CANCELLED_MESSAGE, robots, openGraph: { title, description: RSVP_EVENT_CANCELLED_MESSAGE, type: "website", locale: "mk_MK" } };
+  }
   const [year, month, day] = invitation.event_date.split("-").map(Number);
   const when = `${day} ${MK_MONTHS[month - 1]} ${year}${invitation.start_time ? ` во ${invitation.start_time.slice(0, 5)}` : ""}`;
   const title = `Покана — ${invitation.couple_names}`;
@@ -68,9 +75,7 @@ export default async function PublicInvitationPage({
     // 0151: after the RSVP the guest can send the couple a greeting. If the
     // package can't be read, the invitation still works, just without it.
     getInvitationGreetingState(slug, invitee ? guestToken : undefined).catch(() => null),
-    // 0180: the venue's deadline, the event's state and a moved date. If it
-    // can't be read the form stays as it was (the server still checks).
-    getInvitationRsvpState(slug).catch(() => null),
+    loadRsvpState(slug),
     // After a yes the guest sees a QR to the photo album (only if the package has one).
     getInvitationAlbumPath(slug).catch(() => null),
     // The couple's colour for the event (used below). If it can't be read the

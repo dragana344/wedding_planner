@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { eventEmailRecipients } from "@/lib/couple/reminder-heads-up";
 import { addDaysToIso, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { recordAudit } from "@/lib/audit";
@@ -18,8 +19,11 @@ import { retentionDays } from "@/lib/media/limits";
 
 const NOTICE_DAYS = 5;
 
+/** What will be deleted: a shared album (with its greetings), or the greetings of an event that never had one. */
+export type RetainedMedia = "album" | "greetings";
+
 /** Resolves `false` when the warning could not be sent at all (no email configured). */
-export type RetentionNotify = (to: string, coupleNames: string, deleteOn: string) => Promise<void | boolean>;
+export type RetentionNotify = (to: string, coupleNames: string, deleteOn: string, media: RetainedMedia) => Promise<void | boolean>;
 
 
 /** "2019-03-04" → "04.03.2019" */
@@ -45,8 +49,20 @@ export const planRetentionDays: RetentionDaysFor = async (eventId, venueId) => {
   return retentionDays(row ? { enabled: row.enabled, limit: row.limit_value } : undefined);
 };
 
-const emailNotify: RetentionNotify = async (to, coupleNames, deleteOn) => {
+const emailNotify: RetentionNotify = async (to, coupleNames, deleteOn, media) => {
   if (!emailConfigured()) return false;
+  if (media === "greetings") {
+    await sendEmail({
+      to,
+      subject: `Честитките од вашите гости ќе бидат избришани на ${deleteOn}`,
+      text:
+        `Почитувани ${coupleNames},\n\n` +
+        `Честитките што ви ги испратија гостите ќе бидат трајно избришани на ${deleteOn}.\n` +
+        `Зачувајте ги пред тоа: најавете се во вашиот панел и отворете „Честитки“.\n\n` +
+        `Каде си?`,
+    });
+    return;
+  }
   await sendEmail({
     to,
     subject: `Фотографиите од вашиот албум ќе бидат избришани на ${deleteOn}`,
@@ -61,13 +77,91 @@ const emailNotify: RetentionNotify = async (to, coupleNames, deleteOn) => {
 type AlbumRow = {
   event_id: string;
   retention_notice_sent_at: string | null;
-  events: { event_date: string; contact_email: string | null; couple_names: string; venue_id: string } | null;
+  events: { event_date: string; couple_names: string; venue_id: string } | null;
 };
+
+/** One event whose media the sweep looks at. */
+type Candidate = { eventId: string; eventDate: string; coupleNames: string; venueId: string; noticeSentAt: string | null; media: RetainedMedia };
 
 const PAGE = 500;
 
 /**
- * One pass over the albums whose deletion date is near or past. The couple is
+ * Stamps the media as warned, right after the warning went out. The warning
+ * always goes first (nothing is ever purged unwarned), so a stamp write that
+ * fails would send the same warning again on the next run: a failed write is
+ * tried again, three times in all, a moment apart.
+ */
+export async function stampRetentionNotice(
+  client: SupabaseClient,
+  eventId: string,
+  now: Date,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  media: RetainedMedia = "album",
+): Promise<void> {
+  const table = media === "album" ? "event_albums" : "event_greetings";
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await client.from(table).update({ retention_notice_sent_at: now.toISOString() }).eq("event_id", eventId);
+    if (!error) return;
+    if (attempt >= 3) throw error;
+    await wait(500 * attempt);
+  }
+}
+
+const FIRST_ID = "00000000-0000-0000-0000-000000000000";
+
+/** Every event up to `latestEventDate` with an album, then every one with greetings but no album, page by page. */
+async function* retentionCandidates(client: SupabaseClient, latestEventDate: string): AsyncGenerator<Candidate> {
+  for (let cursor = FIRST_ID; ; ) {
+    const { data, error } = await client
+      .from("event_albums")
+      .select("event_id, retention_notice_sent_at, events!inner(event_date, couple_names, venue_id)")
+      .lte("events.event_date", latestEventDate)
+      .gt("event_id", cursor)
+      .order("event_id")
+      .limit(PAGE);
+    if (error) throw error;
+    const albums = (data ?? []) as unknown as AlbumRow[];
+    for (const { event_id: eventId, retention_notice_sent_at: noticeSentAt, events: event } of albums) {
+      if (event) yield { eventId, eventDate: event.event_date, coupleNames: event.couple_names, venueId: event.venue_id, noticeSentAt, media: "album" };
+    }
+    if (albums.length < PAGE) break;
+    cursor = albums[albums.length - 1].event_id;
+  }
+  for (let cursor = FIRST_ID; ; ) {
+    const { data, error } = await client.rpc("greetings_without_album", { p_latest_date: latestEventDate, p_after: cursor, p_limit: PAGE });
+    if (error) throw error;
+    const rows = (data ?? []) as { event_id: string; event_date: string; couple_names: string; venue_id: string; notice_sent_at: string | null }[];
+    for (const r of rows) {
+      yield { eventId: r.event_id, eventDate: r.event_date, coupleNames: r.couple_names, venueId: r.venue_id, noticeSentAt: r.notice_sent_at, media: "greetings" };
+    }
+    if (rows.length < PAGE) break;
+    cursor = rows[rows.length - 1].event_id;
+  }
+}
+
+/**
+ * Warns the couple and the organizers with full access; true when at least
+ * one warning really went out. Throws when every attempt failed, so the next
+ * run tries again.
+ */
+async function warnOfDeletion(client: SupabaseClient, notify: RetentionNotify, event: Candidate, deleteOn: string): Promise<boolean> {
+  let warned = false;
+  let failure: unknown = null;
+  for (const to of await eventEmailRecipients(client, event.eventId)) {
+    try {
+      if ((await notify(to, event.coupleNames, deleteOn, event.media)) !== false) warned = true;
+    } catch (err) {
+      failure = err;
+      log("error", "media_retention_email_failed", { event_id: event.eventId, ...errorFields(err) });
+    }
+  }
+  if (!warned && failure) throw failure;
+  return warned;
+}
+
+/**
+ * One pass over the albums (and the greetings of events without one) whose
+ * deletion date is near or past. The couple is
  * always warned first, and the media go no earlier than NOTICE_DAYS after the
  * warning — so switching retention on (or shortening it, e.g. a package
  * change) never deletes an album without notice. A purged album's row goes
@@ -78,26 +172,6 @@ const PAGE = 500;
  * (null = skip the run). Without `days`, the run is skipped unless `enabled`
  * (default: MEDIA_RETENTION_ENABLED) is true.
  */
-/**
- * Stamps the album as warned, right after the warning went out. The warning
- * always goes first (an album is never purged unwarned), so a stamp write
- * that fails would send the same warning again on the next run: a failed
- * write is tried again, three times in all, a moment apart.
- */
-export async function stampRetentionNotice(
-  client: SupabaseClient,
-  eventId: string,
-  now: Date,
-  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-): Promise<void> {
-  for (let attempt = 1; ; attempt++) {
-    const { error } = await client.from("event_albums").update({ retention_notice_sent_at: now.toISOString() }).eq("event_id", eventId);
-    if (!error) return;
-    if (attempt >= 3) throw error;
-    await wait(500 * attempt);
-  }
-}
-
 export async function runMediaRetention(
   opts: { days?: number | null; daysFor?: RetentionDaysFor; enabled?: boolean; now?: Date; notify?: RetentionNotify } = {},
 ): Promise<{ skipped: true } | { noticed: number; purgedEvents: number; kept: number }> {
@@ -119,76 +193,57 @@ export async function runMediaRetention(
   let unwarned = 0;
   let purgedEvents = 0;
   let kept = 0;
-  let cursor = "00000000-0000-0000-0000-000000000000";
 
-  for (;;) {
-    const { data, error } = await client
-      .from("event_albums")
-      .select("event_id, retention_notice_sent_at, events!inner(event_date, contact_email, couple_names, venue_id)")
-      .lte("events.event_date", latestEventDate)
-      .gt("event_id", cursor)
-      .order("event_id")
-      .limit(PAGE);
-    if (error) throw error;
-    const albums = (data ?? []) as unknown as AlbumRow[];
-
-    for (const album of albums) {
-      const event = album.events;
-      if (!event) continue;
-      try {
-        const days = fixedDays ?? (await daysFor(album.event_id, event.venue_id));
-        if (days === null) {
-          kept += 1; // never purged under this package (logged once per run below)
-          continue;
-        }
-        const deleteOn = addDaysToIso(event.event_date, days);
-        if (deleteOn > addDaysToIso(today, NOTICE_DAYS)) continue;
-
-        if (!album.retention_notice_sent_at) {
-          const { data: usage } = await client.rpc("event_media_usage", { p_event_id: album.event_id });
-          const row = (usage as { photo_count: number; greeting_count: number }[] | null)?.[0];
-          if (!row || row.photo_count + row.greeting_count === 0) continue;
-          const promised = deleteOn > addDaysToIso(today, NOTICE_DAYS) ? deleteOn : addDaysToIso(today, NOTICE_DAYS);
-          // The couple is always warned first: with no address to write to,
-          // or no way to send, the notice is not stamped and the album stays
-          // until a warning can really go out.
-          const warned = event.contact_email ? (await notify(event.contact_email, event.couple_names, shownDate(promised))) !== false : false;
-          if (!warned) {
-            unwarned += 1;
-            continue;
-          }
-          await stampRetentionNotice(client, album.event_id, now);
-          noticed += 1;
-          continue;
-        }
-
-        const noticeDay = todayIn(VENUE_TIME_ZONE, new Date(album.retention_notice_sent_at));
-        const earliest = addDaysToIso(noticeDay, NOTICE_DAYS);
-        if (today < deleteOn || today < earliest) continue;
-
-        const photos = await client.from("event_photos").delete({ count: "exact" }).eq("event_id", album.event_id);
-        if (photos.error) throw photos.error;
-        const greetings = await client.from("event_greetings").delete({ count: "exact" }).eq("event_id", album.event_id);
-        if (greetings.error) throw greetings.error;
-        const closed = await client.from("event_albums").delete().eq("event_id", album.event_id);
-        if (closed.error) throw closed.error;
-        purgedEvents += 1;
-        await recordAudit({
-          action: "event_media_purged",
-          actorType: "system",
-          venueId: event.venue_id,
-          eventId: album.event_id,
-          targetId: album.event_id,
-          details: { photos: photos.count ?? 0, greetings: greetings.count ?? 0 },
-        });
-      } catch (err) {
-        // One album's failure (e.g. the email provider) must not hold up the rest; retried next run.
-        log("error", "media_retention_failed", { event_id: album.event_id, ...errorFields(err) });
+  for await (const event of retentionCandidates(client, latestEventDate)) {
+    const { eventId } = event;
+    try {
+      const days = fixedDays ?? (await daysFor(eventId, event.venueId));
+      if (days === null) {
+        kept += 1; // never purged under this package (logged once per run below)
+        continue;
       }
-    }
+      const deleteOn = addDaysToIso(event.eventDate, days);
+      const soonest = addDaysToIso(today, NOTICE_DAYS);
+      if (deleteOn > soonest) continue;
 
-    if (albums.length < PAGE) break;
-    cursor = albums[albums.length - 1].event_id;
+      if (!event.noticeSentAt) {
+        const { data: usage } = await client.rpc("event_media_usage", { p_event_id: eventId });
+        const row = (usage as { photo_count: number; greeting_count: number }[] | null)?.[0];
+        if (!row || row.photo_count + row.greeting_count === 0) continue;
+        // The couple is always warned first: with no address to write to, or
+        // no way to send, the notice is not stamped and the media stay until a
+        // warning can really go out.
+        if (!(await warnOfDeletion(client, notify, event, shownDate(soonest)))) {
+          unwarned += 1;
+          continue;
+        }
+        await stampRetentionNotice(client, eventId, now, undefined, event.media);
+        noticed += 1;
+        continue;
+      }
+
+      const noticeDay = todayIn(VENUE_TIME_ZONE, new Date(event.noticeSentAt));
+      if (today < deleteOn || today < addDaysToIso(noticeDay, NOTICE_DAYS)) continue;
+
+      const photos = await client.from("event_photos").delete({ count: "exact" }).eq("event_id", eventId);
+      if (photos.error) throw photos.error;
+      const greetings = await client.from("event_greetings").delete({ count: "exact" }).eq("event_id", eventId);
+      if (greetings.error) throw greetings.error;
+      const closed = await client.from("event_albums").delete().eq("event_id", eventId);
+      if (closed.error) throw closed.error;
+      purgedEvents += 1;
+      await recordAudit({
+        action: "event_media_purged",
+        actorType: "system",
+        venueId: event.venueId,
+        eventId,
+        targetId: eventId,
+        details: { photos: photos.count ?? 0, greetings: greetings.count ?? 0 },
+      });
+    } catch (err) {
+      // One event's failure (e.g. the email provider) must not hold up the rest; retried next run.
+      log("error", "media_retention_failed", { event_id: eventId, ...errorFields(err) });
+    }
   }
 
   if (purgedEvents > 0) await drainStorageCleanupQueue().catch(() => {}); // the daily cron retries

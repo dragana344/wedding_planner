@@ -1,13 +1,14 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { emailConfigured, sendEmail } from "@/lib/email";
-import { log } from "@/lib/log";
+import { errorFields, log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { skopjeLocalToIso } from "@/lib/skopje-time";
 import { selectAllPages } from "@/lib/list-bound";
 import { reminderFingerprint } from "@/lib/couple/reminder-fingerprint";
+import { getRsvpWindow } from "@/lib/couple/rsvp-window";
 
 // A10: one reminder email per event to guests who said yes or "later".
 // Default: 15 days before at 10:00 Skopje (0062 default_reminder_at); the
@@ -291,30 +292,43 @@ export async function confirmReminder(eventId: string, now: Date = new Date()): 
  * that dies half way never emails anyone twice. Without email configured it
  * does nothing, so reminders go out once it is. An event whose package lacks
  * `reminders` is skipped without being claimed or marked sent, so it goes
- * out on a later run if the feature is switched on in time.
+ * out on a later run if the feature is switched on in time. One event's
+ * failure is logged and marked (`error`) and the rest still go out; a claim it
+ * leaves behind is taken over by a later run.
  */
-export async function runDueReminders(now: Date, origin: string): Promise<{ eventId: string; sent: number; failed: number }[]> {
+export async function runDueReminders(now: Date, origin: string): Promise<ReminderRun[]> {
   if (!emailConfigured()) return [];
   const client = createServiceRoleClient();
   const { data: due, error } = await client.rpc("due_event_reminders", { p_now: now.toISOString() });
   if (error) throw error;
 
-  const results: { eventId: string; sent: number; failed: number }[] = [];
+  const results: ReminderRun[] = [];
   for (const { event_id: eventId } of due as { event_id: string }[]) {
-    if (!(await eventHasFeature(eventId, "reminders"))) continue;
-    const { data: claimed, error: claimError } = await client.rpc("claim_event_reminder", { p_event_id: eventId, p_now: now.toISOString() });
-    if (claimError) throw claimError;
-    if (!claimed) continue;
-    results.push({ eventId, ...(await sendEventReminder(eventId, now, origin)) });
+    try {
+      if (!(await eventHasFeature(eventId, "reminders"))) continue;
+      // The claim checks again that the reminder is still due (0238): the couple may have moved it meanwhile.
+      const { data: claimed, error: claimError } = await client.rpc("claim_event_reminder", { p_event_id: eventId, p_now: now.toISOString() });
+      if (claimError) throw claimError;
+      if (!claimed) continue;
+      results.push({ eventId, ...(await sendEventReminder(eventId, now, origin)) });
+    } catch (err) {
+      log("error", "event_reminder_failed", { event_id: eventId, ...errorFields(err) });
+      results.push({ eventId, sent: 0, failed: 0, error: true });
+    }
   }
   return results;
 }
+
+/** One event's reminder in a cron run; `error`: it stopped before it could finish. */
+export type ReminderRun = { eventId: string; sent: number; failed: number; error?: true };
 
 async function sendEventReminder(eventId: string, now: Date, origin: string): Promise<{ sent: number; failed: number }> {
   const client = createServiceRoleClient();
   const content = await loadReminderContent(client, eventId);
   if (!content) throw new Error("Настанот не постои.");
   const { event, venueName, slug, menuCount, fingerprint } = content;
+  // Past the venue's deadline the form is closed: no link that asks for an answer.
+  const closed = (await getRsvpWindow(eventId, now)).phase !== "open";
 
   // Guests to remind: not yet reminded, or reminded a version that differs from
   // this one (0223; a guest reminded before the fingerprint existed has none and
@@ -345,7 +359,8 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
       venueName,
       eventType: event.event_type,
       menuCount,
-      link: slug ? personalInviteUrl(origin, slug, guest.invite_token) : origin,
+      link: slug ? personalInviteUrl(origin, slug, guest.invite_token) : null,
+      closed,
     });
     try {
       await sendEmail({ to: guest.email!, subject: `Потсетник: ${event.couple_names}`, text, replyTo: event.contact_email ?? undefined });

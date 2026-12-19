@@ -3,6 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { MEDIA_BUCKET } from "@/lib/media/storage";
 import { programFor } from "@/lib/couple/invitation-program";
 import { getInviteeByToken } from "@/lib/couple/rsvp";
+import { isEventCancelled } from "@/lib/couple/rsvp-window";
 
 // D4/D2: a guest sees an agenda item's photo only if they see the item itself
 // (same rule as the programme: a personal link with an 'all_day' guest sees
@@ -13,7 +14,7 @@ const VIEW_SECONDS = 60;
 
 /**
  * A 60-second link to the photo, or null for everything that must look like
- * "there is none": unknown invitation, an item of another event, no photo,
+ * "there is none": unknown invitation, a cancelled event, an item of another event, no photo,
  * or an item this viewer may not see.
  */
 export async function inviteAgendaPhotoUrl(slug: string, itemId: string, guestToken: string | null): Promise<string | null> {
@@ -29,7 +30,7 @@ export async function inviteAgendaPhotoUrl(slug: string, itemId: string, guestTo
     .eq("event_id", invitation.event_id)
     .maybeSingle();
   if (itemError) throw itemError;
-  if (!item?.photo_path) return null;
+  if (!item?.photo_path || (await isEventCancelled(invitation.event_id))) return null;
 
   // Like the page: an unknown or foreign token is just the shared link; an unknown attendance sees less.
   const invitee = guestToken ? await getInviteeByToken(slug, guestToken) : null;

@@ -64,7 +64,7 @@ function PendingAnswer({
   const strong = answer.suggestions.filter((s) =>
     isStrongSuggestion(answer.fullName, answer.phone, guests.find((g) => g.id === s.id) ?? { full_name: s.fullName, phone: null }),
   );
-  const guestId = picked ?? (strong.length === 1 ? strong[0].id : "");
+  const guestId = picked ?? answer.guestId ?? (strong.length === 1 ? strong[0].id : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 0184: the chosen guest already has a newer answer — the couple decides.
@@ -147,6 +147,7 @@ function PendingAnswer({
           <button type="button" className="btn btn-gold" disabled={busy || !guestId} onClick={() => void resolve({ action: "guest", guest_id: guestId })}>
             Потврди
           </button>
+          {answer.guestId ? null : (
           <button type="button" className="btn btn-ghost" disabled={busy}
             onClick={() => {
               // A guest by this name is already listed: a second one would be counted twice.
@@ -159,6 +160,7 @@ function PendingAnswer({
           >
             Нов гостин
           </button>
+          )}
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void resolve({ action: "ignore" })}>
             Игнорирај
           </button>

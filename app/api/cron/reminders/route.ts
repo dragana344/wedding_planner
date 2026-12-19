@@ -36,10 +36,12 @@ export async function GET(request: NextRequest) {
       events: results.length,
       sent: results.reduce((n, r) => n + r.sent, 0),
       failed: results.reduce((n, r) => n + r.failed, 0),
+      errors: results.filter((r) => r.error).length,
       headsUps,
     };
     log("info", "reminders_sent", summary);
-    return NextResponse.json(summary);
+    // Some event stopped half way (logged): the run counts as failed, so it is noticed.
+    return NextResponse.json(summary, { status: summary.errors > 0 ? 500 : 200 });
   } catch (err) {
     log("error", "reminders_failed", errorFields(err));
     return NextResponse.json({ error: "Reminders failed" }, { status: 500 });

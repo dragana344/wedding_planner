@@ -14,7 +14,7 @@ import { RsvpForm } from "./RsvpForm";
 import { InvitationPhoto } from "./InvitationPhoto";
 import { AlbumQr } from "./AlbumQr";
 import type { Invitee } from "@/lib/couple/rsvp";
-import type { InvitationPhase } from "@/lib/rsvp-deadline";
+import { RSVP_EVENT_CANCELLED_MESSAGE, type InvitationPhase } from "@/lib/rsvp-deadline";
 import type { InvitationGreetingState } from "@/lib/couple/invite-greetings";
 import { CountdownTimer, DayBanner, formatMkDate, formatMkWeekday } from "./countdown";
 import { SeatFinder, SeatDisplay, type SeatView } from "./SeatFinder";
@@ -235,7 +235,7 @@ function Section({ id, title, theme, children }: { id: string; title: string; th
 
 export function FullInvitation({
   slug,
-  invitation,
+  invitation: full,
   photoUrl,
   invitee = null,
   guestToken,
@@ -270,6 +270,8 @@ export function FullInvitation({
   // a change made in the form below without a reload.
   const [answer, setAnswer] = useState(invitee?.rsvpStatus ?? null);
   const cancelled = rsvp?.phase === "cancelled";
+  // A cancelled event has nothing left to invite to: no programme, menu or message.
+  const invitation = cancelled ? { ...full, agenda: [], menus: [], message: null } : full;
   const theme = resolveTheme(invitation.template_id, invitation.font_id, invitation.palette_id);
   const unit = preview ? "cqw" : "vw";
   const target = new Date(`${invitation.event_date}T${invitation.start_time ?? "00:00:00"}`);
@@ -318,7 +320,15 @@ export function FullInvitation({
       {theme.watercolorWash ? <WatercolorWash color={theme.textColor} /> : null}
 
       <div id="pokana" style={{ width: "100%", maxWidth: 480, textAlign: "center", position: "relative", zIndex: 1 }}>
-        {personal ? (
+        {cancelled ? (
+          <p
+            role="status"
+            style={{ background: theme.cardBg, color: theme.rsvpAccent, border: `1.5px solid ${theme.rsvpAccent}`, borderRadius: 14, padding: "14px 16px", margin: "0 0 24px", fontSize: 22, fontWeight: 600 }}
+          >
+            {RSVP_EVENT_CANCELLED_MESSAGE}
+          </p>
+        ) : null}
+        {personal && !cancelled ? (
           // A15: the guest's own page, one scroll with a way to jump to each part.
           <nav
             aria-label="Делови од поканата"
@@ -373,11 +383,11 @@ export function FullInvitation({
         {invitee ? (
           <div style={{ margin: "0 0 14px" }}>
             <h1 style={{ color: theme.textColor, fontSize: 21, fontWeight: 500, margin: 0 }}>{invitee.fullName}</h1>
-            <p style={{ color: theme.mutedColor, fontSize: 16, margin: "2px 0 0" }}>со радост Ве покануваме</p>
+            {cancelled ? null : <p style={{ color: theme.mutedColor, fontSize: 16, margin: "2px 0 0" }}>со радост Ве покануваме</p>}
           </div>
         ) : null}
 
-        <p style={{ color: theme.mutedColor, fontSize: 16, fontStyle: "italic", margin: 0 }}>{theme.eyebrow}</p>
+        {cancelled ? null : <p style={{ color: theme.mutedColor, fontSize: 16, fontStyle: "italic", margin: 0 }}>{theme.eyebrow}</p>}
 
         <p
           className={theme.displayFontClass}
@@ -418,8 +428,12 @@ export function FullInvitation({
           </div>
         ) : null}
 
-        <DayBanner eventDate={invitation.event_date} color={theme.textColor} fontFamily={theme.numeralFont} />
-        <CountdownTimer target={target} color={theme.textColor} fontFamily={theme.numeralFont} unit={unit} />
+        {cancelled ? null : (
+          <>
+            <DayBanner eventDate={invitation.event_date} color={theme.textColor} fontFamily={theme.numeralFont} />
+            <CountdownTimer target={target} color={theme.textColor} fontFamily={theme.numeralFont} unit={unit} />
+          </>
+        )}
 
         {personal && mySeat && seating ? (
           <Section id="moja-masa" title="Мојата маса" theme={theme}>
@@ -514,6 +528,9 @@ export function FullInvitation({
           </section>
         ) : null}
 
+        {cancelled ? (
+          <div style={{ height: 40 }} />
+        ) : (
         <div
           id="potvrda"
           style={{
@@ -544,6 +561,7 @@ export function FullInvitation({
             onSaved={setAnswer}
           />
         </div>
+        )}
 
         {albumPath && answer === "confirmed" && !cancelled ? (
           <AlbumQr albumPath={albumPath} color={theme.rsvpAccent} mutedColor={theme.rsvpAccent} lineColor={theme.lineColor} cardBg={theme.cardBg} />

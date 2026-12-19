@@ -41,6 +41,22 @@ export function overInvited(status: string, partySize: number | null, invitedPar
   return Math.max(0, partySize - invitedPartySize);
 }
 
+/** The most people a guest's own yes may bring without the couple looking at it, when no number was set. */
+export const UNSET_PARTY_LIMIT = 10;
+
+/**
+ * Whether a guest's yes brings more people than the couple knows of: above
+ * the invited number (or UNSET_PARTY_LIMIT when none was set) and above what
+ * already stands on the guest, which the couple entered or accepted.
+ */
+export function exceedsInvited(
+  answer: { status: string; partySize: number | null },
+  guest: { invited_party_size: number | null; party_size: number },
+): boolean {
+  if (answer.status !== "confirmed" || answer.partySize === null) return false;
+  return answer.partySize > Math.max(guest.invited_party_size ?? UNSET_PARTY_LIMIT, guest.party_size);
+}
+
 /** "+2 над поканетите", or "" when not over. */
 export function overInvitedLabel(over: number): string {
   return over > 0 ? `+${over} над поканетите` : "";
@@ -93,10 +109,15 @@ export type AnswerSource = "personal" | "shared" | "couple";
 export type AnswerMatch = "personal" | "exact" | "remembered" | "phone" | "new" | "review" | "couple";
 /** 'linked' (0184): tied to a guest who had a newer answer, without changing them ("Само поврзи"). */
 export type ReviewState = "none" | "pending" | "applied" | "ignored" | "linked";
-/** Why a pending answer waits besides an unsure match (0180). Only older rows have it: the shared link no longer adds guests. */
-export type ReviewReason = "guest_limit";
+/**
+ * Why a pending answer waits besides an unsure match. 'guest_limit' (0180):
+ * only older rows, the shared link no longer adds guests. 'over_invited'
+ * (0238): a yes for more people than were invited.
+ */
+export type ReviewReason = "guest_limit" | "over_invited";
 export const REVIEW_REASON_LABELS: Record<ReviewReason, string> = {
   guest_limit: "Лимитот на гости е достигнат — гостинот не можеше да се додаде.",
+  over_invited: "Пријавени се повеќе лица отколку што сте поканиле. Бројот влегува во списокот дури кога ќе го потврдите.",
 };
 
 /** One answer in the couple's "Одговори" inbox (newest first). */
@@ -121,7 +142,7 @@ export type InboxAnswer = {
   reviewState: ReviewState;
   /** Why it waits besides an unsure match (0180): the guest limit was reached. */
   reviewReason?: ReviewReason | null;
-  /** The guest it was applied to, with their name now (null while pending, ignored, or the guest was deleted). */
+  /** The guest it was applied to, or (pending, over the invited number) the one it waits for, with their name now; else null. */
   guestId: string | null;
   guestName: string | null;
   invitedPartySize: number | null;

@@ -260,8 +260,11 @@ describe("staff name on every staff action (reservations)", () => {
   });
 
   it("Известувања filters by one person, manager or staff, and lists both names", async () => {
-    const people = await listAuditPeople(admin, venueId);
+    const people = await listAuditPeople(venueId, { managerNames: true });
     expect(people).toEqual(expect.arrayContaining(["Менаџерка Ева", "Марко", "Сара", "Ива"]));
+    const typed = await listAuditPeople(venueId, { managerNames: false });
+    expect(typed).toEqual(expect.arrayContaining(["Марко", "Сара", "Ива"]));
+    expect(typed).not.toContain("Менаџерка Ева");
 
     const marko = await listVenueNotifications(admin, venueId, 50, undefined, undefined, "Марко");
     expect(marko.length).toBeGreaterThan(0);

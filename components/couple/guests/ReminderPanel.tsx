@@ -110,6 +110,7 @@ export function ReminderPanel({
         eventType: share.eventType,
         menuCount: share.menuCount,
         link: guestLink(share, origin, g),
+        closed: share.answersClosed,
       }),
     );
     return (

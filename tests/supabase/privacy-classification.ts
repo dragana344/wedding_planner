@@ -109,6 +109,8 @@ export const COLUMN_CLASSIFICATION: Record<string, Record<string, ColumnClass>> 
     id: N, event_id: N, guest_id: N, first_name: P, last_name: P, message: P, video_path: P, video_bytes: N, hidden_at: N, created_at: N,
     // 0180: the pending answer a greeting was sent with (a link, like guest_id).
     rsvp_answer_id: N,
+    // 0238: when the couple was warned that it will be deleted (like event_albums).
+    retention_notice_sent_at: N,
   },
   event_invitations: { event_id: N, template_id: N, font_id: N, palette_id: N, message: P, photo_path: P, public_slug: S, created_at: N, updated_at: N },
   event_layout_elements: {

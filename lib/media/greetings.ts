@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { QUOTA_FULL_ERROR, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
 import { acceptVideo } from "@/lib/media/videos";
 import { MEDIA_BUCKET, removeObject } from "@/lib/media/storage";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
@@ -48,25 +49,23 @@ export async function createGreeting(
   if (!message) throw new Error(MESSAGE_REQUIRED_ERROR);
 
   const video = input.videoPath ? await acceptVideo(eventId, input.videoPath) : null;
-  const { data, error } = await createServiceRoleClient()
-    .from("event_greetings")
-    .insert({
-      event_id: eventId,
-      guest_id: input.guestId ?? null,
-      rsvp_answer_id: input.rsvpAnswerId ?? null,
-      first_name: firstName,
-      last_name: lastName,
-      message,
-      video_path: video?.path ?? null,
-      video_bytes: video?.bytes ?? null,
-    })
-    .select("id")
-    .single();
+  // The video's space is checked again as the row goes in (0238), like the album's files.
+  const { data, error } = await createServiceRoleClient().rpc("add_event_greeting", {
+    p_event_id: eventId,
+    p_guest_id: input.guestId ?? null,
+    p_rsvp_answer_id: input.rsvpAnswerId ?? null,
+    p_first_name: firstName,
+    p_last_name: lastName,
+    p_message: message,
+    p_video_path: video?.path ?? null,
+    p_video_bytes: video?.bytes ?? null,
+    p_limit: video ? await getStorageLimitBytes(eventId) : null,
+  });
   if (error) {
     if (video) await removeObject(video.path);
-    throw error;
+    throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }
-  return { id: data.id };
+  return { id: data as string };
 }
 
 /** The couple's greetings, newest first, with signed video links valid for an hour. */

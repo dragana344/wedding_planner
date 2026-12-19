@@ -483,3 +483,48 @@ describe("RsvpForm 0180: deadline, invitation states, a moved date, a new menu",
     expect(await screen.findByText("Одговорот не можеше да се зачува. Ве молиме јавете се на младенците.")).toBeInTheDocument();
   });
 });
+
+describe("RsvpForm: 'Одговори за друго лице' (T1.4)", () => {
+  const menus = [{ id: "m1", name: "Месо" }, { id: "m2", name: "Посно" }];
+
+  it("starts the next person from an empty form, on this device too", async () => {
+    window.localStorage.clear();
+    mockFetch(true, { ok: true, remember: "token-a" });
+    const onSaved = vi.fn();
+    render(<RsvpForm slug="abc123" accentColor="#C9992F" menus={menus} onSaved={onSaved} />);
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Ана Петрова" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    fireEvent.change(screen.getByLabelText(/Број на лица/), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/од кои деца/), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/без оброк/i), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(/Месо/), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Испрати одговор" }));
+    const next = await screen.findByRole("button", { name: "Одговори за друго лице" });
+    expect(window.localStorage.getItem("rsvp-remember:abc123")).toContain("token-a");
+
+    fireEvent.click(next);
+    expect(onSaved.mock.calls).toEqual([["confirmed"], [null]]);
+    expect(window.localStorage.getItem("rsvp-remember:abc123")).toBeNull();
+    expect(screen.getByLabelText("Име и презиме")).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    fireEvent.change(screen.getByLabelText(/Број на лица/), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/од кои деца/), { target: { value: "1" } });
+    expect(screen.getByLabelText(/без оброк/i)).toHaveValue(0);
+  });
+
+  it("tells a personal-link guest that more people than invited wait for the hosts", async () => {
+    mockFetch(true, { ok: true, review: true });
+    render(
+      <RsvpForm
+        slug="abc123"
+        accentColor="#C9992F"
+        guestToken={"t".repeat(24)}
+        invitee={{ fullName: "Васил", rsvpStatus: "invited", partySize: 2, childrenCount: 0, menuCounts: {}, allergies: null, rsvpComment: null }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+    fireEvent.change(screen.getByLabelText(/Број на лица/), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Испрати одговор" }));
+    expect(await screen.findByText(/бројот чека потврда од домаќините/)).toBeInTheDocument();
+  });
+});
