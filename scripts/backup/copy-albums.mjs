@@ -9,6 +9,9 @@
 // Needs R2_ENDPOINT, R2_MEDIA_BUCKET with R2_MEDIA_READ_KEY_ID and
 // R2_MEDIA_READ_SECRET (a read-only token, so this job cannot harm the
 // originals), and R2_BUCKET with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+// An EU-jurisdiction bucket answers only at the address with .eu, any other
+// bucket only at the one without. The backups are in the first kind and the
+// albums in the second; R2_MEDIA_ENDPOINT overrides that for the albums.
 import { AwsClient } from "aws4fetch";
 import { createWriteStream, openAsBlob } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -29,12 +32,13 @@ const need = (name) => {
 };
 const region = process.env.AWS_DEFAULT_REGION || "auto";
 const endpoint = need("R2_ENDPOINT").replace(/\/+$/, "");
-const store = (bucket, accessKeyId, secretAccessKey) => ({
-  base: `${endpoint}/${bucket}`,
+const mediaEndpoint = (process.env.R2_MEDIA_ENDPOINT || endpoint.replace(".eu.r2.", ".r2.")).replace(/\/+$/, "");
+const store = (address, bucket, accessKeyId, secretAccessKey) => ({
+  base: `${address}/${bucket}`,
   client: new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region, retries: 3 }),
 });
-const media = store(need("R2_MEDIA_BUCKET"), need("R2_MEDIA_READ_KEY_ID"), need("R2_MEDIA_READ_SECRET"));
-const backup = store(need("R2_BUCKET"), need("AWS_ACCESS_KEY_ID"), need("AWS_SECRET_ACCESS_KEY"));
+const media = store(mediaEndpoint, need("R2_MEDIA_BUCKET"), need("R2_MEDIA_READ_KEY_ID"), need("R2_MEDIA_READ_SECRET"));
+const backup = store(endpoint, need("R2_BUCKET"), need("AWS_ACCESS_KEY_ID"), need("AWS_SECRET_ACCESS_KEY"));
 const prefix = process.env.BACKUP_ALBUM_PREFIX || "albums/"; // where the copies go; tests use another
 
 const objectUrl = (s, key) => `${s.base}/${key.split("/").map(encodeURIComponent).join("/")}`;
