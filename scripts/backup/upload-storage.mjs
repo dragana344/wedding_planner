@@ -25,12 +25,21 @@ async function* files(root) {
   }
 }
 
+const index = JSON.parse(await readFile(path.join(dir, "index.json"), "utf8"));
 let total = 0;
-for (const bucket of await readdir(dir)) {
+for (const bucket of Object.keys(index)) {
+  if (Object.keys(index[bucket]).length === 0) continue;
   const bucketDir = path.join(dir, bucket);
   for await (const file of files(bucketDir)) {
     const objectPath = path.relative(bucketDir, file).split(path.sep).join("/");
-    const { error } = await admin.storage.from(bucket).upload(objectPath, await readFile(file), { upsert: true });
+    const { type, cache } = index[bucket][objectPath] ?? {};
+    const { error } = await admin.storage.from(bucket).upload(objectPath, await readFile(file), {
+      upsert: true,
+      contentType: type,
+      // Stored as "max-age=3600"; the upload takes the number of seconds. The
+      // guests' photos are "no-cache": 0 keeps them out of the cache too.
+      cacheControl: /max-age=(\d+)/.exec(cache ?? "")?.[1] ?? "0",
+    });
     if (error) throw new Error(`${bucket}/${objectPath}: ${error.message}`);
     total += 1;
   }

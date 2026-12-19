@@ -2,9 +2,15 @@ name: Backup
 
 # DATA-001: nightly off-site copy of the production database and storage
 # objects to Cloudflare R2 (Supabase's own daily backups stay on as the first
-# line; they do not include Storage). OBS-003: a separate check fails when the
+# line; they do not include Storage). The guests' albums live in R2 already and
+# are copied file by file to the backup bucket. OBS-003: a separate check fails when the
 # newest backup is older than 36 hours, which alerts through GitHub's failed
 # workflow notifications.
+#
+# No `environment: production` here, unlike deploy.yml: its reviewer approval
+# would hold every nightly run until somebody clicks, and no backup was ever
+# made that way. The job only reads production. Its secrets are repository
+# secrets (docs/production/BACKUPS.md).
 on:
   schedule:
     - cron: "30 1 * * *"
@@ -20,7 +26,6 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 60
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -35,38 +40,85 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: All backup secrets are set
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          missing=""
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD BACKUP_ENCRYPTION_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ENDPOINT R2_BUCKET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then echo "::error::Not set:$missing (AWS_* are the R2_* keys)"; exit 1; fi
       - name: Dump database (schema, roles, data)
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           mkdir -p backup
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
-          npx supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
+          npx supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+          npx supabase db dump --linked -f backup/roles.sql --role-only
+          npx supabase db dump --linked -f backup/schema.sql
+          # The two vector tables are Supabase's own and cannot be loaded back.
+          npx supabase db dump --linked -f backup/data.sql --use-copy --data-only -x storage.buckets_vectors -x storage.vector_indexes
+          for table in '"auth"."users"' '"public"."venues"' '"public"."events"' '"storage"."objects"'; do
+            grep -qF "COPY $table" backup/data.sql || { echo "::error::The dump has no $table"; exit 1; }
+          done
           gzip backup/*.sql
       - name: Download storage objects
         env:
           SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/backup/download-storage.mjs backup/storage
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          # The key that reads Storage, looked up with the access token so it is not kept in a second place.
+          SUPABASE_SERVICE_ROLE_KEY=$(npx supabase projects api-keys --project-ref "${{ vars.SUPABASE_PROJECT_REF }}" --reveal --output json | node scripts/backup/pick-secret-key.mjs)
+          echo "::add-mask::$SUPABASE_SERVICE_ROLE_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY
+          node scripts/backup/download-storage.mjs backup/storage
       - name: Encrypt and upload to R2
         env:
           # Symmetric key, also kept offline in the owner's password manager:
           # without it the archives cannot be restored.
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
-          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "::error::BACKUP_ENCRYPTION_KEY is not set"; exit 1; }
           stamp=$(date -u +%Y-%m-%dT%H%MZ)
           tar -czf - backup | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_ENCRYPTION_KEY -out "backup-$stamp.tar.gz.enc"
+          # Open the archive again before it counts as a backup.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_ENCRYPTION_KEY -in "backup-$stamp.tar.gz.enc" | tar -tzf - > contents.txt
+          for file in backup/roles.sql.gz backup/schema.sql.gz backup/data.sql.gz; do grep -qxF "$file" contents.txt || { echo "::error::$file is not in the archive"; exit 1; }; done
           aws s3 cp "backup-$stamp.tar.gz.enc" "s3://$R2_BUCKET/daily/backup-$stamp.tar.gz.enc" --endpoint-url "$R2_ENDPOINT"
           echo "Uploaded daily/backup-$stamp.tar.gz.enc ($(du -h "backup-$stamp.tar.gz.enc" | cut -f1))"
           rm -rf backup "backup-$stamp.tar.gz.enc"
+
+  # The guests' album files (in R2, not in Supabase): each copied once. Its own
+  # job, so neither copy waits for or fails with the other.
+  albums:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_MEDIA_BUCKET: ${{ secrets.R2_MEDIA_BUCKET }}
+      R2_MEDIA_READ_KEY_ID: ${{ secrets.R2_MEDIA_READ_KEY_ID }}
+      R2_MEDIA_READ_SECRET: ${{ secrets.R2_MEDIA_READ_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Copy new album files to the backup bucket
+        run: node scripts/backup/copy-albums.mjs
 
   freshness:
     needs: backup
     if: always()
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 5
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}

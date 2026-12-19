@@ -205,10 +205,10 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 Апликацијата **не** користи R2 за слики, тие се во Supabase Storage. R2 служи само за backup (DATA-001).
 
 - [ ] 🧑 Cloudflare → R2 → Enable (бара картичка; 10 GB бесплатно)
-- [ ] 🧑 Create bucket `wedding-planner-backups`, локација **EU**, **без** public access
+- [ ] 🧑 Create bucket `kade-si-backups` (копии) и `kade-si-media` (албуми на гостите), локација **EU**, **без** public access
 - [ ] 🧑 Bucket → Settings → **Object lifecycle**: бриши објекти постари од 35 дена
 - [ ] 🧑 R2 → Manage API Tokens → Create: **Object Read & Write**, **само за овој bucket**
-- [ ] 🔒 Ќе добиеш `Access Key ID`, `Secret Access Key` и endpoint `https://<account_id>.r2.cloudflarestorage.com`. Тие одат во **GitHub Actions secrets** (чекор 7), не во Vercel
+- [ ] 🔒 Ќе добиеш `Access Key ID`, `Secret Access Key` и endpoint `https://<account_id>.eu.r2.cloudflarestorage.com` (со `.eu`, бидејќи bucket-от е во EU). Тие одат во **GitHub Actions secrets** (чекор 7), не во Vercel
 - [ ] 📤 Прати ми: account ID и името на bucket-от (не се тајни)
 
 ---
