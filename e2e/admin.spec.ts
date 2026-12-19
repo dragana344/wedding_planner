@@ -138,3 +138,30 @@ test("admin builds a plan, locks seating for a venue, then unlocks it for one ev
     await coupleContext.close();
   }
 });
+
+test("the menu, the title and the page outline change at the click, not when the server answers", async ({ page }) => {
+  const db = adminClient();
+  const admin = await createAdminAndSignIn(page);
+  try {
+    await page.waitForLoadState("networkidle");
+    // The page's own data is held back; what the menu loads ahead is not.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/admin\/plans\?.*_rsc=/, async (route) => {
+      if (!route.request().headers()["next-router-prefetch"]) await held;
+      await route.continue();
+    });
+
+    const nav = page.getByRole("navigation", { name: "Главна навигација" });
+    await nav.getByRole("link", { name: "Нивоа" }).click();
+    await expect(nav.getByRole("link", { name: "Нивоа" })).toHaveAttribute("aria-current", "page", { timeout: 1_000 });
+    await expect(page.getByRole("heading", { name: "Нивоа", level: 1 })).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByText("Се вчитува…")).toBeAttached({ timeout: 1_000 });
+
+    release();
+    await expect(page.getByRole("button", { name: "Ново ниво" })).toBeVisible();
+    await expect(page.getByText("Се вчитува…")).toHaveCount(0);
+  } finally {
+    await db.auth.admin.deleteUser(admin.userId);
+  }
+});

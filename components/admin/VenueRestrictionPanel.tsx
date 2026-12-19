@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setVenueRestriction } from "@/app/admin/(panel)/venues/actions";
 import { DEFAULT_WARNING_MESSAGE, RESTRICTION_ANCHOR, RESTRICTION_LABELS, RESTRICTION_LEVELS, type RestrictionLevel } from "@/lib/venue/restriction";
@@ -41,6 +41,12 @@ export function VenueRestrictionPanel({
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const needsReason = next === "read_only" || next === "blocked";
+
+  // The overview links here by #anchor. The page opens on its loading outline,
+  // where the anchor does not exist yet, so the form scrolls itself into view.
+  useEffect(() => {
+    if (window.location.hash === `#${RESTRICTION_ANCHOR}`) document.getElementById(RESTRICTION_ANCHOR)?.scrollIntoView();
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

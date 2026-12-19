@@ -66,7 +66,34 @@ function testClientIp(): string {
   return `10.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${1 + Math.floor(Math.random() * 253)}`;
 }
 
+/**
+ * A panel page opened by its address first shows its loading outline
+ * (components/shared/PageLoading.tsx), with the real content already in the
+ * document but hidden for up to 0.3 s. goto and reload return once the content
+ * has taken the outline's place, so a test never reads the page halfway.
+ */
+function waitForContentAfterLoad(page: Page) {
+  const settled = () => expect(page.locator('.pl, div[hidden][id^="S:"]')).toHaveCount(0);
+  const goto = page.goto.bind(page);
+  const reload = page.reload.bind(page);
+  page.goto = async (...args) => {
+    const response = await goto(...args);
+    await settled();
+    return response;
+  };
+  page.reload = async (...args) => {
+    const response = await reload(...args);
+    await settled();
+    return response;
+  };
+}
+
 export const test = base.extend<Fixtures>({
+  page: async ({ page }, provide) => {
+    waitForContentAfterLoad(page);
+    await provide(page);
+  },
+
   context: async ({ context }, provide) => {
     await context.setExtraHTTPHeaders({ "x-real-ip": testClientIp() });
     await provide(context);
@@ -91,6 +118,7 @@ export const test = base.extend<Fixtures>({
     const context = await browser.newContext({ baseURL, locale, timezoneId, extraHTTPHeaders: { "x-real-ip": testClientIp() } });
     await watchContext(context, csp.messages, csp.ignored);
     const page = await context.newPage();
+    waitForContentAfterLoad(page);
     await provide(page);
     await context.close();
   },

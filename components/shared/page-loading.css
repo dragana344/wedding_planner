@@ -1,0 +1,44 @@
+/* The outline of a page while its data is read (components/shared/PageLoading.tsx). */
+.vp .pl {
+  padding: 24px 30px 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.vp .pl-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.vp .pl-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.vp .pl-bar {
+  height: 14px;
+  border-radius: 7px;
+  background: var(--line);
+  animation: pl-pulse 1.2s ease-in-out infinite alternate;
+}
+.vp .pl-bar.pl-short {
+  width: 38%;
+}
+@keyframes pl-pulse {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
+}
+@media (max-width: 900px) {
+  .vp .pl {
+    padding: 16px;
+    gap: 14px;
+  }
+  .vp .pl-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
