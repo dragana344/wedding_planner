@@ -39,7 +39,7 @@ const ZOOM_MIN = 0.3;
 const ZOOM_MAX = 1.5;
 const ZOOM_STEP = 0.15;
 const ZOOM_BUTTON_CLASS =
-  "rounded-full border border-neutral-200 px-3 py-1.5 text-[14.5px] font-medium text-neutral-700 hover:border-lilac-dark hover:text-lilac-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700";
+  "rounded-full border border-neutral-200 px-3 py-1.5 text-[14.5px] font-medium text-neutral-700 hover:border-gold-dark hover:text-gold-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700";
 
 let nextSeq = 0;
 /** One shared, monotonically increasing sequence number per new element —

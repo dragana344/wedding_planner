@@ -4,6 +4,7 @@ import { useState } from "react";
 import { checkLogoFile, LOGO_TYPE_ERROR } from "@/lib/venue/venue-profile";
 import { removeLogo, saveVenueProfile, uploadLogo } from "@/lib/venue/settings-client";
 import { errorMessage } from "@/lib/venue/user-error";
+import { FilePicker } from "@/components/shared/FilePicker";
 
 /** Settings → venue profile (B10): address, phone, e-mail, website (0215, the last three shown to the couple on "Благодарност") and the logo used on printed plans and invitations. */
 export function VenueProfileForm({
@@ -112,7 +113,7 @@ export function VenueProfileForm({
           <label className="lab-s" htmlFor="venue-logo">
             Лого
           </label>
-          <input id="venue-logo" className="fld" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} disabled={uploading} />
+          <FilePicker id="venue-logo" buttonLabel={uploading ? "Се прикачува..." : "Избери лого"} showName={false} accept="image/png,image/jpeg,image/webp" onChange={pickLogo} disabled={uploading} />
           <p className="ev-hint">PNG, JPG или WEBP, до 5 MB. Се печати на планот на салата и на поканите.</p>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { PartnerCard, CATEGORY_LABELS } from "./PartnerCard";
 import { PartnerCarousel } from "./PartnerCarousel";
 import { PartnerDetailModal } from "./PartnerDetailModal";
-import { ChevronIcon, PinIcon, SearchIcon } from "./art";
+import { PinIcon, SearchIcon } from "./art";
 import { VENDOR_PARTNER_CATEGORIES } from "@/lib/vendor-partners/categories";
 import type { VendorPartner, VendorPartnerCategory } from "@/lib/vendor-partners/partners";
 import "./partner-directory.css";
@@ -68,7 +68,6 @@ export function PartnerDirectory({
                 </option>
               ))}
             </select>
-            <ChevronIcon className="pv-field-caret" />
           </label>
         </div>
       </div>

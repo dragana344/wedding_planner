@@ -32,8 +32,8 @@ export function InspectHeader({ venue }: { venue: InspectVenue }) {
       <div className="panel-h">
         <h2 className="panel-t">Погледни како локалот: {venue.name}</h2>
       </div>
-      <div style={{ padding: "0 20px 16px", display: "grid", gap: 6 }}>
-        <p role="note" className="pill p-info" style={{ margin: 0, justifySelf: "start" }}>
+      <div style={{ padding: "12px 20px 16px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
+        <p role="note" className="pill p-info" style={{ margin: 0, justifySelf: "start", maxWidth: "100%", whiteSpace: "normal" }}>
           Преглед само за читање — ништо не може да се промени
         </p>
         <p className="muted" style={{ margin: 0 }}>
@@ -73,13 +73,13 @@ export function InspectOverview({ overview }: { overview: InspectOverviewData })
           {tiles.map((t) => (
             <tr key={t.label}>
               <td className="tc-main">{t.label}</td>
-              <td data-label={t.label}>{t.value}</td>
+              <td>{t.value}</td>
             </tr>
           ))}
           {overview.archivedHalls > 0 ? (
             <tr>
               <td className="tc-main">Архивирани сали</td>
-              <td data-label="Архивирани сали">{overview.archivedHalls}</td>
+              <td>{overview.archivedHalls}</td>
             </tr>
           ) : null}
         </tbody>
@@ -354,7 +354,7 @@ export function InspectSettings({ settings }: { settings: InspectSettingsData })
           {rows.map(([label, value]) => (
             <tr key={label}>
               <td className="tc-main">{label}</td>
-              <td data-label={label}>{value}</td>
+              <td>{value}</td>
             </tr>
           ))}
         </tbody>

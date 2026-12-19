@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from "vitest";
 
-// perf p1 fix 1: the seven invitation families must stay exactly as they were
+// perf p1 fix 1: the invitation families must stay exactly as they are
 // (same subsets, weights, styles) but none may be preloaded, so a template only
 // fetches the faces its own text uses. The manifest check (23 -> 7 preloaded
 // files on /invite/[slug]) is done on the build; this is the cheap guard.
@@ -12,7 +12,7 @@ vi.mock("next/font/google", () => {
   };
   return {
     Cormorant_Garamond: make("Cormorant_Garamond"), Marck_Script: make("Marck_Script"), Playfair_Display: make("Playfair_Display"),
-    EB_Garamond: make("EB_Garamond"), Manrope: make("Manrope"), Amatic_SC: make("Amatic_SC"), Caveat: make("Caveat"),
+    EB_Garamond: make("EB_Garamond"), Manrope: make("Manrope"), Amatic_SC: make("Amatic_SC"),
   };
 });
 
@@ -21,7 +21,7 @@ describe("FullInvitation fonts", () => {
     await import("@/components/invite/FullInvitation");
   });
 
-  it("declares the same seven families, subsets, weights and styles as before", () => {
+  it("declares the six families it uses, with their subsets, weights and styles", () => {
     const byFamily = Object.fromEntries(calls.map((c) => [c.family, { subsets: c.options.subsets, weight: c.options.weight, style: c.options.style }]));
     const latinCyr = ["latin", "cyrillic"];
     expect(byFamily).toEqual({
@@ -31,12 +31,11 @@ describe("FullInvitation fonts", () => {
       EB_Garamond: { subsets: latinCyr, weight: ["400", "500", "600"], style: undefined },
       Manrope: { subsets: latinCyr, weight: ["400", "500", "600"], style: undefined },
       Amatic_SC: { subsets: latinCyr, weight: ["400", "700"], style: undefined },
-      Caveat: { subsets: latinCyr, weight: ["400", "500", "600"], style: undefined },
     });
   });
 
   it("preloads none of them (the browser fetches only the faces the page text uses)", () => {
-    expect(calls).toHaveLength(7);
+    expect(calls).toHaveLength(6);
     for (const c of calls) expect(c.options.preload, c.family).toBe(false);
   });
 

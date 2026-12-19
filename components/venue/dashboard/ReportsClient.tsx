@@ -251,11 +251,11 @@ export function ReportsClient({
                   {report.byMonth.map((m) => (
                     <tr key={m.month}>
                       <td>{monthLabel(m.month)}</td>
-                      <td>{m.events}</td>
-                      <td>{NUMBER.format(m.guests)}</td>
-                      <td>{money(m.contracted)}</td>
-                      <td>{money(m.paid)}</td>
-                      <td>{money(m.owed)}</td>
+                      <td data-label="Настани">{m.events}</td>
+                      <td data-label="Гости" className="is-wide">{NUMBER.format(m.guests)}</td>
+                      <td data-label="Договорено">{money(m.contracted)}</td>
+                      <td data-label="Платено">{money(m.paid)}</td>
+                      <td data-label="Останува">{money(m.owed)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -267,26 +267,28 @@ export function ReportsClient({
             <div className="panel-h">
               <h2 className="panel-t">Пополнетост по сала</h2>
             </div>
-            <table className="s3-report-table" aria-label="По сала">
-              <thead>
-                <tr>
-                  <th>Сала</th>
-                  <th>Настани</th>
-                  <th>Места</th>
-                  <th>Просечна пополнетост</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.byRoom.map((r) => (
-                  <tr key={r.roomId}>
-                    <td>{r.roomName}</td>
-                    <td>{r.events}</td>
-                    <td>{r.seatCapacity || "—"}</td>
-                    <td>{r.avgFill == null ? "—" : `${Math.round(r.avgFill * 100)}%`}</td>
+            <div style={{ overflowX: "auto" }}>
+              <table className="s3-report-table" aria-label="По сала">
+                <thead>
+                  <tr>
+                    <th>Сала</th>
+                    <th>Настани</th>
+                    <th>Места</th>
+                    <th>Просечна пополнетост</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {report.byRoom.map((r) => (
+                    <tr key={r.roomId}>
+                      <td>{r.roomName}</td>
+                      <td data-label="Настани">{r.events}</td>
+                      <td data-label="Места">{r.seatCapacity || "—"}</td>
+                      <td data-label="Пополнетост">{r.avgFill == null ? "—" : `${Math.round(r.avgFill * 100)}%`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="ev-hint" style={{ margin: "8px 20px 16px" }}>
               Настан во повеќе сали се брои во секоја, па збирот по сали не е вкупниот број настани.
             </p>

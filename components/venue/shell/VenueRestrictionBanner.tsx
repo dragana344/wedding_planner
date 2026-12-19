@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PanelNotice } from "./PanelNotice";
 import { DEFAULT_WARNING_MESSAGE, VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
 
 /** The venue's support page, where staff write to the team. */
@@ -14,27 +15,17 @@ export function VenueRestrictionBanner({ level, reason }: { level: "none" | "war
   const text = level === "warning" ? reason?.trim() || DEFAULT_WARNING_MESSAGE : VENUE_READ_ONLY_MESSAGE;
   const detail = level === "read_only" ? reason?.trim() || null : null;
   return (
-    <div
+    <PanelNotice
       role="alert"
-      className="panel s1-locked-banner"
-      style={{
-        margin: "0 0 16px",
-        padding: "12px 16px",
-        borderLeft: `4px solid ${level === "read_only" ? "var(--bad)" : "var(--gold)"}`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-        flexWrap: "wrap",
-      }}
+      tone={level === "read_only" ? "bad" : "info"}
+      action={
+        <Link className="btn btn-ghost" href={VENUE_SUPPORT_HREF}>
+          Пишете ни
+        </Link>
+      }
     >
-      <span>
-        <b>{text}</b>
-        {detail ? <span className="muted"> {detail}</span> : null}
-      </span>
-      <Link className="btn btn-ghost" href={VENUE_SUPPORT_HREF}>
-        Пишете ни
-      </Link>
-    </div>
+      <b>{text}</b>
+      {detail ? <span className="muted"> {detail}</span> : null}
+    </PanelNotice>
   );
 }

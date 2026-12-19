@@ -44,11 +44,11 @@ export function AllTablesView({
   return (
     <section className="s3-print-lists mt-6" aria-label="Сите маси">
       <div className="s3-no-print mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-display text-xl text-neutral-900">Сите маси — {roomName}</h2>
-        <button type="button" onClick={exportCsv} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-lilac-dark">
+        <h2 className="mr-auto font-display font-bold text-xl text-neutral-900">Сите маси — {roomName}</h2>
+        <button type="button" onClick={exportCsv} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark">
           Извези CSV
         </button>
-        <button type="button" onClick={printLists} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-lilac-dark">
+        <button type="button" onClick={printLists} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark">
           Печати листи
         </button>
       </div>

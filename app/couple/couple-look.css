@@ -251,21 +251,14 @@
 
 /* ---------- fields and dropdowns ---------- */
 /* One look for every input and select on the couple pages: cream card
-   corners, the page's line colour, and a gold chevron instead of the
-   browser's grey arrow. */
+   corners and the page's line colour. The arrow is the app's own
+   (app/globals.css). */
 .vp .cs-page .fld {
   border-color: var(--cs-line);
   border-radius: 12px;
 }
 .vp .cs-page select.fld {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: 36px;
   background-color: #fff;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a8822f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 14px;
 }
 .vp .cs-page select.fld:focus {
   border-color: var(--cs-gold);

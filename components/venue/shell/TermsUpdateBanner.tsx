@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PanelNotice } from "./PanelNotice";
 
 /** The in-panel page where the owner accepts a newer version of the Terms. */
 export const VENUE_TERMS_HREF = "/venue/terms";
@@ -11,11 +12,14 @@ export const VENUE_TERMS_HREF = "/venue/terms";
 export function TermsUpdateBanner({ pending, onTermsPage }: { pending: boolean | undefined; onTermsPage: boolean }) {
   if (!pending || onTermsPage) return null;
   return (
-    <div role="status" className="panel s1-locked-banner terms-banner">
-      <span>Условите за користење се ажурирани. Сопственикот треба да ги прифати.</span>
-      <Link className="btn btn-ghost" href={VENUE_TERMS_HREF}>
-        Прочитај и прифати
-      </Link>
-    </div>
+    <PanelNotice
+      action={
+        <Link className="btn btn-ghost" href={VENUE_TERMS_HREF}>
+          Прочитај и прифати
+        </Link>
+      }
+    >
+      Условите за користење се ажурирани. Сопственикот треба да ги прифати.
+    </PanelNotice>
   );
 }

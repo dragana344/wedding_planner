@@ -7,7 +7,6 @@ import {
   EB_Garamond,
   Manrope,
   Amatic_SC,
-  Caveat,
 } from "next/font/google";
 import { useState } from "react";
 import { RsvpForm } from "./RsvpForm";
@@ -28,9 +27,9 @@ import { getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation
 // names, venue names, and messages are routinely Macedonian Cyrillic, and a
 // latin-only font silently falls back to a generic system face for those
 // characters instead of erroring, which is easy to miss without checking.
-// preload: false — a template uses two or three of these seven families, but
+// preload: false — a template uses two or three of these six families, but
 // next/font cannot tell which: the preload links come from the module graph,
-// so with the default every invitation preloaded all seven (16 files). The
+// so with the default every invitation preloaded them all. The
 // @font-face rules (families, weights, styles, unicode-range subsets) are
 // unchanged; the browser now downloads only the faces the text on the page
 // actually uses.
@@ -40,7 +39,6 @@ const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], weight: ["50
 const ebGaramond = EB_Garamond({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
 const manrope = Manrope({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
 const amaticSc = Amatic_SC({ subsets: ["latin", "cyrillic"], weight: ["400", "700"], preload: false });
-const caveat = Caveat({ subsets: ["latin", "cyrillic"], weight: ["400", "500", "600"], preload: false });
 
 interface InvitationTheme {
   eyebrow: string;
@@ -132,8 +130,8 @@ const THEMES: Record<string, InvitationTheme> = {
   rustic: {
     eyebrow: "Ве покануваме со радост",
     background: "linear-gradient(180deg, #EFE2CB 0%, #E3D0AC 100%)",
-    bodyFont: caveat.style.fontFamily,
-    numeralFont: caveat.style.fontFamily,
+    bodyFont: ebGaramond.style.fontFamily,
+    numeralFont: ebGaramond.style.fontFamily,
     displayFontClass: amaticSc.className,
     displayFontSize: 68,
     displayGlyphEm: 0.36,

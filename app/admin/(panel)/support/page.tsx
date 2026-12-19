@@ -54,7 +54,7 @@ export default async function AdminTasksPage({ searchParams }: { searchParams: P
         </form>
       </div>
 
-      <section className="panel">{tasks.length === 0 ? <p className="s1-empty">{EMPTY[view]}</p> : <AdminTasksTable tasks={tasks} />}</section>
+      <section className="panel">{tasks.length === 0 ? <p className="s1-empty">{EMPTY[view]}</p> : <AdminTasksTable tasks={tasks} currentAdminId={ctx.adminUserId} />}</section>
     </div>
   );
 }

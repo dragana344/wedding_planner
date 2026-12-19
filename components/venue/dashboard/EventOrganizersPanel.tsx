@@ -188,20 +188,20 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
           <b style={{ fontSize: 13.5 }}>Додади организатор</b>
           <label className="lab-s">
             Име и презиме
-            <input className="input" required maxLength={120} {...field("full_name")} />
+            <input className="fld" required maxLength={120} {...field("full_name")} />
           </label>
           <label className="lab-s">
             Е-пошта
-            <input className="input" type="email" required {...field("email")} />
+            <input className="fld" type="email" required {...field("email")} />
           </label>
           <label className="lab-s">
             Телефон (по желба)
-            <input className="input" type="tel" {...field("phone")} />
+            <input className="fld" type="tel" {...field("phone")} />
           </label>
           {isWedding ? (
             <label className="lab-s">
               Улога
-              <select className="input" value={form.party} onChange={(ev) => setForm((f) => ({ ...f, party: ev.target.value as "" | "bride" | "groom" }))}>
+              <select className="fld" value={form.party} onChange={(ev) => setForm((f) => ({ ...f, party: ev.target.value as "" | "bride" | "groom" }))}>
                 <option value="">Без ознака</option>
                 <option value="bride">Невеста</option>
                 <option value="groom">Младоженец</option>
@@ -210,12 +210,12 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
           ) : null}
           <label className="lab-s">
             Корисничко име
-            <input className="input" required minLength={3} maxLength={60} {...field("username")} />
+            <input className="fld" required minLength={3} maxLength={60} {...field("username")} />
           </label>
           <label className="lab-s">
             Лозинка
             <span style={{ display: "flex", gap: 8 }}>
-              <input className="input" required minLength={10} {...field("password")} />
+              <input className="fld" required minLength={10} {...field("password")} />
               <button type="button" className="btn btn-ghost" onClick={() => setForm((f) => ({ ...f, password: generateRandomPassword() }))}>
                 Генерирај
               </button>

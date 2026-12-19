@@ -3998,8 +3998,9 @@
   flex: none;
 }
 .vp .auth-brand-name {
-  font-family: var(--font-display), var(--sans);
+  font-family: var(--sans);
   font-size: 32px;
+  font-weight: 800;
   letter-spacing: 0.01em;
   line-height: 1.2;
 }
@@ -4095,6 +4096,17 @@
   z-index: 200;
   pointer-events: none;
 }
+/* No target to light up (a phone, where the link is inside "Повеќе"): the
+   card stands in the middle over the dimmed page. */
+.vp .tour-layer.is-center {
+  background: rgba(15, 15, 20, 0.72);
+}
+.vp .tour-layer.is-center .tour-bubble {
+  top: 50%;
+  left: 50%;
+  width: min(320px, calc(100vw - 48px));
+  transform: translate(-50%, -50%);
+}
 .vp .tour-spotlight {
   position: fixed;
   border-radius: 12px;
@@ -4116,7 +4128,7 @@
   pointer-events: auto;
 }
 .vp .tour-bubble-title {
-  font-family: var(--font-display);
+  font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
   color: var(--ink);
@@ -4157,9 +4169,10 @@
   background: none;
   border: none;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
-  padding: 0;
+  min-height: 40px;
+  padding: 0 4px;
 }
 .vp .tour-skip:hover {
   color: var(--ink-2);
@@ -4898,6 +4911,36 @@
 }
 .vp .s1-tbl tbody tr:last-child td {
   border-bottom: none;
+}
+/* Between the phone cards and a wide screen the columns need the room more
+   than the padding does; whatever still does not fit scrolls in its panel. */
+@media (min-width: 761px) {
+  .vp .panel:has(> .s1-tbl) {
+    overflow-x: auto;
+  }
+}
+@media (min-width: 761px) and (max-width: 1500px) {
+  .vp .s1-tbl th,
+  .vp .s1-tbl td {
+    padding: 11px 10px;
+  }
+  .vp .s1-tbl th:first-child,
+  .vp .s1-tbl td:first-child {
+    padding-left: 20px;
+  }
+  .vp .s1-tbl th:last-child,
+  .vp .s1-tbl td:last-child {
+    padding-right: 20px;
+  }
+}
+/* A long badge breaks inside its cell instead of leaving the card. */
+.vp .s1-tbl .pill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.vp .s1-tbl .pill::before {
+  flex: none;
 }
 .vp .s1-tbl a {
   color: var(--gold-lo);
@@ -6507,4 +6550,156 @@
 }
 .vp .rw-times button:disabled span {
   color: var(--muted);
+}
+
+/* ---------- file fields (components/shared/FilePicker.tsx) ---------- */
+/* The browser's own control writes "Choose file" in its own language; it lies
+   invisible over our button, so tapping and dropping still reach it. */
+.vp .fpick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.vp .fpick-b {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+}
+.vp .fpick-b input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.vp .fpick-b input:disabled {
+  cursor: not-allowed;
+}
+.vp .fpick-b input:disabled + .btn {
+  opacity: 0.55;
+}
+.vp .fpick-b input:focus-visible + .btn {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.vp .fpick-b input:hover + .btn {
+  border-color: var(--gold);
+}
+.vp .fpick-n {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- notices above every venue page (PanelNotice.tsx) ---------- */
+.vp .pnotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 16px 30px 0;
+  padding: 10px 12px 10px 16px;
+}
+.vp .pnotice > span {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.vp .pnotice.is-bad {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+  background: var(--bad-bg);
+}
+@media (max-width: 900px) {
+  .vp .pnotice {
+    margin: 12px 14px 0;
+  }
+}
+
+/* ---------- events list: the row opens the event, its name is the button ---------- */
+.vp .row.ev .ev-open {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vp .row.ev:has(.ev-open:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.vp .row.ev .ev-open:focus-visible {
+  outline: none;
+}
+.vp .row.ev .ev-menu-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- reports: one card per month / hall on a phone ---------- */
+@media (max-width: 640px) {
+  .vp .s3-report-table,
+  .vp .s3-report-table tbody {
+    display: block;
+  }
+  .vp .s3-report-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .vp .s3-report-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .vp .s3-report-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .vp .s3-report-table tbody td,
+  .vp .s3-report-table tbody td:first-child {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .vp .s3-report-table tbody td:first-child {
+    grid-column: 1 / -1;
+    font-weight: 700;
+  }
+  .vp .s3-report-table tbody td.is-wide {
+    grid-column: span 2;
+  }
+  .vp .s3-report-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+}
+
+/* A wide table scrolls inside its own panel instead of widening the column. */
+.vp .dash-grid > .panel {
+  min-width: 0;
 }

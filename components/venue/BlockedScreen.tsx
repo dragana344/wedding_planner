@@ -1,5 +1,6 @@
 import { formatVenueDatePadded } from "@/lib/date";
 import { BlockedExport } from "./BlockedExport";
+import { SignOutLink } from "./onboarding/SignOutLink";
 
 // Admin spec D8: shown by app/venue/layout.tsx instead of the panel for a
 // blocked venue's staff. Renders standalone (no PanelShell), so it carries
@@ -52,6 +53,9 @@ export function BlockedScreen({
               За преземање на податоците контактирајте нè преку страницата за контакт.
             </p>
           )}
+        </div>
+        <div style={{ marginTop: 16, textAlign: "center" }}>
+          <SignOutLink />
         </div>
       </section>
       {support ? <div style={{ width: "100%", maxWidth: 960 }}>{support}</div> : null}

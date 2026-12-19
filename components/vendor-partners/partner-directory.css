@@ -103,16 +103,6 @@
   color: #c2a463;
   pointer-events: none;
 }
-.pv-field-caret {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
-  width: 14px;
-  height: 14px;
-  color: #a39780;
-  pointer-events: none;
-}
 .pv-directory .pv-field input,
 .pv-directory .pv-field select {
   appearance: none;

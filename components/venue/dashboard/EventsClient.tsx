@@ -410,12 +410,13 @@ export function EventsClient({
                 .join(", ");
 
               return (
-                <button
-                  type="button"
+                // The whole row opens the event for a pointer; for the keyboard and
+                // screen readers the button is the name (a button cannot hold the
+                // menu's own button).
+                <div
                   className="row ev"
                   key={event.id}
                   onClick={() => setEditingId(event.id)}
-                  aria-label={`Отвори ${event.couple_names}`}
                   style={{
                     gridTemplateColumns: "minmax(330px, 1.55fr) minmax(190px, 0.85fr) minmax(215px, 0.95fr) 150px",
                     textAlign: "left",
@@ -427,10 +428,20 @@ export function EventsClient({
                   <div className="ev-name">
                     <div className="thumb"><EventThumb /></div>
                     <div style={{ minWidth: 0 }}>
-                      <div className="ttl" style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                        {event.couple_names}
-                        <ChangeMark sections={event.unseenSections} />
-                        {event.unseenSections.includes("menu_numbers") ? <span className="ev-hint">Нови бројки</span> : null}
+                      <div className="ttl">
+                        <button
+                          type="button"
+                          className="ev-open"
+                          aria-label={`Отвори ${event.couple_names}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingId(event.id);
+                          }}
+                        >
+                          {event.couple_names}
+                          <ChangeMark sections={event.unseenSections} />
+                          {event.unseenSections.includes("menu_numbers") ? <span className="ev-hint">Нови бројки</span> : null}
+                        </button>
                       </div>
                       <div className="kind">{type.label}</div>
                       <div className="evp-mline">
@@ -473,24 +484,16 @@ export function EventsClient({
                     <div>
                       <Icon name="menu" size="sm" />
                       {hasMenuDetail ? (
-                        <span
-                          role="button"
-                          tabIndex={0}
+                        <button
+                          type="button"
+                          className="ev-menu-link"
                           onClick={(e) => {
                             e.stopPropagation();
                             setViewingMenuFor(event);
                           }}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.stopPropagation();
-                              e.preventDefault();
-                              setViewingMenuFor(event);
-                            }
-                          }}
-                          style={{ textDecoration: "underline", cursor: "pointer" }}
                         >
                           {menuName}
-                        </span>
+                        </button>
                       ) : (
                         "Без мени"
                       )}
@@ -506,7 +509,7 @@ export function EventsClient({
                   <div>
                     <span className={`pill ${status.pill}`}>{status.label}</span>
                   </div>
-                </button>
+                </div>
               );
             })}
 

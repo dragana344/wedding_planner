@@ -564,24 +564,24 @@ export function EventSeatingPage({
   if (look === "couple") return renderCouple();
 
   return (
-    <div className="mx-auto max-w-5xl px-8 py-10">
+    <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
       {onBack ? (
         <button
           type="button"
           onClick={onBack}
-          className="mb-4 inline-block text-sm font-medium text-lilac-dark"
+          className="mb-4 inline-block text-sm font-medium text-gold-dark"
         >
           {backLabel}
         </button>
       ) : (
-        <Link href={backHref} className="mb-4 inline-block text-sm font-medium text-lilac-dark">
+        <Link href={backHref} className="mb-4 inline-block text-sm font-medium text-gold-dark">
           {backLabel}
         </Link>
       )}
-      <h1 className="mb-1 font-display text-3xl text-neutral-900">{room.name} — Распоред на маси</h1>
+      <h1 className="mb-1 font-display font-bold text-2xl sm:text-3xl text-neutral-900">{room.name} — Распоред на маси</h1>
       <p className="mb-1 text-sm text-neutral-500">{eventName}</p>
       <p className="mb-2 text-sm font-medium text-neutral-900">
-        <span className="inline-flex items-center rounded-full bg-lilac-light px-3 py-1">{seatedCount} седишта</span>
+        <span className="inline-flex items-center rounded-full bg-gold-light px-3 py-1">{seatedCount} седишта</span>
       </p>
       {guestCountEstimate !== null && guestCountEstimate > seatedCount ? (
         <p className="mb-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
@@ -638,7 +638,7 @@ export function EventSeatingPage({
             type="button"
             onClick={proposals.send}
             disabled={proposals.isSending}
-            className="rounded-full bg-lilac-dark px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-gold-dark px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {proposals.sendLabel}
           </button>

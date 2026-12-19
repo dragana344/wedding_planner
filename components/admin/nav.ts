@@ -2,8 +2,6 @@ export type AdminNavItem = {
   href: string;
   icon: string;
   label: string;
-  /** Reachable by address but not listed in the menu. */
-  hidden?: boolean;
   /** Which sidebar count (AdminBadgeCounts) shows next to it. */
   badge?: "inbox" | "tasks" | "overdue";
 };
@@ -19,12 +17,10 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // Public contact form + venue/couple tickets, in one inbox.
   { href: "/admin/messages", icon: "msg", label: "Пораки и барања", badge: "inbox" },
   // Internal tasks between admins.
-  { href: "/admin/support", icon: "help", label: "Тикети за поддршка", badge: "tasks" },
+  { href: "/admin/support", icon: "help", label: "Интерни задачи", badge: "tasks" },
   { href: "/admin/audit", icon: "book", label: "Дневник на акции" },
   { href: "/admin/admins", icon: "shield", label: "Администратори" },
-  // The maintenance switch is an operator tool, not something the owner needs
-  // day to day: the page stays at its address, out of the menu.
-  { href: "/admin/system", icon: "life", label: "Систем", hidden: true },
+  { href: "/admin/system", icon: "life", label: "Систем" },
 ];
 
 // Longest-prefix match, mirroring components/venue/shell/nav.ts's

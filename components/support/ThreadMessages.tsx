@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatMkDate } from "@/lib/date";
+import { FilePicker } from "@/components/shared/FilePicker";
 
 export type ThreadAttachment = { path: string; url: string };
 export type ThreadEntry = {
@@ -126,9 +127,9 @@ export function ThreadReplyForm({
         disabled={busy}
       />
       {allowFiles ? (
-        <input
+        <FilePicker
           key={filesKey}
-          type="file"
+          buttonLabel="Додади прилог"
           accept="image/jpeg,image/png,image/webp,application/pdf"
           multiple
           aria-label="Прилози (фотографии или PDF)"

@@ -6,7 +6,7 @@ import { INSPECT_SECTIONS, INSPECT_SECTION_LABEL, type InspectSection } from "@/
 export function InspectTabs({ venueId, active }: { venueId: string; active: InspectSection }) {
   return (
     <nav className="bar" aria-label="Делови">
-      <div className="seg" style={{ flexWrap: "wrap" }}>
+      <div className="seg seg-scroll">
         {INSPECT_SECTIONS.map((s) => (
           <Link
             key={s}

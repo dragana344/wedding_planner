@@ -248,7 +248,7 @@ export function useProposals({
                 type="button"
                 onClick={() => handleToggleProposalDiff(p.id)}
                 aria-expanded={expandedDiffId === p.id}
-                className="rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 hover:border-lilac-dark hover:text-lilac-dark"
+                className="rounded-full border border-neutral-200 px-3 py-1 text-xs font-medium text-neutral-700 hover:border-gold-dark hover:text-gold-dark"
               >
                 {expandedDiffId === p.id ? "Сокриј промени" : "Прегледај промени"}
               </button>

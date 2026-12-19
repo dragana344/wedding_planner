@@ -94,7 +94,7 @@ export function RsvpForm({
   guestToken,
   menus = [],
   eventType,
-  titleClassName = "font-display text-lg",
+  titleClassName = "font-display font-bold text-lg",
   greeting = null,
   phase = "open",
   deadline = null,

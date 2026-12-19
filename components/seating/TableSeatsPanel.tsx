@@ -269,8 +269,8 @@ export function TableSeatsPanel({
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-4" aria-label={`Листа за ${tableTitle(table)}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-xl text-neutral-900">{tableTitle(table)}</h2>
-        <span className="rounded-full bg-lilac-light px-3 py-0.5 text-sm font-medium text-neutral-900">
+        <h2 className="font-display font-bold text-xl text-neutral-900">{tableTitle(table)}</h2>
+        <span className="rounded-full bg-gold-light px-3 py-0.5 text-sm font-medium text-neutral-900">
           {filled}/{table.capacity}
         </span>
         {onClose ? (
@@ -311,7 +311,7 @@ export function TableSeatsPanel({
                 drop(index);
               }}
               className={`relative flex items-center gap-2 rounded-lg px-1 ${
-                dragFrom !== null || draggingGuestId ? "hover:bg-lilac-light" : ""
+                dragFrom !== null || draggingGuestId ? "hover:bg-gold-light" : ""
               }`}
             >
               <button
@@ -337,7 +337,7 @@ export function TableSeatsPanel({
                 onFocus={() => setOpenSeat(index)}
                 onBlur={() => setTimeout(() => setOpenSeat((s) => (s === index ? null : s)), 150)}
                 onChange={(e) => update(index, { guestId: null, text: e.target.value })}
-                className={`flex-1 rounded-lg border px-2 py-1 text-sm ${linked ? "border-lilac-dark" : "border-neutral-200"}`}
+                className={`flex-1 rounded-lg border px-2 py-1 text-sm ${linked ? "border-gold-dark" : "border-neutral-200"}`}
               />
               {options.length > 0 ? (
                 <ul role="listbox" className="absolute left-16 right-0 top-full z-10 mt-1 max-h-56 overflow-auto rounded-lg border border-neutral-200 bg-white shadow">
@@ -350,7 +350,7 @@ export function TableSeatsPanel({
                           update(index, { guestId: g.id, text: g.fullName });
                           setOpenSeat(null);
                         }}
-                        className="flex w-full justify-between px-3 py-1.5 text-left text-sm hover:bg-lilac-light"
+                        className="flex w-full justify-between px-3 py-1.5 text-left text-sm hover:bg-gold-light"
                       >
                         <span>{g.fullName}</span>
                         {g.partySize > 1 ? (
@@ -375,7 +375,7 @@ export function TableSeatsPanel({
             type="button"
             onClick={() => save()}
             disabled={saving}
-            className="rounded-full bg-lilac-dark px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
+            className="rounded-full bg-gold-dark px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-60"
           >
             {saving ? "Се зачувува..." : "Зачувај"}
           </button>

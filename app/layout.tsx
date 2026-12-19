@@ -1,14 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo_Black, Manrope, IBM_Plex_Sans } from "next/font/google";
+import { Manrope, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthLinkHandler } from "@/components/AuthLinkHandler";
 import { HistoryGuard } from "@/components/HistoryGuard";
 
-const archivoBlack = Archivo_Black({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-display",
-});
 // Panel typography, per the Diamond design system. Cyrillic subset is required —
 // the entire venue panel UI is in Macedonian.
 const manrope = Manrope({
@@ -40,7 +35,7 @@ export default function RootLayout({
     <html lang="mk" data-scroll-behavior="smooth">
       <body
         suppressHydrationWarning
-        className={`${archivoBlack.variable} ${manrope.variable} ${plexSans.variable} antialiased`}
+        className={`${manrope.variable} ${plexSans.variable} antialiased`}
       >
         <HistoryGuard />
         <AuthLinkHandler />

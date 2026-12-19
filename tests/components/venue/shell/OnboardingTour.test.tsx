@@ -43,25 +43,24 @@ describe("OnboardingTour", () => {
     mockSearchParams = new URLSearchParams("tour=1");
     renderWithTargets();
 
-    expect(screen.getByText(/креирате нов настан/i)).toBeInTheDocument();
+    expect(screen.getByText(/простории и типови маси/i)).toBeInTheDocument();
     expect(mockReplace).toHaveBeenCalledWith("/venue");
   });
 
-  it("advances through all three steps via Следно, then Заврши ends it", () => {
+  it("goes hall, menu, event (an event needs the other two), then Заврши ends it", () => {
     mockSearchParams = new URLSearchParams("tour=1");
     renderWithTargets();
-
-    expect(screen.getByText(/креирате нов настан/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /следно/i }));
 
     expect(screen.getByText(/простории и типови маси/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /следно/i }));
 
     expect(screen.getByText(/менијата и пакетите/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /заврши/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^\+/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /следно/i }));
 
+    expect(screen.getByText(/креирате нов настан/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /заврши/i }));
-    expect(screen.queryByText(/менијата и пакетите/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/креирате нов настан/i)).not.toBeInTheDocument();
   });
 
   it("ends immediately when Прескокни is clicked on any step", () => {
@@ -69,35 +68,64 @@ describe("OnboardingTour", () => {
     renderWithTargets();
 
     fireEvent.click(screen.getByRole("button", { name: /прескокни/i }));
-    expect(screen.queryByText(/креирате нов настан/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/простории и типови маси/i)).not.toBeInTheDocument();
   });
 
-  it("step 1 offers a working '+ Креирај настан' shortcut that ends the tour and navigates", () => {
+  it("the hall step offers a working '+ Додади просторија' shortcut that ends the tour", () => {
     mockSearchParams = new URLSearchParams("tour=1");
     renderWithTargets();
-
-    fireEvent.click(screen.getByRole("button", { name: /\+ Креирај настан/i }));
-    expect(mockPush).toHaveBeenCalledWith("/venue/events/new");
-    expect(screen.queryByText(/креирате нов настан/i)).not.toBeInTheDocument();
-  });
-
-  it("step 2 offers a working '+ Додади просторија' shortcut", () => {
-    mockSearchParams = new URLSearchParams("tour=1");
-    renderWithTargets();
-    fireEvent.click(screen.getByRole("button", { name: /следно/i }));
 
     fireEvent.click(screen.getByRole("button", { name: /\+ Додади просторија/i }));
     expect(mockPush).toHaveBeenCalledWith("/venue/tables?addRoom=1");
     expect(screen.queryByText(/простории и типови маси/i)).not.toBeInTheDocument();
   });
 
-  it("step 3 has no shortcut button", () => {
+  it("the event step offers a working '+ Креирај настан' shortcut", () => {
     mockSearchParams = new URLSearchParams("tour=1");
     renderWithTargets();
     fireEvent.click(screen.getByRole("button", { name: /следно/i }));
     fireEvent.click(screen.getByRole("button", { name: /следно/i }));
 
-    expect(screen.getByText(/менијата и пакетите/i)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^\+/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /\+ Креирај настан/i }));
+    expect(mockPush).toHaveBeenCalledWith("/venue/events/new");
+    expect(screen.queryByText(/креирате нов настан/i)).not.toBeInTheDocument();
+  });
+
+  describe("what it points at", () => {
+    const rectOf = (top: number, left: number) => ({ top, left, bottom: top + 40, right: left + 60, width: 60, height: 40, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    function renderPhone(inBar: string) {
+      return render(
+        <div>
+          {["/venue/tables", "/venue/menus", "/venue/events"].map((href) => (
+            <button key={href} data-tour={href} ref={(el) => { if (el) el.getBoundingClientRect = () => rectOf(window.innerHeight + 100, 0); }}>
+              {href}
+            </button>
+          ))}
+          <nav className="tabbar">
+            <a href={inBar} ref={(el) => { if (el) el.getBoundingClientRect = () => rectOf(window.innerHeight - 50, 200); }}>
+              Настани
+            </a>
+          </nav>
+          <OnboardingTour />
+        </div>,
+      );
+    }
+
+    it("on a phone a link that is only in the closed menu is not pointed at: the card stands in the middle", () => {
+      mockSearchParams = new URLSearchParams("tour=1");
+      const { container } = renderPhone("/venue/events");
+      expect(container.querySelector(".tour-spotlight")).toBeNull();
+      expect(container.querySelector(".tour-layer")).toHaveClass("is-center");
+      expect(screen.getByRole("button", { name: /прескокни/i })).toBeInTheDocument();
+    });
+
+    it("on a phone the bottom bar's link is lit, with the card above it", () => {
+      mockSearchParams = new URLSearchParams("tour=1");
+      const { container } = renderPhone("/venue/events");
+      fireEvent.click(screen.getByRole("button", { name: /следно/i }));
+      fireEvent.click(screen.getByRole("button", { name: /следно/i }));
+      expect(container.querySelector<HTMLElement>(".tour-spotlight")!.style.left).toBe("200px");
+      expect(container.querySelector<HTMLElement>(".tour-bubble")!.style.bottom).toBe("62px");
+    });
   });
 });

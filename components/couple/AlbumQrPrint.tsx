@@ -2,21 +2,22 @@
 
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Comfortaa, Cormorant_Garamond, Great_Vibes, Montserrat, Pacifico } from "next/font/google";
+import { Comfortaa, Cormorant_Garamond, Great_Vibes, Marck_Script, Montserrat, Pacifico } from "next/font/google";
 import { MAX_PRINT_COUNT, type PrintOptions } from "@/lib/media/print-options";
 import { designsFor, printDesign, type PrintDesignId, type PrintFont } from "@/lib/media/print-designs";
 import { PrintDesignArt } from "./PrintDesignArt";
 import { drawQrCard } from "@/lib/media/qr-card-canvas";
 import { CARD_BODY, CARD_FOOTER, CARD_HEADING, FORMAT_MM, QR_DARK, QR_LIGHT, QR_OPTIONS, pageSize, pdfFileName, pngFileName } from "@/lib/media/qr-export";
 
-// Heading fonts. "Forever" and "Love" are Latin script; the Macedonian
-// headings need fonts with Cyrillic.
+// Heading fonts. "script" has no Cyrillic: it is only for the Latin words
+// "Forever" and "Love". A Macedonian heading in handwriting takes "cursive".
 const script = Great_Vibes({ subsets: ["latin"], weight: "400" });
+const cursive = Marck_Script({ subsets: ["latin", "cyrillic"], weight: "400" });
 const playful = Pacifico({ subsets: ["latin", "cyrillic"], weight: "400" });
 const serif = Cormorant_Garamond({ subsets: ["latin", "cyrillic"], weight: "500", style: "italic" });
 const sans = Montserrat({ subsets: ["latin", "cyrillic"], weight: "600" });
 const hand = Comfortaa({ subsets: ["latin", "cyrillic"], weight: "700" });
-const FONTS: Record<PrintFont, { className: string }> = { script, serif, playful, sans, hand };
+const FONTS: Record<PrintFont, { className: string }> = { script, cursive, serif, playful, sans, hand };
 
 function Qr({ svg }: { svg: string | null }) {
   // The SVG is generated here by the qrcode library from our own URL.

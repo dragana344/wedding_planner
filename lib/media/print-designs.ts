@@ -8,7 +8,7 @@
 // Adding a design: one entry here (colours, heading, spacing) and one drawing
 // in components/couple/print-art, registered in PrintDesignArt.tsx.
 
-export type PrintFont = "script" | "serif" | "playful" | "sans" | "hand";
+export type PrintFont = "script" | "cursive" | "serif" | "playful" | "sans" | "hand";
 
 export interface PrintTheme {
   /** Card background. */
@@ -136,7 +136,7 @@ export const PRINT_DESIGNS: PrintDesign[] = [
   },
   {
     id: "anniversary-blush", label: "Нежно розево — рози и срца", eventTypes: ["anniversary"],
-    heading: { text: "Среќна годишнина", font: "script" },
+    heading: { text: "Среќна годишнина", font: "cursive" },
     theme: { bg: "#fdf1f0", text: "#7a4048", accent: "#c9606e", line: "#efb3b7", headingSize: 10.5, padTop: 25, padBottom: 14 },
   },
   // Family

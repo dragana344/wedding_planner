@@ -14,7 +14,7 @@ const TAB_ITEMS: { href: string; label: string; badge?: "inbox" | "tasks" | "ove
   { href: "/admin", label: "Преглед" },
   { href: "/admin/venues", label: "Локали", badge: "overdue" },
   { href: "/admin/messages", label: "Пораки", badge: "inbox" },
-  { href: "/admin/support", label: "Тикети", badge: "tasks" },
+  { href: "/admin/support", label: "Задачи", badge: "tasks" },
 ];
 
 export function AdminShell({ children, badges }: { children: React.ReactNode; badges?: AdminBadgeCounts }) {
@@ -61,7 +61,7 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
         </div>
 
         <nav className="nav" aria-label="Главна навигација">
-          {ADMIN_NAV.filter((item) => !item.hidden).map((item) => (
+          {ADMIN_NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}

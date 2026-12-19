@@ -38,4 +38,9 @@ describe("BlockedScreen", () => {
     expect(screen.getByText(/За преземање на податоците контактирајте нè/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Лозинка на сопственикот")).toBeNull();
   });
+
+  it("has a way out for a shared tablet", () => {
+    render(<BlockedScreen />);
+    expect(screen.getByRole("button", { name: "Одјави се" })).toBeInTheDocument();
+  });
 });

@@ -143,7 +143,7 @@ describe("Пораки и барања (inbox)", () => {
   });
 });
 
-describe("Тикети за поддршка (admin tasks)", () => {
+describe("Интерни задачи (admin tasks)", () => {
   it("opens on all tasks, with Сите as the first view tab, and offers every other admin (or everyone) as a receiver", async () => {
     queries.listAdminTasks.mockResolvedValue([task()]);
     queries.listAdmins.mockResolvedValue([
@@ -245,7 +245,7 @@ describe("admin sidebar badges", () => {
       </AdminShell>
     );
     expect(screen.getByRole("link", { name: "Пораки и барања 3" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Тикети за поддршка 1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Интерни задачи 1" })).toBeInTheDocument();
 
     rerender(
       <AdminShell badges={{ inbox: 0, tasks: 0, overdue: 0 }}>

@@ -1366,7 +1366,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -1377,7 +1377,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -1388,7 +1388,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -1398,7 +1398,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -1422,7 +1422,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -1437,7 +1437,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -2937,7 +2937,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -2948,7 +2948,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -2959,7 +2959,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -2969,7 +2969,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -2993,7 +2993,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -3008,7 +3008,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -4460,7 +4460,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -4471,7 +4471,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -4482,7 +4482,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -4492,7 +4492,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -4516,7 +4516,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -4531,7 +4531,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -6171,7 +6171,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -6182,7 +6182,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -6193,7 +6193,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -6203,7 +6203,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -6227,7 +6227,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -6242,7 +6242,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -7699,7 +7699,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -7710,7 +7710,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -7721,7 +7721,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -7731,7 +7731,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -7746,7 +7746,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -9190,7 +9190,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -9201,7 +9201,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -9212,7 +9212,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -9222,7 +9222,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -9246,7 +9246,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -9261,7 +9261,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -9987,7 +9987,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -9998,7 +9998,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -10009,7 +10009,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -10019,7 +10019,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -10043,7 +10043,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -10058,7 +10058,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -10766,7 +10766,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -10777,7 +10777,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -10788,7 +10788,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -10798,7 +10798,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -10822,7 +10822,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -10837,7 +10837,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -12205,7 +12205,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -12216,7 +12216,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -12227,7 +12227,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -12237,7 +12237,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -12261,7 +12261,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -12276,7 +12276,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""
@@ -13863,7 +13863,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         >
           Име и презиме
           <input
-            class="input"
+            class="fld"
             maxlength="120"
             required=""
             value=""
@@ -13874,7 +13874,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         >
           Е-пошта
           <input
-            class="input"
+            class="fld"
             required=""
             type="email"
             value=""
@@ -13885,7 +13885,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         >
           Телефон (по желба)
           <input
-            class="input"
+            class="fld"
             type="tel"
             value=""
           />
@@ -13895,7 +13895,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         >
           Улога
           <select
-            class="input"
+            class="fld"
           >
             <option
               value=""
@@ -13919,7 +13919,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         >
           Корисничко име
           <input
-            class="input"
+            class="fld"
             maxlength="60"
             minlength="3"
             required=""
@@ -13934,7 +13934,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             style="display: flex; gap: 8px;"
           >
             <input
-              class="input"
+              class="fld"
               minlength="10"
               required=""
               value=""

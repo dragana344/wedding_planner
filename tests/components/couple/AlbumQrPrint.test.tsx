@@ -12,6 +12,7 @@ vi.mock("next/font/google", () => ({
   Cormorant_Garamond: () => ({ className: "serif-font" }),
   Montserrat: () => ({ className: "sans-font" }),
   Great_Vibes: () => ({ className: "script-font" }),
+  Marck_Script: () => ({ className: "cursive-font" }),
   Pacifico: () => ({ className: "playful-font" }),
 }));
 

@@ -82,7 +82,7 @@ export function GuestRail({
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-4" aria-label="Гости">
-      <h2 className="mb-2 font-display text-lg text-neutral-900">Гости</h2>
+      <h2 className="mb-2 font-display font-bold text-lg text-neutral-900">Гости</h2>
       <input
         type="search"
         placeholder="Пребарај гостин..."
@@ -102,7 +102,7 @@ export function GuestRail({
               key={g.id}
               data-testid={`guest-rail-row-${g.id}`}
               className={`flex items-center justify-between gap-2 rounded-lg px-1 text-sm ${
-                draggingGuestId === g.id ? "bg-lilac-light" : ""
+                draggingGuestId === g.id ? "bg-gold-light" : ""
               }`}
             >
               <button

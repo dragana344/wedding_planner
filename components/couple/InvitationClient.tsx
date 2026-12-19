@@ -12,6 +12,7 @@ import { FullInvitation, INVITATION_FONT_CLASSES } from "@/components/invite/Ful
 import type { Invitation, PublicInvitation } from "@/lib/couple/invitations";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import { FilePicker } from "@/components/shared/FilePicker";
 
 export function InvitationClient({
   initialInvitation,
@@ -311,7 +312,7 @@ export function InvitationClient({
           Фотографија <OptionalBadge />
         </label>
         {photoEnabled ? (
-          <input id="invitation-photo" aria-label="Фотографија (опционално)" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
+          <FilePicker id="invitation-photo" aria-label="Фотографија (опционално)" buttonLabel="Избери фотографија" showName={false} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
         ) : (
           <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Не е вклучено во вашиот пакет.</p>
         )}

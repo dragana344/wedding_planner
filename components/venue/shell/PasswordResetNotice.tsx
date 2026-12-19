@@ -1,5 +1,6 @@
 "use client";
 
+import { PanelNotice } from "./PanelNotice";
 import { useManagerElevation } from "./ManagerElevationContext";
 import { VENUE_TIME_ZONE } from "@/lib/date";
 
@@ -19,18 +20,15 @@ export function PasswordResetNotice() {
   if (!passwordResetNoticeAt) return null;
 
   return (
-    <div
-      role="status"
-      className="panel s1-locked-banner"
-      style={{ margin: "0 0 16px", padding: "12px 16px", borderLeft: "4px solid var(--gold-lo)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}
+    <PanelNotice
+      action={
+        <button type="button" className="btn btn-ghost" onClick={() => void dismissPasswordResetNotice()}>
+          Разбирам
+        </button>
+      }
     >
-      <span>
-        Вашата лозинка беше ресетирана од поддршка на <b>{DAY.format(new Date(passwordResetNoticeAt))}</b>. Ако не
-        побаравте ресетирање, контактирајте нè.
-      </span>
-      <button type="button" className="btn btn-ghost" onClick={() => void dismissPasswordResetNotice()}>
-        Разбирам
-      </button>
-    </div>
+      Вашата лозинка беше ресетирана од поддршка на <b>{DAY.format(new Date(passwordResetNoticeAt))}</b>. Ако не
+      побаравте ресетирање, контактирајте нè.
+    </PanelNotice>
   );
 }

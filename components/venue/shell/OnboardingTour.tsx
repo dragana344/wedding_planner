@@ -13,13 +13,8 @@ type TourStep = {
   cta?: { label: string; href: string };
 };
 
+// In the order the work needs: an event asks for a hall, and offers the menus.
 const STEPS: TourStep[] = [
-  {
-    href: "/venue/events",
-    title: "Настани",
-    body: "Тука креирате нов настан за клиент.",
-    cta: { label: "+ Креирај настан", href: "/venue/events/new" },
-  },
   {
     href: "/venue/tables",
     title: "Распоред на маси",
@@ -31,7 +26,37 @@ const STEPS: TourStep[] = [
     title: "Мени / Пакети",
     body: "Тука ги градите менијата и пакетите што ги нудите.",
   },
+  {
+    href: "/venue/events",
+    title: "Настани",
+    body: "Тука креирате нов настан за клиент.",
+    cta: { label: "+ Креирај настан", href: "/venue/events/new" },
+  },
 ];
+
+/** Room the bubble needs under its target; with less it goes above. */
+const BUBBLE_SPACE = 230;
+const BUBBLE_WIDTH = 260;
+
+/**
+ * The step's link where it can be seen now: in the sidebar, or on a phone in
+ * the bottom bar. The phone's full menu is off the screen until "Повеќе" is
+ * tapped, so a link that is only there has nothing to point at.
+ */
+function visibleTarget(href: string): DOMRect | null {
+  for (const el of document.querySelectorAll(`[data-tour="${href}"], .tabbar a[href="${href}"]`)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.top >= 0 && r.left >= 0 && r.top < window.innerHeight && r.left < window.innerWidth) return r;
+  }
+  return null;
+}
+
+function bubblePosition(rect: DOMRect): React.CSSProperties {
+  const left = Math.max(24, Math.min(rect.left, window.innerWidth - BUBBLE_WIDTH - 24));
+  return rect.bottom + BUBBLE_SPACE > window.innerHeight
+    ? { bottom: window.innerHeight - rect.top + 12, left }
+    : { top: rect.bottom + 12, left };
+}
 
 export function OnboardingTour() {
   const router = useRouter();
@@ -56,8 +81,7 @@ export function OnboardingTour() {
       return;
     }
     const measure = () => {
-      const el = document.querySelector(`[data-tour="${STEPS[stepIndex].href}"]`);
-      setRect(el ? el.getBoundingClientRect() : null);
+      setRect(visibleTarget(STEPS[stepIndex].href));
     };
     measure();
     window.addEventListener("resize", measure);
@@ -87,7 +111,7 @@ export function OnboardingTour() {
   }
 
   return (
-    <div className="tour-layer">
+    <div className={`tour-layer${rect ? "" : " is-center"}`}>
       {rect ? (
         <div
           className="tour-spotlight"
@@ -101,11 +125,9 @@ export function OnboardingTour() {
       ) : null}
       <div
         className="tour-bubble"
-        style={
-          rect
-            ? { top: rect.bottom + 12, left: rect.left }
-            : { top: 24, left: 24 }
-        }
+        role="dialog"
+        aria-label={step.title}
+        style={rect ? bubblePosition(rect) : undefined}
       >
         <div className="tour-bubble-title">{step.title}</div>
         <p className="tour-bubble-body">{step.body}</p>

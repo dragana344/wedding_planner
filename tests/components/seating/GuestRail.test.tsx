@@ -45,7 +45,7 @@ describe("GuestRail", () => {
 
   it("highlights the row currently being dragged", () => {
     setup({ draggingGuestId: "g3" });
-    expect(screen.getByTestId("guest-rail-row-g3")).toHaveClass("bg-lilac-light");
-    expect(screen.getByTestId("guest-rail-row-g1")).not.toHaveClass("bg-lilac-light");
+    expect(screen.getByTestId("guest-rail-row-g3")).toHaveClass("bg-gold-light");
+    expect(screen.getByTestId("guest-rail-row-g1")).not.toHaveClass("bg-gold-light");
   });
 });

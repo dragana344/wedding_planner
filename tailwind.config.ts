@@ -11,14 +11,14 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
-        lilac: {
-          light: "#EDE9FE",
-          DEFAULT: "#C4B5FD",
-          dark: "#8B5CF6",
+        gold: {
+          light: "#FBF2DF",
+          DEFAULT: "#C9992F",
+          dark: "#8A6A22",
         },
       },
       fontFamily: {
-        display: ["var(--font-display)"],
+        display: ["var(--font-sans)"],
       },
     },
   },

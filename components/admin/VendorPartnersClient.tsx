@@ -12,6 +12,8 @@ import {
   removeVendorPartnerGalleryPhoto,
 } from "@/app/admin/(panel)/vendors/actions";
 import { VENDOR_PHOTO_MAX_BYTES, VENDOR_PHOTO_TOO_LARGE } from "@/lib/vendor-partners/photo-limits";
+import { getVendorPartnerPhotoUrl } from "@/lib/vendor-partners/photo-url";
+import { FilePicker } from "@/components/shared/FilePicker";
 import { VENDOR_PARTNER_CATEGORIES } from "@/lib/vendor-partners/categories";
 import { CATEGORY_LABELS } from "@/components/vendor-partners/PartnerCard";
 import type { VendorPartner } from "@/lib/vendor-partners/partners";
@@ -139,6 +141,7 @@ export function VendorPartnersClient({ vendors }: { vendors: VendorPartner[] }) 
                 }}
                 coverPhotoPath={v.cover_photo_path}
                 galleryPhotoPaths={v.gallery_photo_paths}
+                onCancel={() => setEditingId(null)}
                 onDone={() => {
                   setEditingId(null);
                   router.refresh();
@@ -158,12 +161,15 @@ function VendorForm({
   coverPhotoPath,
   galleryPhotoPaths,
   onDone,
+  onCancel,
 }: {
   vendorId: string | null;
   initial: Draft;
   coverPhotoPath: string | null;
   galleryPhotoPaths: string[];
   onDone: () => void;
+  /** Closes the form without saving; the add form has none, it folds by its title. */
+  onCancel?: () => void;
 }) {
   const [draft, setDraft] = useState<Draft>(initial);
   const [pending, setPending] = useState(false);
@@ -209,6 +215,7 @@ function VendorForm({
   }
 
   const uid = vendorId ?? "new";
+  const coverUrl = getVendorPartnerPhotoUrl(coverPhotoPath);
 
   return (
     <form onSubmit={save} className="s1-price-fields">
@@ -292,29 +299,48 @@ function VendorForm({
         <>
           <div>
             <label className="lab-s" htmlFor={`vp-cover-${uid}`}>
-              Насловна фотографија {coverPhotoPath ? "(поставена)" : ""}
+              Насловна фотографија
             </label>
-            <input id={`vp-cover-${uid}`} className="fld" type="file" accept="image/*" onChange={(e) => void upload("cover", e)} disabled={pending} />
+            {coverUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element -- public storage URL, shown as uploaded
+              <img className="vp-photo" src={coverUrl} alt={`Насловна фотографија на ${draft.name}`} />
+            ) : null}
+            <FilePicker id={`vp-cover-${uid}`} buttonLabel={coverUrl ? "Смени фотографија" : "Избери фотографија"} showName={false} accept="image/*" onChange={(e) => void upload("cover", e)} disabled={pending} />
           </div>
           <div>
             <label className="lab-s" htmlFor={`vp-gallery-${uid}`}>
               Додади фотографија во галеријата ({galleryPhotoPaths.length})
             </label>
-            <input id={`vp-gallery-${uid}`} className="fld" type="file" accept="image/*" onChange={(e) => void upload("gallery", e)} disabled={pending} />
-            {galleryPhotoPaths.map((p) => (
-              <button key={p} type="button" className="btn btn-ghost" disabled={pending} onClick={() => void removeGalleryPhoto(p)}>
-                Отстрани {p.split("/").pop()}
-              </button>
-            ))}
+            <FilePicker id={`vp-gallery-${uid}`} buttonLabel="Избери фотографија" showName={false} accept="image/*" onChange={(e) => void upload("gallery", e)} disabled={pending} />
+            {galleryPhotoPaths.length > 0 ? (
+              <div className="vp-photos">
+                {galleryPhotoPaths.map((p, i) => (
+                  <figure key={p}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- public storage URL, shown as uploaded */}
+                    <img className="vp-photo" src={getVendorPartnerPhotoUrl(p) ?? undefined} alt={`Фотографија ${i + 1} од галеријата`} />
+                    <button type="button" className="btn btn-ghost" disabled={pending} aria-label={`Отстрани фотографија ${i + 1}`} onClick={() => void removeGalleryPhoto(p)}>
+                      Отстрани
+                    </button>
+                  </figure>
+                ))}
+              </div>
+            ) : null}
           </div>
           <p className="s1-empty" style={{ fontSize: 12.5 }}>
             Фотографиите стануваат видливи на платформата веднаш штом се прикачени.
           </p>
         </>
       ) : null}
-      <button type="submit" className="btn btn-primary" disabled={pending}>
-        Зачувај
-      </button>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, gridColumn: "1 / -1" }}>
+        <button type="submit" className="btn btn-primary" disabled={pending}>
+          Зачувај
+        </button>
+        {onCancel ? (
+          <button type="button" className="btn btn-ghost" disabled={pending} onClick={onCancel}>
+            Откажи
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 }

@@ -13,6 +13,7 @@ import { Attachments, ThreadMessages, ThreadReplyForm } from "@/components/suppo
 import { StatusButtons } from "./StatusButtons";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { Icon } from "@/components/venue/shell/Icon";
+import { FilePicker } from "@/components/shared/FilePicker";
 
 const EVERYONE = "";
 
@@ -91,10 +92,10 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
           <label className="lab-s" htmlFor="task-files">
             Прилози (фотографии или PDF, најмногу 5, заедно до 4 MB)
           </label>
-          <input
+          <FilePicker
             key={formKey}
             id="task-files"
-            type="file"
+            buttonLabel="Избери датотеки"
             accept="image/jpeg,image/png,image/webp,application/pdf"
             multiple
             onChange={(e) => {
@@ -118,7 +119,13 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
   );
 }
 
-export function AdminTasksTable({ tasks }: { tasks: AdminTaskRow[] }) {
+/** Something for me in this task I have not seen yet: the same tasks the menu's number counts (getAdminBadgeCounts). */
+function isUnread(t: AdminTaskRow, me: string): boolean {
+  if (t.status === "new" && (t.assignedTo === me || (t.assignedTo === null && t.createdBy !== me))) return true;
+  return (t.createdBy === me && t.createdByUnread) || (t.assignedTo === me && t.assignedToUnread);
+}
+
+export function AdminTasksTable({ tasks, currentAdminId }: { tasks: AdminTaskRow[]; currentAdminId: string }) {
   return (
     <table className="s1-tbl s1-cards">
       <thead>
@@ -135,7 +142,10 @@ export function AdminTasksTable({ tasks }: { tasks: AdminTaskRow[] }) {
         {tasks.map((t) => (
           <tr key={t.id}>
             <td data-label="Ажурирано">{todayIn(undefined, new Date(t.updatedAt))}</td>
-            <td data-label="Задача" className="tc-main">{t.title}</td>
+            <td data-label="Задача" className="tc-main">
+              {t.title}
+              {isUnread(t, currentAdminId) ? <span className="pill p-warn" style={{ marginLeft: 8 }}>Непрочитано</span> : null}
+            </td>
             <td data-label="Од">{t.createdByEmail ?? "—"}</td>
             <td data-label="До">{assigneeLabel(t)}</td>
             <td data-label="Статус">

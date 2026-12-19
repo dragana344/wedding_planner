@@ -26,6 +26,7 @@ import {
 import { mapsHref } from "@/lib/couple/invitation-program";
 import "@/components/couple/InvitationCard.css";
 import "./AgendaClient.css";
+import { FilePicker } from "@/components/shared/FilePicker";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin", "cyrillic"],
@@ -642,11 +643,11 @@ export function AgendaClient({
               <label className="lab-s" htmlFor="agenda-photo">
                 Фотографија <OptionalBadge />
               </label>
-              <input
+              <FilePicker
                 key={newPhotoKey}
                 id="agenda-photo"
                 aria-label="Фотографија (опционално)"
-                type="file"
+                buttonLabel="Избери фотографија"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => {
                   const file = e.target.files?.[0] ?? null;
@@ -751,10 +752,11 @@ export function AgendaClient({
                         alt="Фотографија на ставката"
                       />
                     ) : null}
-                    <input
+                    <FilePicker
                       id={`agenda-edit-photo-${item.id}`}
                       aria-label="Измени фотографија"
-                      type="file"
+                      buttonLabel={item.photo_path ? "Смени фотографија" : "Избери фотографија"}
+                      showName={false}
                       accept="image/jpeg,image/png,image/webp"
                       disabled={photoBusy || readOnly}
                       onChange={(e) => {
