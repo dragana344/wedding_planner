@@ -47,7 +47,7 @@ describe.each(Object.entries(docs))("%s: MK and EN parity", (_name, doc) => {
 
   it("carries the version and date", () => {
     for (const d of [doc.mk, doc.en]) {
-      expect(d.lastUpdated).toBe("2026-12-09");
+      expect(d.lastUpdated).toBe("2026-12-19");
       expect(d.lastUpdated).toBe(LEGAL_LAST_UPDATED);
       expect(d.version).toBe(LEGAL_VERSION);
     }
@@ -113,6 +113,33 @@ describe("stated facts match the system", () => {
       expect(cookies).toContain("rsvp-remember");
     }
     for (const d of [dpa.mk, dpa.en]) expect(numbers(fullText(d))).toContain(String(RETENTION_FACTS.rsvpRememberDays));
+  });
+
+  it("the cookies section lists every entry the app keeps in the browser's storage (T3.3)", () => {
+    const keys: [string, string][] = [
+      ["components/invite/RsvpForm.tsx", "rsvp-remember:"],
+      ["components/album/GuestAlbum.tsx", "album-uploader-name"],
+      ["components/couple/NotesClient.tsx", "note-unsent:"],
+      ["components/venue/shell/useStaffName.ts", "venue.staffName"],
+      ["components/venue/shell/manager-session.ts", "kadesi.venue-manager"],
+    ];
+    // A new writer of browser storage must be added above, and to the policy.
+    const files = ["app", "components", "lib"].flatMap((dir) =>
+      (readdirSync(path.join(root, dir), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`),
+    );
+    const writers = files.filter((f) => /(local|session)Storage\.setItem/.test(read(f))).sort();
+    expect(writers).toEqual(keys.map(([file]) => file).sort());
+    for (const [file, key] of keys) {
+      expect(read(file), file).toContain(key);
+      for (const d of [privacy.mk, privacy.en]) expect(sectionText(d.sections.find((s) => s.id === "cookies")!)).toContain(key);
+    }
+  });
+
+  it("the guests' email and the emails sent to them are stated in the policy and the DPA (T3.3)", () => {
+    for (const d of [privacy.mk, dpa.mk]) expect(fullText(d)).toMatch(/е-пошта \(по избор[;,] ја внесуваат младенците/);
+    for (const d of [privacy.en, dpa.en]) expect(fullText(d)).toMatch(/email \(optional[;,] entered by the couple/);
+    expect(fullText(privacy.mk)).toContain("лични покани и потсетници до гостите");
+    expect(fullText(privacy.en)).toContain("personal invitations and reminders to guests");
   });
 
   it("the album page's device cookie lasts the days the texts state, and both texts say uploads are linked to the device (0200)", () => {

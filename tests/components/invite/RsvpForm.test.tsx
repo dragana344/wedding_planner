@@ -215,6 +215,11 @@ describe("RsvpForm privacy notice (COMP-001 R1-03)", () => {
     render(<RsvpForm slug="abc123" accentColor="#C9992F" coupleNames="Ана и Марко" venueName="Сала Лотос" />);
     expect(screen.getByText(/ги гледаат Ана и Марко/)).toBeInTheDocument();
     expect(screen.getByText(/локалот Сала Лотос/)).toBeInTheDocument();
+    // T3.3: the same as the privacy policy says: the venue gets numbers, not the list, and cannot export it.
+    const notice = screen.getByText(/ги гледаат Ана и Марко/).textContent!;
+    expect(notice).toContain("Локалот добива само бројки за подготовка");
+    expect(notice).toContain("без имиња и телефони");
+    expect(notice).toContain("не и да ги извезе");
     expect(screen.getByRole("link", { name: "Политиката за приватност" })).toHaveAttribute("href", "/privacy");
   });
 });

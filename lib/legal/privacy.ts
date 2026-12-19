@@ -67,8 +67,8 @@ const privacyDocument: BiDocument = {
           type: "ul",
           items: [
             bi(
-              "Локалот е контролор за податоците на своите клиенти, нивните гости и своите резервации. Локалот им ги нуди на своите клиенти алатките за планирање (листа на гости, покана, белешки, буџет) како дел од својата услуга, а клиентот ги пополнува. Вработените во локалот не ги гледаат листата на гости ниту белешките и другата содржина за планирање на клиентот во својот панел. За кујната локалот добива само вкупен број гости, број порции по мени и распоред по маса и седиште (кое мени на кое место), без имиња, телефони и алергии со име. Локалот може да ги избрише, но не може да ги извезе гостите ниту содржината за планирање на клиентот: листата на гости и таа содржина не се дел од извозот на податоците на локалот.",
-              "The venue is the controller of the data of its clients, their guests and its reservations. The venue makes the planning tools (guest list, invitation, notes, budget) available to its clients as part of its service, and the client fills them in. The venue's staff do not see the guest list or the client's notes and other planning content in their panel. For the kitchen the venue receives only the total number of guests, the number of portions per menu and the distribution by table and seat (which menu goes to which seat), without names, phone numbers or allergies linked to a name. The venue can erase the guests but cannot export them or the client's planning content: the guest list and that content are not part of the export of the venue's data.",
+              "Локалот е контролор за податоците на своите клиенти, нивните гости и своите резервации. Локалот им ги нуди на своите клиенти алатките за планирање (листа на гости, покана, белешки, буџет) како дел од својата услуга, а клиентот ги пополнува. Вработените во локалот не ги гледаат листата на гости ниту белешките и другата содржина за планирање на клиентот во својот панел. За кујната локалот добива само вкупен број гости, број порции по мени и распоред по маса и седиште (кое мени и која алергија на кое место), без имиња и телефони, и белешката за алергии што клиентот ја пишува за кујната. Локалот може да ги избрише, но не може да ги извезе гостите ниту содржината за планирање на клиентот: листата на гости и таа содржина не се дел од извозот на податоците на локалот.",
+              "The venue is the controller of the data of its clients, their guests and its reservations. The venue makes the planning tools (guest list, invitation, notes, budget) available to its clients as part of its service, and the client fills them in. The venue's staff do not see the guest list or the client's notes and other planning content in their panel. For the kitchen the venue receives only the total number of guests, the number of portions per menu and the distribution by table and seat (which menu and which allergy at which seat), without names or phone numbers, and the allergy note the client writes for the kitchen. The venue can erase the guests but cannot export them or the client's planning content: the guest list and that content are not part of the export of the venue's data.",
             ),
             bi(
               "Клиентот ја води листата на гости за својот настан како лична активност и е одговорен за тоа што внесува за другите луѓе.",
@@ -123,8 +123,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Гости", "Guests"),
               bi(
-                "Име и презиме, телефон (по избор, и на заедничкиот формулар за одговор, за полесно препознавање), број на лица и за колку лица е поканет, имиња на лицата што доаѓаат со гостинот (по избор), одговор на поканата (деца, мени, алергии, коментар), страна (невестина, младоженецова или заедничка), име на група или семејство, белешки и историјата на одговорите: секој одговор посебно, со време, извор и состојбата пред и по него.",
-                "Full name, phone (optional, also on the shared answer form, to help recognise the guest), party size and how many people the guest is invited for, names of the people coming with the guest (optional), invitation answer (children, menu, allergies, comment), side (bride's, groom's or shared), group or family name, notes, and the history of answers: every answer separately, with its time, source and the state before and after it.",
+                "Име и презиме, телефон (по избор, и на заедничкиот формулар за одговор, за полесно препознавање), е-пошта (по избор; ја внесуваат младенците, за лична покана и потсетник), број на лица и за колку лица е поканет, имиња на лицата што доаѓаат со гостинот (по избор), одговор на поканата (деца, мени, алергии, коментар), страна (невестина, младоженецова или заедничка), име на група или семејство, белешки и историјата на одговорите: секој одговор посебно, со време, извор и состојбата пред и по него.",
+                "Full name, phone (optional, also on the shared answer form, to help recognise the guest), email (optional; entered by the couple, for a personal invitation and a reminder), party size and how many people the guest is invited for, names of the people coming with the guest (optional), invitation answer (children, menu, allergies, comment), side (bride's, groom's or shared), group or family name, notes, and the history of answers: every answer separately, with its time, source and the state before and after it.",
               ),
               bi("Младенците или организаторот, или самиот гостин преку линкот од поканата.", "The couple or organizer, or the guest through the invitation link."),
             ],
@@ -468,8 +468,8 @@ const privacyDocument: BiDocument = {
             [
               bi("Resend", "Resend"),
               bi(
-                "Испраќање е-пошта (линк за поставување или промена на лозинка, известувања од формуларот за контакт и барањата за демо)",
-                "Sending email (link to set or reset a password, notifications of contact-form messages and demo requests)",
+                "Испраќање е-пошта (линк за поставување или промена на лозинка, известувања од формуларот за контакт и барањата за демо, лични покани и потсетници до гостите, известувања до младенците и локалот за настанот и безбедносни известувања за променета лозинка или е-пошта за најава)",
+                "Sending email (link to set or reset a password, notifications of contact-form messages and demo requests, personal invitations and reminders to guests, notices to the couple and the venue about the event, and security alerts about a changed sign-in password or email)",
               ),
               bi("Е-пошта на примачот и содржина на пораката", "Recipient email and message content"),
               bi("ЕУ", "EU"),
@@ -661,8 +661,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Користиме само колачиња што се неопходни за најава и за работата на платформата (меѓу нив и колачето со кое страницата на албумот го препознава уредот на гостинот), и еден запис во локалното складиште на прелистувачот на гостинот, за поканата да го памети неговиот одговор. Немаме колачиња за аналитика, рекламирање или од трети страни. Затоа не бараме согласност за колачиња.",
-            "We use only cookies that are necessary for signing in and for running the platform (among them the cookie with which the album page recognises the guest's device), and one entry in the guest's browser local storage, so the invitation remembers the guest's answer. We have no analytics, advertising or third-party cookies. That is why we do not ask for cookie consent.",
+            "Користиме само колачиња што се неопходни за најава и за работата на платформата (меѓу нив и колачето со кое страницата на албумот го препознава уредот на гостинот), и неколку записи во складиштето на самиот прелистувач (наведени подолу), за платформата да го памети тоа што е внесено на тој уред. Немаме колачиња за аналитика, рекламирање или од трети страни. Затоа не бараме согласност за колачиња.",
+            "We use only cookies that are necessary for signing in and for running the platform (among them the cookie with which the album page recognises the guest's device), and a few entries in the browser's own storage (listed below), so the platform remembers what was entered on that device. We have no analytics, advertising or third-party cookies. That is why we do not ask for cookie consent.",
           ),
         },
         {
@@ -707,6 +707,38 @@ const privacyDocument: BiDocument = {
                 "Remembers the guest who answered through the invitation's shared link, so the next answer updates the same guest.",
               ),
               bi(`${R.rsvpRememberDays} дена, или до „Не сте вие?“.`, `${R.rsvpRememberDays} days, or until "Not you?".`),
+            ],
+            [
+              bi("album-uploader-name (локално складиште)", "album-uploader-name (local storage)"),
+              bi(
+                "Го памети името што гостинот (по избор) го напишал на страницата на албумот, за да не го пишува повторно.",
+                "Remembers the name the guest (optionally) typed on the album page, so it need not be typed again.",
+              ),
+              bi("Додека гостинот не ги избрише податоците на прелистувачот.", "Until the guest clears the browser's data."),
+            ],
+            [
+              bi("note-unsent:… (локално складиште)", "note-unsent:… (local storage)"),
+              bi(
+                "Го чува текстот на белешка на младенците што не можел да се зачува, за да им се понуди повторно на истиот уред.",
+                "Keeps the text of a couple's note that could not be saved, so it can be offered again on the same device.",
+              ),
+              bi("Додека не се врати или отфрли текстот.", "Until the text is restored or discarded."),
+            ],
+            [
+              bi("venue.staffName (локално складиште)", "venue.staffName (local storage)"),
+              bi(
+                "Го памети името на вработениот во локалот, за да не го внесува при секоја промена.",
+                "Remembers the venue staff member's name, so it need not be entered at every change.",
+              ),
+              bi("Додека не се смени името или не се избришат податоците на прелистувачот.", "Until the name is changed or the browser's data is cleared."),
+            ],
+            [
+              bi("kadesi.venue-manager (складиште на картичката)", "kadesi.venue-manager (tab storage)"),
+              bi(
+                "Ја памети најавата на менаџерот во отворената картичка.",
+                "Remembers the manager's sign-in in the open tab.",
+              ),
+              bi("До затворање на картичката, одјава или истек на најавата.", "Until the tab is closed, sign-out or the sign-in expires."),
             ],
           ],
         },

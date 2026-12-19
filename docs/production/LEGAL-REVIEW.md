@@ -1,5 +1,14 @@
 # Legal review record (COMP-001, COMP-005)
 
+## Version 1.5 (2026-12-19): what changed
+
+A new `LEGAL_VERSION`, so every venue sees the terms screen once more. Nothing new is collected; the texts now state what the app already did:
+
+- **The notice on the guest's answer form** says the same as the policy: the couple sees the answer; the venue gets numbers only (guests, portions per menu, allergies by table and seat, no names or phones) and can erase but not export. It used to say the venue sees and exports everything.
+- **Guests' email** (optional, entered by the couple) in the privacy `data` row and the DPA.
+- **What Resend sends**: also personal invitations, reminders, event notices and sign-in security alerts. Its status is still "planned" (`PROCESSORS` in `lib/legal/facts.ts`): change it when the account is live.
+- **Browser storage**: `album-uploader-name`, `note-unsent:…`, `venue.staffName` and `kadesi.venue-manager` are listed next to `rsvp-remember:…`.
+
 ## Changed within 1.3 (2026-12-02, group E): please review
 
 Again without a new `LEGAL_VERSION` (say if venues should accept again):
