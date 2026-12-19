@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
-import { createManagerElevation, verifyVenueManager } from "@/lib/venue/manager-elevation";
+import { verifyVenueManager } from "@/lib/venue/manager-elevation";
+import { signInManager } from "@/lib/venue/manager-sign-in";
 import { acceptVenueTerms, venueOwnerName, verifyAccountPassword } from "@/lib/venue/onboarding";
 import { NOT_AUTHENTICATED_ERROR, withPublic } from "@/lib/api/handler";
 import { INVALID_JSON_ERROR } from "@/lib/api/schemas";
@@ -75,15 +76,11 @@ export const POST = withPublic(
       details: { terms_version: LEGAL_VERSION },
     });
     // The terms are accepted either way: without this the owner signs in from the menu.
-    const manager = await createManagerElevation(venueId, result.managerId, result.managerName, true).catch((err) => {
+    const manager = await signInManager(venueId, result).catch((err) => {
       log("error", "terms_elevation_failed", { venue_id: venueId, ...errorFields(err) });
       return null;
     });
-    return NextResponse.json({
-      ok: true,
-      startTour: firstAcceptance,
-      manager: manager && { token: manager.token, expiresAt: manager.expiresAt.toISOString(), managerName: manager.managerName, isOwner: true, passwordResetNoticeAt: null },
-    });
+    return NextResponse.json({ ok: true, startTour: firstAcceptance, manager });
   },
   {
     invalidJsonError: INVALID_JSON_ERROR,

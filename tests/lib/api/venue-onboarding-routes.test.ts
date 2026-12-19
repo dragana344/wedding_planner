@@ -27,6 +27,11 @@ vi.mock("@/lib/venue/onboarding", () => onboarding);
 const elevation = vi.hoisted(() => ({ verifyVenueManager: vi.fn(), createManagerElevation: vi.fn() }));
 vi.mock("@/lib/venue/manager-elevation", () => elevation);
 
+const managers = vi.hoisted(() => ({ getPasswordResetNoticeAt: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock("@/lib/venue/managers", () => managers);
+const securityLog = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/log", async (original) => ({ ...(await original<typeof import("@/lib/log")>()), logSecurityEvent: securityLog }));
+
 const audit = vi.hoisted(() => ({ recordAudit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/audit", () => audit);
 
@@ -121,6 +126,14 @@ describe("POST /api/venue/terms", () => {
       managerName: "Марија",
       details: { terms_version: LEGAL_VERSION },
     });
+  });
+
+  it("signs the owner in like the menu does: security log and the password-reset notice", async () => {
+    managers.getPasswordResetNoticeAt.mockResolvedValueOnce("2026-12-18T09:00:00.000Z");
+    const res = await call(terms, "/api/venue/terms", { password: "сопственик-1", accepted: true });
+    expect((res.body as { manager: unknown }).manager).toEqual({ ...manager, passwordResetNoticeAt: "2026-12-18T09:00:00.000Z" });
+    expect(managers.getPasswordResetNoticeAt).toHaveBeenCalledWith("owner-1");
+    expect(securityLog).toHaveBeenCalledWith("manager_elevation_succeeded", { venue_id: "venue-1", manager_id: "owner-1" });
   });
 
   it("does not start the tour when a venue re-accepts a new version", async () => {
