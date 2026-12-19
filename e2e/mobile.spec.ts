@@ -59,6 +59,7 @@ test("couple panel and guest album fit a phone", async ({ page, anonPage }) => {
   }
 
   await page.goto("/couple/album");
+  await expect(page.locator(".s4-link")).toHaveText(/^https?:/);
   const guestUrl = new URL((await page.locator(".s4-link").textContent())!);
   await anonPage.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalScroll(anonPage, guestUrl.pathname);

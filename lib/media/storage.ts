@@ -39,11 +39,16 @@ export async function createMediaUpload(eventId: string, bytes: number, supabase
   return { path: data.path, token: data.token, bucket: supabaseBucket };
 }
 
-/** Gives a checked upload its final name, in the store it was uploaded to; returns that path. */
-export async function moveToAlbum(from: string, name: string, mime: string, fromBucket: string): Promise<string> {
+/**
+ * Gives a checked upload its final name, in the store it was uploaded to;
+ * returns that path. `etag` is what readObjectHead saw: in R2 a file swapped
+ * since then is refused.
+ */
+export async function moveToAlbum(from: string, name: string, mime: string, fromBucket: string, etag: string | null): Promise<string> {
   if (isR2Path(from)) {
     const to = `${ALBUM_PREFIX}${name}`;
-    await moveR2Object(from, to, mime);
+    if (!etag) throw new Error("R2 gave no ETag for the upload");
+    await moveR2Object(from, to, mime, etag);
     return to;
   }
   const { error } = await createServiceRoleClient().storage.from(fromBucket).move(from, name, { destinationBucket: MEDIA_BUCKET });
@@ -73,13 +78,16 @@ async function signedReadUrl(path: string, bucket: string, seconds: number): Pro
 
 const HEAD_BYTES = 32;
 
+/** `etag` names this exact content: pass it on so later steps work on the same file. */
+export type ObjectHead = { head: Uint8Array; size: number; etag: string | null };
+
 /**
  * The first bytes of a stored object and its full size, without downloading
  * it: a ranged GET on a short-lived signed URL. The size comes from
  * Content-Range ("bytes 0-31/12345"), so it is what Storage holds, not what
  * the browser declared.
  */
-export async function readObjectHead(path: string, bucket = MEDIA_BUCKET): Promise<{ head: Uint8Array; size: number } | null> {
+export async function readObjectHead(path: string, bucket = MEDIA_BUCKET): Promise<ObjectHead | null> {
   // A storage server under load sometimes answers this read with an error
   // just after a large upload (seen on CI): retried twice before the upload
   // is called invalid, so a guest isn't told their photo failed.
@@ -93,7 +101,7 @@ export async function readObjectHead(path: string, bucket = MEDIA_BUCKET): Promi
 /** Pauses before each retry of readObjectHead. */
 const HEAD_READ_RETRY_MS = [300, 1000];
 
-async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head: Uint8Array; size: number } | null> {
+async function readObjectHeadOnce(path: string, bucket: string): Promise<ObjectHead | null> {
   const url = await signedReadUrl(path, bucket, 60).catch(() => null);
   if (!url) return null;
   const response = await fetch(url, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` }, cache: "no-store" }).catch(() => null);
@@ -119,14 +127,15 @@ async function readObjectHeadOnce(path: string, bucket: string): Promise<{ head:
   // Not awaited: under Next.js's patched fetch, cancelling a body that was
   // already read to its end never settles, which hung confirm requests.
   void reader.cancel().catch(() => {});
-  return { head: head.subarray(0, offset), size };
+  return { head: head.subarray(0, offset), size, etag: response.headers.get("etag") };
 }
 
 /**
  * Reads parts of a stored object over one signed URL. A failed read throws
- * (the caller can try again); a range past the end is null.
+ * (the caller can try again); a range past the end is null. With `etag`, an
+ * R2 file that changed since is a failed read.
  */
-export async function objectReader(path: string, bucket = MEDIA_BUCKET): Promise<ReadBytes> {
+export async function objectReader(path: string, bucket = MEDIA_BUCKET, etag: string | null = null): Promise<ReadBytes> {
   const url = await signedReadUrl(path, bucket, 5 * 60);
   return async (start, length) => {
     const response = await fetch(url, { headers: { Range: `bytes=${start}-${start + length - 1}` }, cache: "no-store" });
@@ -134,6 +143,10 @@ export async function objectReader(path: string, bucket = MEDIA_BUCKET): Promise
     if (response.status !== 206) {
       void response.body?.cancel().catch(() => {});
       throw new Error(`storage range read failed: ${response.status}`);
+    }
+    if (etag && isR2Path(path) && response.headers.get("etag") !== etag) {
+      void response.body?.cancel().catch(() => {});
+      throw new Error("the upload changed while it was being checked");
     }
     return new Uint8Array(await response.arrayBuffer());
   };

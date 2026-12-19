@@ -37,6 +37,6 @@ describe("readObjectHead", () => {
       readObjectHead("pending/e/x"),
       new Promise((resolve) => setTimeout(() => resolve("HUNG"), 1000)),
     ]);
-    expect(result).toEqual({ head: jpeg, size: 12345 });
+    expect(result).toEqual({ head: jpeg, size: 12345, etag: null });
   });
 });

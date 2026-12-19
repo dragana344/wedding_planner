@@ -12,6 +12,8 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   await setUpCouple(page);
   await page.goto("/couple/album");
   await expect(page.getByText("Сè уште нема фотографии ни видеа.", { exact: false })).toBeVisible();
+  // The address gets its origin in the browser, a moment after the page shows.
+  await expect(page.locator(".s4-link")).toHaveText(/^https?:/);
   const guestUrl = new URL((await page.locator(".s4-link").textContent())!);
 
   // The guest, on a phone.

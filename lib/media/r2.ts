@@ -83,14 +83,15 @@ async function expectOk(response: Response, what: string): Promise<void> {
 /**
  * Copies a checked upload to its final name with the type its bytes showed,
  * then drops the upload. S3 has no move: after a failed delete the upload is
- * left for the daily sweep.
+ * left for the daily sweep. The upload link still works at this point, so the
+ * copy is refused unless the file is the one that was checked (`etag`).
  */
-export async function moveR2Object(from: string, to: string, mime: string): Promise<void> {
+export async function moveR2Object(from: string, to: string, mime: string, etag: string): Promise<void> {
   const s = requireStore();
   const source = `/${s.bucket}/${from.split("/").map(encodeURIComponent).join("/")}`;
   const copied = await s.client.fetch(objectUrl(s, to), {
     method: "PUT",
-    headers: { "x-amz-copy-source": source, "x-amz-metadata-directive": "REPLACE", "content-type": mime, "cache-control": "private, max-age=3600" },
+    headers: { "x-amz-copy-source": source, "x-amz-copy-source-if-match": etag, "x-amz-metadata-directive": "REPLACE", "content-type": mime, "cache-control": "private, max-age=3600" },
   });
   // A copy can fail after the 200 was sent; the answer then holds an <Error>.
   const body = await copied.text();

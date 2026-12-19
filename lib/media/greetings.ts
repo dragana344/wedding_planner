@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { QUOTA_FULL_ERROR, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
 import { acceptVideo } from "@/lib/media/videos";
 import { removeObject, signedViewUrls } from "@/lib/media/storage";
-import { isR2Path } from "@/lib/media/r2";
+import { ALBUM_PREFIX, isR2Path } from "@/lib/media/r2";
+import { INVALID_MEDIA_UPLOAD_ERROR, pendingUploadId } from "@/lib/media/photos";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
 // Guests' greetings (C2, C7): a message, and optionally a short video that goes
@@ -49,7 +50,8 @@ export async function createGreeting(
   if (!firstName || (!lastName && !input.guestId && !input.rsvpAnswerId)) throw new Error(NAME_REQUIRED_ERROR);
   if (!message) throw new Error(MESSAGE_REQUIRED_ERROR);
 
-  const video = input.videoPath ? await acceptVideo(eventId, input.videoPath) : null;
+  if (input.videoPath && isR2Path(input.videoPath)) await refuseUsedUpload(eventId, input.videoPath);
+  const video = input.videoPath ? await acceptVideo(eventId, input.videoPath, "greetings") : null;
   // The video's space is checked again as the row goes in (0238), like the album's files.
   const { data, error } = await createServiceRoleClient().rpc("add_event_greeting", {
     p_event_id: eventId,
@@ -68,6 +70,23 @@ export async function createGreeting(
     throw isQuotaRefusal(error) ? new Error(QUOTA_FULL_ERROR) : error;
   }
   return { id: data as string };
+}
+
+/**
+ * An R2 link can be used again until it expires: a new file sent to it must
+ * not replace the video of a greeting that is already there.
+ */
+async function refuseUsedUpload(eventId: string, pendingPath: string): Promise<void> {
+  const id = pendingUploadId(eventId, pendingPath);
+  if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
+  const { data, error } = await createServiceRoleClient()
+    .from("event_greetings")
+    .select("id")
+    .eq("event_id", eventId)
+    .like("video_path", `${ALBUM_PREFIX}${eventId}/greetings/${id}.%`)
+    .limit(1);
+  if (error) throw error;
+  if (data.length > 0) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
 }
 
 /** The couple's greetings, newest first, with signed video links valid for an hour. */

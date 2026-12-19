@@ -85,6 +85,7 @@ test("album, greetings and the guests' album page (strict)", async ({ page, anon
     await audit(page, name, true);
   }
   await page.goto("/couple/album");
+  await expect(page.locator(".s4-link")).toHaveText(/^https?:/);
   const guestUrl = new URL((await page.locator(".s4-link").textContent())!);
   await anonPage.goto(guestUrl.pathname);
   await audit(anonPage, "guest-album", true);
@@ -144,6 +145,7 @@ test("event colour themes (strict contrast)", async ({ page, anonPage }) => {
   await admin.from("event_rooms").insert({ event_id: event!.id, room_id: room!.id });
   const seatingPath = `/couple/seating/${room!.id}`;
   await page.goto("/couple/album");
+  await expect(page.locator(".s4-link")).toHaveText(/^https?:/);
   const albumPath = new URL((await page.locator(".s4-link").textContent())!).pathname;
 
   for (const themeId of ["ivory-gold", "blush-rose", "sage", "dusty-blue", "charcoal", "forest", "burgundy"]) {

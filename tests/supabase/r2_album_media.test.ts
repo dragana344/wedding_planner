@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createClient } from "@supabase/supabase-js";
-import { confirmPhotoUpload, createPhotoUpload, deletePhoto, listPhotoFiles, listPhotos, UNSUPPORTED_MEDIA_ERROR } from "@/lib/media/photos";
+import { confirmPhotoUpload, createPhotoUpload, deletePhoto, listPhotoFiles, listPhotos, INVALID_MEDIA_UPLOAD_ERROR, UNSUPPORTED_MEDIA_ERROR } from "@/lib/media/photos";
 import { confirmAlbumVideo, createVideoUpload } from "@/lib/media/videos";
 import { createGreeting, listGreetings } from "@/lib/media/greetings";
-import { openObjectStream, readObjectHead } from "@/lib/media/storage";
+import { objectReader, openObjectStream, readObjectHead } from "@/lib/media/storage";
 import { listR2Objects, sweepStaleR2Uploads } from "@/lib/media/r2";
 import { drainStorageCleanupQueue } from "@/lib/storage-cleanup";
 
@@ -113,6 +113,38 @@ describe("album files in R2", () => {
     await createGreeting(eventId, { firstName: "Ана", lastName: "Анева", message: "Среќно!", videoPath: path });
     const [greeting] = await listGreetings(eventId);
     expect(new Uint8Array(await (await fetch(greeting.videoUrl!)).arrayBuffer())).toEqual(MP4);
+  });
+
+  it("does not let a used link replace a greeting's video, or an album video through a greeting", async () => {
+    const other = MP4.slice();
+    other[23] = 1;
+    const greet = (videoPath: string) => createGreeting(eventId, { firstName: "Иво", lastName: "Ивов", message: "Среќно!", videoPath });
+    const bytesOf = async (path: string) => new Uint8Array(await new Response(await openObjectStream(path)).arrayBuffer());
+
+    const first = await send("video", MP4);
+    const { id } = await greet(first.path);
+    await put(first.url, other, "video/mp4");
+    await expect(greet(first.path)).rejects.toThrow(INVALID_MEDIA_UPLOAD_ERROR);
+    const { data: row } = await admin.from("event_greetings").select("video_path").eq("id", id).single();
+    expect(await bytesOf(row!.video_path)).toEqual(MP4);
+
+    const second = await send("video", MP4);
+    const album = await confirmAlbumVideo(eventId, { path: second.path });
+    await put(second.url, other, "video/mp4");
+    await greet(second.path); // a greeting of its own, on a file of its own
+    const file = (await listPhotoFiles(eventId)).find((f) => f.id === album.id)!;
+    expect(await bytesOf(file.path)).toEqual(MP4);
+    await deletePhoto(eventId, album.id);
+  });
+
+  it("refuses to read on in a file swapped after it was checked", async () => {
+    const upload = await send("photo", JPEG);
+    const checked = await readObjectHead(upload.path);
+    const other = JPEG.slice();
+    other[15] = 99;
+    await put(upload.url, other, "image/jpeg");
+    const read = await objectReader(upload.path, undefined, checked!.etag);
+    await expect(read(0, 4)).rejects.toThrow();
   });
 
   it("still shows and deletes a photo stored in Supabase before the switch", async () => {

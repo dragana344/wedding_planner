@@ -27,8 +27,12 @@ export async function createVideoUpload(eventId: string, declaredBytes: number):
   return createMediaUpload(eventId, declaredBytes, MEDIA_BUCKET);
 }
 
-/** Checks an uploaded video and moves it to its final name; returns path, size and type. */
-export async function acceptVideo(eventId: string, pendingPath: string): Promise<{ path: string; bytes: number; mime: string }> {
+/**
+ * Checks an uploaded video and moves it to its final name; returns path, size
+ * and type. In R2 album videos and greeting videos have folders of their own,
+ * so one upload used for both never leaves two rows on one file.
+ */
+export async function acceptVideo(eventId: string, pendingPath: string, folder: "videos" | "greetings" = "videos"): Promise<{ path: string; bytes: number; mime: string }> {
   const id = pendingUploadId(eventId, pendingPath);
   if (!id) throw new Error(INVALID_MEDIA_UPLOAD_ERROR);
   const object = await readObjectHead(pendingPath);
@@ -44,7 +48,7 @@ export async function acceptVideo(eventId: string, pendingPath: string): Promise
   const limit = videoSecondsLimit((await getEventFeatures(eventId)).max_video_seconds);
   // 0 (no videos in the package) is refused by the callers, with their own message.
   if (limit) {
-    const seconds = await videoSeconds(extension, object.size, await objectReader(pendingPath));
+    const seconds = await videoSeconds(extension, object.size, await objectReader(pendingPath, MEDIA_BUCKET, object.etag));
     if (!storedVideoFits(limit, seconds, object.size)) return refuse(videoTooLongError(limit));
   }
   try {
@@ -56,8 +60,8 @@ export async function acceptVideo(eventId: string, pendingPath: string): Promise
   // In R2 two confirms of one upload can both copy it (S3 has no move): the
   // upload's own id as the name makes that one file, and the row's unique path
   // lets only one of them in.
-  const name = `${eventId}/videos/${isR2Path(pendingPath) ? id : randomUUID()}.${extension}`;
-  const finalPath = await moveToAlbum(pendingPath, name, VIDEO_MIME[extension], MEDIA_BUCKET);
+  const name = isR2Path(pendingPath) ? `${eventId}/${folder}/${id}.${extension}` : `${eventId}/videos/${randomUUID()}.${extension}`;
+  const finalPath = await moveToAlbum(pendingPath, name, VIDEO_MIME[extension], MEDIA_BUCKET, object.etag);
   return { path: finalPath, bytes: object.size, mime: VIDEO_MIME[extension] };
 }
 

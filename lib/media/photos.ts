@@ -104,7 +104,7 @@ export async function confirmPhotoUpload(
 
   let finalPath: string;
   try {
-    finalPath = await moveToAlbum(input.path, `${eventId}/photos/${id}.${extension}`, ALBUM_TYPES[extension], PHOTO_UPLOAD_BUCKET);
+    finalPath = await moveToAlbum(input.path, `${eventId}/photos/${id}.${extension}`, ALBUM_TYPES[extension], PHOTO_UPLOAD_BUCKET, object.etag);
   } catch (moveError) {
     // Two confirms of the same upload at once: the other one moved the file.
     if (await albumUploadConfirmed(eventId, id)) return { id };
