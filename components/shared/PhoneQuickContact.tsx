@@ -1,6 +1,6 @@
 "use client";
 
-import { internationalPhone } from "@/lib/couple/invite-share";
+import { internationalPhone, viberChatHref } from "@/lib/couple/invite-share";
 
 /**
  * Viber/WhatsApp quick-contact links for a phone number, the same pattern
@@ -16,7 +16,7 @@ export function PhoneQuickContact({ phone, compact = false }: { phone: string | 
       <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={style}>
         WhatsApp
       </a>
-      <a href="viber://forward" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={style}>
+      <a href={viberChatHref(intl)} className="btn btn-ghost" style={style}>
         Viber
       </a>
     </span>

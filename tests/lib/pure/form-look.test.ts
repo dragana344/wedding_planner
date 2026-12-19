@@ -25,4 +25,12 @@ describe("shared look", () => {
       if (d.heading && /[\u0400-\u04FF]/.test(d.heading.text)) expect(d.heading.font, d.id).not.toBe("script");
     }
   });
+
+  it("a submit button's own text colour wins over the shared one (T2.4)", () => {
+    const css = read("app/globals.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...css.matchAll(/([^{}]*button[^{}]*\[type="submit"\][^{}]*)\{([^}]*)\}/g)];
+    const coloured = rules.filter(([, , body]) => /(^|[;\s])color:/.test(body));
+    expect(coloured.length).toBeGreaterThan(0);
+    for (const [, selector] of coloured) expect(selector).toContain(":where(");
+  });
 });

@@ -89,12 +89,12 @@ export const KadeSedam: Story = {
 
 export const Countdown: Story = {
   name: "Одбројување",
-  render: () => card(<CountdownTimer target={new Date(Date.now() + 39 * 86_400_000 + 5 * 3_600_000)} color="#b0607a" />),
+  render: () => card(<CountdownTimer targetMs={Date.now() + 39 * 86_400_000 + 5 * 3_600_000} color="#b0607a" />),
 };
 
 export const CountdownPassed: Story = {
   name: "Одбројување: поминат датум",
-  render: () => card(<CountdownTimer target={new Date("2020-01-01T18:00:00")} color="#b0607a" />),
+  render: () => card(<CountdownTimer targetMs={Date.parse("2020-01-01T18:00:00Z")} color="#b0607a" />),
 };
 
 // The banner only shows on the day itself and the day before.

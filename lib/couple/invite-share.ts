@@ -56,6 +56,11 @@ export function reminderMessage(
   );
 }
 
+/** Opens a Viber chat with a number (its digits as internationalPhone() returns them). */
+export function viberChatHref(intl: string): string {
+  return `viber://chat?number=%2B${intl}`;
+}
+
 /**
  * International digits for wa.me / sms: ("070 123 456" -> "38970123456").
  * A leading 0 is a Macedonian national number; "+" or "00" is already international.

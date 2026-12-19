@@ -131,7 +131,6 @@ body {
     padding: 0.5rem 1.25rem;
     border-radius: 9999px;
     background: #c9992f;
-    color: #1b1508;
     font-size: 0.9375rem;
     font-weight: 500;
     border: none;
@@ -144,8 +143,16 @@ body {
 
   button[type="submit"]:disabled {
     background: #e3ded2;
-    color: #5f594b;
     cursor: not-allowed;
+  }
+
+  /* The text colour weighs less than a class, so a button that brings its own
+     background (the invitation's accent) keeps its own text colour too. */
+  button:where([type="submit"]) {
+    color: #1b1508;
+  }
+  button:where([type="submit"]:disabled) {
+    color: #5f594b;
   }
 }
 

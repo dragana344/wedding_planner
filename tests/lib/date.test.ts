@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { localIsoDate, todayIn, formatMkDateWithWeekday } from "@/lib/date";
+import { localIsoDate, todayIn, formatMkDateWithWeekday, skopjeWallClockToUtcIso } from "@/lib/date";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -41,5 +41,12 @@ describe("msUntilNextMidnightIn / addDaysToIso", () => {
     expect(addDaysToIso("2026-11-30", 1)).toBe("2026-12-01");
     expect(addDaysToIso("2027-01-01", -1)).toBe("2026-12-31");
     expect(addDaysToIso("2028-02-28", 1)).toBe("2028-02-29");
+  });
+});
+
+describe("skopjeWallClockToUtcIso", () => {
+  it("reads the clock in Skopje, summer and winter", () => {
+    expect(skopjeWallClockToUtcIso("2027-06-12", "18:00:00")).toBe("2027-06-12T16:00:00.000Z");
+    expect(skopjeWallClockToUtcIso("2027-12-12", "18:00")).toBe("2027-12-12T17:00:00.000Z");
   });
 });

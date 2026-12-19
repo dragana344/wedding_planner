@@ -117,7 +117,7 @@ describe("ClientsClient — finished events", () => {
     renderClients();
     await screen.findByText("070 555 444");
     expect(screen.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/38970555444");
-    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://forward");
+    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B38970555444");
   });
 });
 

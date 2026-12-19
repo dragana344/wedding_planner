@@ -7158,7 +7158,7 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
             />
           </label>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="submit"
           >
             Зачувај ознака

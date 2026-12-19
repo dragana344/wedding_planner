@@ -6,31 +6,33 @@ import { dayCountdown, type DayCountdown } from "@/lib/couple/invitation-program
 // Rendered only after mount — the server and client would otherwise disagree
 // on the current second (SSR time vs. hydration time) and trip a hydration
 // warning, same fix as PanelShell's live clock.
-function useCountdown(target: Date) {
+function useCountdown(targetMs: number) {
   const [remaining, setRemaining] = useState<number | null>(null);
   useEffect(() => {
-    setRemaining(target.getTime() - Date.now());
-    const id = setInterval(() => setRemaining(target.getTime() - Date.now()), 1000);
+    const tick = () => setRemaining(targetMs - Date.now());
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [target]);
+  }, [targetMs]);
   return remaining === null ? null : Math.max(0, remaining);
 }
 
 export function CountdownTimer({
-  target,
+  targetMs,
   color,
   fontFamily,
   labels = { days: "дена", hours: "часа", minutes: "минути", seconds: "секунди" },
   unit = "vw",
 }: {
-  target: Date;
+  /** The moment in ms, a plain number: a new Date on each render would restart the interval. */
+  targetMs: number;
   color: string;
   fontFamily?: string;
   /** "cqw" inside a preview box that is narrower than the window. */
   unit?: "vw" | "cqw";
   labels?: { days: string; hours: string; minutes: string; seconds: string };
 }) {
-  const remaining = useCountdown(target);
+  const remaining = useCountdown(targetMs);
   const days = remaining === null ? null : Math.floor(remaining / (1000 * 60 * 60 * 24));
   const hours = remaining === null ? null : Math.floor((remaining / (1000 * 60 * 60)) % 24);
   const minutes = remaining === null ? null : Math.floor((remaining / (1000 * 60)) % 60);

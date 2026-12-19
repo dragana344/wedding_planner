@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ImageLightbox } from "@/components/venue/dashboard/ImageLightbox";
-import { internationalPhone } from "@/lib/couple/invite-share";
+import { internationalPhone, viberChatHref } from "@/lib/couple/invite-share";
 import type { VendorPartner } from "@/lib/vendor-partners/partners";
 import { webLink } from "@/lib/vendor-partners/links";
 import { getVendorPartnerPhotoUrl } from "@/lib/vendor-partners/photo-url";
@@ -31,7 +31,7 @@ function contactsOf(partner: VendorPartner): Contact[] {
   const all: (Contact | null)[] = [
     partner.phone ? { key: "phone", label: `Јави се · ${partner.phone}`, href: `tel:${partner.phone}`, external: false, icon: <PhoneIcon className="pv-btn-ic" /> } : null,
     whatsappIntl ? { key: "whatsapp", label: "WhatsApp", href: `https://wa.me/${whatsappIntl}`, external: true, icon: <ChatIcon className="pv-btn-ic" /> } : null,
-    viberIntl ? { key: "viber", label: "Viber", href: `viber://chat?number=%2B${viberIntl}`, external: false, icon: <ChatIcon className="pv-btn-ic" /> } : null,
+    viberIntl ? { key: "viber", label: "Viber", href: viberChatHref(viberIntl), external: false, icon: <ChatIcon className="pv-btn-ic" /> } : null,
     website ? { key: "web", label: "Веб-страница", href: website, external: true, icon: <GlobeIcon className="pv-btn-ic" /> } : null,
     instagram ? { key: "instagram", label: "Instagram", href: instagram, external: true, icon: <InstagramIcon className="pv-btn-ic" /> } : null,
     facebook ? { key: "facebook", label: "Facebook", href: facebook, external: true, icon: <FacebookIcon className="pv-btn-ic" /> } : null,

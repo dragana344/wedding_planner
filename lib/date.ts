@@ -108,3 +108,48 @@ export function isCalendarDate(value: string): boolean {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
+
+/**
+ * Europe/Skopje's UTC offset (minutes) at the instant `probe` names. Used to
+ * convert a Skopje wall-clock date+time into a UTC instant below: format
+ * `probe` in the target zone, then compare the resulting wall-clock digits
+ * back against `probe` itself (the standard formatToParts round-trip for
+ * getting a zone's offset with no timezone library).
+ */
+function skopjeOffsetMinutesAt(probe: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: VENUE_TIME_ZONE,
+    hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(probe);
+  const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+  // Some engines format local midnight as hour "24" rather than "00" with
+  // hour12: false; normalize so Date.UTC below doesn't roll to the wrong day.
+  const hour = map.hour === "24" ? "00" : map.hour;
+  const asUtc = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day), Number(hour), Number(map.minute), Number(map.second));
+  return Math.round((asUtc - probe.getTime()) / 60_000);
+}
+
+/**
+ * Converts a Skopje wall-clock date + time-of-day ("18:00", "18:00:00",
+ * "23:59:59.999") into a UTC ISO instant.
+ * Probes the offset at a *naive* UTC guess (the date/time digits read as if
+ * they were already UTC) rather than at a fixed hour: Europe's DST
+ * transitions happen at 01:00-03:00 local, so start-of-day (00:00:00) and
+ * end-of-day (23:59:59.999) of the same calendar date can actually sit on
+ * opposite sides of a transition — a single fixed probe hour (e.g. noon)
+ * would get one of the two wrong on transition day. The naive guess can
+ * itself land within ~1-2h of a transition boundary in the rare case the
+ * probed date *is* the transition day, which is the same known limitation
+ * every offset-probing implementation without a full tz database has.
+ */
+export function skopjeWallClockToUtcIso(dateStr: string, time: string): string {
+  const naiveUtcMs = Date.parse(`${dateStr}T${time}Z`);
+  const offsetMin = skopjeOffsetMinutesAt(new Date(naiveUtcMs));
+  return new Date(naiveUtcMs - offsetMin * 60_000).toISOString();
+}

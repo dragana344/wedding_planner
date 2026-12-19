@@ -361,7 +361,7 @@ describe("EventEditForm", () => {
     });
     const whatsapp = await screen.findByRole("link", { name: "WhatsApp" });
     expect(whatsapp).toHaveAttribute("href", "https://wa.me/38970123456");
-    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://forward");
+    expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B38970123456");
 
     fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "" } });
     expect(screen.queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();

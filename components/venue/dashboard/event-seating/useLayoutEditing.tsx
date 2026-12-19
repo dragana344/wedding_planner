@@ -287,7 +287,7 @@ export function useLayoutEditing({
               className="mt-1 block w-full rounded-lg border border-neutral-200 px-2 py-1 text-sm text-neutral-900"
             />
           </label>
-          <button type="submit" className="rounded-full border border-neutral-200 px-3 py-1 text-sm font-medium text-neutral-700 hover:border-gold-dark">
+          <button type="submit" className="btn btn-ghost">
             Зачувај ознака
           </button>
         </form>

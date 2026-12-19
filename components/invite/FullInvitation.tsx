@@ -8,8 +8,10 @@ import {
   Manrope,
   Amatic_SC,
 } from "next/font/google";
+import Link from "next/link";
 import { useState } from "react";
 import { RsvpForm } from "./RsvpForm";
+import { StickyAnswer } from "./StickyAnswer";
 import { InvitationPhoto } from "./InvitationPhoto";
 import { AlbumQr } from "./AlbumQr";
 import type { Invitee } from "@/lib/couple/rsvp";
@@ -20,6 +22,7 @@ import { SeatFinder, SeatDisplay, type SeatView } from "./SeatFinder";
 import { COURSE_LABELS, COURSE_ORDER, mapsHref } from "@/lib/couple/invitation-program";
 import { FloralCorner, FloralHeart, SwanHeart, GoldFrameCorner, MinimalRule, WatercolorWash, RusticSprig } from "./motifs";
 import type { PublicInvitation } from "@/lib/couple/invitations";
+import { skopjeWallClockToUtcIso } from "@/lib/date";
 import { getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
 
 // Every display/body font below is chosen for confirmed Cyrillic glyph
@@ -57,7 +60,10 @@ interface InvitationTheme {
   cardBg: string;
   /** Answer buttons on the RSVP card (white text on it). */
   rsvpAccent: string;
-  topMotif?: (props: { color: string }) => React.ReactNode;
+  /** Drawn at both top corners; the right one is mirrored with `flip`. */
+  topMotif?: (props: { color: string; flip?: boolean }) => React.ReactNode;
+  /** One ornament in the middle instead of two corners. */
+  topMotifCentered?: boolean;
   bottomMotif?: (props: { color: string }) => React.ReactNode;
   watercolorWash?: boolean;
   bottomStripe?: string;
@@ -77,7 +83,7 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#D9A5AB",
     cardBg: "#FFFFFF",
     rsvpAccent: "#7A3B42",
-    topMotif: ({ color }) => <FloralCorner color={color} />,
+    topMotif: ({ color, flip }) => <FloralCorner color={color} flip={flip} />,
     bottomMotif: ({ color }) => <FloralHeart color={color} />,
   },
   // The house style for guest pages (MASTER §5): cream paper, antique gold.
@@ -94,7 +100,7 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#B8913A",
     cardBg: "#FFFBF3",
     rsvpAccent: "#8C6A22",
-    topMotif: ({ color }) => <GoldFrameCorner color={color} />,
+    topMotif: ({ color, flip }) => <GoldFrameCorner color={color} flip={flip} />,
   },
   "classic-minimal": {
     eyebrow: "Ве покануваме",
@@ -110,6 +116,7 @@ const THEMES: Record<string, InvitationTheme> = {
     cardBg: "#FFFFFF",
     rsvpAccent: "#2C2C2C",
     topMotif: ({ color }) => <MinimalRule color={color} />,
+    topMotifCentered: true,
     bottomMotif: ({ color }) => <MinimalRule color={color} />,
   },
   "modern-watercolor": {
@@ -140,8 +147,16 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#A07A52",
     cardBg: "#FBF4E6",
     rsvpAccent: "#5C3E20",
-    topMotif: ({ color }) => <RusticSprig color={color} />,
-    bottomMotif: ({ color }) => <RusticSprig color={color} flip />,
+    topMotif: ({ color, flip }) => <RusticSprig color={color} flip={flip} />,
+    // Two sprigs meeting in the middle.
+    bottomMotif: ({ color }) => (
+      <span style={{ display: "inline-flex" }}>
+        <span style={{ marginRight: -26 }}>
+          <RusticSprig color={color} />
+        </span>
+        <RusticSprig color={color} flip />
+      </span>
+    ),
   },
   "royal-green": {
     eyebrow: "Со голема радост Ве покануваме",
@@ -156,7 +171,7 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#C9BC94",
     cardBg: "#F3EEDF",
     rsvpAccent: "#4F5D3A",
-    topMotif: ({ color }) => <FloralCorner color={color} />,
+    topMotif: ({ color, flip }) => <FloralCorner color={color} flip={flip} />,
     bottomMotif: ({ color }) => <SwanHeart color={color} />,
     bottomStripe: "#F3EEDF",
   },
@@ -272,7 +287,8 @@ export function FullInvitation({
   const invitation = cancelled ? { ...full, agenda: [], menus: [], message: null } : full;
   const theme = resolveTheme(invitation.template_id, invitation.font_id, invitation.palette_id);
   const unit = preview ? "cqw" : "vw";
-  const target = new Date(`${invitation.event_date}T${invitation.start_time ?? "00:00:00"}`);
+  // The hall's clock: a guest abroad counts down to the same moment.
+  const targetMs = Date.parse(skopjeWallClockToUtcIso(invitation.event_date, invitation.start_time ?? "00:00:00"));
   const TopMotif = theme.topMotif;
   const BottomMotif = theme.bottomMotif;
   const startTime = invitation.start_time?.slice(0, 5) ?? null;
@@ -293,6 +309,9 @@ export function FullInvitation({
   }));
 
   const Root = preview ? "div" : "main";
+  // One h1 per page: the guest's name on a personal link, else the couple's names.
+  const Names = invitee || preview ? "p" : "h1";
+  const canAnswer = !preview && !personal && !answer && (rsvp?.phase ?? "open") === "open";
   return (
     <Root
       inert={preview || undefined}
@@ -302,7 +321,7 @@ export function FullInvitation({
       data-invitation-font={getInvitationFont(invitation.font_id)?.id ?? "template"}
       data-invitation-palette={getInvitationPalette(invitation.palette_id)?.id ?? "template"}
       style={{
-        minHeight: preview ? undefined : "100vh",
+        minHeight: preview ? undefined : "100dvh",
         ...(preview ? { containerType: "inline-size" as const } : {}),
         background: theme.background,
         fontFamily: theme.bodyFont,
@@ -312,7 +331,8 @@ export function FullInvitation({
         flexDirection: "column",
         alignItems: "center",
         padding: "36px 20px 0",
-        overflow: "hidden",
+        // clip, not hidden: hidden makes this a scroll container and the sticky bars below never stick.
+        overflow: "clip",
       }}
     >
       {theme.watercolorWash ? <WatercolorWash color={theme.textColor} /> : null}
@@ -354,9 +374,9 @@ export function FullInvitation({
           </nav>
         ) : null}
         {TopMotif ? (
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", alignItems: "flex-start", margin: theme.topMotifCentered ? "0 0 18px" : 0 }}>
             <TopMotif color={theme.lineColor} />
-            <TopMotif color={theme.lineColor} />
+            {theme.topMotifCentered ? null : <TopMotif color={theme.lineColor} flip />}
           </div>
         ) : null}
 
@@ -379,20 +399,18 @@ export function FullInvitation({
         ) : null}
 
         {invitee ? (
-          <div style={{ margin: "0 0 14px" }}>
-            <h1 style={{ color: theme.textColor, fontSize: 21, fontWeight: 500, margin: 0 }}>{invitee.fullName}</h1>
-            {cancelled ? null : <p style={{ color: theme.mutedColor, fontSize: 16, margin: "2px 0 0" }}>со радост Ве покануваме</p>}
-          </div>
+          // The design's own line below ("Со чест Ве покануваме") is the greeting; no second one here.
+          <h1 style={{ color: theme.textColor, fontSize: 21, fontWeight: 500, margin: "0 0 4px" }}>{invitee.fullName}</h1>
         ) : null}
 
         {cancelled ? null : <p style={{ color: theme.mutedColor, fontSize: 16, fontStyle: "italic", margin: 0 }}>{theme.eyebrow}</p>}
 
-        <p
+        <Names
           className={theme.displayFontClass}
-          style={{ color: theme.textColor, fontSize: namesFontSize(invitation.couple_names, theme, unit), margin: "10px 0 14px", lineHeight: 1.1, overflowWrap: "anywhere" }}
+          style={{ color: theme.textColor, fontWeight: 400, fontSize: namesFontSize(invitation.couple_names, theme, unit), margin: "10px 0 14px", lineHeight: 1.1, overflowWrap: "anywhere" }}
         >
           {invitation.couple_names}
-        </p>
+        </Names>
 
         <p style={{ fontFamily: theme.numeralFont, fontStyle: "italic", fontSize: 30, margin: 0, color: theme.textColor, fontVariantNumeric: "lining-nums" }}>
           {numericDate(invitation.event_date)}
@@ -429,7 +447,7 @@ export function FullInvitation({
         {cancelled ? null : (
           <>
             <DayBanner eventDate={invitation.event_date} color={theme.textColor} fontFamily={theme.numeralFont} />
-            <CountdownTimer target={target} color={theme.textColor} fontFamily={theme.numeralFont} unit={unit} />
+            <CountdownTimer targetMs={targetMs} color={theme.textColor} fontFamily={theme.numeralFont} unit={unit} />
           </>
         )}
 
@@ -566,6 +584,16 @@ export function FullInvitation({
         ) : null}
       </div>
 
+      {canAnswer ? <StickyAnswer accent={theme.rsvpAccent} lineColor={theme.lineColor} /> : null}
+
+      {preview ? null : (
+        // COMP-001: guests are data subjects too. Inside the page, so it keeps the design's colours.
+        <p style={{ textAlign: "center", fontSize: 14, padding: "0 0 24px", margin: "auto 0 0", position: "relative", zIndex: 1 }}>
+          <Link href="/privacy" style={{ color: theme.mutedColor, textDecoration: "underline", textUnderlineOffset: 3, display: "inline-flex", alignItems: "center", minHeight: 44 }}>
+            Политика за приватност
+          </Link>
+        </p>
+      )}
       {theme.bottomStripe ? <div style={{ width: "100%", height: 28, background: theme.bottomStripe, opacity: 0.9, position: "relative", zIndex: 1 }} /> : null}
     </Root>
   );

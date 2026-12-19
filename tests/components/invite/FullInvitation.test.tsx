@@ -336,4 +336,80 @@ describe("FullInvitation", () => {
       expect(stripe.style.background).toBe("rgb(251, 241, 239)");
     });
   });
+
+  describe("T2.4", () => {
+    const personal = { invitee, guestToken: "T".repeat(24) };
+
+    it("clips instead of hiding, so the sticky menu can stick, and fills the phone's real height", () => {
+      render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} {...personal} />);
+      const main = screen.getByRole("main");
+      expect(main.style.overflow).toBe("clip");
+      expect(main.style.minHeight).toBe("100dvh");
+      expect(screen.getByRole("navigation", { name: "Делови од поканата" }).style.position).toBe("sticky");
+    });
+
+    it("greets a personal guest once", () => {
+      const { container } = render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} {...personal} />);
+      expect(container.textContent!.match(/покануваме/g)).toHaveLength(1);
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    });
+
+    it("mirrors the right corner ornament and draws one rule in the minimal design", () => {
+      const { container, unmount } = render(<FullInvitation slug="abc123" invitation={{ ...invitation, template_id: "elegant-gold" }} photoUrl={null} />);
+      const corners = container.querySelectorAll<SVGElement>('svg[width="56"]');
+      expect([...corners].map((c) => c.style.transform)).toEqual(["", "scaleX(-1)"]);
+      unmount();
+      const minimal = render(<FullInvitation slug="abc123" invitation={{ ...invitation, template_id: "classic-minimal" }} photoUrl={null} />);
+      const rules = [...minimal.container.querySelectorAll<HTMLElement>("div")].filter((d) => d.style.width === "64px" && d.style.height === "1px");
+      expect(rules).toHaveLength(2); // one above the names, one below
+    });
+
+    it("offers a fixed way to the form on the shared link, until the guest has answered", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) }));
+      render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} />);
+      expect(screen.getByRole("link", { name: "Потврди доаѓање" })).toHaveAttribute("href", "#potvrda");
+      fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Ана Петрова" } });
+      fireEvent.click(screen.getByRole("button", { name: "Ќе присуствувам" }));
+      fireEvent.click(screen.getByRole("button", { name: "Испрати одговор" }));
+      await waitFor(() => expect(screen.queryByRole("link", { name: "Потврди доаѓање" })).toBeNull());
+      vi.unstubAllGlobals();
+    });
+
+    it("shows no fixed button on a personal link, after the deadline, when cancelled or in the preview", () => {
+      for (const props of [
+        personal,
+        { rsvp: { phase: "closed" as const, deadline: "2027-05-28", postponedTo: null, reconfirm: false } },
+        { rsvp: { phase: "cancelled" as const, deadline: "2027-05-28", postponedTo: null, reconfirm: false } },
+        { preview: true },
+      ]) {
+        const { container, unmount } = render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} {...props} />);
+        expect(container.textContent).not.toContain("Потврди доаѓање");
+        unmount();
+      }
+    });
+
+    it("keeps the privacy link inside the page, in the design's own colour", () => {
+      render(<FullInvitation slug="abc123" invitation={{ ...invitation, template_id: "royal-green" }} photoUrl={null} />);
+      const link = within(screen.getByRole("main")).getByRole("link", { name: "Политика за приватност" });
+      expect(link).toHaveAttribute("href", "/privacy");
+      expect(link).toHaveStyle({ color: "#E4DDC8" });
+    });
+
+    it("counts down to the hall's hour in Skopje, whatever the guest's own time zone, and starts one interval", () => {
+      vi.useFakeTimers();
+      const start = vi.spyOn(globalThis, "setInterval");
+      try {
+        // 18:00 in Skopje on 12.06.2027 is 16:00 UTC.
+        vi.setSystemTime(new Date("2027-06-12T14:30:00Z"));
+        const { container, rerender } = render(<FullInvitation slug="abc123" invitation={invitation} photoUrl={null} />);
+        expect(container.textContent).toContain("00дена:01часа:30минути:00секунди");
+        const before = start.mock.calls.length;
+        rerender(<FullInvitation slug="abc123" invitation={{ ...invitation }} photoUrl={null} />);
+        expect(start.mock.calls.length).toBe(before);
+      } finally {
+        start.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+  });
 });

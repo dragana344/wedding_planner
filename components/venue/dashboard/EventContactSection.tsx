@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ChangeBox } from "./ChangeBox";
 import { PrivateLoading, type PrivateDetailsState } from "./EventPrivateLoading";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
-import { internationalPhone } from "@/lib/couple/invite-share";
+import { internationalPhone, viberChatHref } from "@/lib/couple/invite-share";
 import type { EventChange } from "@/lib/changes/types";
 import { parseCoupleContacts } from "@/lib/venue/event-contacts";
 import { updateEventContactInfoViaApi } from "@/lib/venue/events-client";
@@ -112,7 +112,7 @@ export function EventContactSection({
               <a className="btn btn-ghost" href={`https://wa.me/${internationalPhone(contactPhone)}`} target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>
-              <a className="btn btn-ghost" href="viber://forward" target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-ghost" href={viberChatHref(internationalPhone(contactPhone)!)}>
                 Viber
               </a>
             </div>

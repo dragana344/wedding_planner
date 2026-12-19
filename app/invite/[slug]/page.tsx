@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getInvitationBySlug, getInvitationPhotoUrl } from "@/lib/couple/invitations";
@@ -108,24 +107,16 @@ export default async function PublicInvitationPage({
   const shown = { ...invitation, palette_id: invitationPaletteFor(invitation.palette_id, eventTheme?.themeId) };
 
   return (
-    <>
-      <FullInvitation
-        slug={slug}
-        invitation={invitationForGuest(shown, invitee ? (invitee.attendance ?? "restaurant_only") : null)}
-        photoUrl={photoUrl}
-        invitee={invitee ? inviteeForClient(invitee) : null}
-        guestToken={invitee ? guestToken : undefined}
-        mySeat={mySeat}
-        greeting={greeting}
-        rsvp={rsvp}
-        albumPath={albumPath}
-      />
-      {/* COMP-001: guests are data subjects too. */}
-      <p style={{ textAlign: "center", fontSize: 12, padding: "16px 0 24px", margin: 0 }}>
-        <Link href="/privacy" style={{ color: "#6b6357" }}>
-          Политика за приватност
-        </Link>
-      </p>
-    </>
+    <FullInvitation
+      slug={slug}
+      invitation={invitationForGuest(shown, invitee ? (invitee.attendance ?? "restaurant_only") : null)}
+      photoUrl={photoUrl}
+      invitee={invitee ? inviteeForClient(invitee) : null}
+      guestToken={invitee ? guestToken : undefined}
+      mySeat={mySeat}
+      greeting={greeting}
+      rsvp={rsvp}
+      albumPath={albumPath}
+    />
   );
 }

@@ -87,7 +87,7 @@ describe("ReservationsClient", () => {
     expect(screen.getByText("Резервирано")).toBeInTheDocument();
     expect(screen.getByText("Присутни гости")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "WhatsApp" })[0]).toHaveAttribute("href", "https://wa.me/38970111222");
-    expect(screen.getAllByRole("link", { name: "Viber" })[0]).toHaveAttribute("href", "viber://forward");
+    expect(screen.getAllByRole("link", { name: "Viber" })[0]).toHaveAttribute("href", "viber://chat?number=%2B38970111222");
   });
 
   it("cancelling keeps the reservation: status 'cancelled' through the API, moved into the collapsed history group", async () => {

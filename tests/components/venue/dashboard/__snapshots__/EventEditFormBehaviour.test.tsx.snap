@@ -1274,9 +1274,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -2845,9 +2843,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -4368,9 +4364,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -6079,9 +6073,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -7607,9 +7599,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -9098,9 +9088,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -12136,9 +12124,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>
@@ -13771,9 +13757,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             </a>
             <a
               class="btn btn-ghost"
-              href="viber://forward"
-              rel="noopener noreferrer"
-              target="_blank"
+              href="viber://chat?number=%2B38970123456"
             >
               Viber
             </a>

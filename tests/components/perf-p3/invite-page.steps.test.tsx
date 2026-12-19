@@ -58,7 +58,7 @@ function render(g?: string) {
 }
 async function props(g?: string): Promise<Record<string, unknown>> {
   const el = (await render(g)) as ReactElement<{ children: ReactElement[] }>;
-  const full = el.props.children[0] as ReactElement<Record<string, unknown>>;
+  const full = el as ReactElement<Record<string, unknown>>;
   expect(isValidElement(full) && full.type === FullInvitation).toBe(true);
   return full.props;
 }
