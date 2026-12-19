@@ -244,7 +244,7 @@ export async function identifyGreetingSender(
   return { ticket: issueNameGreetingTicket(eventId, name), sent: false };
 }
 
-/** The shared-link answer a remember token stands for: that answer, or its guest's latest one. */
+/** The shared-link answer this browser sent, if it is still there. Never another answer of the same guest: that one may be someone else's. */
 async function rememberedAnswerId(eventId: string, rememberedId: string | null): Promise<string | null> {
   if (!rememberedId) return null;
   const { data, error } = await createServiceRoleClient()
@@ -252,9 +252,7 @@ async function rememberedAnswerId(eventId: string, rememberedId: string | null):
     .select("id")
     .eq("event_id", eventId)
     .eq("source", "shared")
-    .or(`id.eq.${rememberedId},guest_id.eq.${rememberedId}`)
-    .order("created_at", { ascending: false })
-    .limit(1)
+    .eq("id", rememberedId)
     .maybeSingle<{ id: string }>();
   if (error) throw error;
   return data?.id ?? null;

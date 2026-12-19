@@ -59,7 +59,8 @@ describe("answers are kept, one row each (0179)", () => {
     await submitRsvpBySlug(slug, { guestToken: g.invite_token, status: "confirmed", partySize: 3, childrenCount: 1, householdNames: [" Марко ", "", "Ива"] });
     const shared = await submitRsvpBySlug(slug, { fullName: "ана петровска", status: "confirmed", partySize: 4, phone: "070 111 222" });
     expect(shared.guestId).toBe(g.id);
-    expect(readRememberToken(eventId, shared.remember)).toBe(g.id);
+    // T0.6: the browser keeps its answer's id, never the guest's.
+    expect(readRememberToken(eventId, shared.remember)).toBe(shared.answerId);
 
     const rows = await answers(eventId);
     expect(rows.map((r) => [r.source, r.match, r.review_state, r.guest_id])).toEqual([
@@ -104,7 +105,7 @@ describe("shared-link matching (0179)", () => {
     const { eventId, slug } = await setup("Review");
     const g = await guest(eventId, { full_name: "Петар Петровски", party_size: 1 });
     const result = await submitRsvpBySlug(slug, { fullName: "Petar Petrovski", status: "confirmed", partySize: 5, comment: "Доаѓаме" });
-    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: null });
+    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: expect.any(String) });
     expect(await row(g.id)).toMatchObject({ rsvp_status: "invited", party_size: 1, rsvp_comment: null });
     expect(await countPendingAnswers(eventId)).toBe(1);
     const [pending] = await listAnswers(eventId);
@@ -125,6 +126,16 @@ describe("shared-link matching (0179)", () => {
     const again = await submitRsvpBySlug(slug, { fullName: "Ivа", status: "confirmed", partySize: 2, remember: first.remember });
     expect(again.guestId).toBe(g.id);
     expect((await answers(eventId)).at(-1)).toMatchObject({ match: "remembered", guest_id: g.id });
+
+    // A browser that answered before 2026-12-19 holds its guest's id.
+    await submitRsvpBySlug(slug, { fullName: "Iva", status: "confirmed", partySize: 3, remember: issueRememberToken(eventId, g.id) });
+    expect((await answers(eventId)).at(-1)).toMatchObject({ match: "remembered", guest_id: g.id });
+
+    // An answer still waiting for the couple names nobody; once they pick its guest, it does.
+    const waiting = await submitRsvpBySlug(slug, { fullName: "Ivanovska Iva X", status: "confirmed", partySize: 1 });
+    expect((await submitRsvpBySlug(slug, { fullName: "Ivanovska Iva X", status: "declined", partySize: 1, remember: waiting.remember })).guestId).toBeNull();
+    await admin.from("event_rsvp_answers").update({ review_state: "linked", guest_id: g.id }).eq("id", waiting.answerId!);
+    expect((await submitRsvpBySlug(slug, { fullName: "Ivanovska Iva X", status: "later", partySize: 1, remember: waiting.remember })).guestId).toBe(g.id);
 
     // Another event's token or garbage is ignored: the name rules apply ("Непознат" is not listed → waits).
     const foreign = issueRememberToken(other.eventId, g.id);

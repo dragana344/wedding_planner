@@ -132,8 +132,8 @@ export interface RsvpRequester {
 
 /**
  * What became of an answer. `guestId` is null while it waits for the couple
- * ("Да се провери"); `remember` is the shared link's token for this browser: it
- * names the guest, or the waiting answer (the browser can't tell which).
+ * ("Да се провери"); `remember` is the shared link's token for this browser,
+ * naming the answer it just sent, whoever that turned out to be.
  */
 export interface RsvpResult {
   eventId: string;
@@ -222,7 +222,7 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
     const decision = decideSharedMatch(guests, {
       fullName,
       phone: input.phone,
-      rememberedGuestId: readRememberToken(eventId, input.remember),
+      rememberedGuestId: await rememberedGuestId(eventId, readRememberToken(eventId, input.remember)),
     });
     // Unsure, or ("new") a name that is not on the list: the shared link never
     // adds a guest by itself — the organizers decide in "Да се провери".
@@ -232,7 +232,6 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
         match: "review", reviewState: "pending", reviewReason: null, before: null, after: null,
       });
       await audit(null, null, true);
-      // Names the answer itself, so the reply looks the same as for a listed name (T0.6).
       return { eventId, guestId: null, answerId, remember: issueRememberToken(eventId, answerId) };
     }
     target = { guestId: decision.guestId, match: decision.match };
@@ -262,7 +261,26 @@ export async function submitRsvpBySlug(slug: string, input: RsvpInput, requester
   if (previous && ANSWERS.has(previous) && previous !== answer.status && eventInfo?.contact_email) {
     await notifyCoupleOfChange(eventInfo.contact_email, applied.guestName, previous, answer.status, answer.comment);
   }
-  return { eventId, guestId: applied.guestId, answerId, remember: shared ? issueRememberToken(eventId, applied.guestId) : null };
+  return { eventId, guestId: applied.guestId, answerId, remember: shared && answerId ? issueRememberToken(eventId, answerId) : null };
+}
+
+/**
+ * The guest a remembered answer belongs to: the one it was applied to, or the
+ * one the couple picked for it. An id that is no answer of this event is
+ * passed on as it is: browsers that answered before 2026-12-19 hold their
+ * guest's id, and the caller accepts only a guest of the event.
+ */
+async function rememberedGuestId(eventId: string, rememberedId: string | null): Promise<string | null> {
+  if (!rememberedId) return null;
+  const { data: answer, error } = await createServiceRoleClient()
+    .from("event_rsvp_answers")
+    .select("guest_id, review_state")
+    .eq("event_id", eventId)
+    .eq("id", rememberedId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!answer) return rememberedId;
+  return answer.review_state === "pending" || answer.review_state === "ignored" ? null : answer.guest_id;
 }
 
 /** Statuses a guest has actually answered with; a change from one of these is news to the couple. */

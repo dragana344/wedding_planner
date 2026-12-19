@@ -44,7 +44,7 @@ describe("lib/couple/rsvp: submitRsvpBySlug", () => {
     const { venueId, eventId, slug } = await makeEventWithInvitation("Unmatched Couple");
 
     const result = await submitRsvpBySlug(slug, { fullName: "Petar Petrovski", status: "confirmed", partySize: 2 });
-    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: null });
+    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: expect.any(String) });
 
     const { data: guests } = await admin.from("event_guests").select("id").eq("event_id", eventId);
     expect(guests).toEqual([]);
@@ -67,7 +67,7 @@ describe("lib/couple/rsvp: submitRsvpBySlug", () => {
     ]);
 
     const result = await submitRsvpBySlug(slug, { fullName: "Ana Petrovska", status: "confirmed", partySize: 1 });
-    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: null });
+    expect(result).toEqual({ eventId, guestId: null, answerId: expect.any(String), remember: expect.any(String) });
 
     const { data: guests } = await admin.from("event_guests").select("*").eq("event_id", eventId);
     // No new guest, and neither ambiguous row was overwritten.

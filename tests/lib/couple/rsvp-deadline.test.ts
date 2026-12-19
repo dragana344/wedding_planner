@@ -206,7 +206,7 @@ describe("greetings sent with an answer that waits for the couple (0180)", () =>
     const res = await post(slug, { full_name: "Ана Петровска", status: "confirmed", party_size: 1 });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { greeting?: { ticket: string; sent: boolean }; remember?: string };
-    expect(body.remember).toBeUndefined();
+    expect(body.remember).toEqual(expect.any(String));
     expect(body.greeting!.sent).toBe(false);
     const answerId = readAnswerGreetingTicket(eventId, body.greeting!.ticket)!;
     expect(answerId).toMatch(/^[0-9a-f-]{36}$/);

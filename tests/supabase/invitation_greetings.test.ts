@@ -87,7 +87,12 @@ describe("greetings from the invitation", () => {
     for (const reply of [listed, unlisted]) {
       expect(Object.keys(reply).sort()).toEqual(["greeting", "ok", "remember"]);
       expect(reply.greeting).toEqual({ ticket: expect.stringMatching(/^a\./), sent: false });
-      expect(reply.greeting.ticket).not.toContain(anaId);
+      expect(JSON.stringify(reply)).not.toContain(anaId);
+    }
+    // Answering twice under one name shows a new id each time, listed or not.
+    for (const reply of [listed, unlisted]) {
+      const twice = await (await call(rsvp, slug, { ...body, full_name: reply === listed ? body.full_name : `Непознат Гостин ${stamp}` })).json();
+      expect(twice.remember.split(".")[0]).not.toBe(reply.remember.split(".")[0]);
     }
     expect((await call(greet, slug, { ticket: listed.greeting.ticket, message: "Лажна" })).status).toBe(200);
 
@@ -205,6 +210,14 @@ describe("greetings from the invitation", () => {
       const back = await reply({ full_name: name, remember });
       expect(back.body).toEqual({ ticket: expect.stringMatching(/^a\./), sent: true });
       expect((await call(greet, slug, { ticket: back.body.ticket, message: "Уште една" })).status).toBe(400);
+      // Someone else answers under the same name later: the first browser still holds only its own answer.
+      await admin.from("event_guests").insert({ event_id: eventId, full_name: `Иста Личност${stamp}` });
+      const mine = { full_name: `Иста Личност${stamp}`, status: "confirmed", party_size: 1 };
+      const first = await (await call(rsvp, slug, mine)).json();
+      const later = await (await call(rsvp, slug, mine)).json();
+      const id = (ticket: string) => ticket.split(".")[1];
+      expect(id((await reply({ full_name: mine.full_name, remember: first.remember })).body.ticket)).toBe(id(first.greeting.ticket));
+      expect(id(first.greeting.ticket)).not.toBe(id(later.greeting.ticket));
       // A forged or foreign token is only a typed name.
       expect((await reply({ full_name: name, remember: remember.replace(/.$/, (c: string) => (c === "0" ? "1" : "0")) })).body.ticket).toMatch(/^n\./);
     });
