@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ManagerElevationContext, ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
 import * as listsClient from "@/lib/venue/event-lists-client";
+import * as eventsClient from "@/lib/venue/events-client";
 import { EventsClient } from "@/components/venue/dashboard/EventsClient";
 import type { EventDetail } from "@/lib/venue/events";
 
@@ -102,6 +103,30 @@ describe("Настани search", () => {
     );
     fireEvent.change(screen.getAllByRole("searchbox", { name: "Пребарај настан" })[1], { target: { value: "070 123" } });
     await waitFor(() => expect(searchSpy).toHaveBeenCalledWith("070 123", "tok", expect.any(AbortSignal)), { timeout: 2000 });
+    vi.unstubAllGlobals();
+  });
+
+  it("a date fixed from the search results shows there at once (T1.3)", async () => {
+    const hit = { id: "far", couple_names: "Ана & Марко", event_date: "2019-05-05", start_time: "19:00:00", end_time: null, status: "preparation" as const, event_type: "wedding" as const, event_type_label: null, room_ids: ["r1"], unseenSections: [] };
+    const full = (event_date: string) => ev("far", { ...hit, event_date, created_at: new Date().toISOString() });
+    vi.spyOn(listsClient, "searchEventsViaApi").mockResolvedValue({ hits: [hit], limited: false });
+    const byId = vi.spyOn(listsClient, "fetchEventById").mockResolvedValue(full("2019-05-05"));
+    const update = vi.spyOn(eventsClient, "updateEventViaApi").mockResolvedValue(undefined as never);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ events: [], organizers: [] }) }));
+    const manager = { managerName: "Марко", isOwner: false, token: "tok", elevate: async () => ({ ok: true as const }), deAuthorize: () => {}, passwordResetNoticeAt: null, dismissPasswordResetNotice: async () => {} };
+    render(
+      <ManagerElevationContext.Provider value={manager}>
+        <EventsClient venueId="v1" initialEvents={[]} initialCounts={counts} rooms={[]} menuTemplates={[]} initialFilter="upcoming" />
+      </ManagerElevationContext.Provider>,
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Пребарај настан" }), { target: { value: "ana" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Отвори Ана & Марко" }, { timeout: 2000 }));
+    const form = await screen.findByRole("form", { name: "Поправка на датумот" });
+    byId.mockResolvedValue(full("2099-05-05"));
+    fireEvent.change(form.querySelector("input")!, { target: { value: "2099-05-05" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Отвори Ана & Марко" })).toHaveTextContent("05.05.2099"));
+    expect(update).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
 

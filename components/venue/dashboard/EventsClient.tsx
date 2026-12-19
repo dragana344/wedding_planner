@@ -289,13 +289,26 @@ export function EventsClient({
     }
     if (!fresh) {
       setEvents((prev) => prev.filter((e) => e.id !== id));
+      setSearch((prev) => (prev ? { ...prev, hits: prev.hits.filter((h) => h.id !== id) } : prev));
       setOpened((o) => (o?.id === id ? null : o));
       return;
     }
     const updated = fresh;
     setEvents((prev) => prev.map((e) => (e.id === id ? updated : e)));
-    // The same event in the search results: its marks follow (e.g. after "Видено").
-    setSearch((prev) => (prev ? { ...prev, hits: prev.hits.map((h) => (h.id === id ? { ...h, unseenSections: updated.unseenSections } : h)) } : prev));
+    // The same event in the search results: every shown field follows (a new date, name, status, hall, marks).
+    const hit: EventSearchHit = {
+      id,
+      couple_names: updated.couple_names,
+      event_date: updated.event_date,
+      start_time: updated.start_time,
+      end_time: updated.end_time,
+      status: updated.status,
+      event_type: updated.event_type,
+      event_type_label: updated.event_type_label ?? null,
+      room_ids: updated.room_ids,
+      unseenSections: updated.unseenSections,
+    };
+    setSearch((prev) => (prev ? { ...prev, hits: prev.hits.map((h) => (h.id === id ? { ...h, ...hit } : h)) } : prev));
     setOpened((o) => (o?.id === id ? updated : o));
   }
 
