@@ -7,6 +7,15 @@
  * cards, the invitation's design tiles — the same cream rounded card, and
  * set the phone margins once for all of them. */
 
+/* ---------- the bar above the page ---------- */
+/* Whose event it is; the page's own title is the h1 under it. */
+.vp .top .couple-top-name {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 /* ---------- header extras ---------- */
 .cs-page .cs-sub {
   margin: 4px 0 0;
@@ -111,11 +120,6 @@
 .vp .cs-page .change-box {
   border-radius: 14px;
 }
-/* Package cards: the feature list's rows in the page's line colour. */
-.vp .cs-page .pk-feats li {
-  border-bottom-color: var(--cs-line) !important;
-}
-
 /* ---------- phones ---------- */
 @media (max-width: 900px) {
   /* The same breathing room on every page: 15px at the sides (the owner's

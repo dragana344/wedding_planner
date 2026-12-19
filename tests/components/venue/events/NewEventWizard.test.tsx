@@ -654,7 +654,7 @@ describe("NewEventWizard", () => {
       await userEvent.click(screen.getByRole("button", { name: "Зачувај мени" }));
 
       // Selected next to the package; the preview lists both.
-      expect(await screen.findByText("Сопствено мени · 1 јадења")).toBeInTheDocument();
+      expect(await screen.findByText("Сопствено мени · 1 јадење")).toBeInTheDocument();
       expect(screen.getByText("Класично мени, Мени на Ана")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Без мени" })).toHaveAttribute("aria-pressed", "false");
 

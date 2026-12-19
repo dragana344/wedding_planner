@@ -5,7 +5,7 @@ import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
 import type { EventOrganizer } from "@/lib/couple/organizers";
 import { OrganizersPanel } from "@/components/couple/OrganizersPanel";
-import { SprigIcon } from "@/components/seating/couple-icons";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import "@/components/seating/couple-seating.css";
 
 const PARTY_NAMES = { bride: "Невеста", groom: "Младоженец" } as const;
@@ -74,13 +74,7 @@ export function AccountClient({
 
   return (
     <div className="cs-page">
-      <header className="cs-head">
-        <SprigIcon className="cs-head-sprig" />
-        <div className="cs-head-text">
-          <p className="cs-eyebrow">Вашата најава</p>
-          <h2 className="cs-title">Сметка</h2>
-        </div>
-      </header>
+      <CoupleHeader title="Сметка" subtitle="Вашата најава" />
 
       <section className="cs-card" style={{ maxWidth: 460, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
         <div>

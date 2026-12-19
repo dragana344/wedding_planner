@@ -11,6 +11,7 @@ import {
   type MenuTemplate,
 } from "@/lib/venue/menus";
 import { COURSE_META, COURSE_ORDER, filterDishes, formatPrice, type DishFilter } from "@/lib/venue/menu-display";
+import { countOf } from "@/lib/plural";
 import { errorMessage } from "@/lib/venue/user-error";
 import { deleteMenuTemplateViaApi, saveMenuTemplateViaApi } from "@/lib/venue/menus-client";
 import { useManagerToken } from "@/components/venue/shell/ManagerElevationContext";
@@ -298,7 +299,7 @@ export function PackageBuilder({
               ))
             )}
             <div style={{ borderTop: "1px solid var(--line)", marginTop: 16, paddingTop: 12, fontSize: 12, color: "var(--muted)" }}>
-              {selectedIds.size} јадења · {veg} вегетаријански
+              {countOf(selectedIds.size, "јадење", "јадења")} · {veg} вегетаријански
               <br />
               <span style={{ color: "var(--gold-text, var(--gold))" }}>≈ {formatPrice(total)} по гостин</span>
             </div>

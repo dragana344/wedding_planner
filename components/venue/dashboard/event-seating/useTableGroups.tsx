@@ -3,6 +3,7 @@
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { CanvasGroup } from "../FloorPlanCanvas";
 import type { EventLayoutElement } from "@/lib/venue/floorplan";
+import { countOf } from "@/lib/plural";
 import { Icon } from "@/components/venue/shell/Icon";
 import { errorMessage } from "@/lib/venue/user-error";
 import { PALETTE_BUTTON_CLASS, type SeatingBase } from "./types";
@@ -81,7 +82,7 @@ export function useTableGroups({
       y_cm: y,
       width_cm: Math.max(...members.map((m) => m.x_cm + m.width_cm)) - x,
       height_cm: Math.max(...members.map((m) => m.y_cm + m.length_cm)) - y,
-      label: `Група · ${members.reduce((sum, m) => sum + seatsOf(m), 0)} места`,
+      label: `Група · ${countOf(members.reduce((sum, m) => sum + seatsOf(m), 0), "место", "места")}`,
     };
   });
 

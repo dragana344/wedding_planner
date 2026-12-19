@@ -3,12 +3,6 @@
  * only add the budget's own pieces. Selectors stay at two classes so they
  * beat the panel's bare input/label reset (`.vp input`). */
 
-.bg .bg-sub {
-  margin: 4px 0 0;
-  font-size: 15px;
-  color: var(--cs-muted);
-}
-
 /* Progress card */
 .bg .bg-progress {
   position: relative;
@@ -224,11 +218,16 @@
   border-radius: 12px;
   background: var(--cs-gold-tint);
 }
+/* Name and amount on one line, the actions under them: side by side the three
+   did not fit next to the add form, and the name ran under the amount. */
 .bg .bg-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px 16px;
+}
+.bg .bg-item-name {
+  overflow-wrap: anywhere;
 }
 .bg .bg-item-actions {
   display: flex;
@@ -290,6 +289,9 @@
 }
 .bg .bg-item-actions {
   flex-wrap: wrap;
+}
+.bg .bg-item > .bg-item-actions {
+  grid-column: 1 / -1;
 }
 
 /* A line's payments (0201): date, amount, who */
@@ -495,6 +497,9 @@
   .bg .bg-progress {
     padding: 16px 18px 18px;
   }
+  .bg .bg-progress-sprig {
+    display: none;
+  }
   .bg .bg-score-num {
     font-size: 34px;
     white-space: nowrap;
@@ -532,4 +537,10 @@
   .bg .bg-payment-form {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Folded form: the header is the whole card, no line across its rounded foot. */
+.bg .bg-add .bg-card-head:last-child,
+.bg .cs-card > .bg-card-head:last-child {
+  border-bottom: 0;
 }

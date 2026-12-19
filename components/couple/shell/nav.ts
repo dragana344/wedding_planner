@@ -4,8 +4,6 @@ export type CoupleNavItem = {
   href: string;
   icon: string;
   label: string;
-  title: string;
-  subtitle: string;
   /** false marks a section that exists in the approved design but has no
    * data layer yet — it renders a "Coming soon" placeholder rather than
    * being hidden, so the sidebar matches the design and the gap stays
@@ -34,43 +32,41 @@ export function buildCoupleNavItems(rooms: { id: string; name: string }[], dots:
   const steps = "steps" as const;
   const other = "other" as const;
   return [
-    { href: "/couple", icon: "home", label: "Почетна", title: "ПОЧЕТНА", subtitle: "Преглед на вашиот настан", ready: true },
-    { href: "/couple/notifications", icon: "bell", label: "Известувања", title: "ИЗВЕСТУВАЊА", subtitle: "Промени од салата и одговори од гости", ready: true, dot: dots.notifications },
-    { href: "/couple/partners", icon: "case", label: "Услуги за настанот", title: "УСЛУГИ ЗА НАСТАНОТ", subtitle: "Проверени соработници за вашиот настан", ready: true },
+    { href: "/couple", icon: "home", label: "Почетна", ready: true },
+    { href: "/couple/notifications", icon: "bell", label: "Известувања", ready: true, dot: dots.notifications },
+    { href: "/couple/partners", icon: "case", label: "Услуги за настанот", ready: true },
     // The venue's menus: outside the organisation steps.
-    { href: "/couple/menu", icon: "menu", label: "Мени", title: "МЕНИ", subtitle: "Изберете го вашето мени", ready: true, dot: dots.menu },
+    { href: "/couple/menu", icon: "menu", label: "Мени", ready: true, dot: dots.menu },
     // The nine organisation steps of the approved design, numbered as on Почетна
-    // (lib/couple/home-steps.ts). Steps 3 (mini-event) and 4 are panels on the Гости page.
-    { href: "/couple/agenda", icon: "cal-dot", label: "Агенда", title: "АГЕНДА", subtitle: "Вашиот ден и каде се случува", ready: true, feature: "agenda" as const, group: steps, step: 1 },
-    { href: "/couple/invitation", icon: "heart", label: "Покана", title: "ПОКАНА", subtitle: "Создадете и споделете ја вашата покана", ready: true, feature: "invitation" as const, group: steps, step: 2 },
+    // (lib/couple/home-steps.ts). Steps 4 (mini-event) and 5 are panels on the Гости page.
+    { href: "/couple/agenda", icon: "cal-dot", label: "Агенда", ready: true, feature: "agenda" as const, group: steps, step: 1 },
+    { href: "/couple/invitation", icon: "heart", label: "Покана", ready: true, feature: "invitation" as const, group: steps, step: 2 },
+    { href: "/couple/guests", icon: "users", label: "Гости и потврди", ready: true, group: steps, step: 3, dot: dots.guests },
     // Project B §3: a mini-event has no seating editor; its step 4 is sending the invitations.
     ...(rooms.length > 0
       ? rooms.map((room) => ({
           href: `/couple/seating/${room.id}`,
           icon: "tables",
-          label: rooms.length > 1 ? `Маси и покани — ${room.name}` : "Маси и покани",
-          title: "РАСПОРЕД",
-          subtitle: room.name,
+          label: rooms.length > 1 ? `Маси и покани: ${room.name}` : "Маси и покани",
           ready: true,
           feature: "seating" as const,
           group: steps,
-          step: 3,
+          step: 4,
         }))
-      : [{ href: "/couple/guests#invites", icon: "tables", label: "Испраќање покани", title: "ГОСТИ", subtitle: "Список на гости и потврди", ready: true, group: steps, step: 3 }]),
-    { href: "/couple/guests#reminder", icon: "bell", label: "Потсетник", title: "ГОСТИ", subtitle: "Список на гости и потврди", ready: true, feature: "reminders" as const, group: steps, step: 4 },
-    { href: "/couple/guests", icon: "users", label: "Гости и потврди", title: "ГОСТИ", subtitle: "Список на гости и потврди", ready: true, group: steps, step: 5, dot: dots.guests },
-    { href: "/couple/greetings", icon: "gift", label: "Видео-честитки", title: "ЧЕСТИТКИ", subtitle: "Честитки од вашите гости", ready: true, feature: "guest_greetings" as const, group: steps, step: 6 },
-    { href: "/couple/album", icon: "photo", label: "Фотографии", title: "АЛБУМ", subtitle: "Фотографии од вашите гости", ready: true, feature: "photo_album" as const, group: steps, step: 7 },
-    { href: "/couple/checklist", icon: "check", label: "Планер", title: "ПЛАНЕР", subtitle: "Задачи за планирање на свадбата", ready: true, feature: "checklist" as const, group: steps, step: 8 },
-    { href: "/couple/packages", icon: "chart", label: "Пакети", title: "ПАКЕТИ", subtitle: "Што вклучува секој пакет", ready: true, group: steps, step: 9 },
-    { href: "/couple/budget", icon: "chart", label: "Буџет", title: "БУЏЕТ", subtitle: "Следете ги трошоците", ready: true, feature: "budget" as const, group: other, dot: dots.budget },
-    { href: "/couple/notes", icon: "note", label: "Белешки", title: "БЕЛЕШКИ", subtitle: "Запишете било што, било кога", ready: true, feature: "notes" as const, group: other },
+      : [{ href: "/couple/guests#invites", icon: "tables", label: "Испраќање покани", ready: true, group: steps, step: 4 }]),
+    { href: "/couple/guests#reminder", icon: "bell", label: "Потсетник", ready: true, feature: "reminders" as const, group: steps, step: 5 },
+    { href: "/couple/greetings", icon: "gift", label: "Видео-честитки", ready: true, feature: "guest_greetings" as const, group: steps, step: 6 },
+    { href: "/couple/album", icon: "photo", label: "Фотографии", ready: true, feature: "photo_album" as const, group: steps, step: 7 },
+    { href: "/couple/checklist", icon: "check", label: "Чеклиста", ready: true, feature: "checklist" as const, group: steps, step: 8 },
+    { href: "/couple/packages", icon: "chart", label: "Пакети", ready: true, group: steps, step: 9 },
+    { href: "/couple/budget", icon: "chart", label: "Буџет", ready: true, feature: "budget" as const, group: other, dot: dots.budget },
+    { href: "/couple/notes", icon: "note", label: "Белешки", ready: true, feature: "notes" as const, group: other },
     // Group A task 7: never locked — downloads outlive a downgrade.
-    { href: "/couple/download", icon: "book", label: "Преземи сè", title: "ПРЕЗЕМИ СÈ", subtitle: "Книга, табели и фотографии за вашиот компјутер", ready: true, group: other },
+    { href: "/couple/download", icon: "book", label: "Преземи сè", ready: true, group: other },
     // Group D 4b: the login's username and "Смени лозинка"; never locked.
-    { href: "/couple/account", icon: "key", label: "Сметка", title: "СМЕТКА", subtitle: "Корисничко име и лозинка", ready: true, group: other },
+    { href: "/couple/account", icon: "key", label: "Сметка", ready: true, group: other },
     // Shown as the support card at the bottom of the sidebar, not as a link row.
-    { href: "/couple/support", icon: "life", label: "Поддршка", title: "ПОДДРШКА", subtitle: "Пријавете проблем или прашање", ready: true },
+    { href: "/couple/support", icon: "life", label: "Поддршка", ready: true },
   ];
 }
 
@@ -87,10 +83,14 @@ export const COUPLE_SUPPORT_HREF = "/couple/support";
  * Returns undefined for a route with no nav entry at all (e.g. /couple/packages,
  * reached from a locked section) — callers must not fall back to item[0], or
  * the sidebar highlights "Почетна" while the user is actually elsewhere.
+ * An entry with a #hash (#reminder, #invites on Гости) is active only while the address
+ * carries that hash; otherwise the page's own entry is.
  */
-export function matchCoupleNavItem(pathname: string, items: CoupleNavItem[]): CoupleNavItem | undefined {
+export function matchCoupleNavItem(pathname: string, items: CoupleNavItem[], hash = ""): CoupleNavItem | undefined {
+  const exact = hash ? items.find((item) => item.href === pathname + hash) : undefined;
+  if (exact) return exact;
   const matches = items.filter((item) =>
-    item.href === "/couple" ? pathname === "/couple" : pathname.startsWith(item.href)
+    item.href.includes("#") ? false : item.href === "/couple" ? pathname === "/couple" : pathname === item.href || pathname.startsWith(`${item.href}/`)
   );
   return [...matches].sort((a, b) => b.href.length - a.href.length)[0];
 }

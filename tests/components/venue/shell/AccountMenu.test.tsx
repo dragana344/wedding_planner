@@ -29,10 +29,10 @@ function renderMenu() {
 const reopenMenu = () => fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
 
 describe("AccountMenu — manager elevation", () => {
-  it("shows 'Логирај се како менаџер' when not elevated", () => {
+  it("shows 'Најави се како менаџер' when not elevated", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    expect(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Најави се како менаџер/ })).toBeInTheDocument();
     expect(screen.queryByText("Одјави се од менаџер")).not.toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe("AccountMenu — manager elevation", () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ token: "tok1", expiresAt: new Date(Date.now() + 10000).toISOString(), managerName: "Власник", isOwner: true }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Власник" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
@@ -66,7 +66,7 @@ describe("AccountMenu — manager elevation", () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ token: "tok1", expiresAt: new Date(Date.now() + 10000).toISOString(), managerName: "Марко" }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
 
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
@@ -83,7 +83,7 @@ describe("AccountMenu — manager elevation", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Неточно име или лозинка." }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "wrong" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
@@ -96,7 +96,7 @@ describe("AccountMenu — manager elevation", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ok: true }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
@@ -134,7 +134,7 @@ describe("AccountMenu — manager elevation", () => {
       .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Тековната лозинка не е точна." }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));
@@ -159,11 +159,11 @@ describe("AccountMenu — manager elevation", () => {
   it("Откажи leaves the manager login form and forgets what was typed", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "secret-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Откажи" }));
     expect(screen.queryByLabelText("Лозинка")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     expect(screen.getByLabelText("Лозинка")).toHaveValue("");
   });
 
@@ -171,7 +171,7 @@ describe("AccountMenu — manager elevation", () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({ error: "Погрешно име или лозинка." }) });
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
     fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
     fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "wrong-pass" } });
     fireEvent.click(screen.getByRole("button", { name: "Најави се" }));

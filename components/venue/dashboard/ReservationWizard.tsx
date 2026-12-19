@@ -7,6 +7,7 @@ import { TimeInput } from "@/components/shared/TimeInput";
 import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "./FloorPlanCanvas";
 import { HourOccupancySlider } from "./HourOccupancySlider";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
+import { countOf } from "@/lib/plural";
 import { computeHourlyTableOccupancy } from "@/lib/venue/occupancy";
 import { addDaysToIso, formatMkDateWithWeekday, nowLocalIn, todayIn } from "@/lib/date";
 import { firstReservationSlot, isPastSlot, nextFreeHour } from "@/lib/venue/reservation-slot";
@@ -14,7 +15,9 @@ import {
   listFixedElements,
   listRoomLayoutElements,
   numberTables,
+  FIXED_LABELS,
   FIXED_TYPE_COLORS,
+  MOVABLE_LABELS,
   type FixedElement,
   type RoomLayoutElement,
 } from "@/lib/venue/floorplan";
@@ -294,7 +297,7 @@ export function ReservationWizard({
       width_cm: el.width_cm,
       height_cm: el.height_cm,
       color: FIXED_TYPE_COLORS[el.element_type],
-      label: el.label ?? el.element_type,
+      label: el.label ?? FIXED_LABELS[el.element_type],
       shape: "rect" as const,
       locked: true,
     })),
@@ -309,7 +312,7 @@ export function ReservationWizard({
         width_cm: el.width_cm,
         height_cm: el.length_cm,
         color,
-        label: isTable && t ? `${t.number}${t.seats ? ` (${t.seats})` : ""}` : (el.label ?? el.element_type),
+        label: isTable && t ? `${t.number}${t.seats ? ` (${t.seats})` : ""}` : (el.label ?? MOVABLE_LABELS[el.element_type]),
         shape: (isTable && t?.round ? "circle" : "rect") as "rect" | "circle",
         locked: !isTable,
         seatCount: isTable ? t?.seats : undefined,
@@ -419,7 +422,7 @@ export function ReservationWizard({
               <h3 className="rw-q">Во колку часот?</h3>
               {tableEls.length ? (
                 <p className="rw-hint rw-hint-top">
-                  {busiestReserved} од {tableEls.length} маси зафатени {date === todayIso() ? "денес" : "тој ден"}
+                  {busiestReserved} од {countOf(tableEls.length, "маса", "маси")} зафатени {date === todayIso() ? "денес" : "тој ден"}
                 </p>
               ) : null}
               <div className="rw-times" role="group" aria-label="Термин">
@@ -536,7 +539,7 @@ export function ReservationWizard({
                 </div>
               </div>
               <p className="rw-hint">
-                {room?.name} · {dateLabel} во {startTime} · {freeCount} од {tables.length} маси слободни
+                {room?.name} · {dateLabel} во {startTime} · {freeCount} од {countOf(tables.length, "маса", "маси")} слободни
               </p>
               {hallBlocked ? (
                 <p className="rw-note" role="alert">
@@ -558,7 +561,7 @@ export function ReservationWizard({
                         >
                           <span className="rw-table-dot" aria-hidden />
                           <span className="rw-table-name">{t.label}</span>
-                          <span className="rw-table-seats">{t.seats} места</span>
+                          <span className="rw-table-seats">{countOf(t.seats, "место", "места")}</span>
                           <span className="rw-table-state">{on ? "Избрана" : t.reserved ? "Зафатена" : "Слободна"}</span>
                         </button>
                       </li>
@@ -673,7 +676,7 @@ export function ReservationWizard({
             <p className="rw-picked">
               {selected.length ? (
                 <>
-                  <b>{selected.map((t) => t.label).join(", ")}</b> · {selectedSeats} места за {partySize}
+                  <b>{selected.map((t) => t.label).join(", ")}</b> · {countOf(selectedSeats, "место", "места")} за {partySize}
                   {selectedSeats > 0 && selectedSeats < partySize ? <span className="rw-warn"> — премалку места</span> : null}
                 </>
               ) : (

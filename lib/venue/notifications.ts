@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describeChange } from "@/lib/changes/format";
+import { countOf } from "@/lib/plural";
 import { SECTIONS_FOR_VIEWER, SECTION_LABELS } from "@/lib/changes/rules";
 import type { ChangeSection } from "@/lib/changes/types";
 import { formatMkDate, todayIn } from "@/lib/date";
@@ -388,7 +389,7 @@ async function coupleNotifications(venueId: string, limit: number, range?: { fro
     const parts = [estimated > 0 ? `Вкупно ${s.total + estimated} (од кои проценка: ${estimated})` : `Вкупно ${s.total}`];
     if (s.source === "auto") {
       parts.push("Испратено автоматски — непотполно");
-      if (s.unanswered) parts.push(`${s.unanswered} гости без одговор`);
+      if (s.unanswered) parts.push(`${countOf(s.unanswered, "гостин", "гости")} без одговор`);
     }
     out.push({
       id: `m${s.id}`,

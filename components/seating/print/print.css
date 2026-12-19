@@ -14,6 +14,11 @@
 }
 .s3-print-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0 12px;
+  text-align: center;
   gap: 12px;
   align-items: center;
   font-family: system-ui, sans-serif;
@@ -155,6 +160,47 @@
 .s3-howto ol {
   margin: 0;
   padding-left: 6mm;
+}
+
+/* A narrow screen shows a scaled preview; the millimetres stay for paper. */
+@media screen and (max-width: 1180px) {
+  .s3-print-page.is-plan {
+    width: calc(100% - 24px);
+    height: auto;
+    min-height: 0;
+    padding: 16px;
+  }
+  .s3-print-page.is-plan .s3-print-head {
+    flex-wrap: wrap;
+  }
+  .s3-print-page.is-plan .s3-print-title,
+  .s3-print-page.is-plan .s3-print-sub {
+    white-space: normal;
+  }
+  .s3-print-page.is-plan .s3-print-svg {
+    flex: none;
+    height: auto;
+  }
+}
+@media screen and (max-width: 840px) {
+  .s3-print-page.is-cards {
+    width: calc(100% - 24px);
+    height: auto;
+    padding: 12px;
+  }
+  .s3-print-page.is-cards .s3-qr-grid {
+    grid-template-rows: none;
+    height: auto;
+    gap: 12px;
+  }
+  .s3-print-page.is-cards .s3-qr-card {
+    padding: 18px 10px;
+  }
+  .s3-print-page.is-cards .s3-qr-card svg {
+    width: 100%;
+    max-width: 38mm;
+    height: auto;
+  }
 }
 
 @page s3-plan {

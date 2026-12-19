@@ -20,6 +20,9 @@ const seating = vi.hoisted(() => ({
   confirm: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/couple/seating", () => ({ coupleSeatingActionsFor: () => seating }));
+// T0.2: every seating write first asks whether the couple may edit this event's plan.
+const coupleEdit = vi.hoisted(() => ({ coupleCanEditSeating: vi.fn(async () => true) }));
+vi.mock("@/lib/seating/couple-edit", () => coupleEdit);
 
 const guests = vi.hoisted(() => ({
   listGuests: vi.fn(),
@@ -31,6 +34,7 @@ const guests = vi.hoisted(() => ({
   deleteGuest: vi.fn(async () => undefined),
   importGuests: vi.fn(async (_e: string, rows: unknown[]) => ({ imported: rows.length, skipped: 0 })),
   getGuestSeat: vi.fn(async () => null),
+  loadGuestSeats: vi.fn(async () => ({})),
   getEventMenuNames: vi.fn(async () => []),
   setGuestMenuCounts: vi.fn(async () => ({})),
 }));
@@ -58,7 +62,7 @@ vi.mock("@/lib/couple/guest-page", () => guestPage);
 const guestGreetings = vi.hoisted(() => ({ listGreetingsForGuest: vi.fn(async () => []) }));
 vi.mock("@/lib/couple/guest-greetings", () => guestGreetings);
 
-const rsvp = vi.hoisted(() => ({ submitRsvpBySlug: vi.fn(async () => ({ eventId: "e1", guestId: "g1" })) }));
+const rsvp = vi.hoisted(() => ({ submitRsvpBySlug: vi.fn(async () => ({ eventId: "e1", guestId: "g1", answerId: "g1" })) }));
 vi.mock("@/lib/couple/rsvp", () => rsvp);
 // 0151: the RSVP answer carries the ticket for the greeting that follows it.
 vi.mock("@/lib/couple/invite-greetings", () => ({
@@ -266,7 +270,7 @@ describe("couple guest list tools (A6, A7, A20)", () => {
   it("imports a clean CSV and reports how many were added", async () => {
     const csv = "Име и презиме,Лица\nАна,2\nМарко,1\n";
     const res = await call(guestsImportRoute.POST, req("POST", { csv }));
-    expect(res).toEqual({ status: 200, body: { imported: 2, skipped: 0 } });
+    expect(res).toEqual({ status: 200, body: { imported: 2, skipped: 0, columns: { recognised: ["Име и презиме", "Лица"], ignored: [] } } });
     expect(guests.importGuests).toHaveBeenCalledWith(EVENT, [
       { full_name: "Ана", phone: null, email: null, side: null, party_size: 2 },
       { full_name: "Марко", phone: null, email: null, side: null, party_size: 1 },
@@ -444,7 +448,7 @@ describe("public routes", () => {
   });
 
   it("0179 rsvp: passes household names, phone and the remember token; returns a new remember token", async () => {
-    rsvp.submitRsvpBySlug.mockResolvedValueOnce({ eventId: "e1", guestId: "g1", remember: "r-token" } as never);
+    rsvp.submitRsvpBySlug.mockResolvedValueOnce({ eventId: "e1", guestId: "g1", answerId: "g1", remember: "r-token" } as never);
     const ok = await call(
       rsvpRoute.POST,
       req("POST", { full_name: "Ана", status: "confirmed", party_size: 2, household_names: ["Марко"], phone: "070 111 222", remember: "old" }, { couple: false }),

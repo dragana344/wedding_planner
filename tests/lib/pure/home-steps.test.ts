@@ -23,12 +23,12 @@ describe("buildHomeSteps", () => {
     expect(steps.map((s) => `${s.n} ${s.title}`)).toEqual([
       "1 Креирање на агенда",
       "2 Креирање на покана",
-      "3 Гости по маси, седишта и испраќање покани",
-      "4 Потсетник за потврда на присуство",
-      "5 Следење на потврдите и евиденција на гостите",
+      "3 Внесување гости и следење на потврдите",
+      "4 Гости по маси, седишта и испраќање покани",
+      "5 Потсетник за потврда на присуство",
       "6 Видео-честитки од гостите",
       "7 Фотографии од гостите",
-      "8 Дигитален детален планер",
+      "8 Чеклиста за подготовките",
       "9 Активирање на дополнителни пакети",
     ]);
   });
@@ -54,20 +54,28 @@ describe("buildHomeSteps", () => {
     });
     expect(r.steps.filter((s) => s.done).map((s) => s.n)).toEqual([1, 3, 4, 5]);
     expect(r.percent).toBe(67);
-    expect(r.steps[4].status).toBe("2 потврдени, 1 без одговор");
+    expect(r.steps[2].status).toBe("2 потврдени, 1 без одговор");
   });
 
-  it("needs the seating confirmed and every invitation sent for step 3", () => {
+  it("needs the seating confirmed and every invitation sent for step 4", () => {
     const sentOnly = buildHomeSteps({ ...empty, guestTotal: 2, invitationsSent: 2 });
-    expect(sentOnly.steps[2].done).toBe(false);
-    expect(sentOnly.steps[2].status).toBe("Пратени покани: 2 од 2, распоредот не е потврден");
+    expect(sentOnly.steps[3].done).toBe(false);
+    expect(sentOnly.steps[3].status).toBe("Пратени покани: 2 од 2, распоредот не е потврден");
   });
 
-  it("sends a mini-event's step 3 to Гости", () => {
+  it("sends a mini-event's step 4 to the invitations on Гости", () => {
     const r = buildHomeSteps({ ...empty, rooms: [], lockedFeatures: ["reminders"] });
-    expect(r.steps[2].href).toBe("/couple/guests");
-    expect(r.steps[3].locked).toBe(true);
+    expect(r.steps[3].href).toBe("/couple/guests#invites");
+    expect(r.steps[4].locked).toBe(true);
     expect(r.countedTotal).toBe(5);
+  });
+});
+
+describe("buildHomeSteps: a package without personal links", () => {
+  it("does not hold step 4 open for invitations that cannot be sent", () => {
+    const r = buildHomeSteps({ ...empty, guestTotal: 3, confirmedRoomIds: ["r1"], lockedFeatures: ["personal_invite_links"] });
+    expect(r.steps[3].done).toBe(true);
+    expect(r.steps[3].status).toBe("распоредот е потврден");
   });
 });
 

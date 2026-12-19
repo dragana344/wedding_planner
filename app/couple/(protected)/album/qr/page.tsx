@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function AlbumQrPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { eventId, readOnly } = await couplePageAccess();
   const [params, summary, canPrintQr] = await Promise.all([searchParams, getEventSummary(eventId), eventHasFeature(eventId, "print_qr")]);
-  const header = <CoupleHeader coupleNames={summary.couple_names} title="QR картички" subtitle="За масите или како постер" />;
+  const header = <CoupleHeader title="QR картички" subtitle="За масите или како постер" />;
   const token = !canPrintQr ? null : readOnly ? await readAlbumToken(eventId) : await getOrCreateAlbumToken(eventId);
   if (!token) {
     return (

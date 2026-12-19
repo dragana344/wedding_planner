@@ -3,6 +3,7 @@
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useState } from "react";
 import { diffMenuNumbers, estimateNote, hasUnseenMenuNumbers, NO_MEAL_LABEL, sentHeadcount, sentMeals, sentMenus } from "@/lib/menu-numbers";
+import { countOf } from "@/lib/plural";
 import type { EventChange } from "@/lib/changes/types";
 import { ChangeBox } from "./ChangeBox";
 import { formatVenueDatePadded, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
@@ -159,7 +160,7 @@ export function MenuNumbersSection({
           {latest.source === "auto" ? (
             <p className="ev-hint">
               Испратено автоматски — непотполно
-              {latest.unanswered !== null ? ` · ${latest.unanswered} гости без одговор` : ""}
+              {latest.unanswered !== null ? ` · ${countOf(latest.unanswered, "гостин", "гости")} без одговор` : ""}
               {latest.estimate ? " · за нив е пресметана проценка" : ""}
             </p>
           ) : latest.source === "venue" ? (
@@ -167,7 +168,7 @@ export function MenuNumbersSection({
           ) : (
             <p className="ev-hint">
               Испратено на {formatVenueDatePadded(latest.sentAt)} од {latest.sentBy}
-              {latest.estimate && latest.unanswered ? ` · ${latest.unanswered} гости без одговор, со проценка` : ""}
+              {latest.estimate && latest.unanswered ? ` · ${countOf(latest.unanswered, "гостин", "гости")} без одговор, со проценка` : ""}
             </p>
           )}
           <p style={{ margin: "8px 0 0" }}>
@@ -181,7 +182,7 @@ export function MenuNumbersSection({
       )}
       {menuChoicePending > 0 && menus.length > 1 ? (
         <p role="status" className="ev-hint" style={{ marginTop: 8 }}>
-          <b>{menuChoicePending === 1 ? "1 гостин уште треба да избере мени." : `${menuChoicePending} гости уште треба да изберат мени.`}</b>
+          <b>{menuChoicePending === 1 ? "1 гостин уште треба да избере мени." : `${countOf(menuChoicePending, "гостин", "гости")} уште треба да изберат мени.`}</b>
         </p>
       ) : null}
       {showWarning ? (

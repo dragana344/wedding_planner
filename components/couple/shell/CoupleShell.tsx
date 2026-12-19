@@ -11,6 +11,7 @@ import type { FeatureKey } from "@/lib/entitlements/features";
 import { useDrawer } from "@/components/venue/shell/useDrawer";
 import { BottomTabBar } from "@/components/shared/BottomTabBar";
 import { buildCoupleNavItems, matchCoupleNavItem, COUPLE_NAV_GROUP_LABELS, COUPLE_SUPPORT_HREF, type CoupleNavDots } from "./nav";
+import { useHash } from "@/components/couple/steps/useHash";
 import { formatMkDate } from "@/lib/date";
 import { BrandMark } from "@/components/venue/shell/BrandMark";
 import type { BrandVars } from "@/lib/venue/brand-palette";
@@ -51,16 +52,15 @@ export function CoupleShell({
   const [mini, setMini] = useState(false);
   const { open: drawerOpen, toggle: toggleDrawer, close: closeDrawer, drawerRef, buttonRef } = useDrawer();
   const navItems = buildCoupleNavItems(rooms, dots);
-  const active = matchCoupleNavItem(pathname, navItems);
+  const active = matchCoupleNavItem(pathname, navItems, useHash());
+  // The page itself, whatever its #hash: what is locked and which tab is lit
+  // (#reminder on Гости must not lock the guest list when only reminders are).
+  const page = matchCoupleNavItem(pathname, navItems);
   // Поддршка is the card under the nav, not a row in it.
   const sideItems = navItems.filter((i) => i.href !== COUPLE_SUPPORT_HREF);
-  // Пакети has no nav entry (it is reached from a locked section), so it
-  // needs its own heading instead of borrowing Почетна's.
-  const heading = pathname.startsWith("/couple/packages")
-    ? { title: "ПАКЕТИ", subtitle: "Што вклучува секој пакет" }
-    : pathname.startsWith("/couple/thanks")
-      ? { title: "БЛАГОДАРНОСТ", subtitle: "Ви благодариме" }
-      : { title: active?.title ?? "", subtitle: active?.subtitle ?? "" };
+  // The page's own title (h1) is in the page; the bar says whose event it is.
+  // Почетна opens with the names in large type, so there the bar names the section.
+  const heading = pathname === "/couple" ? { title: "Почетна", subtitle: "Преглед на вашиот настан" } : { title: coupleNames, subtitle: "Вашиот настан" };
   const isLocked = (feature?: FeatureKey) => Boolean(feature && lockedFeatures.includes(feature));
   const tabHrefs = [
     { href: "/couple", label: "Почетна" },
@@ -70,7 +70,7 @@ export function CoupleShell({
   ];
   const tabs = tabHrefs.flatMap(({ href, label }) => {
     const item = navItems.find((i) => i.href === href);
-    return item ? [{ href, label, icon: item.icon, active: active?.href === href, dot: item.dot }] : [];
+    return item ? [{ href, label, icon: item.icon, active: page?.href === href, dot: item.dot }] : [];
   });
   const moreDot = navItems.some((i) => i.dot && !tabs.some((t) => t.href === i.href));
 
@@ -170,7 +170,7 @@ export function CoupleShell({
         <header className="top">
           <div className="title-wrap">
             <div>
-              <h1 className="page-title">{heading.title}</h1>
+              <p className="page-title couple-top-name">{heading.title}</p>
               <p className="page-sub">{heading.subtitle}</p>
             </div>
           </div>
@@ -196,7 +196,7 @@ export function CoupleShell({
           </div>
         ) : null}
         <ReadOnlyProvider value={access?.phase === "memories" || Boolean(access?.venueReadOnly)}>
-          {isLocked(active?.feature) ? <LockedContent audience="couple">{children}</LockedContent> : children}
+          {isLocked(page?.feature) ? <LockedContent audience="couple">{children}</LockedContent> : children}
         </ReadOnlyProvider>
       </div>
 

@@ -15,6 +15,7 @@ import {
   type EventLayoutElement,
 } from "@/lib/venue/floorplan";
 import { type Room, type TableType } from "@/lib/venue/rooms";
+import { countOf } from "@/lib/plural";
 import { AllTablesView } from "@/components/seating/AllTablesView";
 import { SeatingFlags } from "@/components/seating/SeatingFlags";
 import { ToolbarMenu, type ToolbarMenuItem } from "@/components/seating/ToolbarMenu";
@@ -302,11 +303,10 @@ export function EventSeatingPage({
         <header className="cs-head">
           <SprigIcon className="cs-head-sprig" />
           <div className="cs-head-text">
-            <p className="cs-eyebrow">{eventName}</p>
-            <h2 className="cs-title">{room.name} — Распоред на седење</h2>
+            <h1 className="cs-title">{room.name}: распоред на седење</h1>
             <span className="cs-seat-pill">
               <Icon name="users" size="sm" />
-              {seatedCount} седишта
+              {countOf(seatedCount, "седиште", "седишта")}
             </span>
           </div>
           {canEdit && (actions.confirm || actions.sendProposal) ? (
@@ -581,7 +581,7 @@ export function EventSeatingPage({
       <h1 className="mb-1 font-display font-bold text-2xl sm:text-3xl text-neutral-900">{room.name} — Распоред на маси</h1>
       <p className="mb-1 text-sm text-neutral-500">{eventName}</p>
       <p className="mb-2 text-sm font-medium text-neutral-900">
-        <span className="inline-flex items-center rounded-full bg-gold-light px-3 py-1">{seatedCount} седишта</span>
+        <span className="inline-flex items-center rounded-full bg-gold-light px-3 py-1">{countOf(seatedCount, "седиште", "седишта")}</span>
       </p>
       {guestCountEstimate !== null && guestCountEstimate > seatedCount ? (
         <p className="mb-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">

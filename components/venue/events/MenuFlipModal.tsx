@@ -6,6 +6,7 @@ import { ImageLightbox } from "@/components/venue/dashboard/ImageLightbox";
 import { MenuCardContent } from "@/components/venue/dashboard/MenuCardContent";
 import { Icon } from "@/components/venue/shell/Icon";
 import { formatPrice } from "@/lib/venue/menu-display";
+import { countOf } from "@/lib/plural";
 import type { MenuTemplateWithItems } from "./EventWizardSteps";
 
 /** Lets a venue manager flip through every available menu (prev/next, dot
@@ -93,7 +94,7 @@ export function MenuFlipModal({
         onPhotoClick={(src, alt) => setZoomed({ src, alt })}
         footer={
           <p className="mp-flip-stats">
-            {template.items.length} јадења · <Icon name="leaf" size="sm" style={{ display: "inline-block" }} /> {vegCount} вегетаријански
+            {countOf(template.items.length, "јадење", "јадења")} · <Icon name="leaf" size="sm" style={{ display: "inline-block" }} /> {vegCount} вегетаријански
             · <span className="price">≈ {formatPrice(total)} по гостин</span>
           </p>
         }

@@ -4,12 +4,6 @@
  * own pieces. Selectors stay at two classes so they beat the panel's bare
  * input/label reset (`.vp input`). */
 
-.ck .ck-sub {
-  margin: 4px 0 0;
-  font-size: 15px;
-  color: var(--cs-muted);
-}
-
 /* Progress card */
 .ck .ck-progress {
   position: relative;
@@ -407,6 +401,10 @@
   .ck .ck-progress {
     padding: 16px 18px 18px;
   }
+  /* No room for it next to "отворени". */
+  .ck .ck-progress-sprig {
+    display: none;
+  }
   .ck .ck-score-done,
   .ck .ck-score-total {
     font-size: 40px;
@@ -430,4 +428,9 @@
     grid-column: 3;
     grid-row: 1;
   }
+}
+
+/* Folded add form: the header is the whole card, no line across its rounded foot. */
+.ck .ck-add .ck-card-head:last-child {
+  border-bottom: 0;
 }

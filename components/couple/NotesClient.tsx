@@ -12,6 +12,7 @@ import {
 } from "@/lib/couple/note-display";
 import { Icon } from "@/components/venue/shell/Icon";
 import { SprigIcon } from "@/components/seating/couple-icons";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import "@/components/seating/couple-seating.css";
 import "./NotesClient.css";
 
@@ -91,10 +92,8 @@ function matchesSearch(note: Note, query: string): boolean {
 }
 
 export function NotesClient({
-  coupleNames,
   initialNotes,
 }: {
-  coupleNames: string;
   initialNotes: Note[];
 }) {
   const readOnly = useReadOnly();
@@ -475,14 +474,7 @@ export function NotesClient({
 
   return (
     <div className="cs-page nt">
-      <header className="cs-head">
-        <SprigIcon className="cs-head-sprig" />
-        <div className="cs-head-text">
-          <p className="cs-eyebrow">{coupleNames}</p>
-          <h2 className="cs-title">Белешки</h2>
-          <p className="nt-sub">Запишете идеи, прашања и важни детали</p>
-        </div>
-      </header>
+      <CoupleHeader title="Белешки" subtitle="Запишете идеи, прашања и важни детали" />
 
       <section className="cs-card nt-top">
         <SprigIcon className="nt-top-sprig" />

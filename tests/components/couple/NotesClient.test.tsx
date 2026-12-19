@@ -25,7 +25,7 @@ const notes: Note[] = [
 describe("NotesClient", () => {
   it("keeps the editor folded while there are notes; a note opens it, its header folds it again", async () => {
     global.fetch = vi.fn();
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
     expect(screen.getByRole("button", { name: /нова белешка/i })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByLabelText("Наслов")).not.toBeInTheDocument();
 
@@ -39,7 +39,7 @@ describe("NotesClient", () => {
   });
 
   it("renders the note count and list, filtered by search", () => {
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
 
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("Прашања за локал")).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe("NotesClient", () => {
   });
 
   it("loads a note into the editor when selected", async () => {
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
 
     fireEvent.click(screen.getByText("Идеи за декорација"));
     await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Идеи за декорација"));
@@ -59,7 +59,7 @@ describe("NotesClient", () => {
   });
 
   it("starts a blank draft when clicking Нова белешка", async () => {
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
 
     fireEvent.click(screen.getByText("Прашања за локал"));
     await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
@@ -81,7 +81,7 @@ describe("NotesClient", () => {
         updated_at: "2026-01-03T10:00:00.000Z",
       }),
     });
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={[]} />);
+    render(<NotesClient initialNotes={[]} />);
 
     fireEvent.change(screen.getByLabelText("Наслов"), { target: { value: "Контакти" } });
     fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "ДЈ бендови" } });
@@ -101,7 +101,7 @@ describe("NotesClient", () => {
   it("asks before deleting a note; cancel deletes nothing", async () => {
     global.fetch = vi.fn();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
 
     fireEvent.click(screen.getByText("Прашања за локал"));
     await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
@@ -116,7 +116,7 @@ describe("NotesClient", () => {
   it("deletes the note once the couple confirms", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ ok: true }) });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+    render(<NotesClient initialNotes={notes} />);
 
     fireEvent.click(screen.getByText("Прашања за локал"));
     await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
@@ -132,7 +132,7 @@ describe("NotesClient", () => {
     const stale = { ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) };
 
     async function typeAndGetConflict() {
-      render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+      render(<NotesClient initialNotes={notes} />);
       fireEvent.click(screen.getByText("Прашања за локал"));
       await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
       fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "Мој текст" } });
@@ -213,7 +213,7 @@ describe("NotesClient", () => {
     }
 
     async function openAndStartSaving() {
-      render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+      render(<NotesClient initialNotes={notes} />);
       fireEvent.click(screen.getByText("Прашања за локал"));
       await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
       fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "Мој текст" } });
@@ -287,7 +287,7 @@ describe("NotesClient", () => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => emptied });
       global.fetch = fetchMock;
       const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-      render(<NotesClient coupleNames="Ана и Марко" initialNotes={notes} />);
+      render(<NotesClient initialNotes={notes} />);
       fireEvent.click(screen.getByText("Прашања за локал"));
       await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
 
@@ -319,7 +319,7 @@ describe("NotesClient", () => {
 
     it("a new note that never had any text is still not created", async () => {
       global.fetch = vi.fn();
-      render(<NotesClient coupleNames="Ана и Марко" initialNotes={[]} />);
+      render(<NotesClient initialNotes={[]} />);
       fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "а" } });
       fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "" } });
       await new Promise((r) => setTimeout(r, 1100));
@@ -334,7 +334,7 @@ describe("NotesClient", () => {
     const kept = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
 
     async function open(list: Note[] = notes) {
-      const view = render(<NotesClient coupleNames="Ана и Марко" initialNotes={list} />);
+      const view = render(<NotesClient initialNotes={list} />);
       fireEvent.click(screen.getByText("Прашања за локал"));
       await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Прашања за локал"));
       return view;
@@ -390,7 +390,7 @@ describe("NotesClient", () => {
     it("'Отфрли' forgets it and changes nothing; other notes are not offered it", async () => {
       localStorage.setItem(KEY, JSON.stringify({ title: "Прашања за локал", content: "Мој текст" }));
       global.fetch = vi.fn();
-      render(<NotesClient coupleNames="Ана и Марко" initialNotes={[theirs, notes[1]]} />);
+      render(<NotesClient initialNotes={[theirs, notes[1]]} />);
       fireEvent.click(screen.getByText("Идеи за декорација"));
       await waitFor(() => expect(screen.getByLabelText("Наслов")).toHaveValue("Идеи за декорација"));
       expect(screen.queryByText("Имате незачуван текст од претходно.")).not.toBeInTheDocument();
@@ -415,7 +415,7 @@ describe("NotesClient", () => {
 
   it("keeps the draft when a save fails instead of starting a new note over it", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: "Не успеа зачувувањето на белешката." }) });
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={[]} />);
+    render(<NotesClient initialNotes={[]} />);
 
     fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "Важен текст" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај и нова" }));
@@ -430,7 +430,7 @@ describe("NotesClient", () => {
       .fn()
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => created })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...created, content: "Прво и второ", updated_at: "2026-01-06T10:01:00.000Z" }) });
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={[]} />);
+    render(<NotesClient initialNotes={[]} />);
 
     fireEvent.change(screen.getByLabelText("Белешка"), { target: { value: "Прво" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај" }));

@@ -22,7 +22,7 @@ export default async function CouplePartnersPage({ searchParams }: { searchParam
               <SparkleIcon className="pv-eyebrow-star" />
               Откријте повеќе за вашиот настан
             </p>
-            <h2 className="pv-title">Услуги за вашиот настан</h2>
+            <h1 className="pv-title">Услуги за вашиот настан</h1>
             <p className="pv-sub">Вистинските професионалци за вашиот посебен ден.</p>
           </div>
           <SparkleIcon outline className="pv-head-star" />

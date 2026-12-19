@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { FloorPlanCanvas, type CanvasElement } from "@/components/venue/dashboard/FloorPlanCanvas";
 
 const table: CanvasElement = {
@@ -74,6 +74,24 @@ describe("FloorPlanCanvas", () => {
     const textEl = screen.getByTestId("floor-plan-element-t1").closest("g")!.querySelector("text")!;
     expect(textEl.querySelectorAll("tspan").length).toBe(0);
     expect(textEl.textContent).toBe("Table 1");
+  });
+
+  it("a press on a chair selects its table, not the empty floor", () => {
+    const { onSelect } = renderCanvas({ elements: [{ ...table, seatCount: 8 }] });
+    const chair = screen.getByTestId("floor-plan-element-t1").closest("g")!.querySelector("g rect")!;
+    fireEvent.pointerDown(chair);
+    expect(onSelect).toHaveBeenCalledWith("t1");
+    expect(onSelect).not.toHaveBeenCalledWith(null);
+  });
+
+  it("puts the size of a selected table below its chairs", () => {
+    renderCanvas({ elements: [table], selectedElementId: "t1" });
+    const bare = Number(screen.getByTestId("floor-plan-size-t1").getAttribute("y"));
+    cleanup();
+    renderCanvas({ elements: [{ ...table, seatCount: 8 }], selectedElementId: "t1" });
+    const label = screen.getByTestId("floor-plan-size-t1");
+    expect(label).toHaveTextContent("1.50×1.50 m");
+    expect(Number(label.getAttribute("y"))).toBeGreaterThan(bare);
   });
 
   it("selects an element on pointer down, and deselects on empty canvas pointer down", () => {

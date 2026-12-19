@@ -81,8 +81,7 @@ beforeEach(() => {
 describe("EventSeatingPage — couple look", () => {
   it("shows the title header, seat count, print links and the legend", () => {
     renderPage(actions());
-    expect(screen.getByRole("heading", { name: "Голема сала — Распоред на седење" })).toBeInTheDocument();
-    expect(screen.getByText("Марко и Ана")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Голема сала: распоред на седење" })).toBeInTheDocument();
     expect(screen.getByText("4 седишта")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Печати план" })).toHaveAttribute("href", "/couple/seating/print");
     expect(screen.getByRole("link", { name: "QR по маса" })).toBeInTheDocument();
@@ -215,7 +214,7 @@ describe("EventSeatingPage — couple look on a phone", () => {
     const a = actions();
     renderPage(a);
     fireEvent.click(await screen.findByRole("button", { name: "Гости" }));
-    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 места/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 место/ }));
     const sheet = screen.getByRole("dialog", { name: "Маса за Игор Стојанов" });
     fireEvent.click(within(sheet).getByRole("button", { name: /Маса 1\s*3 слободни/ }));
     await waitFor(() =>

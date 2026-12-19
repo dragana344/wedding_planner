@@ -51,7 +51,7 @@ afterEach(() => {
 
 describe("BudgetClient", () => {
   it("renders the venue line and stat cards, and expanding a category reveals its items", () => {
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
 
     expect(screen.getByText("Локал")).toBeInTheDocument();
     expect(screen.getByText("Фиксно")).toBeInTheDocument();
@@ -69,7 +69,6 @@ describe("BudgetClient", () => {
   it("an item shows what is paid of the planned amount, and what is left", () => {
     render(
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{
           ...baseSummary,
           items: [
@@ -84,7 +83,7 @@ describe("BudgetClient", () => {
     const amounts = Array.from(document.querySelectorAll(".bg-item .bg-item-amount")).map((el) => el.textContent);
     expect(amounts).toEqual([
       "Платено 1.000 ден од 5.000 денПреостанато 4.000 ден",
-      "Платено 3.500 ден од 3.000 денПреплатено 500 ден",
+      "Платено 3.500 ден од 3.000 денПреплатено за 500 ден",
       "Платено 0 ден од —",
     ]);
   });
@@ -94,7 +93,7 @@ describe("BudgetClient", () => {
       ok: true,
       json: async () => ({ ...baseItem, id: "b2", category: "flowers_decor", name: "Florist Y", estimated_amount: 800, paid_amount: 0, payments: [], created_at: "2026-01-02" }),
     });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
 
     // Folded while there are items already (phone: keeps the list on screen).
     fireEvent.click(screen.getByRole("button", { name: "Прикажи ја формата за нова ставка" }));
@@ -106,12 +105,23 @@ describe("BudgetClient", () => {
     expect(global.fetch).toHaveBeenCalledWith("/api/couple/budget", expect.objectContaining({ method: "POST" }));
   });
 
+  it("sends the category that was picked for a new item", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...baseItem, id: "b2", category: "flowers_decor", name: "Florist Y", estimated_amount: null, paid_amount: 0, payments: [] }) });
+    render(<BudgetClient initialSummary={baseSummary} />);
+    fireEvent.click(screen.getByRole("button", { name: "Прикажи ја формата за нова ставка" }));
+    fireEvent.change(screen.getByLabelText("Име на ставка"), { target: { value: "Florist Y" } });
+    fireEvent.change(screen.getByLabelText("Категорија"), { target: { value: "flowers_decor" } });
+    fireEvent.click(screen.getByRole("button", { name: /додади ставка/i }));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
+    expect(jsonBody(vi.mocked(global.fetch).mock.calls[0])).toMatchObject({ category: "flowers_decor", name: "Florist Y" });
+  });
+
   it("edits an existing item: sends its own fields and the version it loaded, never a paid amount", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ ...baseItem, name: "Restaurant X (confirmed)", updated_at: "2026-01-02T10:00:00+00:00" }),
     });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
 
     fireEvent.click(screen.getByRole("button", { name: /измени restaurant x/i }));
@@ -138,7 +148,7 @@ describe("BudgetClient", () => {
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...theirs, name: "Restaurant X (мое)", updated_at: "2026-01-03T09:05:00+00:00" }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
 
     fireEvent.click(screen.getByRole("button", { name: /измени restaurant x/i }));
@@ -163,7 +173,7 @@ describe("BudgetClient", () => {
   it("after a refused save, „Откажи“ leaves the other person's version in the list", async () => {
     const theirs = { ...baseItem, name: "Restaurant X (нивно)", updated_at: "2026-01-03T09:00:00+00:00" };
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
     fireEvent.click(screen.getByRole("button", { name: /измени restaurant x/i }));
     fireEvent.change(screen.getByLabelText("Назив на ставката"), { target: { value: "мое" } });
@@ -177,7 +187,7 @@ describe("BudgetClient", () => {
 
   it("shows a failed edit next to the item (the add form may be folded)", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: "Ставката повеќе не постои." }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
     fireEvent.click(screen.getByRole("button", { name: /измени restaurant x/i }));
     fireEvent.click(screen.getByRole("button", { name: "Зачувај" }));
@@ -186,7 +196,7 @@ describe("BudgetClient", () => {
 
   it("deleting an item asks first, and says its payments go too", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
 
     confirmSpy.mockReturnValueOnce(false);
@@ -205,7 +215,6 @@ describe("BudgetClient", () => {
   it("shows an empty message when there is no venue line and no items", () => {
     render(
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{ venue: { estimated_amount: null, paid_amount: null }, items: [], totalEstimated: 0, totalPaid: 0, remaining: 0 }}
       />,
     );
@@ -217,7 +226,7 @@ describe("BudgetClient", () => {
       ok: true,
       json: async () => ({ ...baseItem, id: "b3", name: "Торта", estimated_amount: null, paid_amount: 0, payments: [], created_at: "2026-01-03" }),
     });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
 
     // With items already in the budget the suggestions start folded.
     const toggle = screen.getByRole("button", { name: /Предложени ставки/ });
@@ -251,7 +260,7 @@ describe("BudgetClient", () => {
 
 describe("BudgetClient payments (0201)", () => {
   it("lists an item's payments — day, amount, who — behind its „Плаќања“ button", () => {
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
     const toggle = screen.getByRole("button", { name: "Плаќања за Restaurant X" });
     expect(toggle).toHaveTextContent("Плаќања (1)");
@@ -268,7 +277,6 @@ describe("BudgetClient payments (0201)", () => {
   it("says so when nothing was paid yet, and marks a payment without a date", () => {
     render(
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{ ...baseSummary, items: [{ ...baseItem, payments: [{ ...payment, paid_on: null, paid_by: null, note: null }] }, { ...baseItem, id: "b2", name: "Торта", paid_amount: 0, payments: [] }] }}
       />,
     );
@@ -280,7 +288,7 @@ describe("BudgetClient payments (0201)", () => {
   it("adds a payment: the item's paid amount and the page totals follow", async () => {
     const second = { id: "p2", item_id: "b1", amount: 2500, paid_on: "2026-04-10", paid_by: "Марко", note: null, created_at: "2026-04-10T10:00:00Z" };
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...baseItem, paid_amount: 3500, payments: [payment, second] }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
     fireEvent.click(within(list).getByRole("button", { name: "Додади плаќање" }));
@@ -304,7 +312,7 @@ describe("BudgetClient payments (0201)", () => {
   it("a new payment starts on today's date (Skopje)", () => {
     vi.useFakeTimers({ now: new Date("2026-06-14T22:30:00Z"), toFake: ["Date"] });
     try {
-      render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+      render(<BudgetClient initialSummary={baseSummary} />);
       const list = openPayments();
       fireEvent.click(within(list).getByRole("button", { name: "Додади плаќање" }));
       // 22:30 UTC is already the 15th in Skopje.
@@ -316,7 +324,7 @@ describe("BudgetClient payments (0201)", () => {
 
   it("edits a payment in place", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...baseItem, paid_amount: 1200, payments: [{ ...payment, amount: 1200, paid_by: "Марко" }] }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
     fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000 ден" }));
@@ -340,7 +348,7 @@ describe("BudgetClient payments (0201)", () => {
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Некој друг го измени ова во меѓувреме.", current: theirs }) })
       .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ ...theirs, paid_amount: 1200, payments: [{ ...theirsPayment, amount: 1200, updated_at: "2026-03-06T09:05:00+00:00" }] }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
     fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000 ден" }));
@@ -359,7 +367,7 @@ describe("BudgetClient payments (0201)", () => {
 
   it("deleting a payment asks first", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...baseItem, paid_amount: 0, payments: [] }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
     confirmSpy.mockReturnValueOnce(false);
@@ -376,7 +384,7 @@ describe("BudgetClient payments (0201)", () => {
 
   it("keeps the payment form open with what was typed when the save fails", async () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: "Внесете износ поголем од 0." }) });
-    render(<BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />);
+    render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
     fireEvent.click(within(list).getByRole("button", { name: "Додади плаќање" }));
     fireEvent.change(within(list).getByLabelText("Износ на плаќањето"), { target: { value: "700" } });
@@ -389,7 +397,7 @@ describe("BudgetClient payments (0201)", () => {
   it("after the event (read-only): the payments can be read, nothing can be added, changed or deleted", () => {
     render(
       <ReadOnlyProvider value={true}>
-        <BudgetClient coupleNames="Ана и Марко" initialSummary={baseSummary} />
+        <BudgetClient initialSummary={baseSummary} />
       </ReadOnlyProvider>,
     );
     const list = openPayments();

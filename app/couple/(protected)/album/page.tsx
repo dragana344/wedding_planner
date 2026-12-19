@@ -1,5 +1,4 @@
 import { CoupleHeader } from "@/components/couple/CoupleHeader";
-import { getCoupleNames } from "@/lib/couple/couple-names";
 import { getOrCreateAlbumToken, getStorageUsage, readAlbumToken } from "@/lib/media/album";
 import { listPhotoFiles, listPhotos } from "@/lib/media/photos";
 import { planZipParts } from "@/lib/media/zip";
@@ -20,19 +19,18 @@ export default async function AlbumPage() {
   // The ZIP part links carry this moment, so each part is planned from the same photos.
   const before = downloadPin();
   const flow = await getStepFlow(eventId).catch(() => null);
-  const [token, photos, usage, files, coupleNames, canPrintQr] = await Promise.all([
+  const [token, photos, usage, files, canPrintQr] = await Promise.all([
     readOnly ? readAlbumToken(eventId) : getOrCreateAlbumToken(eventId),
     listPhotos(eventId, { includeHidden: true, limit: PAGE + 1 }),
     getStorageUsage(eventId),
     listPhotoFiles(eventId, before),
-    getCoupleNames(eventId),
     eventHasFeature(eventId, "print_qr"),
   ]);
 
   return (
     <main>
       <div className="cs-page">
-        <CoupleHeader coupleNames={coupleNames} title="Албум" subtitle="Фотографии и видеа од вашите гости" />
+        <CoupleHeader title="Албум" subtitle="Фотографии и видеа од вашите гости" />
       <StepIntro n={7} />
       <AlbumClient
         initialPhotos={photos.slice(0, PAGE)}

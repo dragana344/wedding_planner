@@ -44,17 +44,17 @@ describe("couple navigation: account", () => {
 });
 
 describe("couple navigation: numbered steps", () => {
-  it("lists the nine steps of the design, one seating entry per room (both step 3)", () => {
+  it("lists the nine steps of the design, one seating entry per room (both step 4)", () => {
     const items = buildCoupleNavItems([{ id: "r1", name: "Сала" }, { id: "r2", name: "Тераса" }]);
     expect(items.filter((i) => i.step).map((i) => [i.step, i.label])).toEqual([
-      [1, "Агенда"], [2, "Покана"],
-      [3, "Маси и покани — Сала"], [3, "Маси и покани — Тераса"],
-      [4, "Потсетник"], [5, "Гости и потврди"], [6, "Видео-честитки"], [7, "Фотографии"],
-      [8, "Планер"], [9, "Пакети"],
+      [1, "Агенда"], [2, "Покана"], [3, "Гости и потврди"],
+      [4, "Маси и покани: Сала"], [4, "Маси и покани: Тераса"],
+      [5, "Потсетник"], [6, "Видео-честитки"], [7, "Фотографии"],
+      [8, "Чеклиста"], [9, "Пакети"],
     ]);
   });
 
-  it("gives a mini-event a step 3 without a seating editor", () => {
+  it("gives a mini-event a step 4 without a seating editor", () => {
     const items = buildCoupleNavItems([]);
     expect(items.some((i) => i.href.startsWith("/couple/seating"))).toBe(false);
     expect(items.filter((i) => i.step).map((i) => i.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
@@ -83,6 +83,22 @@ describe("matchCoupleNavItem", () => {
 
   it("returns undefined for a route with no nav entry (e.g. /couple/messages), instead of falling back to the first item", () => {
     expect(matchCoupleNavItem("/couple/messages", items)).toBeUndefined();
+  });
+});
+
+describe("matchCoupleNavItem with a #hash", () => {
+  const items = buildCoupleNavItems([]);
+
+  it("lights the entry of the hash on Гости, and Гости itself without one", () => {
+    expect(matchCoupleNavItem("/couple/guests", items, "#reminder")?.step).toBe(5);
+    expect(matchCoupleNavItem("/couple/guests", items, "#invites")?.step).toBe(4);
+    expect(matchCoupleNavItem("/couple/guests", items, "")?.step).toBe(3);
+    expect(matchCoupleNavItem("/couple/guests", items, "#g-123")?.step).toBe(3);
+  });
+
+  it("matches whole path segments", () => {
+    expect(matchCoupleNavItem("/couple/menus-old", items)).toBeUndefined();
+    expect(matchCoupleNavItem("/couple/guests/print", items)?.href).toBe("/couple/guests");
   });
 });
 

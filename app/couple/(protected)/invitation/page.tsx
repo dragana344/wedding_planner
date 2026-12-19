@@ -29,7 +29,6 @@ export default async function InvitationPage() {
     <main>
       <div className="cs-page">
         <CoupleHeader
-          coupleNames={summary.couple_names}
           title="Покана"
           subtitle="Создадете и споделете ја вашата покана"
         />

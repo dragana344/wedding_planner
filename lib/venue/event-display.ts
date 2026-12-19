@@ -29,10 +29,10 @@ export const TYPE_META: Record<EventType, { label: string; icon: string; color: 
   conference: { label: "Конференција", icon: "mic", color: "#3B6EA5" },
   presentation: { label: "Презентација / Промоција", icon: "presentation", color: "#4A5CC4" },
   seminar: { label: "Семинар / Обука", icon: "chalkboard", color: "#5A6B2E" },
-  team_building: { label: "Team Building", icon: "group", color: "#2E7A7A" },
+  team_building: { label: "Тим-билдинг", icon: "group", color: "#2E7A7A" },
   new_year: { label: "Новогодишна прослава", icon: "tree", color: "#1E8A4A" },
   school: { label: "Училишна прослава", icon: "backpack", color: "#B05A1E" },
-  baby_shower: { label: "Baby Shower", icon: "baby", color: "#C06B9A" },
+  baby_shower: { label: "Бебешка забава", icon: "baby", color: "#C06B9A" },
   other: { label: "Друго", icon: "cal-dot", color: "#5A5F69" },
 };
 

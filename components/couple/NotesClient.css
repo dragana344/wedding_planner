@@ -3,12 +3,6 @@
  * rules only add the notes page's own pieces. Selectors stay at two classes
  * so they beat the panel's bare input/label reset (`.vp input`). */
 
-.nt .nt-sub {
-  margin: 4px 0 0;
-  font-size: 15px;
-  color: var(--cs-muted);
-}
-
 /* Count + search card */
 .nt .nt-top {
   position: relative;

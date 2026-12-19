@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/venue/shell/Icon";
 import { TYPE_META, eventTypeLabel } from "@/lib/venue/event-display";
+import { countOf } from "@/lib/plural";
 import { formatMkDateWithWeekday } from "@/lib/date";
 import { formatDen } from "@/lib/money";
 import type { WizardState } from "@/lib/venue/event-wizard";
@@ -76,7 +77,7 @@ export function EventWizardPreview({
           />
           <PreviewRow icon="cal" value={state.date ? formatMkDateWithWeekday(state.date) : ""} placeholder="Датум" />
           <PreviewRow icon="clock" value={timeValue} placeholder="Време" />
-          <PreviewRow icon="users" value={maxStepReached >= 4 ? `~${state.guestCount} гости` : ""} placeholder="Гости" />
+          <PreviewRow icon="users" value={maxStepReached >= 4 ? `~${countOf(state.guestCount, "гостин", "гости")}` : ""} placeholder="Гости" />
           <PreviewRow icon="building" value={roomNames} placeholder="Простории" />
           <PreviewRow icon="menu" value={menuNames} placeholder="Мени" />
           <PreviewRow icon="coin" value={priceValue} placeholder="Цена" />

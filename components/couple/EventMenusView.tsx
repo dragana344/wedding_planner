@@ -1,6 +1,7 @@
 import { Cormorant_Garamond } from "next/font/google";
 import { Icon } from "@/components/venue/shell/Icon";
 import { COURSE_LABELS, COURSE_ORDER, type ProgramDish } from "@/lib/couple/invitation-program";
+import { countOf } from "@/lib/plural";
 import type { CoupleEventMenu } from "@/lib/couple/menu";
 import "./EventMenusView.css";
 
@@ -57,7 +58,7 @@ export function EventMenusView({ menus, totals }: { menus: CoupleEventMenu[]; to
             {count !== undefined ? (
               <span className="cm-guests">
                 <Icon name="users" size="sm" />
-                {count} гости
+                {countOf(count, "гостин", "гости")}
               </span>
             ) : null}
             <div className="cm-divider">

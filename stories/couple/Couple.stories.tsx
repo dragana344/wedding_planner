@@ -105,7 +105,6 @@ export const Budget: Story = {
   args: {
     children: (
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{
           venue: { estimated_amount: 240000, paid_amount: 60000 },
           items: [
@@ -128,7 +127,6 @@ export const BudgetOverpaid: Story = {
   args: {
     children: (
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{ venue: { estimated_amount: null, paid_amount: null }, items: [budgetItem("b1", "music_entertainment", "Бенд", 20000, 30000)], totalEstimated: 20000, totalPaid: 30000, remaining: -10000 }}
       />
     ),
@@ -157,7 +155,6 @@ export const LockedSection: Story = {
     lockedFeatures: ["budget", "photo_album", "notes"],
     children: (
       <BudgetClient
-        coupleNames="Ана и Марко"
         initialSummary={{ venue: { estimated_amount: 240000, paid_amount: 60000 }, items: [budgetItem("b1", "music_entertainment", "Бенд", 45000, 15000)], totalEstimated: 285000, totalPaid: 75000, remaining: 210000 }}
       />
     ),

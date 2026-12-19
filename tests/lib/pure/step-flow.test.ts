@@ -24,15 +24,16 @@ describe("step flow", () => {
   it("skips locked steps", () => {
     const flow = buildStepFlow({ rooms: [], isWedding: false, lockedFeatures: ["reminders", "checklist"] });
     expect(nextStep(flow, 2)?.n).toBe(3);
-    expect(nextStep(flow, 3)?.n).toBe(5);
+    expect(nextStep(flow, 4)?.n).toBe(6);
     expect(prevStep(flow, 9)?.n).toBe(7);
-    expect(flow.find((s) => s.n === 3)!.href).toBe("/couple/guests#invites");
+    expect(flow.find((s) => s.n === 4)!.href).toBe("/couple/guests#invites");
   });
 
-  it("points step 3 at the first room and keeps the anchor of step 4", () => {
+  it("puts the guests before the tables, points step 4 at the first room and keeps the anchor of step 5", () => {
     const flow = buildStepFlow(base);
-    expect(flow.find((s) => s.n === 3)!.href).toBe("/couple/seating/r1");
-    expect(flow.find((s) => s.n === 4)!.href).toBe("/couple/guests#reminder");
+    expect(flow.find((s) => s.n === 3)!.href).toBe("/couple/guests");
+    expect(flow.find((s) => s.n === 4)!.href).toBe("/couple/seating/r1");
+    expect(flow.find((s) => s.n === 5)!.href).toBe("/couple/guests#reminder");
   });
 
   it("agrees with the sidebar and Почетна on numbers and hrefs", () => {
@@ -47,17 +48,17 @@ describe("step flow", () => {
     for (const s of home.steps) expect(flow.find((f) => f.n === s.n)!.href).toBe(s.href);
   });
 
-  it("keeps step 3 (seating) in its place: back to 2, forward to 4 (or 5), never blocked", () => {
+  it("keeps step 4 (seating) in its place: back to 3, forward to 5 (or 6), never blocked", () => {
     const flow = buildStepFlow(base);
-    expect(prevStep(flow, 3)?.n).toBe(2);
-    expect(nextStep(flow, 3)?.n).toBe(4);
-    expect(nextHref(flow, 3)).toBe("/couple/guests#reminder");
-    // reminders locked: forward goes to the guests
+    expect(prevStep(flow, 4)?.n).toBe(3);
+    expect(nextStep(flow, 4)?.n).toBe(5);
+    expect(nextHref(flow, 4)).toBe("/couple/guests#reminder");
+    // reminders locked: forward goes to the greetings
     const plain = buildStepFlow({ rooms: [{ id: "r1" }], isWedding: false, lockedFeatures: ["reminders"] });
-    expect(nextStep(plain, 3)?.n).toBe(5);
-    // the seating page asks without an agenda count: nothing blocks ПОНАТАМУ from step 3
-    expect(nextBlockedReason(3, 0)).toBeNull();
-    expect(stepFromLocation("/couple/seating/r1", "")).toBe(3);
+    expect(nextStep(plain, 4)?.n).toBe(6);
+    // the seating page asks without an agenda count: nothing blocks ПОНАТАМУ from step 4
+    expect(nextBlockedReason(4, 0)).toBeNull();
+    expect(stepFromLocation("/couple/seating/r1", "")).toBe(4);
   });
 
   it("blocks ПОНАТАМУ only on step 1 with an empty agenda", () => {
@@ -73,8 +74,8 @@ describe("step flow", () => {
       { n: 3, href: "/c", done: false, locked: false },
     ];
     expect(firstOpenStep(steps)).toEqual({ n: 2, href: "/b", started: true });
-    // the reminder (step 4) is done by default and does not count as "started"
-    expect(firstOpenStep([{ n: 1, href: "/a", done: false, locked: false }, { n: 4, href: "/e", done: true, locked: false }]).started).toBe(false)
+    // the reminder (step 5) is done by default and does not count as "started"
+    expect(firstOpenStep([{ n: 1, href: "/a", done: false, locked: false }, { n: 5, href: "/e", done: true, locked: false }]).started).toBe(false)
     expect(firstOpenStep(steps.map((s) => ({ ...s, done: false })))).toEqual({ n: 1, href: "/a", started: false });
     expect(firstOpenStep([{ n: 1, href: "/a", done: true, locked: true }, { n: 2, href: "/b", done: false, locked: false }]).n).toBe(2);
   });
@@ -104,12 +105,12 @@ describe("map link check", () => {
 
 describe("stepFromLocation", () => {
   it("tells the steps on the guests page apart by the hash", () => {
-    expect(stepFromLocation("/couple/guests", "#invites")).toBe(3);
-    expect(stepFromLocation("/couple/guests", "#reminder")).toBe(4);
-    expect(stepFromLocation("/couple/guests", "")).toBe(5);
+    expect(stepFromLocation("/couple/guests", "#invites")).toBe(4);
+    expect(stepFromLocation("/couple/guests", "#reminder")).toBe(5);
+    expect(stepFromLocation("/couple/guests", "")).toBe(3);
   });
   it("maps the other step pages and ignores non-step pages", () => {
-    expect(stepFromLocation("/couple/seating/abc", "")).toBe(3);
+    expect(stepFromLocation("/couple/seating/abc", "")).toBe(4);
     expect(stepFromLocation("/couple/agenda", "")).toBe(1);
     expect(stepFromLocation("/couple/album", "")).toBe(7);
     expect(stepFromLocation("/couple/budget", "")).toBeNull();

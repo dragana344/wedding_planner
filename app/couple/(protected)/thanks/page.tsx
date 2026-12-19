@@ -30,7 +30,7 @@ export default async function ThanksPage() {
   return (
     <main>
       <div className="cs-page">
-        <CoupleHeader coupleNames={event?.couple_names ?? ""} title="Благодарност" subtitle="Ви благодариме" />
+        <CoupleHeader title="Благодарност" subtitle="Ви благодариме" />
         <section className="st-thanks">
           <h1>ВАШАТА ПРИКАЗНА – НАШЕ ЗАДОВОЛСТВО Е ДА БИДЕМЕ ДЕЛ ОД НЕА!</h1>
           <p>Ви благодариме што ни дозволивте да бидеме дел од вашата приказна!</p>

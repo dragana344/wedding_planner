@@ -1,0 +1,84 @@
+/* Пакети (app/couple/(protected)/packages): the active package, the contact and the open comparison. */
+.vp .cs-page .pk-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 0 0 18px;
+  padding: 18px 20px;
+  background: var(--cs-card);
+  border: 1px solid var(--cs-gold);
+  border-radius: 18px;
+}
+.vp .cs-page .pk-now h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: var(--cs-ink);
+}
+.vp .cs-page .pk-now p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--cs-muted);
+}
+.vp .cs-page .pk-now-text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.vp .cs-page .pk-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.vp .cs-page .pk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.vp .cs-page .pk-card.is-active {
+  border-color: var(--cs-gold);
+  box-shadow: 0 0 0 1px var(--cs-gold);
+}
+.vp .cs-page .pk-card .panel-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vp .cs-page .pk-body {
+  padding: 8px 14px 14px;
+}
+.vp .cs-page .pk-desc {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.vp .cs-page .pk-count {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.vp .cs-page .pk-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vp .cs-page .pk-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cs-line);
+  font-size: 13px;
+}
+.vp .cs-page .pk-list li:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 560px) {
+  .vp .cs-page .pk-contact,
+  .vp .cs-page .pk-contact .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

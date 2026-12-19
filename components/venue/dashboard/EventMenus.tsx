@@ -9,6 +9,7 @@ import { PackageBuilder } from "./PackageBuilder";
 import { LockedBanner } from "@/components/entitlements/LockedBanner";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import type { EventDetail } from "@/lib/venue/events";
+import { countOf, wordFor } from "@/lib/plural";
 import { fetchMenuUsage } from "@/lib/venue/menu-usage-client";
 import { fetchCustomMenuEnabled, saveCustomMenuViaApi } from "@/lib/venue/custom-menu-client";
 import { listMenuItems, type MenuItem, type MenuTemplate } from "@/lib/venue/menus";
@@ -197,7 +198,7 @@ export function EventMenusField({ menus }: { menus: EventMenus }) {
       .filter((id) => (menuUsage?.[id] ?? 0) > 0)
       .map((id) => (
         <p key={id} role="status" className="ev-warn" style={{ margin: "6px 0 0" }}>
-          {menuName(id) ?? "Мени"}: {menuUsage?.[id]} гости го избрале ова мени — нивниот избор ќе се избрише
+          {menuName(id) ?? "Мени"}: {countOf(menuUsage?.[id] ?? 0, "гостин", "гости")} {wordFor(menuUsage?.[id] ?? 0, "го избрал", "го избрале")} ова мени — нивниот избор ќе се избрише
         </p>
       ))}
     {/* 0181: going from one menu to two, nobody's choice is guessed — the couple is told who has to choose. */}

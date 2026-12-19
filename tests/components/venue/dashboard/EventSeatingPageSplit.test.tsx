@@ -520,12 +520,12 @@ describe("couple look on a phone: sheets", () => {
     const a = actions({ saveTableSeats: vi.fn().mockRejectedValue(new Error("Друг уред зачува прв.")) });
     renderPage(a, { look: "couple" });
     fireEvent.click(await screen.findByRole("button", { name: "Гости" }));
-    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 места/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 место/ }));
     expect(screen.getByRole("dialog", { name: "Маса за Игор Стојанов" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 места/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 место/ }));
     const sheet = screen.getByRole("dialog", { name: "Маса за Игор Стојанов" });
     fireEvent.click(within(sheet).getByRole("button", { name: /Маса 2\s*4 слободни/ }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -618,7 +618,7 @@ describe("rendered DOM, recorded before the split", () => {
     fireEvent.click(screen.getByRole("button", { name: "Готово" }));
     fireEvent.click(screen.getByRole("button", { name: "Гости" }));
     expect(view.container).toMatchSnapshot("guestList");
-    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 места/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Игор Стојанов: 0 од 1 место/ }));
     expect(view.container).toMatchSnapshot("guestPicker");
   });
 });

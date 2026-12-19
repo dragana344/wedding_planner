@@ -20,10 +20,10 @@ describe("ChecklistClient", () => {
         json: async () => ({ items: [...items, newItem], stats: { total: 2, open: 2, done: 0, overdue: 0 } }),
       };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     expect(screen.getByText("Book photographer")).toBeInTheDocument();
-    expect(screen.getByText(/1 отворени/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 отворена/i)).toBeInTheDocument();
 
     // Folded while there are tasks already: open it first.
     fireEvent.click(screen.getByRole("button", { name: "Додај задача", expanded: false }));
@@ -45,7 +45,7 @@ describe("ChecklistClient", () => {
         json: async () => ({ items: [toggledItem], stats: { total: 1, open: 0, done: 1, overdue: 0 } }),
       };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("checkbox", { name: /book photographer/i }));
 
@@ -68,7 +68,7 @@ describe("ChecklistClient", () => {
         json: async () => ({ items: [updatedItem], stats: { total: 1, open: 1, done: 0, overdue: 0 } }),
       };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /измени book photographer/i }));
     fireEvent.change(screen.getByDisplayValue("Book photographer"), { target: { value: "Book photographer (booked!)" } });
@@ -89,7 +89,7 @@ describe("ChecklistClient", () => {
       }
       return { ok: true, status: 200, json: async () => ({ items: [theirs], stats: { total: 1, open: 1, done: 0, overdue: 0 } }) };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /измени book photographer/i }));
     fireEvent.change(screen.getByLabelText("Наслов на задачата"), { target: { value: "Мој наслов" } });
@@ -114,7 +114,7 @@ describe("ChecklistClient", () => {
       if (init?.method === "PATCH") return { ok: false, status: 409, json: async () => ({ error: "x", current: theirs }) };
       return { ok: true, status: 200, json: async () => ({ items: [theirs], stats: { total: 1, open: 1, done: 0, overdue: 0 } }) };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
     fireEvent.click(screen.getByRole("button", { name: /измени book photographer/i }));
     fireEvent.change(screen.getByLabelText("Наслов на задачата"), { target: { value: "Мој наслов" } });
     fireEvent.click(screen.getByRole("button", { name: /зачувај/i }));
@@ -135,7 +135,7 @@ describe("ChecklistClient", () => {
       };
     });
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /избриши book photographer/i }));
 
@@ -148,7 +148,7 @@ describe("ChecklistClient", () => {
     global.fetch = vi.fn();
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const withSubtask = { ...items[0], subtasks: [{ id: "s1", checklist_item_id: "c1", title: "Photographer A", is_done: false, created_at: "2026-01-03", updated_at: "2026-01-01T00:00:00Z" }] };
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={[withSubtask]} initialStats={stats} />);
+    render(<ChecklistClient initialItems={[withSubtask]} initialStats={stats} />);
 
     fireEvent.click(screen.getByRole("button", { name: /избриши book photographer/i }));
     fireEvent.click(screen.getByRole("button", { name: "Подзадачи за Book photographer" }));
@@ -187,7 +187,7 @@ describe("ChecklistClient", () => {
       }
       return { ok: true, json: async () => ({ items: currentItems, stats }) };
     });
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     // Subtasks stay folded until "Додај подзадача" opens them.
     expect(screen.queryByPlaceholderText(/додај опција или подзадача/i)).not.toBeInTheDocument();
@@ -229,21 +229,20 @@ describe("ChecklistClient", () => {
     ];
     const overdueStats = { total: 1, open: 1, done: 0, overdue: 1 };
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={overdueItems} initialStats={overdueStats} />);
+    render(<ChecklistClient initialItems={overdueItems} initialStats={overdueStats} />);
 
     expect(screen.getByText("Confirm florist")).toBeInTheDocument();
     expect(screen.getByText("Задоцнето")).toBeInTheDocument();
   });
 
-  it("shows the couple's names in the header and filters by status and search", () => {
+  it("names the page and filters by status and search", () => {
     const mixed: ChecklistItem[] = [
       items[0],
       { id: "c4", event_id: "e1", title: "Order cake", due_date: null, is_done: true, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={mixed} initialStats={{ total: 2, open: 1, done: 1, overdue: 0 }} />);
-    expect(screen.getByText("Марко и Ана")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Чеклиста" })).toBeInTheDocument();
+    render(<ChecklistClient initialItems={mixed} initialStats={{ total: 2, open: 1, done: 1, overdue: 0 }} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Чеклиста" })).toBeInTheDocument();
     expect(screen.getAllByText("Без рок")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Завршени (1)" }));
@@ -259,7 +258,7 @@ describe("ChecklistClient", () => {
 
   it("starts with the add form folded when there are tasks, and opens and folds it", () => {
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
     const toggle = screen.getByRole("button", { name: "Додај задача", expanded: false });
     expect(screen.queryByLabelText("Наслов на задачата")).not.toBeInTheDocument();
     fireEvent.click(toggle);
@@ -270,7 +269,7 @@ describe("ChecklistClient", () => {
 
   it("starts with the add form open when there are no tasks yet", () => {
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={[]} initialStats={{ ...stats, total: 0, open: 0, done: 0 }} />);
+    render(<ChecklistClient initialItems={[]} initialStats={{ ...stats, total: 0, open: 0, done: 0 }} />);
     expect(screen.getByLabelText("Наслов на задачата")).toBeInTheDocument();
   });
 
@@ -279,13 +278,13 @@ describe("ChecklistClient", () => {
       { id: "c5", event_id: "e1", title: "Нарачај цвеќе за црквата", due_date: null, is_done: false, created_at: "2026-01-01", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },
     ];
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={withVendorMatch} initialStats={{ total: 1, open: 1, done: 0, overdue: 0 }} />);
+    render(<ChecklistClient initialItems={withVendorMatch} initialStats={{ total: 1, open: 1, done: 0, overdue: 0 }} />);
     expect(screen.getByRole("link", { name: "Погледни добавувачи" })).toHaveAttribute("href", "/couple/partners?category=florist");
   });
 
   it("has no vendor link for a task with no matching category", () => {
     global.fetch = vi.fn();
-    render(<ChecklistClient coupleNames="Марко и Ана" initialItems={items} initialStats={stats} />);
+    render(<ChecklistClient initialItems={items} initialStats={stats} />);
     expect(screen.queryByRole("link", { name: "Погледни добавувачи" })).not.toBeInTheDocument();
   });
 });

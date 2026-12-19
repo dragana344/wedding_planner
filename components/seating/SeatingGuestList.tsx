@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { tableTitle, type RoomSeating } from "@/lib/seating/types";
+import { countOf } from "@/lib/plural";
 
 /** The couple's seating on a phone, from the guests' side: who still needs a
  * seat and where everyone sits. Tapping a guest asks for a table (no drag). */
@@ -59,7 +60,7 @@ export function SeatingGuestList({
                 className={`cs-glist-row${done ? " is-done" : ""}`}
                 onClick={() => onPick(g.id)}
                 disabled={readOnly}
-                aria-label={`${g.fullName}: ${g.seatsTaken} од ${g.partySize} места${where.length ? `, ${where.join(", ")}` : ""}. Избери маса`}
+                aria-label={`${g.fullName}: ${g.seatsTaken} од ${countOf(g.partySize, "место", "места")}${where.length ? `, ${where.join(", ")}` : ""}. Избери маса`}
               >
                 <span className="cs-glist-main">
                   <span className="cs-glist-name">{g.fullName}</span>

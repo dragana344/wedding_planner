@@ -47,6 +47,15 @@ describe("budgetPaymentBody", () => {
   });
 });
 
+describe("budget amounts: at most two decimals", () => {
+  it("refuses 0.004 (shown as 0, it would still change the total) and says why", () => {
+    expect(parseInput(budgetPaymentBody, { amount: 0.004 }, "DEFAULT")).toEqual({ success: false, error: "Внесете износ со најмногу две децимали." });
+    expect(budgetPaymentBody.safeParse({ amount: 1500.5 }).success).toBe(true);
+    expect(budgetPaymentBody.safeParse({ amount: 19.99 }).success).toBe(true);
+    expect(budgetItemBody.safeParse({ category: "other", name: "Торта", estimated_amount: 10.123 }).success).toBe(false);
+  });
+});
+
 describe("budgetItemBody (the add form)", () => {
   const item = { category: "catering", name: "Торта" };
 

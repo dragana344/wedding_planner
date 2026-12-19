@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { listRoomLayoutElements, numberTables, type RoomLayoutElement } from "@/lib/venue/floorplan";
+import { countOf } from "@/lib/plural";
 import { listTableTypes, type TableType } from "@/lib/venue/rooms";
 import { findConflictingTables } from "@/lib/venue/reservations";
 
@@ -95,7 +96,7 @@ export function MiniRoomTablesPicker({
   return (
     <div className="ev-mini-tables" role="group" aria-label={`Маси во ${roomName}`}>
       <p className="ev-hint" style={{ margin: "0 0 6px" }}>
-        Изберете маси во новата сала ({roomName}){selected.length ? ` · ${selected.length} маси, ${seats} места` : ""}.
+        Изберете маси во новата сала ({roomName}){selected.length ? ` · ${countOf(selected.length, "маса", "маси")}, ${countOf(seats, "место", "места")}` : ""}.
       </p>
       {loadError ? (
         <p role="alert" className="ev-hint" style={{ color: "var(--bad)" }}>
@@ -115,7 +116,7 @@ export function MiniRoomTablesPicker({
                 disabled={disabled || (isTaken && !on)}
                 onClick={() => toggle(t.id)}
               >
-                Маса {t.number ?? "без број"} · {t.seats} места{isTaken ? " · зафатена" : ""}
+                Маса {t.number ?? "без број"} · {countOf(t.seats, "место", "места")}{isTaken ? " · зафатена" : ""}
               </button>
             </div>
           );

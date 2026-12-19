@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe("the couple's forms after the event", () => {
   it("a note opens for reading only", async () => {
-    readOnly(<NotesClient coupleNames="Ана и Марко" initialNotes={[note]} />);
+    readOnly(<NotesClient initialNotes={[note]} />);
     expect(screen.queryByRole("button", { name: /Нова белешка/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Прашања/ }));
     await waitFor(() => expect(screen.getByLabelText("Белешка")).toHaveValue("Дали има паркинг?"));
@@ -41,7 +41,7 @@ describe("the couple's forms after the event", () => {
   });
 
   it("a task has no actions and cannot be ticked", () => {
-    readOnly(<ChecklistClient coupleNames="Ана и Марко" initialItems={[task] as never} initialStats={{ total: 1, done: 0, open: 1 } as never} />);
+    readOnly(<ChecklistClient initialItems={[task] as never} initialStats={{ total: 1, done: 0, open: 1 } as never} />);
     expect(screen.getByRole("checkbox", { name: "Торта" })).toBeDisabled();
     for (const name of ["Измени Торта", "Избриши Торта", "Додај подзадача за Торта"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe("the checklist's error", () => {
   it("shows when deleting fails, with the add form folded", async () => {
     vi.stubGlobal("confirm", vi.fn(() => true));
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500, json: async () => ({ error: "Не успеа бришењето на задачата." }) })));
-    render(<ChecklistClient coupleNames="Ана и Марко" initialItems={[task] as never} initialStats={{ total: 1, done: 0, open: 1 } as never} />);
+    render(<ChecklistClient initialItems={[task] as never} initialStats={{ total: 1, done: 0, open: 1 } as never} />);
     fireEvent.click(screen.getByRole("button", { name: "Избриши Торта" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Не успеа бришењето на задачата.");
@@ -86,7 +86,7 @@ describe("deleting a note someone else changed", () => {
     const theirs = { ...note, content: "Паркингот е потврден.", updated_at: "2026-01-05T10:00:00.000Z" };
     const fetchMock = vi.fn(async () => ({ ok: false, status: 409, json: async () => ({ error: "x", current: theirs }) }));
     vi.stubGlobal("fetch", fetchMock);
-    render(<NotesClient coupleNames="Ана и Марко" initialNotes={[note]} />);
+    render(<NotesClient initialNotes={[note]} />);
     fireEvent.click(screen.getByRole("button", { name: /Прашања/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Избриши" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Паркингот е потврден.");

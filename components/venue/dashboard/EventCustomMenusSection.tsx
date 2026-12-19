@@ -7,6 +7,7 @@ import { Modal } from "./Modal";
 import { PackageBuilder } from "./PackageBuilder";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { todayIn } from "@/lib/date";
+import { countOf } from "@/lib/plural";
 import {
   copyCustomMenuViaApi,
   deleteCustomMenuViaApi,
@@ -104,7 +105,7 @@ export function EventCustomMenusSection({
             </div>
           ))}
           {menu.latestCount != null ? (
-            <p className="mp-pk-foot">{`${menu.latestCount} гости`}</p>
+            <p className="mp-pk-foot">{`${countOf(menu.latestCount, "гостин", "гости")}`}</p>
           ) : null}
           <div
             style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}

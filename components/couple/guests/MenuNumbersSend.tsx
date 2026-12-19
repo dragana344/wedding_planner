@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { diffMenuNumbers, estimateNote, NO_MEAL_LABEL, sentHeadcount, sentMenus, type AllergyNoteGuestGroup, type MenuNumbers, type MenuSubmission } from "@/lib/menu-numbers";
+import { countOf } from "@/lib/plural";
 import { formatVenueDateTime } from "@/lib/date";
 import type { TimelineStage } from "@/lib/menu-timeline";
 
@@ -37,7 +38,7 @@ const withEstimate = (n: number, estimated: number) => (estimated > 0 ? `${n} ($
 
 /** "Одговориле: 120 гости (200 лица) · Без одговор: 12 гости" */
 export function answersLine(a: NonNullable<State["answers"]>): string {
-  return `Одговориле: ${a.answeredGuests} ${guestsWord(a.answeredGuests)} (${a.answeredPeople} лица) · Без одговор: ${a.unansweredGuests} ${guestsWord(a.unansweredGuests)}`;
+  return `Одговориле: ${a.answeredGuests} ${guestsWord(a.answeredGuests)} (${countOf(a.answeredPeople, "лице", "лица")}) · Без одговор: ${a.unansweredGuests} ${guestsWord(a.unansweredGuests)}`;
 }
 
 /** The main couple login sends the menu numbers to the venue; the stats prop changing re-reads them. */
@@ -117,7 +118,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
       {remind ? <p role="status" className="guests-summary-menu"><b>Испратете ги бројките до салата</b></p> : null}
       {latest ? (
         <p className="guests-summary-menu">
-          {`Испратено ${sentAtLabel(latest.sentAt)}: ${sentHeadcount(latest)} лица`}
+          {`Испратено ${sentAtLabel(latest.sentAt)}: ${countOf(sentHeadcount(latest), "лице", "лица")}`}
           {latest.estimate ? ` (${estimateNote(latest.estimate.total)})` : ""}
         </p>
       ) : null}

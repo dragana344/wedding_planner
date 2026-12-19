@@ -189,7 +189,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                 </>
               ) : (
                 <button type="button" role="menuitem" onClick={() => setShowElevateForm(true)}>
-                  <Icon name="user-circle" size="sm" /> Логирај се како менаџер
+                  <Icon name="user-circle" size="sm" /> Најави се како менаџер
                 </button>
               )}
               <button type="button" role="menuitem" onClick={handleSignOut} disabled={isSigningOut}>

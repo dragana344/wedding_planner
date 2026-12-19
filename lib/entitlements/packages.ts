@@ -41,3 +41,28 @@ export async function listPackagesForDisplay(): Promise<PackageForDisplay[]> {
     features: toFeatureMap(plan.plan_features ?? []),
   }));
 }
+
+/** The couple's own package and who to ask for another one. */
+export interface CouplePackage {
+  venueName: string;
+  venuePhone: string | null;
+  venueEmail: string | null;
+  /** The venue's plan, when it is one of the listed ones; null for an internal or negotiated plan, whose name is not shown. */
+  activePackageId: string | null;
+}
+
+export async function getCouplePackage(eventId: string, packages: { id: string }[]): Promise<CouplePackage> {
+  const { data, error } = await createServiceRoleClient()
+    .from("events")
+    .select("venues(name, phone, contact_email, plan_id)")
+    .eq("id", eventId)
+    .single();
+  if (error) throw error;
+  const venue = data.venues as unknown as { name: string; phone: string | null; contact_email: string | null; plan_id: string } | null;
+  return {
+    venueName: venue?.name ?? "",
+    venuePhone: venue?.phone?.trim() || null,
+    venueEmail: venue?.contact_email?.trim() || null,
+    activePackageId: packages.some((p) => p.id === venue?.plan_id) ? venue!.plan_id : null,
+  };
+}

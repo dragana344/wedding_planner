@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Guest, InvitationChannel } from "@/lib/couple/guests";
+import { countOf } from "@/lib/plural";
 import { inviteMessage, personalInviteUrl, shareLinks } from "@/lib/couple/invite-share";
 
 /** What a guest's invitation message needs; `slug` is null until the couple makes the invitation. */
@@ -150,7 +151,7 @@ export function BulkSendDialog({
           <p style={{ fontSize: 13.5, color: "var(--muted)" }}>{NO_INVITATION}</p>
         ) : (
           <>
-            <p style={{ fontSize: 14, margin: "12px 0" }}>{`${unsent.length} гости без испратена покана`}</p>
+            <p style={{ fontSize: 14, margin: "12px 0" }}>{`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}</p>
             {unsent.length > 0 ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
                 <button type="button" className="btn btn-gold" onClick={() => void copyAll()}>

@@ -50,7 +50,7 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
   const logoUrl = await getVenueLogoUrl(event.venue_id, client);
   // Step 4 of the organisation steps: the same ВРАТИ НАЗАД / ПОНАТАМУ bar as the other steps (the plan itself is untouched).
   const flow = await getStepFlow(eventId).catch(() => null);
-  const stepBar = flow ? <StepBar n={3} flow={flow} /> : null;
+  const stepBar = flow ? <StepBar n={4} flow={flow} /> : null;
 
   if (!selfEditEnabled || readOnly || !hasSeating) {
     // §4, self-editing off: no draft, no reset-to-baseline, read-only — the

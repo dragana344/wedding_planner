@@ -43,17 +43,12 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -65,8 +60,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -529,128 +523,128 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             <g
               data-testid="floor-plan-rotation-group-t1"
             >
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  width="12.6"
-                  x="63.7"
-                  y="29.71"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="70"
-                  y="33.805"
-                >
-                  1
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(90 106.195 70)"
-                  width="12.6"
-                  x="99.895"
-                  y="65.905"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="106.195"
-                  y="70"
-                >
-                  2
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(180 70 106.195)"
-                  width="12.6"
-                  x="63.7"
-                  y="102.1"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="70"
-                  y="106.195"
-                >
-                  3
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(270 33.805 70)"
-                  width="12.6"
-                  x="27.505"
-                  y="65.905"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="33.805"
-                  y="70"
-                >
-                  4
-                </text>
+              <g
+                style="cursor: grab;"
+              >
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    width="12.6"
+                    x="63.7"
+                    y="29.71"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="70"
+                    y="33.805"
+                  >
+                    1
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(90 106.195 70)"
+                    width="12.6"
+                    x="99.895"
+                    y="65.905"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="106.195"
+                    y="70"
+                  >
+                    2
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(180 70 106.195)"
+                    width="12.6"
+                    x="63.7"
+                    y="102.1"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="70"
+                    y="106.195"
+                  >
+                    3
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(270 33.805 70)"
+                    width="12.6"
+                    x="27.505"
+                    y="65.905"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="33.805"
+                    y="70"
+                  >
+                    4
+                  </text>
+                </g>
               </g>
               <circle
                 cx="70"
@@ -718,17 +712,18 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 y="92"
               />
               <text
+                data-testid="floor-plan-size-t1"
                 fill="#6b7280"
                 font-size="9"
                 pointer-events="none"
-                text-anchor="end"
-                x="100"
-                y="112"
+                text-anchor="middle"
+                x="70"
+                y="122.28999999999999"
               >
                 1.50
                 ×
                 1.50
-                m
+                 m
               </text>
               <circle
                 cx="38"
@@ -753,64 +748,64 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             <g
               data-testid="floor-plan-rotation-group-t2"
             >
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  width="12.6"
-                  x="183.7"
-                  y="29.71"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(90 226.195 70)"
-                  width="12.6"
-                  x="219.89499999999998"
-                  y="65.905"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(180 190 106.195)"
-                  width="12.6"
-                  x="183.7"
-                  y="102.1"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(270 153.805 70)"
-                  width="12.6"
-                  x="147.505"
-                  y="65.905"
-                />
+              <g
+                style="cursor: grab;"
+              >
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    width="12.6"
+                    x="183.7"
+                    y="29.71"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(90 226.195 70)"
+                    width="12.6"
+                    x="219.89499999999998"
+                    y="65.905"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(180 190 106.195)"
+                    width="12.6"
+                    x="183.7"
+                    y="102.1"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(270 153.805 70)"
+                    width="12.6"
+                    x="147.505"
+                    y="65.905"
+                  />
+                </g>
               </g>
               <circle
                 cx="190"
@@ -1035,17 +1030,12 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -1057,8 +1047,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -1521,128 +1510,128 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             <g
               data-testid="floor-plan-rotation-group-t1"
             >
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  width="12.6"
-                  x="63.7"
-                  y="29.71"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="70"
-                  y="33.805"
-                >
-                  1
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(90 106.195 70)"
-                  width="12.6"
-                  x="99.895"
-                  y="65.905"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="106.195"
-                  y="70"
-                >
-                  2
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(180 70 106.195)"
-                  width="12.6"
-                  x="63.7"
-                  y="102.1"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="70"
-                  y="106.195"
-                >
-                  3
-                </text>
-              </g>
-              <g>
-                <rect
-                  fill="#B7862B"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#B7862B"
-                  stroke-width="0.75"
-                  transform="rotate(270 33.805 70)"
-                  width="12.6"
-                  x="27.505"
-                  y="65.905"
-                />
-                <text
-                  data-testid="seat-number"
-                  dominant-baseline="central"
-                  fill="#171717"
-                  font-size="7"
-                  font-weight="600"
-                  paint-order="stroke"
-                  pointer-events="none"
-                  stroke="#ffffff"
-                  stroke-width="2"
-                  text-anchor="middle"
-                  x="33.805"
-                  y="70"
-                >
-                  4
-                </text>
+              <g
+                style="cursor: grab;"
+              >
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    width="12.6"
+                    x="63.7"
+                    y="29.71"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="70"
+                    y="33.805"
+                  >
+                    1
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(90 106.195 70)"
+                    width="12.6"
+                    x="99.895"
+                    y="65.905"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="106.195"
+                    y="70"
+                  >
+                    2
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(180 70 106.195)"
+                    width="12.6"
+                    x="63.7"
+                    y="102.1"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="70"
+                    y="106.195"
+                  >
+                    3
+                  </text>
+                </g>
+                <g>
+                  <rect
+                    fill="#B7862B"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#B7862B"
+                    stroke-width="0.75"
+                    transform="rotate(270 33.805 70)"
+                    width="12.6"
+                    x="27.505"
+                    y="65.905"
+                  />
+                  <text
+                    data-testid="seat-number"
+                    dominant-baseline="central"
+                    fill="#171717"
+                    font-size="7"
+                    font-weight="600"
+                    paint-order="stroke"
+                    pointer-events="none"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    text-anchor="middle"
+                    x="33.805"
+                    y="70"
+                  >
+                    4
+                  </text>
+                </g>
               </g>
               <circle
                 cx="70"
@@ -1710,17 +1699,18 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 y="92"
               />
               <text
+                data-testid="floor-plan-size-t1"
                 fill="#6b7280"
                 font-size="9"
                 pointer-events="none"
-                text-anchor="end"
-                x="100"
-                y="112"
+                text-anchor="middle"
+                x="70"
+                y="122.28999999999999"
               >
                 1.50
                 ×
                 1.50
-                m
+                 m
               </text>
               <circle
                 cx="38"
@@ -1745,64 +1735,64 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             <g
               data-testid="floor-plan-rotation-group-t2"
             >
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  width="12.6"
-                  x="183.7"
-                  y="29.71"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(90 226.195 70)"
-                  width="12.6"
-                  x="219.89499999999998"
-                  y="65.905"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(180 190 106.195)"
-                  width="12.6"
-                  x="183.7"
-                  y="102.1"
-                />
-              </g>
-              <g>
-                <rect
-                  fill="#3F8A5A"
-                  fill-opacity="0.85"
-                  height="8.19"
-                  pointer-events="none"
-                  rx="2"
-                  stroke="#3F8A5A"
-                  stroke-width="0.75"
-                  transform="rotate(270 153.805 70)"
-                  width="12.6"
-                  x="147.505"
-                  y="65.905"
-                />
+              <g
+                style="cursor: grab;"
+              >
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    width="12.6"
+                    x="183.7"
+                    y="29.71"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(90 226.195 70)"
+                    width="12.6"
+                    x="219.89499999999998"
+                    y="65.905"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(180 190 106.195)"
+                    width="12.6"
+                    x="183.7"
+                    y="102.1"
+                  />
+                </g>
+                <g>
+                  <rect
+                    fill="#3F8A5A"
+                    fill-opacity="0.85"
+                    height="8.19"
+                    rx="2"
+                    stroke="#3F8A5A"
+                    stroke-width="0.75"
+                    transform="rotate(270 153.805 70)"
+                    width="12.6"
+                    x="147.505"
+                    y="65.905"
+                  />
+                </g>
               </g>
               <circle
                 cx="190"
@@ -2274,17 +2264,12 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -2296,8 +2281,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -2724,17 +2708,12 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -2746,8 +2725,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
     </header>
@@ -2971,17 +2949,12 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -2993,8 +2966,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -3258,7 +3230,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       >
         <li>
           <button
-            aria-label="Ана Петровска: 1 од 1 места, Маса 1. Избери маса"
+            aria-label="Ана Петровска: 1 од 1 место, Маса 1. Избери маса"
             class="cs-glist-row is-done"
             type="button"
           >
@@ -3287,7 +3259,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
         </li>
         <li>
           <button
-            aria-label="Игор Стојанов: 0 од 1 места. Избери маса"
+            aria-label="Игор Стојанов: 0 од 1 место. Избери маса"
             class="cs-glist-row"
             type="button"
           >
@@ -3363,17 +3335,12 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -3385,8 +3352,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -3650,7 +3616,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       >
         <li>
           <button
-            aria-label="Ана Петровска: 1 од 1 места, Маса 1. Избери маса"
+            aria-label="Ана Петровска: 1 од 1 место, Маса 1. Избери маса"
             class="cs-glist-row is-done"
             type="button"
           >
@@ -3679,7 +3645,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
         </li>
         <li>
           <button
-            aria-label="Игор Стојанов: 0 од 1 места. Избери маса"
+            aria-label="Игор Стојанов: 0 од 1 место. Избери маса"
             class="cs-glist-row"
             type="button"
           >
@@ -3824,17 +3790,12 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -3846,8 +3807,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -4461,17 +4421,12 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
       <div
         class="cs-head-text"
       >
-        <p
-          class="cs-eyebrow"
-        >
-          Марко и Ана
-        </p>
-        <h2
+        <h1
           class="cs-title"
         >
           Голема сала
-           — Распоред на седење
-        </h2>
+          : распоред на седење
+        </h1>
         <span
           class="cs-seat-pill"
         >
@@ -4483,8 +4438,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
               href="#ic-users"
             />
           </svg>
-          8
-           седишта
+          8 седишта
         </span>
       </div>
       <button
@@ -4836,8 +4790,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       <span
         class="inline-flex items-center rounded-full bg-gold-light px-3 py-1"
       >
-        8
-         седишта
+        8 седишта
       </span>
     </p>
     <div
@@ -5166,64 +5119,64 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           <g
             data-testid="floor-plan-rotation-group-t1"
           >
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                width="12.6"
-                x="63.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(90 106.195 70)"
-                width="12.6"
-                x="99.895"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(180 70 106.195)"
-                width="12.6"
-                x="63.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(270 33.805 70)"
-                width="12.6"
-                x="27.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: pointer;"
+            >
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="63.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(90 106.195 70)"
+                  width="12.6"
+                  x="99.895"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(180 70 106.195)"
+                  width="12.6"
+                  x="63.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(270 33.805 70)"
+                  width="12.6"
+                  x="27.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="70"
@@ -5265,64 +5218,64 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           <g
             data-testid="floor-plan-rotation-group-t2"
           >
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                width="12.6"
-                x="183.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(90 226.195 70)"
-                width="12.6"
-                x="219.89499999999998"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(180 190 106.195)"
-                width="12.6"
-                x="183.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(270 153.805 70)"
-                width="12.6"
-                x="147.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: pointer;"
+            >
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="183.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(90 226.195 70)"
+                  width="12.6"
+                  x="219.89499999999998"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(180 190 106.195)"
+                  width="12.6"
+                  x="183.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(270 153.805 70)"
+                  width="12.6"
+                  x="147.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="190"
@@ -5517,8 +5470,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       <span
         class="inline-flex items-center rounded-full bg-gold-light px-3 py-1"
       >
-        8
-         седишта
+        8 седишта
       </span>
     </p>
     <div
@@ -5679,64 +5631,64 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           <g
             data-testid="floor-plan-rotation-group-t1"
           >
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                width="12.6"
-                x="63.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(90 106.195 70)"
-                width="12.6"
-                x="99.895"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(180 70 106.195)"
-                width="12.6"
-                x="63.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(270 33.805 70)"
-                width="12.6"
-                x="27.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: default;"
+            >
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="63.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(90 106.195 70)"
+                  width="12.6"
+                  x="99.895"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(180 70 106.195)"
+                  width="12.6"
+                  x="63.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(270 33.805 70)"
+                  width="12.6"
+                  x="27.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="70"
@@ -5778,64 +5730,64 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           <g
             data-testid="floor-plan-rotation-group-t2"
           >
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                width="12.6"
-                x="183.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(90 226.195 70)"
-                width="12.6"
-                x="219.89499999999998"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(180 190 106.195)"
-                width="12.6"
-                x="183.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(270 153.805 70)"
-                width="12.6"
-                x="147.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: default;"
+            >
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="183.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(90 226.195 70)"
+                  width="12.6"
+                  x="219.89499999999998"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(180 190 106.195)"
+                  width="12.6"
+                  x="183.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(270 153.805 70)"
+                  width="12.6"
+                  x="147.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="190"
@@ -6030,8 +5982,7 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
       <span
         class="inline-flex items-center rounded-full bg-gold-light px-3 py-1"
       >
-        8
-         седишта
+        8 седишта
       </span>
     </p>
     <div
@@ -6258,64 +6209,64 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
           <g
             data-testid="floor-plan-rotation-group-t1"
           >
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                width="12.6"
-                x="63.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(90 106.195 70)"
-                width="12.6"
-                x="99.895"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(180 70 106.195)"
-                width="12.6"
-                x="63.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(270 33.805 70)"
-                width="12.6"
-                x="27.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: grab;"
+            >
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="63.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(90 106.195 70)"
+                  width="12.6"
+                  x="99.895"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(180 70 106.195)"
+                  width="12.6"
+                  x="63.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(270 33.805 70)"
+                  width="12.6"
+                  x="27.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="70"
@@ -6357,64 +6308,64 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
           <g
             data-testid="floor-plan-rotation-group-t2"
           >
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                width="12.6"
-                x="183.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(90 226.195 70)"
-                width="12.6"
-                x="219.89499999999998"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(180 190 106.195)"
-                width="12.6"
-                x="183.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(270 153.805 70)"
-                width="12.6"
-                x="147.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: grab;"
+            >
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="183.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(90 226.195 70)"
+                  width="12.6"
+                  x="219.89499999999998"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(180 190 106.195)"
+                  width="12.6"
+                  x="183.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(270 153.805 70)"
+                  width="12.6"
+                  x="147.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="190"
@@ -6520,8 +6471,7 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
       <span
         class="inline-flex items-center rounded-full bg-gold-light px-3 py-1"
       >
-        8
-         седишта
+        8 седишта
       </span>
     </p>
     <p
@@ -6866,128 +6816,128 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
           <g
             data-testid="floor-plan-rotation-group-t1"
           >
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                width="12.6"
-                x="63.7"
-                y="29.71"
-              />
-              <text
-                data-testid="seat-number"
-                dominant-baseline="central"
-                fill="#171717"
-                font-size="7"
-                font-weight="600"
-                paint-order="stroke"
-                pointer-events="none"
-                stroke="#ffffff"
-                stroke-width="2"
-                text-anchor="middle"
-                x="70"
-                y="33.805"
-              >
-                1
-              </text>
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(90 106.195 70)"
-                width="12.6"
-                x="99.895"
-                y="65.905"
-              />
-              <text
-                data-testid="seat-number"
-                dominant-baseline="central"
-                fill="#171717"
-                font-size="7"
-                font-weight="600"
-                paint-order="stroke"
-                pointer-events="none"
-                stroke="#ffffff"
-                stroke-width="2"
-                text-anchor="middle"
-                x="106.195"
-                y="70"
-              >
-                2
-              </text>
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(180 70 106.195)"
-                width="12.6"
-                x="63.7"
-                y="102.1"
-              />
-              <text
-                data-testid="seat-number"
-                dominant-baseline="central"
-                fill="#171717"
-                font-size="7"
-                font-weight="600"
-                paint-order="stroke"
-                pointer-events="none"
-                stroke="#ffffff"
-                stroke-width="2"
-                text-anchor="middle"
-                x="70"
-                y="106.195"
-              >
-                3
-              </text>
-            </g>
-            <g>
-              <rect
-                fill="#B7862B"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#B7862B"
-                stroke-width="0.75"
-                transform="rotate(270 33.805 70)"
-                width="12.6"
-                x="27.505"
-                y="65.905"
-              />
-              <text
-                data-testid="seat-number"
-                dominant-baseline="central"
-                fill="#171717"
-                font-size="7"
-                font-weight="600"
-                paint-order="stroke"
-                pointer-events="none"
-                stroke="#ffffff"
-                stroke-width="2"
-                text-anchor="middle"
-                x="33.805"
-                y="70"
-              >
-                4
-              </text>
+            <g
+              style="cursor: grab;"
+            >
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="63.7"
+                  y="29.71"
+                />
+                <text
+                  data-testid="seat-number"
+                  dominant-baseline="central"
+                  fill="#171717"
+                  font-size="7"
+                  font-weight="600"
+                  paint-order="stroke"
+                  pointer-events="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  text-anchor="middle"
+                  x="70"
+                  y="33.805"
+                >
+                  1
+                </text>
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(90 106.195 70)"
+                  width="12.6"
+                  x="99.895"
+                  y="65.905"
+                />
+                <text
+                  data-testid="seat-number"
+                  dominant-baseline="central"
+                  fill="#171717"
+                  font-size="7"
+                  font-weight="600"
+                  paint-order="stroke"
+                  pointer-events="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  text-anchor="middle"
+                  x="106.195"
+                  y="70"
+                >
+                  2
+                </text>
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(180 70 106.195)"
+                  width="12.6"
+                  x="63.7"
+                  y="102.1"
+                />
+                <text
+                  data-testid="seat-number"
+                  dominant-baseline="central"
+                  fill="#171717"
+                  font-size="7"
+                  font-weight="600"
+                  paint-order="stroke"
+                  pointer-events="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  text-anchor="middle"
+                  x="70"
+                  y="106.195"
+                >
+                  3
+                </text>
+              </g>
+              <g>
+                <rect
+                  fill="#B7862B"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#B7862B"
+                  stroke-width="0.75"
+                  transform="rotate(270 33.805 70)"
+                  width="12.6"
+                  x="27.505"
+                  y="65.905"
+                />
+                <text
+                  data-testid="seat-number"
+                  dominant-baseline="central"
+                  fill="#171717"
+                  font-size="7"
+                  font-weight="600"
+                  paint-order="stroke"
+                  pointer-events="none"
+                  stroke="#ffffff"
+                  stroke-width="2"
+                  text-anchor="middle"
+                  x="33.805"
+                  y="70"
+                >
+                  4
+                </text>
+              </g>
             </g>
             <circle
               cx="70"
@@ -7055,17 +7005,18 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
               y="92"
             />
             <text
+              data-testid="floor-plan-size-t1"
               fill="#6b7280"
               font-size="9"
               pointer-events="none"
-              text-anchor="end"
-              x="100"
-              y="112"
+              text-anchor="middle"
+              x="70"
+              y="122.28999999999999"
             >
               1.50
               ×
               1.50
-              m
+               m
             </text>
             <circle
               cx="38"
@@ -7090,64 +7041,64 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
           <g
             data-testid="floor-plan-rotation-group-t2"
           >
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                width="12.6"
-                x="183.7"
-                y="29.71"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(90 226.195 70)"
-                width="12.6"
-                x="219.89499999999998"
-                y="65.905"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(180 190 106.195)"
-                width="12.6"
-                x="183.7"
-                y="102.1"
-              />
-            </g>
-            <g>
-              <rect
-                fill="#3F8A5A"
-                fill-opacity="0.85"
-                height="8.19"
-                pointer-events="none"
-                rx="2"
-                stroke="#3F8A5A"
-                stroke-width="0.75"
-                transform="rotate(270 153.805 70)"
-                width="12.6"
-                x="147.505"
-                y="65.905"
-              />
+            <g
+              style="cursor: grab;"
+            >
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  width="12.6"
+                  x="183.7"
+                  y="29.71"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(90 226.195 70)"
+                  width="12.6"
+                  x="219.89499999999998"
+                  y="65.905"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(180 190 106.195)"
+                  width="12.6"
+                  x="183.7"
+                  y="102.1"
+                />
+              </g>
+              <g>
+                <rect
+                  fill="#3F8A5A"
+                  fill-opacity="0.85"
+                  height="8.19"
+                  rx="2"
+                  stroke="#3F8A5A"
+                  stroke-width="0.75"
+                  transform="rotate(270 153.805 70)"
+                  width="12.6"
+                  x="147.505"
+                  y="65.905"
+                />
+              </g>
             </g>
             <circle
               cx="190"

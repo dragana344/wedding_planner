@@ -540,7 +540,6 @@ export function AgendaClient({
   return (
     <div className="cs-page ag">
       <CoupleHeader
-        coupleNames={coupleNames}
         title="Агенда"
         subtitle="Вашиот ден, испланиран"
       />

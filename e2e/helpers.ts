@@ -117,7 +117,7 @@ export async function createVenueAccount(opts: { termsAccepted: boolean; mustCha
  */
 export async function elevateAsOwner(page: Page, account: VenueAccount): Promise<void> {
   await page.getByRole("button", { name: account.venueName }).click();
-  const signIn = page.getByRole("menuitem", { name: "Логирај се како менаџер" });
+  const signIn = page.getByRole("menuitem", { name: "Најави се како менаџер" });
   const signedIn = page.getByRole("menuitem", { name: "Одјави се од менаџер" });
   await expect(signIn.or(signedIn)).toBeVisible();
   // The sign-in lasts through reloads (sessionStorage), so it may still be there.

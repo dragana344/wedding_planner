@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import type { EventPhoto } from "@/lib/media/photos";
 import type { StorageUsage } from "@/lib/media/limits";
 import { StorageMeter } from "@/components/couple/StorageMeter";
+import { CopyButton } from "@/components/shared/CopyButton";
 import { formatDay as dayOf, formatTime as timeOf } from "@/lib/media/format";
 import { partHref } from "@/lib/media/download-pin";
 
@@ -152,9 +153,7 @@ export function AlbumClient({
             <h2 id="s4-share-title" className="s4-h2">Гостите прикачуваат тука</h2>
             <p className="s4-link">{guestUrl}</p>
             <div className="s4-actions">
-              <button className="btn btn-ghost" type="button" onClick={() => void navigator.clipboard?.writeText(guestUrl)}>
-                Копирај линк
-              </button>
+              <CopyButton text={guestUrl} label="Копирај линк" disabled={!guestUrl} />
               {canPrintQr ? (
                 <Link className="btn btn-gold" href="/couple/album/qr">
                   Печати QR картички

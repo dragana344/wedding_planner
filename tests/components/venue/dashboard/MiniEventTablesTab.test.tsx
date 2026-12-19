@@ -86,7 +86,7 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     render(<MiniEventTablesTab eventId="e1" />);
 
     expect(await screen.findByTestId("floor-plan-element-t1")).toBeInTheDocument();
-    expect(screen.getByText("1 маси · 8 седишта")).toBeInTheDocument();
+    expect(screen.getByText("1 маса · 8 седишта")).toBeInTheDocument();
   });
 
   it("after the event the tables are shown but can't be changed (T1.3)", async () => {
@@ -97,7 +97,7 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     expect(screen.getByText("Настанот заврши, масите повеќе не се менуваат.")).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId("floor-plan-element-t2"));
     fireEvent.pointerUp(window);
-    expect(screen.getByText("1 маси · 8 седишта")).toBeInTheDocument();
+    expect(screen.getByText("1 маса · 8 седишта")).toBeInTheDocument();
     const save = screen.queryByRole("button", { name: "Зачувај маси" });
     if (save) expect(save).toBeDisabled();
     expect(updateSpy).not.toHaveBeenCalled();

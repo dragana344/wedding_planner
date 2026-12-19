@@ -1,6 +1,7 @@
 // The guests' answers as donut-chart segments with counts and whole-number
 // percentages (pack D). Pure, so it is unit-tested without rendering.
 import type { GuestStats } from "@/lib/couple/guests";
+import { countOf } from "@/lib/plural";
 
 export type DonutKey = "confirmed" | "waiting" | "declined";
 
@@ -54,5 +55,5 @@ export function donutSegments(stats: Pick<GuestStats, "total" | "confirmed" | "d
 /** The chart's text alternative: "Потврдено 2 (50%), …". */
 export function donutAltText(segments: readonly DonutSegment[], total: number, manual: number): string {
   const parts = segments.map((s) => `${s.label} ${s.count} (${s.percent}%)`);
-  return `Одговори од ${total} гости: ${parts.join(", ")}. Рачно евидентирани гости: ${manual}.`;
+  return `Одговори од ${countOf(total, "гостин", "гости")}: ${parts.join(", ")}. Рачно евидентирани гости: ${manual}.`;
 }

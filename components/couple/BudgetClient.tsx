@@ -7,7 +7,9 @@ import { BUDGET_SUGGESTIONS, type BudgetSuggestion } from "@/lib/couple/budget-s
 import type { BudgetItem, BudgetPayment, BudgetSummary } from "@/lib/couple/budget";
 import { Icon } from "@/components/venue/shell/Icon";
 import { SprigIcon } from "@/components/seating/couple-icons";
-import { formatDen } from "@/lib/money";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
+import { formatDenExact as formatDen } from "@/lib/money";
+import { countOf } from "@/lib/plural";
 import { todayIn } from "@/lib/date";
 import "@/components/seating/couple-seating.css";
 import "./BudgetClient.css";
@@ -25,9 +27,7 @@ interface ItemFormState {
   notes: string;
 }
 
-// Manually-added items don't ask the couple to pick a category — picking one
-// up front added friction for no benefit, so every item they add by hand
-// lands in "Друго" and they can give it its own label instead.
+// "Друго" unless the couple picks a category; it can be changed later with "Измени".
 const EMPTY_FORM: ItemFormState = {
   category: "other",
   custom_label: "",
@@ -131,7 +131,7 @@ function suggestionKey(category: string, name: string): string {
  * header, cs-card, cs-btn, --cs-* colours); BudgetClient.css only adds the
  * budget's own pieces (category rollup, add form, suggestions).
  */
-export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: string; initialSummary: BudgetSummary }) {
+export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary }) {
   const [summary, setSummary] = useState(initialSummary);
   // The read-only period after the event: no add form (the API refuses anyway).
   const readOnly = useReadOnly();
@@ -412,8 +412,8 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
         <input
           className="fld"
           type="number"
-          min="1"
-          step="any"
+          min="0.01"
+          step="0.01"
           required
           placeholder="Износ"
           aria-label="Износ на плаќањето"
@@ -518,11 +518,20 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
           ) : null}
           {rowError}
           <input className="fld" aria-label="Назив на ставката" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+          <select className="fld" aria-label="Категорија" value={editForm.category} onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}>
+            {BUDGET_CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
           <input
             className="fld"
             placeholder="Проценет износ"
             aria-label="Проценет износ"
             type="number"
+            min="0"
+            step="0.01"
             value={editForm.estimated_amount}
             onChange={(e) => setEditForm({ ...editForm, estimated_amount: e.target.value })}
           />
@@ -559,7 +568,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
           <span className="bg-item-amount">
             Платено {formatDen(item.paid_amount)} од {item.estimated_amount !== null ? formatDen(item.estimated_amount) : "—"}
             {rest !== null ? (
-              <span className="bg-item-rest">{rest >= 0 ? `Преостанато ${formatDen(rest)}` : `Преплатено ${formatDen(-rest)}`}</span>
+              <span className="bg-item-rest">{rest >= 0 ? `Преостанато ${formatDen(rest)}` : `Преплатено за ${formatDen(-rest)}`}</span>
             ) : null}
           </span>
           <div className="bg-item-actions">
@@ -590,14 +599,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
 
   return (
     <div className="cs-page bg">
-      <header className="cs-head">
-        <SprigIcon className="cs-head-sprig" />
-        <div className="cs-head-text">
-          <p className="cs-eyebrow">{coupleNames}</p>
-          <h2 className="cs-title">Буџет</h2>
-          <p className="bg-sub">Следете ги трошоците на вашиот настан</p>
-        </div>
-      </header>
+      <CoupleHeader title="Буџет" subtitle="Следете ги трошоците на вашиот настан" />
 
       <section className="cs-card bg-progress" aria-label="Преглед на буџетот">
         <SprigIcon className="bg-progress-sprig" />
@@ -614,14 +616,22 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
             </span>
           </p>
           <p className="bg-secondary">
-            <span className="bg-secondary-num">{formatDen(summary.remaining)}</span>
+            <span className="bg-secondary-num">{formatDen(Math.abs(summary.remaining))}</span>
             <span className="bg-score-lab">
-              преостанато <b>{remainingPct}%</b>
+              {summary.remaining >= 0 ? (
+                <>
+                  преостанато <b>{remainingPct}%</b>
+                </>
+              ) : summary.totalEstimated > 0 ? (
+                "преплатено"
+              ) : (
+                "платено без проценка"
+              )}
             </span>
           </p>
         </div>
         <div role="img" aria-label={`Буџет: платено ${paidPct}%, преостанато ${remainingPct}%`} className="bg-bar">
-          <span style={{ width: `${paidPct}%` }} />
+          <span style={{ width: `${Math.min(100, paidPct)}%` }} />
         </div>
       </section>
 
@@ -632,7 +642,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
               Трошоци по категории
             </h2>
             <span className="bg-muted">
-              {summary.items.length} {summary.items.length === 1 ? "ставка" : "ставки"}
+              {countOf(summary.items.length, "ставка", "ставки")}
             </span>
           </div>
 
@@ -715,6 +725,18 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
                     required
                   />
                 </div>
+                <div className="bg-form-span2">
+                  <label className="lab-s" htmlFor="budget-category">
+                    Категорија
+                  </label>
+                  <select id="budget-category" className="fld" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                    {BUDGET_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div>
                   <label className="lab-s" htmlFor="budget-estimated">
                     Проценет износ
@@ -723,6 +745,8 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
                     id="budget-estimated"
                     className="fld"
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={form.estimated_amount}
                     onChange={(e) => setForm({ ...form, estimated_amount: e.target.value })}
                   />
@@ -731,7 +755,7 @@ export function BudgetClient({ coupleNames, initialSummary }: { coupleNames: str
                   <label className="lab-s" htmlFor="budget-paid">
                     Платено досега
                   </label>
-                  <input id="budget-paid" className="fld" type="number" value={form.paid_amount} onChange={(e) => setForm({ ...form, paid_amount: e.target.value })} />
+                  <input id="budget-paid" className="fld" type="number" min="0" step="0.01" value={form.paid_amount} onChange={(e) => setForm({ ...form, paid_amount: e.target.value })} />
                 </div>
                 <div>
                   <label className="lab-s" htmlFor="budget-paid-by">

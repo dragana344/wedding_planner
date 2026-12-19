@@ -10,6 +10,7 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { Modal } from "./Modal";
 import { MenuDetailModal } from "./MenuDetailModal";
 import type { EventDetail } from "@/lib/venue/events";
+import { countOf } from "@/lib/plural";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
@@ -448,7 +449,7 @@ export function EventsClient({
                         {[
                           formatShortDate(event.event_date, today),
                           isContinued ? "продолжува од вчера" : null,
-                          event.guest_count_estimate != null ? `${event.guest_count_estimate} гости` : null,
+                          event.guest_count_estimate != null ? `${countOf(event.guest_count_estimate, "гостин", "гости")}` : null,
                           roomNames || null,
                           type.label,
                         ]
@@ -458,7 +459,7 @@ export function EventsClient({
                       {event.guest_count_estimate != null ? (
                         <div className="guests">
                           <Icon name="users" size="sm" />
-                          {event.guest_count_estimate} гости
+                          {countOf(event.guest_count_estimate, "гостин", "гости")}
                         </div>
                       ) : null}
                     </div>

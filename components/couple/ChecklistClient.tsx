@@ -8,6 +8,9 @@ import { checklistItemVendorCategory } from "@/lib/couple/checklist-vendor-link"
 import { formatMkDate, todayIn } from "@/lib/date";
 import { Icon } from "@/components/venue/shell/Icon";
 import { SprigIcon } from "@/components/seating/couple-icons";
+import { countOf, wordFor } from "@/lib/plural";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
+import { StepIntro } from "@/components/couple/steps/StepIntro";
 import "@/components/seating/couple-seating.css";
 import "./ChecklistClient.css";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
@@ -206,11 +209,9 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
  * the checklist's own pieces.
  */
 export function ChecklistClient({
-  coupleNames,
   initialItems,
   initialStats,
 }: {
-  coupleNames: string;
   initialItems: ChecklistItem[];
   initialStats: ChecklistStats;
 }) {
@@ -367,21 +368,15 @@ export function ChecklistClient({
       (!needle || item.title.toLowerCase().includes(needle) || item.subtasks.some((st) => st.title.toLowerCase().includes(needle)))
   );
   const filters = [
-    { key: "all", label: `Сите (${stats.total})`, icon: "menu" },
-    { key: "open", label: `Отворени (${stats.open})`, icon: null },
+    { key: "all", label: `Сите (${stats.total})`, icon: null },
+    { key: "open", label: `Отворени (${stats.open})`, icon: "ring" },
     { key: "done", label: `Завршени (${stats.done})`, icon: "tick" },
   ] as const;
 
   return (
     <div className="cs-page ck">
-      <header className="cs-head">
-        <SprigIcon className="cs-head-sprig" />
-        <div className="cs-head-text">
-          <p className="cs-eyebrow">{coupleNames}</p>
-          <h2 className="cs-title">Чеклиста</h2>
-          <p className="ck-sub">Задачи за планирање на свадбата</p>
-        </div>
-      </header>
+      <CoupleHeader title="Чеклиста" subtitle="Задачи за планирање на настанот" />
+      <StepIntro n={8} />
 
       <section className="cs-card ck-progress" aria-label="Напредок на чеклистата">
         <SprigIcon className="ck-progress-sprig" />
@@ -394,7 +389,7 @@ export function ChecklistClient({
           </p>
           <p className="ck-open">
             <span className="ck-open-num">{stats.open}</span>
-            <span className="ck-score-lab">отворени</span>
+            <span className="ck-score-lab">{wordFor(stats.open, "отворена", "отворени")}</span>
           </p>
         </div>
         <div role="img" aria-label={`Чеклиста: завршено ${donePct}%, отворено ${100 - donePct}%`} className="ck-bar">
@@ -406,7 +401,7 @@ export function ChecklistClient({
         <div role="group" aria-label="Прикажи задачи" className="cs-views">
           {filters.map((f) => (
             <button key={f.key} type="button" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
-              {f.icon ? <Icon name={f.icon} size="sm" /> : <span className="ck-ring" aria-hidden />}
+              {f.icon === "ring" ? <span className="ck-ring" aria-hidden /> : f.icon ? <Icon name={f.icon} size="sm" /> : null}
               {f.label}
             </button>
           ))}
@@ -430,7 +425,7 @@ export function ChecklistClient({
             <h2 id="ck-tasks-h" className="ck-card-title">
               Задачи
             </h2>
-            <span className="ck-muted">{stats.open} отворени</span>
+            <span className="ck-muted">{countOf(stats.open, "отворена", "отворени")}</span>
           </div>
           {items.length === 0 ? (
             <p className="ck-empty">Сè уште нема додадени задачи.</p>

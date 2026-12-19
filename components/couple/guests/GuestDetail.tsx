@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Guest, GuestSeat } from "@/lib/couple/guests";
+import { tableName } from "@/lib/seating/types";
 import { ATTENDANCE_LABELS, CHANNEL_LABELS, MANUAL_GUEST_BADGE, SIDE_LABELS, STATUS_LABELS, GROUP_LABEL } from "@/lib/couple/guest-labels";
 import { GuestSendButtons, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
@@ -24,7 +25,7 @@ function formatSent(iso: string): string {
 
 function seatText(seat: GuestSeat): string {
   return [
-    seat.table_label ? `Маса ${seat.table_label}` : null,
+    seat.table_label ? tableName(seat.table_label) : null,
     seat.seat_number !== null ? `столче ${seat.seat_number}` : null,
     seat.room_name,
   ]

@@ -30,7 +30,7 @@ async function elevateAsManager() {
     json: async () => ({ token: "tok1", expiresAt: new Date(Date.now() + 10000).toISOString(), managerName: "Марко", isOwner: false }),
   });
   fireEvent.click(screen.getByRole("button", { name: /Diamond Hall/ }));
-  fireEvent.click(screen.getByRole("menuitem", { name: /Логирај се како менаџер/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: /Најави се како менаџер/ }));
   fireEvent.change(screen.getByLabelText("Име"), { target: { value: "Марко" } });
   fireEvent.change(screen.getByLabelText("Лозинка"), { target: { value: "pw-1" } });
   fireEvent.click(screen.getByRole("button", { name: "Најави се" }));

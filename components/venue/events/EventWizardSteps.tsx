@@ -2,6 +2,7 @@
 
 import { Icon } from "@/components/venue/shell/Icon";
 import { EVENT_TYPE_LABEL_MAX, TYPE_META } from "@/lib/venue/event-display";
+import { countOf } from "@/lib/plural";
 import { STATUS_OPTIONS } from "@/lib/venue/event-display";
 import { formatDen } from "@/lib/money";
 import { formatPrice } from "@/lib/venue/menu-display";
@@ -33,13 +34,13 @@ const NAME_PLACEHOLDERS: Record<EventType, string> = {
   anniversary: "пр. 25 години заедно",
   family: "пр. Семеен ручек",
   corporate: "пр. Годишна вечера на фирмата",
-  conference: "пр. Tech конференција",
+  conference: "пр. Конференција за технологија",
   presentation: "пр. Промоција на производ",
   seminar: "пр. Обука за продажба",
-  team_building: "пр. Team building на тимот",
+  team_building: "пр. Тим-билдинг на фирмата",
   new_year: "пр. Дочек 2027",
   school: "пр. Крај на учебната година",
-  baby_shower: "пр. Baby shower за Ана",
+  baby_shower: "пр. Бебешка забава за Ана",
   other: "пр. Име на прославата",
 };
 
@@ -426,7 +427,7 @@ export function MenuStep({
                 <span style={{ minWidth: 0 }}>
                   <span>{template.name}</span>
                   <span className="ev-wiz-opt-sub">
-                    {template.items.length} јадења · {vegCount} вегетаријански · ≈ {formatPrice(total)} по гостин
+                    {countOf(template.items.length, "јадење", "јадења")} · {vegCount} вегетаријански · ≈ {formatPrice(total)} по гостин
                   </span>
                 </span>
               </button>
@@ -453,7 +454,7 @@ export function MenuStep({
               </span>
               <span style={{ minWidth: 0 }}>
                 <span>{customMenu.name}</span>
-                <span className="ev-wiz-opt-sub">Сопствено мени · {customMenu.itemIds.length} јадења</span>
+                <span className="ev-wiz-opt-sub">Сопствено мени · {countOf(customMenu.itemIds.length, "јадење", "јадења")}</span>
               </span>
             </button>
             <button type="button" className="ev-wiz-opt-view" onClick={onOpenCustomMenu}>

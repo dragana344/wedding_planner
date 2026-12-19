@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { tableName } from "@/lib/seating/types";
 
 export interface SeatView {
   table_label: string | null;
@@ -14,8 +15,7 @@ export interface SeatView {
  * seat. The room is not part of it: see seatRoom.
  */
 export function seatText(seat: SeatView): string {
-  const label = seat.table_label?.trim() ?? "";
-  const table = label ? (/^\d+$/.test(label) ? `Маса ${label}` : label) : "";
+  const table = tableName(seat.table_label ?? "");
   const place = seat.seat_number !== null ? `седиште ${seat.seat_number}` : "";
   return [table, place].filter(Boolean).join(" – ").toLocaleUpperCase("mk");
 }

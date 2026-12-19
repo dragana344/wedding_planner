@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { nextBlockedReason, nextHref, prevStep, stepFromLocation, STEP_COUNT, type StepFlowItem } from "@/lib/couple/step-flow";
+import { useHash } from "./useHash";
 import "./steps.css";
 
 /**
@@ -14,21 +14,9 @@ import "./steps.css";
  * (`agendaCount` is passed only there).
  */
 export function StepBar({ n: fixedN, flow, agendaCount }: { n?: number; flow: StepFlowItem[]; agendaCount?: number }) {
-  // Without `n` the step is read from the address: /couple/guests hosts steps 3, 4, 5 and 6, told apart by the #hash.
+  // Without `n` the step is read from the address: /couple/guests hosts steps 3, 4 and 5, told apart by the #hash.
   const pathname = usePathname();
-  const [hash, setHash] = useState("");
-  useEffect(() => {
-    const read = () => setHash(window.location.hash);
-    read();
-    window.addEventListener("hashchange", read);
-    // A <Link> to #hash on the same page uses history.pushState, which fires no hashchange: re-read after any click.
-    const onClick = () => window.setTimeout(read, 0);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("hashchange", read);
-      document.removeEventListener("click", onClick);
-    };
-  }, [pathname]);
+  const hash = useHash();
   const readOnly = useReadOnly();
   const n = fixedN ?? stepFromLocation(pathname ?? "", hash);
   if (n === null) return null;

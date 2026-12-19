@@ -121,7 +121,9 @@
 @media (max-width: 640px) {
   .vp .st-bar-btns .st-btn {
     flex: 1;
-    padding: 0 12px;
+    padding: 0 8px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
   }
 }
 
@@ -320,10 +322,7 @@
   color: var(--cs-gold-dark, #86671f);
 }
 
-/* The checklist page stacks the intro and the bar around its own .cs-page. */
-.vp .cs-page.st-wrap-top {
-  padding-bottom: 0;
-}
+/* The checklist page puts the bar after its own .cs-page. */
 .vp .cs-page.st-wrap-bottom {
   padding-top: 0;
 }

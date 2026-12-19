@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
+import { countOf } from "@/lib/plural";
 import type { RoomWithSeatTotal, TableType } from "@/lib/venue/rooms";
 import type { MenuTemplateWithItemCount } from "@/lib/venue/menus";
 import { ChangeMark } from "./ChangeMark";
@@ -261,7 +262,7 @@ export function DashboardClient({
               <span style={{ width: `${Math.min(occupancy, 100)}%` }} className={overCapacity ? "is-over" : undefined} />
             </span>
             <span className="dm-sum-occ-lab">
-              Пополнетост <b>{occupancy}%</b> · {stats.peakGuests} од {stats.totalCapacity} места
+              Пополнетост <b>{occupancy}%</b> · {stats.peakGuests} од {countOf(stats.totalCapacity, "место", "места")}
             </span>
           </div>
         ) : null}
@@ -351,8 +352,8 @@ export function DashboardClient({
                 {occupancy == null
                   ? "нема дефинирани маси"
                   : overCapacity
-                    ? `${stats.peakGuests} гости > ${stats.totalCapacity} места`
-                    : `${stats.peakGuests} од ${stats.totalCapacity} места`}
+                    ? `${countOf(stats.peakGuests, "гостин", "гости")} > ${countOf(stats.totalCapacity, "место", "места")}`
+                    : `${stats.peakGuests} од ${countOf(stats.totalCapacity, "место", "места")}`}
               </span>
             </div>
           </div>
@@ -381,7 +382,7 @@ export function DashboardClient({
               <Icon name="book" size="sm" /> Резервации за денес
             </h2>
             {TABLE_RESERVATIONS_ENABLED ? (
-              <span className="count">{shownReservations.length} резервации</span>
+              <span className="count">{countOf(shownReservations.length, "резервација", "резервации")}</span>
             ) : (
               <span className="pill p-warn">Наскоро</span>
             )}
@@ -408,7 +409,7 @@ export function DashboardClient({
                     <span className="plan-name">
                       <b>{r.guest_name}</b>
                       <span>
-                        {[room?.name, `${r.party_size} гости`, r.phone].filter(Boolean).join(" · ")}
+                        {[room?.name, `${countOf(r.party_size, "гостин", "гости")}`, r.phone].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                     <span className={`pill ${status.pill}`}>{status.label}</span>
@@ -492,7 +493,7 @@ export function DashboardClient({
             <span className="count">
               Вкупен капацитет: <b>{stats.totalCapacity}</b> места
               {" · "}
-              {menuTemplates.length} менија
+              {countOf(menuTemplates.length, "мени", "менија")}
             </span>
             <Link className="btn btn-ghost" href="/venue/tables">
               Уреди распоред
@@ -554,7 +555,7 @@ export function DashboardClient({
                           type.label,
                           roomNames || null,
                           ev.guest_count_estimate != null
-                            ? `${ev.guest_count_estimate} гости`
+                            ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}`
                             : null,
                         ]
                           .filter(Boolean)

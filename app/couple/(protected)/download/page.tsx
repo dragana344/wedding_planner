@@ -20,7 +20,7 @@ export default async function DownloadPage() {
   return (
     <main>
       <div className="cs-page">
-        <CoupleHeader coupleNames={summary.couple_names} title="Преземи сè" subtitle="Книга, табели и фотографии за вашиот компјутер" />
+        <CoupleHeader title="Преземи сè" subtitle="Книга, табели и фотографии за вашиот компјутер" />
       <DownloadsView
         isWedding={summary.event_type === "wedding"}
         accessEnd={memories ? summary.access_end : null}

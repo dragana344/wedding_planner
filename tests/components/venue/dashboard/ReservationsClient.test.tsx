@@ -231,7 +231,7 @@ describe("ReservationsClient", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Откажани / завршени (1)" }));
     fireEvent.click(screen.getByRole("button", { name: "Врати" }));
     await waitFor(() => expect(statusSpy).toHaveBeenCalledWith("res1", "reserved", "test-token", null));
-    expect(await screen.findByText("1 резервации")).toBeInTheDocument();
+    expect(await screen.findByText("1 резервација")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Откажани \/ завршени/ })).not.toBeInTheDocument();
   });
 

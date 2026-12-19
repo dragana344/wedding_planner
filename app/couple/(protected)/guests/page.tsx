@@ -70,8 +70,8 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
   return (
     <main>
       <div className="cs-page">
-        <CoupleHeader coupleNames={summary.couple_names} title="Гости" subtitle="Список на гости и потврди" />
-        <StepIntro n={5} />
+        <CoupleHeader title="Гости" subtitle="Список на гости и потврди" />
+        <StepIntro />
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       <GuestsClient
         initialGuests={guests}

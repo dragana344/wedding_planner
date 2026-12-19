@@ -7,6 +7,7 @@
 // Фотографии and Пакети depend on the guests or the plan, so they show a
 // count or a link but are never "done" and do not count towards the progress.
 import type { FeatureKey } from "@/lib/entitlements/features";
+import { countOf } from "@/lib/plural";
 
 export interface HomeStepsInput {
   agendaCount: number;
@@ -17,7 +18,7 @@ export interface HomeStepsInput {
   confirmedPeople: number;
   /** Guests with no final answer yet. */
   pendingGuests: number;
-  /** The event's rooms; a mini-event passes none (step 3 then opens Гости). */
+  /** The event's rooms; a mini-event passes none (step 4 then opens Гости). */
   rooms: { id: string; name: string }[];
   /** Ids of the rooms whose seating plan the couple confirmed. */
   confirmedRoomIds: string[];
@@ -50,21 +51,19 @@ export interface HomeSteps {
   percent: number;
 }
 
-/** Where step 3 leads: the first room still to confirm, else the first room, else Гости. */
+/** Where step 4 leads: the first room still to confirm, else the first room, else sending the invitations on Гости. */
 export function seatingStepHref(rooms: { id: string }[], confirmedRoomIds: string[]): string {
   const open = rooms.find((r) => !confirmedRoomIds.includes(r.id)) ?? rooms[0];
-  return open ? `/couple/seating/${open.id}` : "/couple/guests";
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+  return open ? `/couple/seating/${open.id}` : "/couple/guests#invites";
 }
 
 export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
   const isLocked = (f?: FeatureKey) => Boolean(f && input.lockedFeatures.includes(f));
   const confirmedRooms = input.rooms.filter((r) => input.confirmedRoomIds.includes(r.id)).length;
   const seatingDone = input.rooms.length > 0 && confirmedRooms === input.rooms.length;
-  const sentAll = input.guestTotal > 0 && input.invitationsSent >= input.guestTotal;
+  // Without personal links in the package there is nothing to send one by one, so sending does not hold the step open.
+  const canSend = !input.lockedFeatures.includes("personal_invite_links");
+  const sentAll = input.guestTotal > 0 && (!canSend || input.invitationsSent >= input.guestTotal);
 
   const raw: (Omit<HomeStep, "locked"> & { feature?: FeatureKey })[] = [
     {
@@ -75,7 +74,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
       icon: "cal-dot",
       href: "/couple/agenda",
       done: input.agendaCount > 0,
-      status: input.agendaCount > 0 ? plural(input.agendaCount, "ставка", "ставки") : "Додајте ги моментите од денот",
+      status: input.agendaCount > 0 ? countOf(input.agendaCount, "ставка", "ставки") : "Додајте ги моментите од денот",
     },
     {
       n: 2,
@@ -89,32 +88,8 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
     },
     {
       n: 3,
-      key: "seating",
-      feature: input.rooms.length > 0 ? "seating" : undefined,
-      title: "Гости по маси, седишта и испраќање покани",
-      icon: "tables",
-      href: seatingStepHref(input.rooms, input.confirmedRoomIds),
-      done: input.rooms.length > 0 ? seatingDone && sentAll : sentAll,
-      status:
-        input.guestTotal === 0
-          ? "Прво внесете ги гостите"
-          : `Пратени покани: ${input.invitationsSent} од ${input.guestTotal}` +
-            (input.rooms.length > 0 ? (seatingDone ? ", распоредот е потврден" : ", распоредот не е потврден") : ""),
-    },
-    {
-      n: 4,
-      key: "reminder",
-      feature: "reminders",
-      title: "Потсетник за потврда на присуство",
-      icon: "bell",
-      href: "/couple/guests#reminder",
-      done: input.reminderSet,
-      status: input.reminderSet ? "Потсетникот е закажан" : "Закажете потсетник за гостите",
-    },
-    {
-      n: 5,
       key: "guests",
-      title: "Следење на потврдите и евиденција на гостите",
+      title: "Внесување гости и следење на потврдите",
       icon: "check",
       href: "/couple/guests",
       done: input.guestTotal > 0,
@@ -124,6 +99,34 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
           : "Внесете ги гостите",
     },
     {
+      n: 4,
+      key: "seating",
+      feature: input.rooms.length > 0 ? "seating" : undefined,
+      title: "Гости по маси, седишта и испраќање покани",
+      icon: "tables",
+      href: seatingStepHref(input.rooms, input.confirmedRoomIds),
+      done: input.rooms.length > 0 ? seatingDone && sentAll : sentAll,
+      status:
+        input.guestTotal === 0
+          ? "Прво внесете ги гостите"
+          : [
+              canSend ? `Пратени покани: ${input.invitationsSent} од ${input.guestTotal}` : null,
+              input.rooms.length > 0 ? (seatingDone ? "распоредот е потврден" : "распоредот не е потврден") : null,
+            ]
+              .filter(Boolean)
+              .join(", ") || "Гостите се внесени",
+    },
+    {
+      n: 5,
+      key: "reminder",
+      feature: "reminders",
+      title: "Потсетник за потврда на присуство",
+      icon: "bell",
+      href: "/couple/guests#reminder",
+      done: input.reminderSet,
+      status: input.reminderSet ? "Потсетникот е закажан" : "Закажете потсетник за гостите",
+    },
+    {
       n: 6,
       key: "greetings",
       feature: "guest_greetings",
@@ -131,7 +134,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
       icon: "gift",
       href: "/couple/greetings",
       done: null,
-      status: input.greetingCount > 0 ? plural(input.greetingCount, "видео-честитка", "видео-честитки") : "Честитките од гостите ќе бидат тука",
+      status: input.greetingCount > 0 ? countOf(input.greetingCount, "видео-честитка", "видео-честитки") : "Честитките од гостите ќе бидат тука",
     },
     {
       n: 7,
@@ -141,13 +144,13 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
       icon: "photo",
       href: "/couple/album",
       done: null,
-      status: input.photoCount > 0 ? plural(input.photoCount, "фотографија", "фотографии") : "Фотографиите од гостите ќе бидат тука",
+      status: input.photoCount > 0 ? countOf(input.photoCount, "фотографија", "фотографии") : "Фотографиите од гостите ќе бидат тука",
     },
     {
       n: 8,
       key: "planner",
       feature: "checklist",
-      title: "Дигитален детален планер",
+      title: "Чеклиста за подготовките",
       icon: "note",
       href: "/couple/checklist",
       done: input.checklist.total > 0 && input.checklist.open === 0,
@@ -156,7 +159,7 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
           ? "Нема задачи"
           : input.checklist.open === 0
             ? "Сè е завршено"
-            : `${input.checklist.open} отворени задачи`,
+            : countOf(input.checklist.open, "отворена задача", "отворени задачи"),
     },
     {
       n: 9,

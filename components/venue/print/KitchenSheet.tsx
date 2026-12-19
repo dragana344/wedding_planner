@@ -2,6 +2,7 @@ import "@/components/seating/print/print.css";
 import "./kitchen.css";
 import { PrintButton } from "@/components/seating/print/PrintButton";
 import { formatChangedAt } from "@/lib/changes/format";
+import { countOf, wordFor } from "@/lib/plural";
 import { COUPLE_ALLERGY_NOTE, NO_ALLERGIES_MESSAGE } from "@/lib/kitchen-tables";
 import { estimateNote, NO_MEAL_LABEL } from "@/lib/menu-numbers";
 import type { KitchenSheetData } from "@/lib/venue/kitchen-sheet";
@@ -83,7 +84,7 @@ export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backH
                 </tbody>
               </table>
               {latest.unanswered ? (
-                <p className="kitchen-estimate">{`${latest.unanswered} гости немаа одговор при испраќањето${data.estimated > 0 ? " — нивниот дел е проценка" : ""}.`}</p>
+                <p className="kitchen-estimate">{`${countOf(latest.unanswered, "гостин", "гости")} ${wordFor(latest.unanswered, "немаше", "немаа")} одговор при испраќањето${data.estimated > 0 ? " — нивниот дел е проценка" : ""}.`}</p>
               ) : null}
             </div>
           </>

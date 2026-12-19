@@ -120,7 +120,6 @@ function chairRect(key: number, cx: number, cy: number, w: number, h: number, an
         stroke={color}
         strokeWidth={0.75}
         transform={angleDeg ? `rotate(${angleDeg} ${cx} ${cy})` : undefined}
-        pointerEvents="none"
       />
       {seatNumber ? (
         <text
@@ -585,6 +584,11 @@ export function FloorPlanCanvas({
           filter: "url(#floor-plan-shadow)",
         };
         const radiusPx = (geometry.width_cm / 2) * pxPerCm;
+        // The chairs are part of the table: a press on one selects or drags it too.
+        const chairProps = { onPointerDown: shapeProps.onPointerDown, style: shapeProps.style };
+        const chairs = el.seatCount ? chairSize(el.shape === "circle" ? radiusPx : Math.min(geometry.width_cm, geometry.height_cm) * pxPerCm) : null;
+        // The size label goes below the chairs, not over them.
+        const sizeLabelGap = chairs ? chairs.gap + chairs.h + 12 : 12;
         const numberFontSize = Math.min(20, Math.max(12, radiusPx * 0.5));
 
         return (
@@ -595,13 +599,14 @@ export function FloorPlanCanvas({
           >
             {el.shape === "circle" ? (
               <>
-                {el.seatCount ? renderChairsCircle(centerX, centerY, radiusPx, el.seatCount, el.color, isSelected) : null}
+                {el.seatCount ? <g {...chairProps}>{renderChairsCircle(centerX, centerY, radiusPx, el.seatCount, el.color, isSelected)}</g> : null}
                 <circle cx={centerX} cy={centerY} r={radiusPx} {...shapeProps} />
               </>
             ) : (
               <>
-                {el.seatCount
-                  ? renderChairsRect(
+                {el.seatCount ? (
+                  <g {...chairProps}>
+                    {renderChairsRect(
                       geometry.x_cm * pxPerCm,
                       geometry.y_cm * pxPerCm,
                       geometry.width_cm * pxPerCm,
@@ -609,8 +614,9 @@ export function FloorPlanCanvas({
                       el.seatCount,
                       el.color,
                       isSelected,
-                    )
-                  : null}
+                    )}
+                  </g>
+                ) : null}
                 <rect
                   x={geometry.x_cm * pxPerCm}
                   y={geometry.y_cm * pxPerCm}
@@ -691,14 +697,15 @@ export function FloorPlanCanvas({
                   onPointerDown={(e) => startResize(el, e)}
                 />
                 <text
-                  x={geometry.x_cm * pxPerCm + geometry.width_cm * pxPerCm}
-                  y={geometry.y_cm * pxPerCm + geometry.height_cm * pxPerCm + 12}
-                  textAnchor="end"
+                  data-testid={`floor-plan-size-${el.id}`}
+                  x={centerX}
+                  y={geometry.y_cm * pxPerCm + geometry.height_cm * pxPerCm + sizeLabelGap}
+                  textAnchor="middle"
                   fontSize={9}
                   fill="#6b7280"
                   pointerEvents="none"
                 >
-                  {(geometry.width_cm / 100).toFixed(2)}×{(geometry.height_cm / 100).toFixed(2)}m
+                  {(geometry.width_cm / 100).toFixed(2)}×{(geometry.height_cm / 100).toFixed(2)} m
                   {rotationDeg ? `, ${rotationDeg}°` : ""}
                 </text>
                 <circle

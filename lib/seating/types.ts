@@ -45,6 +45,12 @@ export function tableTitle(table: Pick<SeatTable, "label" | "number">): string {
   return table.label ?? `Маса ${table.number}`;
 }
 
+/** A table's label as people read it: "Маса 5" for a bare number, otherwise as written ("Маса 5", "Роднини"). */
+export function tableName(label: string): string {
+  const text = label.trim();
+  return /^\d+$/.test(text) ? `Маса ${text}` : text;
+}
+
 // Project A §5: client-safe view of a row in event_seating_proposals (no
 // snapshot — the browser only needs to list/approve/reject, never render the
 // raw layout snapshot directly).

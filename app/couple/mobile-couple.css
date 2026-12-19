@@ -307,6 +307,16 @@
   }
 }
 
+/* Two filters a row: three were too narrow to read. The last one takes the rest of its row. */
+@media (max-width: 560px) {
+  .vp .cg-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cg-filters .cg-search + select + select + select {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Collapsible lists inside cards (waiting-for-answer names, manual reminders). */
 .vp .guests-summary-wait,
 .vp .cg-remind {
@@ -435,32 +445,6 @@
   .vp .agenda-card .invite-frame {
     padding: 24px 16px;
   }
-}
-
-/* Пакети: each package's feature list folds behind "Што вклучува". */
-.vp .pk-feats > summary {
-  display: flex;
-  align-items: center;
-  min-height: 42px;
-  color: var(--gold-text);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  list-style: none;
-}
-.vp .pk-feats > summary::-webkit-details-marker {
-  display: none;
-}
-.vp .pk-feats > summary::after {
-  content: "▾";
-  margin-left: auto;
-}
-.vp .pk-feats[open] > summary::after {
-  content: "▴";
-}
-.vp .pk-feats li > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /* Above every page: the read-only period after the event / a cancelled

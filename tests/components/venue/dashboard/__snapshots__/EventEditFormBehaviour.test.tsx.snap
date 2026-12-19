@@ -232,7 +232,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -247,7 +247,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -1812,7 +1812,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -1827,7 +1827,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -3317,7 +3317,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -3332,7 +3332,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -4779,8 +4779,8 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                 <div
                   style="border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; font-size: 12px; color: var(--muted);"
                 >
-                  0
-                   јадења · 
+                  0 јадења
+                   · 
                   0
                    вегетаријански
                   <br />
@@ -5046,7 +5046,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -5061,7 +5061,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -6598,7 +6598,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -6613,7 +6613,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -8109,7 +8109,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -8124,7 +8124,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -9570,7 +9570,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -9585,7 +9585,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -10367,7 +10367,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -10382,7 +10382,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -11141,7 +11141,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -11156,7 +11156,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -12585,7 +12585,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -12600,7 +12600,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"
@@ -14246,7 +14246,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
             <option
               value="team_building"
             >
-              Team Building
+              Тим-билдинг
             </option>
             <option
               value="new_year"
@@ -14261,7 +14261,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
             <option
               value="baby_shower"
             >
-              Baby Shower
+              Бебешка забава
             </option>
             <option
               value="other"

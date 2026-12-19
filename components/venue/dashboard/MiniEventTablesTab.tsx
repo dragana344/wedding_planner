@@ -7,11 +7,14 @@ import {
   listFixedElements,
   listRoomLayoutElements,
   numberTables,
+  FIXED_LABELS,
   FIXED_TYPE_COLORS,
+  MOVABLE_LABELS,
   type FixedElement,
   type RoomLayoutElement,
 } from "@/lib/venue/floorplan";
 import { getRoomById, listTableTypes, type Room, type TableType } from "@/lib/venue/rooms";
+import { countOf } from "@/lib/plural";
 import { getTableAvailability, getReservationForEvent, type Reservation } from "@/lib/venue/reservations";
 import { setReservationTablesViaApi } from "@/lib/venue/reservations-client";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
@@ -112,7 +115,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
       width_cm: el.width_cm,
       height_cm: el.height_cm,
       color: FIXED_TYPE_COLORS[el.element_type],
-      label: el.label ?? el.element_type,
+      label: el.label ?? FIXED_LABELS[el.element_type],
       shape: "rect" as const,
       locked: true,
     })),
@@ -129,7 +132,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
           ? tableType
             ? `${tableNumber} (${tableType.seats})`
             : String(tableNumber)
-          : (el.label ?? tableType?.name ?? el.element_type);
+          : (el.label ?? tableType?.name ?? MOVABLE_LABELS[el.element_type]);
       return {
         id: el.id,
         x_cm: el.x_cm,
@@ -181,7 +184,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
           : "Изберете колку маси и кои точно му треба на настанот. Гостите може да се сменат во секое време. Вратете се овде за да додадете или отстраните маси."}
       </p>
       <p className="lab-s" style={{ marginBottom: 10 }}>
-        {selectedTableIds.length} маси · {selectedCapacity} седишта
+        {countOf(selectedTableIds.length, "маса", "маси")} · {countOf(selectedCapacity, "седиште", "седишта")}
       </p>
       <FloorPlanCanvas
         widthCm={room.width_cm}

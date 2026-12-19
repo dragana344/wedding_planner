@@ -71,7 +71,7 @@ export function EventHeroCard({
       <div className="event-hero__top">
         <div>
           <p className="event-hero__label">Вашиот настан</p>
-          <h2 className={`event-hero__names ${cormorant.className}`} id="event-hero-names">
+          <h1 className={`event-hero__names ${cormorant.className}`} id="event-hero-names">
             {names ? (
               <>
                 {names.first} <span className="event-hero__amp">{names.sep}</span> {names.second}
@@ -79,7 +79,7 @@ export function EventHeroCard({
             ) : (
               coupleNames
             )}
-          </h2>
+          </h1>
           <p className="event-hero__date">{formatMkDateWithWeekday(eventDate)}</p>
         </div>
 

@@ -794,7 +794,7 @@ export function GuestsClient({
             </select>
           ) : null}
         </div>
-        <div className="cg-tools">
+        <div id="invites" className="cg-tools" style={{ scrollMarginTop: 90 }}>
           {needMenuCount > 0 && menuFilter !== "none" ? (
             <button type="button" className="btn btn-ghost" onClick={() => setMenuFilter("none")}>
               Треба да изберат мени: {needMenuCount}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Guest } from "@/lib/couple/guests";
+import { countOf } from "@/lib/plural";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { reminderMessage, shareLinks } from "@/lib/couple/invite-share";
 import { isoToSkopjeLocal, skopjeLocalToIso } from "@/lib/skopje-time";
@@ -158,7 +159,7 @@ export function ReminderPanel({
       ) : done ? (
         <p style={{ margin: 0, fontSize: 14 }}>
           {reminder.status === "sent" && reminder.sentAt
-            ? `Испратен ${formatSkopje(reminder.sentAt)} до ${reminder.sentCount} гости.`
+            ? `Испратен ${formatSkopje(reminder.sentAt)} до ${countOf(reminder.sentCount, "гостин", "гости")}.`
             : "Потсетникот се праќа."}
         </p>
       ) : (

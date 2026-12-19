@@ -6,6 +6,7 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { PhoneQuickContact } from "@/components/shared/PhoneQuickContact";
 import { usePaged } from "./ShowMore";
 import { addDaysToIso, formatVenueDatePadded } from "@/lib/date";
+import { countOf } from "@/lib/plural";
 import { useVenueToday } from "@/components/venue/shell/useVenueToday";
 import { searchReservationsViaApi } from "@/lib/venue/event-lists-client";
 import type { ReservationSearchHit, SearchResult } from "@/lib/venue/venue-search";
@@ -418,7 +419,7 @@ export function ReservationsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <span className="count">{activeDayReservations.length} резервации</span>
+          <span className="count">{countOf(activeDayReservations.length, "резервација", "резервации")}</span>
         </div>
 
         {trimmedSearch ? (

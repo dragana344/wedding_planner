@@ -2,6 +2,7 @@
 
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { VENUE_READ_ONLY_MESSAGE } from "@/lib/venue/restriction";
+import { countOf } from "@/lib/plural";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -404,7 +405,7 @@ export function EventEditForm({
 
       <div className="ev-glance">
         {event.guest_count_estimate != null ? (
-          <span className="pill p-info">{`${event.guest_count_estimate} гости`}</span>
+          <span className="pill p-info">{`${countOf(event.guest_count_estimate, "гостин", "гости")}`}</span>
         ) : null}
         {glanceRoomNames ? <span className="pill p-info">{glanceRoomNames}</span> : null}
         {event.menuNumbers.latest ? (

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTime, formatTimeRange } from "@/lib/venue/event-display";
+import { countOf } from "@/lib/plural";
 import { ChangeMark } from "./ChangeMark";
 import { DayDots } from "./DayDots";
 import { assignLanes, continuationsByDate } from "@/lib/venue/calendar-lanes";
@@ -622,7 +623,7 @@ function MonthGrid({
           >
             <span className="cal-month-top">
               <span className="cal-month-daynum">{day}</span>
-              {dayEvents.length > 1 ? <span className="cal-multi">{dayEvents.length} настани</span> : null}
+              {dayEvents.length > 1 ? <span className="cal-multi">{countOf(dayEvents.length, "настан", "настани")}</span> : null}
             </span>
             <div className="cal-month-chips">
               {(continuedByDate.get(iso) ?? []).map((ev) => {
@@ -713,7 +714,7 @@ function DayList({
                         {ev.couple_names} <ChangeMark sections={ev.unseenSections} />
                       </b>
                       <span>
-                        {[eventTypeLabel(ev), roomNames || "Без сала", ev.guest_count_estimate != null ? `${ev.guest_count_estimate} гости` : null]
+                        {[eventTypeLabel(ev), roomNames || "Без сала", ev.guest_count_estimate != null ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}` : null]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
@@ -773,7 +774,7 @@ function TimeGrid({
             <span className="cal-day-name">{MK_DAYS_LONG[(d.getDay() + 6) % 7].slice(0, 3)}</span>
             <span className="cal-day-num">{d.getDate()} {MK_MONTHS[d.getMonth()].slice(0, 3)}</span>
             {(eventsByDate.get(iso)?.length ?? 0) > 1 ? (
-              <span className="cal-multi">{eventsByDate.get(iso)!.length} настани</span>
+              <span className="cal-multi">{countOf(eventsByDate.get(iso)!.length, "настан", "настани")}</span>
             ) : null}
             {/* The grid draws a night's tail in the column it started in; the next day only notes it. */}
             {(continuedByDate.get(iso) ?? []).map((ev) => (
@@ -836,7 +837,7 @@ function TimeGrid({
                   {/* A thin lane only fits the start time; the full range is in the title. */}
                   <b><Icon name={type.icon} size="sm" />{(laneCount > 1 ? formatTime(ev.start_time) : formatTimeRange(ev.start_time, ev.end_time)) ?? "Без време"}</b>
                   <span>{ev.couple_names} <ChangeMark sections={ev.unseenSections} /></span>
-                  {height > 46 ? <span className="cal-event-sub">{[roomNames, ev.guest_count_estimate != null ? `${ev.guest_count_estimate} гости` : null].filter(Boolean).join(" · ")}</span> : null}
+                  {height > 46 ? <span className="cal-event-sub">{[roomNames, ev.guest_count_estimate != null ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}` : null].filter(Boolean).join(" · ")}</span> : null}
                 </Link>
               );
             })}
