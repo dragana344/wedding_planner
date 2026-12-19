@@ -38,14 +38,22 @@ export default async function VenueLayout({ children }: { children: React.ReactN
   // still shows its date.
   if (access.status === "blocked") {
     // A failed lookup only hides the export form / the earlier tickets.
-    const [hasOwner, tickets, unreadCoupleTickets] = await Promise.all([
-      venueOwnerName(access.venueId)
-        .then((name) => name !== null)
-        .catch(() => false),
-      listVenueSupportTickets(access.venueId).catch((err) => {
-        log("error", "blocked_venue_tickets_read_failed", { venue_id: access.venueId, ...errorFields(err) });
-        return [];
-      }),
+    // The earlier tickets are a manager's to read (VenueOwnTickets); only a
+    // venue with no owner login gets them with the page.
+    const [{ hasOwner, tickets }, unreadCoupleTickets] = await Promise.all([
+      venueOwnerName(access.venueId).then(
+        async (name) => ({
+          hasOwner: name !== null,
+          tickets:
+            name !== null
+              ? null
+              : await listVenueSupportTickets(access.venueId).catch((err) => {
+                  log("error", "blocked_venue_tickets_read_failed", { venue_id: access.venueId, ...errorFields(err) });
+                  return [];
+                }),
+        }),
+        () => ({ hasOwner: false, tickets: null }),
+      ),
       countVenueUnreadCoupleTickets(access.venueId).catch(() => 0),
     ]);
     return (

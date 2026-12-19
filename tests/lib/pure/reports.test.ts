@@ -49,8 +49,8 @@ describe("buildReport (decision 5)", () => {
     expect(report.byMonth[1]).toEqual({ month: "2027-01", events: 2, guests: 500, contracted: 130_000, paid: 30_000, owed: 110_000 });
   });
 
-  it("counts types", () => {
-    expect(report.byType).toEqual([{ type: "wedding", count: 3 }, { type: "birthday", count: 1 }]);
+  it("counts types without the cancelled events, so they add up to the total (T1.3)", () => {
+    expect(report.byType).toEqual([{ type: "wedding", count: 2 }, { type: "birthday", count: 1 }]);
   });
 
   it("lists an event in two halls under each one (so the hall rows add up to more than the total)", () => {

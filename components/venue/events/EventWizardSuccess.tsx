@@ -38,6 +38,7 @@ export function EventWizardSuccess({
   onDone: () => void;
 }) {
   const [copied, setCopied] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [confetti] = useState(makeConfettiPieces);
 
   const loginUrl = typeof window === "undefined" ? "/couple/login" : `${window.location.origin}/couple/login`;
@@ -97,8 +98,16 @@ export function EventWizardSuccess({
           <button type="button" className="btn btn-ghost" onClick={onCreateAnother}>
             Креирај нов настан
           </button>
-          <button type="button" className="btn btn-gold" onClick={onDone}>
-            Кон настаните
+          <button
+            type="button"
+            className="btn btn-gold"
+            disabled={leaving}
+            onClick={() => {
+              setLeaving(true);
+              onDone();
+            }}
+          >
+            {leaving ? "Се отвора..." : "Кон настаните"}
           </button>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { parseCoupleContacts } from "./event-contacts";
 import { EVENT_END_REQUIRED_ERROR, EVENT_START_REQUIRED_ERROR } from "./event-end";
 import { transliterateToSlug } from "./transliterate";
 import type { SnapshotElement } from "./room-presets";
+import { todayIn } from "@/lib/date";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
 
 export const WIZARD_STEP_COUNT = 10;
@@ -35,6 +36,8 @@ export interface WizardState {
   seatingMode: SeatingMode | null;
   name: string;
   date: string;
+  /** "Внеси минат настан": past days can be picked only with this on. */
+  allowPast: boolean;
   startTime: string;
   endTime: string;
   guestCount: number;
@@ -76,6 +79,7 @@ export function initialWizardState(presetRoomIds: string[] = []): WizardState {
     seatingMode: null,
     name: "",
     date: "",
+    allowPast: false,
     startTime: "",
     endTime: "",
     guestCount: 120,
@@ -103,6 +107,25 @@ export function initialWizardState(presetRoomIds: string[] = []): WizardState {
 /** The name field drives the username suggestion until the venue types into the username field itself. */
 export function nameChanged(state: WizardState, name: string): Pick<WizardState, "name" | "username"> {
   return { name, username: state.usernameTouched ? state.username : transliterateToSlug(name) };
+}
+
+export const PAST_DATE_ERROR = "Датумот е во минатото. Изберете иден датум или вклучете „Внеси минат настан“.";
+
+/**
+ * The contact step starts from the first organizer's e-mail and phone (and
+ * the second one's e-mail), so they are not typed twice. Only fields still
+ * empty, or still holding what was copied before (`previous`), are filled.
+ */
+export function contactFromOrganizers(
+  state: WizardState,
+  previous: { email: string; email2: string; phone: string } | null,
+): { email: string; email2: string; phone: string } {
+  const pick = (current: string, copied: string | undefined, next: string) => (current.trim() === "" || current === copied ? next : current);
+  return {
+    email: pick(state.contactEmail, previous?.email, state.orgEmail.trim()),
+    email2: pick(state.contactEmail2, previous?.email2, state.organizer2?.email.trim() ?? ""),
+    phone: pick(state.contactPhone, previous?.phone, state.orgPhone.trim()),
+  };
 }
 
 const ORGANIZER_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -146,7 +169,7 @@ export function wizardOrganizers(state: WizardState): {
  * phone for the couple), just surfaced one step at a time instead of all at
  * once.
  */
-export function validateStep(step: number, state: WizardState): string | null {
+export function validateStep(step: number, state: WizardState, today: string = todayIn()): string | null {
   switch (step) {
     case 0:
       return state.type ? null : "Изберете тип на настан";
@@ -157,6 +180,7 @@ export function validateStep(step: number, state: WizardState): string | null {
       return state.type === "wedding" ? "Внесете ги имињата на младенците" : "Внесете име на прославата";
     case 3:
       if (!state.date) return "Изберете датум";
+      if (state.date < today && !state.allowPast) return PAST_DATE_ERROR;
       // 0191: every event has a start and an end, so its hall is taken for
       // exactly those hours (an end at or before the start is the next day's).
       if (!state.startTime) return EVENT_START_REQUIRED_ERROR;

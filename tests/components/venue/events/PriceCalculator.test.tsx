@@ -35,4 +35,21 @@ describe("PriceCalculator", () => {
     await userEvent.click(screen.getByRole("button", { name: "Примени во вкупна цена" }));
     expect(onApply).toHaveBeenCalledWith(1500);
   });
+
+  it("rounds to two decimals and never applies a negative price (T1.3)", async () => {
+    const onApply = vi.fn();
+    render(<PriceCalculator guestCount={3} onApply={onApply} />);
+    await userEvent.click(screen.getByRole("button", { name: /Калкулатор/i }));
+    await userEvent.type(screen.getByLabelText("Цена по гостин"), "0.1");
+    await userEvent.click(screen.getByRole("button", { name: "Примени во вкупна цена" }));
+    expect(onApply).toHaveBeenCalledWith(0.3, { price: 0.1, guests: 3 });
+
+    onApply.mockClear();
+    if (!screen.queryByRole("tab", { name: "Калкулатор" })) await userEvent.click(screen.getByRole("button", { name: /Калкулатор/i }));
+    await userEvent.click(screen.getByRole("tab", { name: "Калкулатор" }));
+    for (const key of ["5", "−", "8", "="]) await userEvent.click(screen.getByRole("button", { name: key }));
+    expect(screen.getByText("-3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Примени во вкупна цена" })).toBeDisabled();
+    expect(onApply).not.toHaveBeenCalled();
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { ReservationWizard } from "@/components/venue/dashboard/ReservationWizard";
 import * as floorplan from "@/lib/venue/floorplan";
@@ -52,9 +52,16 @@ function renderWizard(onCreated = vi.fn(), onClose = vi.fn()) {
 
 const next = () => fireEvent.click(screen.getByRole("button", { name: /Понатаму/ }));
 
+/** 09:00 in Skopje on the day of `busy`: the window opens on 11:00. */
+const morning = () => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T09:00:00+01:00") });
+
 beforeEach(() => {
   vi.restoreAllMocks();
   window.localStorage.clear();
+  morning();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("ReservationWizard (new table reservation in 3 steps)", () => {
@@ -196,5 +203,34 @@ describe("ReservationWizard (new table reservation in 3 steps)", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Откажи" }));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens on the next full hour, and the hours that passed can't be picked (T1.3)", async () => {
+    vi.setSystemTime(new Date("2026-11-01T17:20:00+01:00"));
+    mockRoom();
+    renderWizard();
+    expect(await screen.findByLabelText("Точно време")).toHaveValue("18:00");
+    expect(screen.getByRole("button", { name: /^11:00/ })).toBeDisabled();
+  });
+
+  it("moves on to the next hour with a free table, until a time is chosen by hand", async () => {
+    vi.setSystemTime(new Date("2026-11-01T17:20:00+01:00"));
+    mockRoom({ dayReservations: [{ ...busy, start_time: "18:00", end_time: "20:00", table_ids: ["t1", "t2"] }] });
+    renderWizard();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^20:00/ })).toHaveAttribute("aria-pressed", "true"));
+  });
+
+  it("asks which tables are free for the whole booking, not only its first minute", async () => {
+    mockRoom();
+    const availability = vi.spyOn(reservations, "getTableAvailability").mockResolvedValue({ reserved: [] });
+    renderWizard();
+    fireEvent.click(screen.getByRole("button", { name: /^20:00/ }));
+    next();
+    await screen.findByRole("button", { name: /Маса 1/ });
+    // The last argument is the end (null = the usual three hours); without it the question is only about that minute.
+    const call = availability.mock.calls.at(-1)!;
+    expect(call.slice(0, 3)).toEqual(["r1", "2026-11-01", "20:00"]);
+    expect(call).toHaveLength(7);
+    expect(call[6]).toBeNull();
   });
 });

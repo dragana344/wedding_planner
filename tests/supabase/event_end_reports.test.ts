@@ -22,6 +22,7 @@ import { MANAGER_TOKEN_HEADER } from "@/lib/venue/manager-guard";
 import { PATCH as statusRoute } from "@/app/api/venue/events/[eventId]/status/route";
 import { PATCH as financeRoute } from "@/app/api/venue/events/[eventId]/finance/route";
 import { PATCH as eventRoute } from "@/app/api/venue/events/[eventId]/route";
+import { PUT as tablesRoute } from "@/app/api/venue/reservations/[reservationId]/tables/route";
 
 async function must<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<NonNullable<T>> {
   const { data, error } = await p;
@@ -112,6 +113,50 @@ describe("the event's end (decision 4)", () => {
     expect(await must(admin.from("events").select("couple_names, status, amount_paid").eq("id", id).single())).toEqual({
       couple_names: `Пар ${stamp}`, status: "completed", amount_paid: 1000,
     });
+  });
+});
+
+describe("a date typed wrong, already in the past (T1.3)", () => {
+  const move = (id: string, event_date: string) =>
+    eventRoute(
+      req("PATCH", {
+        couple_names: `Пар ${stamp}`, event_date, start_time: "18:00", end_time: "23:00", status: "confirmed", event_type: "wedding",
+        guest_count_estimate: null, room_ids: [bigRoom], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
+      }),
+      { params: Promise.resolve({ eventId: id }) },
+    );
+  const past = { event_date: "2002-04-04", start_time: "18:00", end_time: "23:00" };
+  const dateOf = async (id: string) => (await must(admin.from("events").select("event_date").eq("id", id).single())).event_date;
+
+  it("can be moved forward while the event is new and empty, but not to another past day", async () => {
+    const id = await newEvent(past);
+    expect((await move(id, "2003-04-04")).status).toBe(409);
+    expect((await move(id, "2032-04-04")).status).toBe(200);
+    expect(await dateOf(id)).toBe("2032-04-04");
+  });
+
+  it("stays closed after a day, with money taken, or with a guest's answer", async () => {
+    const old = await newEvent({ ...past, created_at: new Date(Date.now() - 25 * 3600_000).toISOString() });
+    const paid = await newEvent({ ...past, event_date: "2002-04-05", total_price: 1000, deposit_paid: 100 });
+    const answered = await newEvent({ ...past, event_date: "2002-04-06" });
+    await must(admin.from("event_guests").insert({ event_id: answered, full_name: "Гостин", rsvp_status: "confirmed" }));
+    for (const id of [old, paid, answered]) expect((await move(id, "2032-05-05")).status).toBe(409);
+  });
+});
+
+describe("a mini event's tables after its end (T1.3)", () => {
+  it("can't be changed any more", async () => {
+    const id = await newEvent({ event_date: "2002-06-06", start_time: "18:00", end_time: "21:00", seating_mode: "mini" });
+    const reservation = await must(
+      admin
+        .from("reservations")
+        .insert({ venue_id: venueId, room_id: bigRoom, event_id: id, guest_name: "Мини", phone: "070", date: "2002-06-06", start_time: "18:00", end_time: "21:00", party_size: 4, status: "reserved" })
+        .select("id")
+        .single(),
+    );
+    const res = await tablesRoute(req("PUT", { table_ids: ["00000000-0000-4000-8000-000000000001"] }), { params: Promise.resolve({ reservationId: reservation.id }) });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/Настанот заврши/);
   });
 });
 

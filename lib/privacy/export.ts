@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { recordAudit } from "@/lib/audit";
+import { numberTables, type RoomLayoutElement } from "@/lib/venue/floorplan";
 
 // DATA-005: export every personal-data table for a venue account or a single
 // event (docs/production/DATA-MAP.md). Never exported: credentials and
@@ -143,6 +144,8 @@ export type VenueExport = {
   venue: Row;
   staff: { user_id: string; email: string | null; created_at: string | null; last_sign_in_at: string | null }[];
   reservations: Row[];
+  /** The halls with their table types and tables: what the ids in the reservations and events stand for. */
+  rooms: (Row & { table_types: Row[]; tables: Row[] })[];
   events: EventExport[];
 };
 
@@ -152,7 +155,7 @@ export type ExportActor = { actorId?: string | null; requestId?: string | null; 
 // out (secrets) or that is bulky and not personal (layout JSON).
 const EVENT_COLUMNS =
   "id, venue_id, couple_names, event_date, start_time, end_time, event_type, status, guest_count_estimate, " +
-  "contact_email, contact_email_2, contact_phone, total_price, deposit_paid, amount_paid, created_at, personal_data_erased_at";
+  "contact_email, contact_email_2, contact_phone, total_price, price_per_guest, contracted_guests, deposit_paid, amount_paid, seating_mode, created_at, personal_data_erased_at";
 const VENUE_COLUMNS = "id, name, address, phone, contact_email, website, logo_path, created_at";
 // Without the queue flags and the admin's user id (platform staff, not the venue's data).
 const TICKET_COLUMNS = "id, event_id, name, problem, description, status, routed_to, forwarded_at, forwarded_by, created_at, resolved_at";
@@ -422,11 +425,23 @@ export async function exportVenueData(venueId: string, actor: ExportActor = {}):
   if (error) throw error;
   if (!venue) return null;
 
-  const [staffRows, reservations, events] = await Promise.all([
+  const [staffRows, reservations, events, rooms] = await Promise.all([
     selectIn(client, "venue_staff", "user_id", "venue_id", [venueId], ["user_id"]),
     selectIn(client, "reservations", "*, reservation_tables(layout_element_id)", "venue_id", [venueId], ["date", "id"]),
-    selectIn(client, "events", EVENT_COLUMNS, "venue_id", [venueId], ["event_date", "id"]),
+    selectIn(client, "events", `${EVENT_COLUMNS}, event_rooms(room_id)`, "venue_id", [venueId], ["event_date", "id"]),
+    selectIn(client, "rooms", "id, name, width_cm, height_cm, created_at, archived_at", "venue_id", [venueId], ["name", "id"]),
   ]);
+  const roomIds = rooms.map((r) => String(r.id));
+  const [tableTypes, tables] = await Promise.all([
+    selectIn(client, "table_types", "id, room_id, name, shape, seats, width_cm, length_cm, quantity", "room_id", roomIds, ["name", "id"]),
+    // Archived ones too (0190): old bookings still point at them.
+    selectIn(client, "room_layout_elements", "id, room_id, element_type, table_type_id, table_role, label, created_at, archived_at", "room_id", roomIds, ["created_at", "id"]),
+  ]);
+  const typesByRoom = groupBy(tableTypes, "room_id");
+  const tablesByRoom = groupBy(
+    tables.filter((t) => t.element_type === "table"),
+    "room_id",
+  );
 
   const staff = await Promise.all(
     staffRows.map(async (row) => {
@@ -447,6 +462,16 @@ export async function exportVenueData(venueId: string, actor: ExportActor = {}):
     venue: venue as unknown as Row,
     staff,
     reservations,
+    rooms: rooms.map((room) => {
+      const own = tablesByRoom.get(String(room.id)) ?? [];
+      // "Маса N" as the hall's plan shows it.
+      const numbers = numberTables(own.filter((t) => !t.archived_at) as unknown as RoomLayoutElement[]);
+      return {
+        ...room,
+        table_types: typesByRoom.get(String(room.id)) ?? [],
+        tables: own.map((t) => ({ ...t, number: numbers.get(String(t.id)) ?? null })),
+      };
+    }),
     events: await exportEvents(client, events, { guests: false, planning: false }),
   };
 

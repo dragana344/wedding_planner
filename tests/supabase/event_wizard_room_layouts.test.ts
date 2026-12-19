@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
+import { createEventBody } from "@/lib/api/schemas";
+import { loadEventLayoutFromPreset, saveRoomPreset } from "@/lib/venue/room-presets";
 
 // 0141: the event-creation wizard resolves each selected room's starting
 // layout explicitly (p_room_layouts) instead of create_event_full always
@@ -80,6 +82,17 @@ describe("create_event_full p_room_layouts (0141)", () => {
     const baseline = event.seating_baseline as Record<string, { id: string; x_cm: number; label: string }[]>;
     expect(baseline[roomA]).toHaveLength(2);
     expect(baseline[roomA].map((e) => e.id).sort()).toEqual(rows.map((r) => r.id).sort());
+  });
+
+  it("keeps a round podium round, in the new event and when a saved plan is loaded into it (T1.3)", async () => {
+    const podium = { element_type: "stage", table_type_id: null, x_cm: 10, y_cm: 10, width_cm: 300, length_cm: 300, rotation_deg: 0, label: "Подиум", group_id: null, table_role: "guest", shape: "round" };
+    expect(createEventBody.shape.room_layouts.safeParse({ [roomA]: [podium] }).data).toEqual({ [roomA]: [podium] });
+    const eventId = await must(createFull({ p_room_layouts: { [roomA]: [podium] } }));
+    expect(await must(admin.from("event_layout_elements").select("shape").eq("event_id", eventId))).toEqual([{ shape: "round" }]);
+
+    const preset = await saveRoomPreset(roomA, "Кружен", admin, [podium] as never);
+    const loaded = await loadEventLayoutFromPreset(eventId, roomA, preset.id, admin);
+    expect(loaded).toEqual([expect.objectContaining({ label: "Подиум", shape: "round" })]);
   });
 
   it("an empty array for a room is a deliberately blank layout, not the room's live template", async () => {

@@ -339,6 +339,11 @@ export interface TableAvailability {
  * system, not just one project — spec §9 of the 2026-11-02 seating-remodel
  * design). A table a party is due at in ten minutes is shown free until
  * that minute actually arrives; the venue decides how it wants to work.
+ *
+ * With `endTime` (T1.3: the new-reservation window, which is about to save
+ * exactly that interval) the whole [startTime, endTime] counts, the same
+ * span the save checks, null being the usual 3 hours: a table shown free
+ * there must not be refused one step later.
  */
 export async function getTableAvailability(
   roomId: string,
@@ -346,7 +351,8 @@ export async function getTableAvailability(
   startTime: string,
   tableIds: string[],
   excludeReservationId: string | null,
-  client: SupabaseClient = resolveSupabaseClient()
+  client: SupabaseClient = resolveSupabaseClient(),
+  endTime?: string | null
 ): Promise<TableAvailability> {
   const candidateDates = [shiftDate(date, -1), date, shiftDate(date, 1)];
   const candidateLists = await Promise.all(
@@ -359,7 +365,10 @@ export async function getTableAvailability(
   for (const r of existing) {
     if (excludeReservationId && r.id === excludeReservationId) continue;
     const rSpan = absoluteSpan(r.date, r.start_time, r.end_time);
-    const occupiedNow = candidateStart >= rSpan.s && candidateStart < rSpan.e;
+    const occupiedNow =
+      endTime === undefined
+        ? candidateStart >= rSpan.s && candidateStart < rSpan.e
+        : reservationsOverlap(date, startTime, endTime, r.date, r.start_time, r.end_time);
     for (const tableId of r.table_ids) {
       if (!tableIds.includes(tableId)) continue;
       // A seated party occupies the table on its own day regardless of the

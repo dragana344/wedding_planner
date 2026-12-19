@@ -348,6 +348,13 @@ describe("lib/venue/reservations", () => {
     // After the reservation's default window has elapsed (17:00) — free.
     const afterStay = await getTableAvailability(roomId, "2026-12-01", "17:00", [tableAId], null, admin);
     expect(afterStay.reserved).not.toContain(tableAId);
+
+    // T1.3: the new-reservation window asks about the whole stay it will save.
+    // 12:30 with no end runs to 15:30, into the 14:00 booking; 12:30–14:00 doesn't.
+    const open = await getTableAvailability(roomId, "2026-12-01", "12:30", [tableAId], null, admin, null);
+    expect(open.reserved).toContain(tableAId);
+    const short = await getTableAvailability(roomId, "2026-12-01", "12:30", [tableAId], null, admin, "14:00");
+    expect(short.reserved).not.toContain(tableAId);
   });
 
   it("deleteReservation permanently removes the reservation and its table assignments, freeing the table immediately", async () => {

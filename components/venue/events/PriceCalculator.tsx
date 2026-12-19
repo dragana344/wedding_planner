@@ -5,6 +5,11 @@ import { Modal } from "@/components/venue/dashboard/Modal";
 import { Icon } from "@/components/venue/shell/Icon";
 import { LogoMark } from "@/components/marketing/BrandLogo";
 
+/** A price as it is saved: at most 2 decimals, never below zero. */
+function asPrice(n: number): number {
+  return Number.isFinite(n) ? Math.max(0, Math.round((n + Number.EPSILON) * 100) / 100) : 0;
+}
+
 type Operator = "+" | "−" | "×" | "÷";
 
 function compute(a: number, op: Operator, b: number): number {
@@ -59,7 +64,8 @@ function Keypad({ onApply }: { onApply: (total: number) => void }) {
 
   function pressEquals() {
     if (stored === null || !operator) return;
-    const result = compute(stored, operator, Number(display));
+    // The running result may go below zero (a discount); the decimals stay at 2.
+    const result = Math.round(compute(stored, operator, Number(display)) * 100) / 100;
     setDisplay(String(result));
     setStored(null);
     setOperator(null);
@@ -114,7 +120,7 @@ function Keypad({ onApply }: { onApply: (total: number) => void }) {
           .
         </button>
       </div>
-      <button type="button" className="btn btn-primary ev-calc-apply" onClick={() => onApply(Number(display) || 0)}>
+      <button type="button" className="btn btn-primary ev-calc-apply" disabled={Number(display) < 0} onClick={() => onApply(asPrice(Number(display)))}>
         Примени во вкупна цена
       </button>
     </div>
@@ -126,7 +132,9 @@ function Keypad({ onApply }: { onApply: (total: number) => void }) {
 function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total: number, perGuest: PerGuestPrice) => void }) {
   const [perGuest, setPerGuest] = useState("");
   const [guests, setGuests] = useState(String(guestCount));
-  const total = (Number(perGuest) || 0) * (Number(guests) || 0);
+  const price = asPrice(Number(perGuest));
+  const people = Math.max(0, Math.floor(Number(guests) || 0));
+  const total = asPrice(price * people);
 
   return (
     <div className="ev-calc-per-guest">
@@ -135,7 +143,7 @@ function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total
           Цена по гостин
         </label>
         <div className="ev-wiz-cur">
-          <input id="ev-calc-per-guest" className="fld" type="number" min={0} value={perGuest} onChange={(e) => setPerGuest(e.target.value)} placeholder="0" autoFocus />
+          <input id="ev-calc-per-guest" className="fld" type="number" min={0} step="0.01" value={perGuest} onChange={(e) => setPerGuest(e.target.value)} placeholder="0" autoFocus />
           <span>МКД</span>
         </div>
       </div>
@@ -152,7 +160,7 @@ function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total
       <button
         type="button"
         className="btn btn-primary ev-calc-apply"
-        onClick={() => onApply(total, { price: Number(perGuest) || 0, guests: Math.floor(Number(guests) || 0) })}
+        onClick={() => onApply(total, { price, guests: people })}
       >
         Примени во вкупна цена
       </button>

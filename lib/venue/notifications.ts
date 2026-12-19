@@ -172,10 +172,10 @@ const DATED_ACTIONS = new Set([
 const STATUS_ONLY_ACTIONS = new Set(["event_cancelled", "reservation_cancelled", "reservation_seated", "reservation_completed", "reservation_restored"]);
 
 /** The event/reservation date (and a reservation's time), what changed, and who did it (manager or staff), joined for display. */
-function detailFor(row: AuditRow): string | null {
+function detailFor(row: AuditRow, managerNames: boolean): string | null {
   const d = row.details ?? {};
   const date = typeof d.event_date === "string" ? d.event_date : typeof d.date === "string" ? d.date : null;
-  const who = row.manager_name ?? row.staff_name ?? null;
+  const who = row.manager_name ? (managerNames ? row.manager_name : "менаџер") : (row.staff_name ?? null);
   const parts = [
     DATED_ACTIONS.has(row.action) && date ? formatMkDate(date) : null,
     elementLine(d),
@@ -195,7 +195,9 @@ export async function listVenueNotifications(
   limit = 50,
   range?: { from: string; to: string },
   color?: NotificationColor,
-  person?: string
+  person?: string,
+  /** Off for the shared staff login: a manager's row then says only "од менаџер". */
+  { managerNames = true }: { managerNames?: boolean } = {}
 ): Promise<VenueNotification[]> {
   // One person's view (manager or staff, 0188) also lists the reservation steps.
   const known = person ? { ...ACTIONS, ...PERSON_ACTIONS } : ACTIONS;
@@ -262,7 +264,7 @@ export async function listVenueNotifications(
       unseen: false,
       eventId: row.event_id,
       title: name ? `${meta.title}: ${name}` : meta.title,
-      detail: detailFor(row),
+      detail: detailFor(row, managerNames),
     };
   });
   const fromEvents: VenueNotification[] = (events.data ?? []).map((e) => ({

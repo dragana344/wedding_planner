@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { setMenuTemplateItems } from "@/lib/venue/menus";
 import { createEvent, deleteEvent, type CreateEventInput } from "@/lib/venue/events";
-import { todayIn } from "@/lib/date";
+import { hasEventEnded, type EventTimes } from "@/lib/venue/event-end";
 
 export const DEFAULT_CUSTOM_MENU_NAME = "Сопствено мени";
 const FOREIGN_DISH_ERROR = "Едно или повеќе јадења не припаѓаат на овој локал.";
@@ -158,7 +158,7 @@ async function loadEventOnlyMenu(
 ) {
   const { data, error } = await client
     .from("menu_templates")
-    .select("id, name, event_id, events!event_id(event_date)")
+    .select("id, name, event_id, events!event_id(event_date, start_time, end_time)")
     .eq("id", templateId)
     .eq("venue_id", venueId)
     .not("event_id", "is", null)
@@ -166,13 +166,13 @@ async function loadEventOnlyMenu(
   if (error) throw error;
   const event = (
     Array.isArray(data?.events) ? data?.events[0] : data?.events
-  ) as { event_date: string } | undefined;
+  ) as EventTimes | undefined;
   if (!data || !event) throw new CustomMenuError(NOT_FOUND_ERROR, 404);
   return { id: data.id as string, name: data.name as string, event };
 }
 
 /**
- * Deletes an event-only menu of a past event (date before today, venue time).
+ * Deletes an event-only menu of a past event (it has ended, venue time).
  * Its event link and guests' counts cascade; sent submissions keep their
  * stored titles. Anything else is refused.
  */
@@ -182,7 +182,7 @@ export async function deletePastCustomMenu(
   templateId: string,
 ): Promise<void> {
   const menu = await loadEventOnlyMenu(client, venueId, templateId);
-  if (menu.event.event_date >= todayIn())
+  if (!hasEventEnded(menu.event))
     throw new CustomMenuError(ONLY_PAST_ERROR, 409);
   const { error } = await client
     .from("menu_templates")

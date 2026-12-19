@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Modal } from "@/components/venue/dashboard/Modal";
 import { Icon } from "@/components/venue/shell/Icon";
 import { WizardRoomLayoutEditor, type DraftElement } from "./WizardRoomLayoutEditor";
-import { listFixedElements, type FixedElement } from "@/lib/venue/floorplan";
+import { listFixedElements, listRoomLayoutElements, type FixedElement } from "@/lib/venue/floorplan";
 import { listTableTypes, type TableType } from "@/lib/venue/rooms";
 import {
   listRoomPresets,
@@ -29,6 +29,7 @@ function stripDraft(elements: DraftElement[]): SnapshotElement[] {
     label: el.label,
     group_id: el.group_id,
     table_role: el.table_role,
+    shape: el.shape ?? null,
   }));
 }
 
@@ -40,12 +41,14 @@ type Slide = { id: string; name: string };
 
 /** Marks the room's already-chosen layout when the manager re-opens it. */
 const CURRENT_ID = "current";
+/** The hall's own plan, as it stands on its "План на сала" page. */
+const ROOM_PLAN_ID = "room-plan";
 
 /**
  * Opens right after a manager picks a room for a full-capacity event
  * (event-wizard, step "Каде и што ќе се служи?"): resolve that room's
- * starting table layout — either one of its saved presets, or a brand-new
- * one built on the spot — before the wizard can move on. Opens straight on
+ * starting table layout — the hall's own plan, one of its saved presets, or a
+ * brand-new one built on the spot — before the wizard can move on. Opens straight on
  * the first saved layout; the arrows flip through the rest, like the menu
  * preview. Nothing here touches the database (except saving a new preset on
  * request); the resolved elements only travel in the wizard's own state
@@ -90,10 +93,30 @@ export function EventRoomLayoutModal({
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([listRoomPresets(roomId), listFixedElements(roomId), listTableTypes(roomId)])
-      .then(([p, fixed, types]) => {
+    Promise.all([listRoomPresets(roomId), listFixedElements(roomId), listTableTypes(roomId), listRoomLayoutElements(roomId)])
+      .then(([p, fixed, types, plan]) => {
         if (cancelled) return;
-        const all = [...(initialElements ? [{ id: CURRENT_ID, name: "Тековен распоред" }] : []), ...p.map((x) => ({ id: x.id, name: x.name }))];
+        const all = [
+          ...(initialElements ? [{ id: CURRENT_ID, name: "Избран распоред" }] : []),
+          ...(plan.length > 0 ? [{ id: ROOM_PLAN_ID, name: "План на салата" }] : []),
+          ...p.map((x) => ({ id: x.id, name: x.name })),
+        ];
+        if (plan.length > 0) {
+          const elements = plan.map((el) => ({
+            element_type: el.element_type,
+            table_type_id: el.table_type_id,
+            x_cm: el.x_cm,
+            y_cm: el.y_cm,
+            width_cm: el.width_cm,
+            length_cm: el.length_cm,
+            rotation_deg: el.rotation_deg,
+            label: el.label,
+            group_id: el.group_id,
+            table_role: el.table_role ?? "guest",
+            shape: el.shape ?? null,
+          }));
+          setSnapshots((prev) => ({ ...prev, [ROOM_PLAN_ID]: elements }));
+        }
         setSlides(all);
         setFixedElements(fixed);
         setTableTypes(types);

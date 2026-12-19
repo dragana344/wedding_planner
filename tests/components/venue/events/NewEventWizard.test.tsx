@@ -6,7 +6,6 @@ import { ManagerElevationProvider } from "@/components/venue/shell/ManagerElevat
 import * as spaceClient from "@/lib/venue/space-client";
 import * as eventsClient from "@/lib/venue/events-client";
 import * as menusLib from "@/lib/venue/menus";
-import { formatMkDate } from "@/lib/date";
 
 // The room-layout resolver (event-wizard, 0141) fetches a room's saved
 // presets/fixed elements/table types as soon as a full-capacity room is
@@ -22,6 +21,7 @@ vi.mock("@/lib/venue/room-presets", async (importOriginal) => ({
 vi.mock("@/lib/venue/floorplan", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   listFixedElements: vi.fn().mockResolvedValue([]),
+  listRoomLayoutElements: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/lib/venue/rooms", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -47,9 +47,7 @@ function pad2(n: number): string {
 
 /** The date step (0144) dropped the native input for a calendar-only
  * picker — clicks `day`, navigating to next month first if that day has
- * already passed this month. Most callers rely on the result being a
- * genuinely future date (e.g. to avoid the unrelated past-date confirm
- * dialog); see pickPastDate below for the one that wants the past. */
+ * already passed this month (past days are closed; see pickPastDate). */
 async function pickDateOnly(day: number): Promise<string> {
   const now = new Date();
   let year = now.getFullYear();
@@ -79,9 +77,10 @@ async function pickDate(day: number): Promise<string> {
   return date;
 }
 
-/** Navigates the date-step calendar back one month and picks day 1 — reliably in the past, for the past-date confirmation test. */
+/** Opens past days ("Внеси минат настан"), goes back one month and picks day 1. */
 async function pickPastDate(): Promise<string> {
   const now = new Date();
+  await userEvent.click(screen.getByRole("checkbox", { name: "Внеси минат настан" }));
   await userEvent.click(screen.getByRole("button", { name: "Претходен месец" }));
   await userEvent.click(screen.getByRole("button", { name: "1" }));
   await fillTimes();
@@ -124,6 +123,13 @@ async function fillOrganizerContact() {
   await userEvent.type(screen.getByLabelText(/^Е-пошта/), "ana.petrova@example.com");
 }
 
+/** The contact step comes prefilled from the organizer step; replaces what is there. */
+async function retype(label: RegExp, value: string) {
+  const field = screen.getByLabelText(label);
+  await userEvent.clear(field);
+  await userEvent.type(field, value);
+}
+
 /** From the menu step through to "Креирај настан", clicked. */
 async function finishFromMenuStep() {
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
@@ -132,18 +138,16 @@ async function finishFromMenuStep() {
   await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
   await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-  await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-  await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+  await retype(/^Е-пошта/, "couple@example.com");
+  await retype(/^Телефон/, "070 123 456");
   await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 }
 
 /** Drives the wizard from the type grid through every step, filling the
  * minimum required fields, stopping right before the final submit click.
  * Returns the ISO date actually picked, for callers that need to assert
- * on it. Picks a date reliably in the past when `pastDate` is set (for the
- * past-date confirmation test); otherwise day 15 of whatever month the
- * calendar opens to — no field requires a future date, only a confirm
- * dialog at submit for a past one. */
+ * on it. Picks a date in the past when `pastDate` is set, otherwise the
+ * next 15th. */
 async function fillThroughToSubmit(opts: {
   type: RegExp;
   /** For "Друго": the venue's own type name, typed before continuing. */
@@ -194,8 +198,8 @@ async function fillThroughToSubmit(opts: {
   if (opts.password) await userEvent.type(screen.getByLabelText(/^лозинка/i), opts.password);
   await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
 
-  if (opts.email) await userEvent.type(screen.getByLabelText(/^Е-пошта/), opts.email);
-  if (opts.phone) await userEvent.type(screen.getByLabelText(/^Телефон/), opts.phone);
+  if (opts.email) await retype(/^Е-пошта/, opts.email);
+  if (opts.phone) await retype(/^Телефон/, opts.phone);
   return date;
 }
 
@@ -293,8 +297,8 @@ describe("NewEventWizard", () => {
     const [, pass2] = screen.getAllByLabelText(/^лозинка/i);
     await userEvent.type(pass2, "second-strong-pw");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -344,8 +348,8 @@ describe("NewEventWizard", () => {
     await userEvent.type(usernameField, "ana-petar");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -502,9 +506,8 @@ describe("NewEventWizard", () => {
     expect(createSpy).not.toHaveBeenCalled();
   });
 
-  it("does not create an event on a past date when the question is declined", async () => {
+  it("past days are closed until „Внеси минат настан“ is ticked, and then the event is created (T1.3)", async () => {
     const createSpy = vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockResolvedValue({ id: "e1" });
-    confirmSpy.mockReturnValue(false);
     renderWizard({ rooms: [], menuTemplates: [], onCreated: vi.fn() });
     const pastDate = await fillThroughToSubmit({
       type: /свадба/i,
@@ -516,8 +519,37 @@ describe("NewEventWizard", () => {
       phone: "070 123 456",
     });
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
-    expect(confirmSpy).toHaveBeenCalledWith(`Датумот ${formatMkDate(pastDate)} е во минатото. Да се креира настанот сепак?`);
-    expect(createSpy).not.toHaveBeenCalled();
+    await waitFor(() => expect(createSpy).toHaveBeenCalled());
+    expect(createSpy.mock.calls[0][0]).toMatchObject({ event_date: pastDate });
+  });
+
+  it("a past day can't be picked by default, and unticking drops the one picked", async () => {
+    renderWizard({ rooms: [], menuTemplates: [], onCreated: vi.fn() });
+    await userEvent.click(screen.getByRole("button", { name: /свадба/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /цел простор/i }));
+    await waitFor(() => expect(screen.getByLabelText(/имиња на младенците/i)).toBeInTheDocument());
+    await userEvent.type(screen.getByLabelText(/имиња на младенците/i), "Ана и Петар");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Претходен месец" }));
+    expect(screen.getByRole("button", { name: "1" })).toBeDisabled();
+
+    const toggle = screen.getByRole("checkbox", { name: "Внеси минат настан" });
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole("button", { name: "1" }));
+    await fillTimes();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Внеси минат настан" })).toBeInTheDocument();
+  });
+
+  it("the contact step starts with the organizer's e-mail (T1.3)", async () => {
+    renderWizard({ rooms: [], menuTemplates: [], onCreated: vi.fn() });
+    await fillThroughToSubmitStopAtOrganizers();
+    await fillOrganizerContact();
+    await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    expect(screen.getByLabelText(/^Е-пошта/)).toHaveValue("ana.petrova@example.com");
   });
 
   it("pre-checks a venue's only hall, same as the previous single-page form did", async () => {
@@ -562,8 +594,8 @@ describe("NewEventWizard", () => {
   await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -705,8 +737,8 @@ describe("NewEventWizard", () => {
   await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -793,13 +825,13 @@ describe("NewEventWizard", () => {
     await userEvent.type(usernameField, "ana-marko");
     await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
-    await userEvent.type(screen.getByLabelText(/^Е-пошта/), "couple@example.com");
-    await userEvent.type(screen.getByLabelText(/^Телефон/), "070 123 456");
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(HALL_TAKEN));
     expect(createSpy).not.toHaveBeenCalled();
-    // Only the past-date question exists any more; no "create anyway".
+    // No question at all any more, so no "create anyway" either.
     expect(confirmSpy).not.toHaveBeenCalled();
   });
 

@@ -11,11 +11,13 @@ import { SupportTicketThread } from "./SupportTicketThread";
 export function SupportTicketList({
   endpoint,
   requester = "venue",
+  headers,
   tickets,
   onTicketChange,
 }: {
   endpoint: string;
   requester?: "venue" | "couple";
+  headers?: Record<string, string>;
   tickets: SupportTicket[];
   onTicketChange: (ticket: SupportTicket) => void;
 }) {
@@ -61,7 +63,7 @@ export function SupportTicketList({
               {open ? (
                 <tr>
                   <td colSpan={4}>
-                    <SupportTicketThread endpoint={endpoint} requester={requester} ticket={t} onTicketChange={onTicketChange} />
+                    <SupportTicketThread endpoint={endpoint} requester={requester} headers={headers} ticket={t} onTicketChange={onTicketChange} />
                   </td>
                 </tr>
               ) : null}

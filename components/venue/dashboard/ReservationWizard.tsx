@@ -8,7 +8,8 @@ import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "./FloorPlanCanva
 import { HourOccupancySlider } from "./HourOccupancySlider";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
 import { computeHourlyTableOccupancy } from "@/lib/venue/occupancy";
-import { formatMkDateWithWeekday, localIsoDate } from "@/lib/date";
+import { addDaysToIso, formatMkDateWithWeekday, nowLocalIn, todayIn } from "@/lib/date";
+import { firstReservationSlot, isPastSlot, nextFreeHour } from "@/lib/venue/reservation-slot";
 import {
   listFixedElements,
   listRoomLayoutElements,
@@ -32,13 +33,12 @@ import { readRememberedStaffName, rememberStaffName } from "@/components/venue/s
 export const TIME_PRESETS = ["11:00", "15:00", "17:00", "20:00", "22:00"];
 const LOAD_ERROR = "Податоците за салата не можеа да се вчитаат.";
 
+// Skopje's date (decision 8), not the device clock.
 function todayIso(): string {
-  return localIsoDate(new Date());
+  return todayIn();
 }
 function tomorrowIso(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return localIsoDate(d);
+  return addDaysToIso(todayIn(), 1);
 }
 
 type Step = 1 | 2 | 3;
@@ -65,9 +65,25 @@ export function ReservationWizard({
 }) {
   const [step, setStep] = useState<Step>(1);
   const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
-  const [date, setDate] = useState(todayIso());
-  const [startTime, setStartTime] = useState(TIME_PRESETS[0]);
-  const [customTime, setCustomTime] = useState(false);
+  // The first offer is the next full hour from now, never one that has passed.
+  const [firstSlot] = useState(() => firstReservationSlot(nowLocalIn()));
+  const [date, setDateState] = useState(firstSlot.date);
+  const [startTime, setStartTimeState] = useState(firstSlot.time);
+  const [customTime, setCustomTime] = useState(() => !TIME_PRESETS.includes(firstSlot.time));
+  // Until a time is picked by hand, the offer follows the day and the free tables.
+  const [timeTouched, setTimeTouched] = useState(false);
+  function setStartTime(time: string) {
+    setTimeTouched(true);
+    setStartTimeState(time);
+  }
+  function offerTime(time: string) {
+    setStartTimeState(time);
+    setCustomTime(!TIME_PRESETS.includes(time));
+  }
+  function setDate(next: string) {
+    setDateState(next);
+    if (!timeTouched) offerTime(next === firstSlot.date ? firstSlot.time : TIME_PRESETS[0]);
+  }
   const [endTime, setEndTime] = useState("");
   const [showEnd, setShowEnd] = useState(false);
   const [showHours, setShowHours] = useState(false);
@@ -78,6 +94,8 @@ export function ReservationWizard({
   const [tableTypes, setTableTypes] = useState<TableType[]>([]);
   const [reservedTableIds, setReservedTableIds] = useState<string[]>([]);
   const [roomDayReservations, setRoomDayReservations] = useState<Reservation[]>([]);
+  // The evening before: a booking past midnight still holds its tables this morning.
+  const [roomPreviousReservations, setRoomPreviousReservations] = useState<Reservation[]>([]);
   // 0186: a full event holding the whole hall at this time (its message), or null.
   const [hallBlocked, setHallBlocked] = useState<string | null>(null);
   const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
@@ -122,7 +140,7 @@ export function ReservationWizard({
 
   useEffect(() => {
     setSelectedTableIds([]);
-  }, [roomId, date, startTime]);
+  }, [roomId, date, startTime, endTime]);
 
   useEffect(() => {
     if (!roomId) return;
@@ -146,9 +164,11 @@ export function ReservationWizard({
   useEffect(() => {
     if (!roomId || !date) return;
     let cancelled = false;
-    listReservationsForRoom(roomId, date)
-      .then((list) => {
-        if (!cancelled) setRoomDayReservations(list);
+    Promise.all([listReservationsForRoom(roomId, date), listReservationsForRoom(roomId, addDaysToIso(date, -1))])
+      .then(([list, previous]) => {
+        if (cancelled) return;
+        setRoomDayReservations(list);
+        setRoomPreviousReservations(previous);
       })
       .catch(() => {
         if (!cancelled) setLoadError(LOAD_ERROR);
@@ -187,7 +207,8 @@ export function ReservationWizard({
       return;
     }
     let cancelled = false;
-    getTableAvailability(roomId, date, startTime, tableEls.map((t) => t.id), null)
+    // The same interval the save checks (no end = the usual 3 hours).
+    getTableAvailability(roomId, date, startTime, tableEls.map((t) => t.id), null, undefined, endTime || null)
       .then(({ reserved }) => {
         if (!cancelled) setReservedTableIds(reserved);
       })
@@ -197,9 +218,18 @@ export function ReservationWizard({
     return () => {
       cancelled = true;
     };
-  }, [roomId, date, startTime, tableEls, refreshTick]);
+  }, [roomId, date, startTime, endTime, tableEls, refreshTick]);
 
-  const hourly = useMemo(() => computeHourlyTableOccupancy(roomDayReservations, tableEls.length), [roomDayReservations, tableEls.length]);
+  const hourly = useMemo(
+    () => computeHourlyTableOccupancy(roomDayReservations, tableEls.length, roomPreviousReservations),
+    [roomDayReservations, roomPreviousReservations, tableEls.length],
+  );
+  // The offered hour is full: move the offer to the next hour with a free table.
+  useEffect(() => {
+    if (timeTouched || tableEls.length === 0) return;
+    const free = nextFreeHour(startTime, hourly);
+    if (free && free !== startTime) offerTime(free);
+  }, [hourly, startTime, timeTouched, tableEls.length]);
   // Project B §4: how full the day gets at its busiest hour — information, never a gate.
   const busiestReserved = Math.max(0, ...hourly.map((h) => h.reservedTables));
   const freeAt = (time: string) => {
@@ -311,6 +341,8 @@ export function ReservationWizard({
       setError("Внесете кој келнер ја прави резервацијата.");
       return;
     }
+    // A booking for a time already gone is only ever a record made afterwards.
+    if (isPastSlot(date, startTime, nowLocalIn()) && !window.confirm(`Терминот ${formatMkDateWithWeekday(date)} во ${startTime} веќе помина. Да се запише сепак?`)) return;
     setIsSubmitting(true);
     try {
       const created = await createReservation({
@@ -393,18 +425,20 @@ export function ReservationWizard({
               <div className="rw-times" role="group" aria-label="Термин">
                 {TIME_PRESETS.map((t) => {
                   const free = freeAt(t);
+                  const past = isPastSlot(date, t, nowLocalIn());
                   return (
                     <button
                       key={t}
                       type="button"
                       aria-pressed={!customTime && startTime === t}
+                      disabled={past}
                       onClick={() => {
                         setCustomTime(false);
                         setStartTime(t);
                       }}
                     >
                       <b>{t}</b>
-                      {tableEls.length ? <span className={free === 0 ? "is-full" : ""}>{free === 0 ? "полно" : `${free} слободни`}</span> : null}
+                      {past ? <span>помина</span> : tableEls.length ? <span className={free === 0 ? "is-full" : ""}>{free === 0 ? "полно" : `${free} слободни`}</span> : null}
                     </button>
                   );
                 })}

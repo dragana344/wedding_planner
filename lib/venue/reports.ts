@@ -147,7 +147,8 @@ export function buildReport(events: ReportEvent[], rooms: ReportRoom[], f: Repor
 
   return {
     byMonth: Array.from(months.values()).sort((a, b) => a.month.localeCompare(b.month)),
-    byType: countBy(inRange.map((e) => e.event_type)).map(({ key, count }) => ({ type: key, count })),
+    // Cancelled events are counted apart, so the types add up to the total.
+    byType: countBy(live.map((e) => e.event_type)).map(({ key, count }) => ({ type: key, count })),
     byStatus: countBy(inRange.map((e) => e.status)).map(({ key, count }) => ({ status: key, count })),
     byRoom,
     totals: {

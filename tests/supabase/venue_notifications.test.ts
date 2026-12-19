@@ -79,6 +79,9 @@ describe("venue notifications", () => {
     const list = await listVenueNotifications(staff, venueA);
     const item = list.find((n) => n.kind === "event_deleted")!;
     expect(item.detail).toBe("1 август 2027 · од Марко");
+    // The shared staff login is not told the manager's name (T1.3).
+    const plain = await listVenueNotifications(staff, venueA, 50, undefined, undefined, undefined, { managerNames: false });
+    expect(plain.find((n) => n.kind === "event_deleted")!.detail).toBe("1 август 2027 · од менаџер");
     // The existing export row (seeded in beforeAll) has no manager_name — detail stays plain.
     expect(list.find((n) => n.kind === "data_exported")!.detail).toBeNull();
   });

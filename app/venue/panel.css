@@ -6485,3 +6485,26 @@
   border-left-style: dashed;
   opacity: 0.85;
 }
+
+/* Wizard, date step: past days are closed until "Внеси минат настан" is ticked. */
+.vp .ev-cal-day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.vp .ev-dt-past {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.vp .rw-times button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.vp .rw-times button:disabled span {
+  color: var(--muted);
+}

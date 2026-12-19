@@ -189,6 +189,25 @@ describe("WeekCalendarClient — events past midnight on the next day (group C)"
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
 
+  it("draws an event before 07:00 in the morning hours of its own day (T1.3)", () => {
+    const { container } = render(
+      <WeekCalendarClient rooms={[]} events={[baseEvent({ event_date: mondayIso(), start_time: "05:30:00", end_time: "09:00:00" })]} totalCapacity={0} />
+    );
+    expect(screen.getByText("05:00")).toBeInTheDocument();
+    const block = container.querySelector(".cal-event") as HTMLElement;
+    // The grid now starts at 05:00: half an hour down, three and a half long.
+    expect(block.style.top).toBe("22px");
+    expect(block.style.height).toBe("154px");
+    expect(container.querySelectorAll(".cal-cont")).toHaveLength(0);
+  });
+
+  it("names both years in the week over New Year (T1.3)", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-30T12:00:00+01:00") });
+    render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
+    expect(screen.getByText("28 Декември 2026 – 3 Јануари 2027")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("notes a 22:00–03:00 event on the next day's column as continuing", () => {
     const { container } = render(
       <WeekCalendarClient rooms={[]} events={[baseEvent({ event_date: mondayIso(), start_time: "22:00:00", end_time: "03:00:00" })]} totalCapacity={0} />

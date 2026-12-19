@@ -28,10 +28,11 @@ const LOAD_ERROR = "Податоците не можеа да се вчитаа�
  * coloring and conflict check Резервации already has. Always staff-
  * assisted, matching the standing decision this never becomes self-service.
  */
-export function MiniEventTablesTab({ eventId }: { eventId: string }) {
+export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string; /** The event is over: its tables are shown, not changed. */ ended?: boolean }) {
   // Decision 6: saved through the server, with the manager's or the staff member's own name.
   const { token: managerToken } = useManagerElevation();
-  const readOnly = useReadOnly();
+  const venueReadOnly = useReadOnly();
+  const readOnly = venueReadOnly || ended;
   const staff = useStaffNameGate();
   const [reservation, setReservation] = useState<Reservation | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
@@ -175,8 +176,9 @@ export function MiniEventTablesTab({ eventId }: { eventId: string }) {
   return (
     <div>
       <p className="ev-hint" style={{ marginBottom: 10 }}>
-        Изберете колку маси и кои точно му треба на настанот. Гостите може да се сменат во секое време — вратете се
-        овде за да додадете или отстраните маси.
+        {ended
+          ? "Настанот заврши, масите повеќе не се менуваат."
+          : "Изберете колку маси и кои точно му треба на настанот. Гостите може да се сменат во секое време. Вратете се овде за да додадете или отстраните маси."}
       </p>
       <p className="lab-s" style={{ marginBottom: 10 }}>
         {selectedTableIds.length} маси · {selectedCapacity} седишта
@@ -193,7 +195,7 @@ export function MiniEventTablesTab({ eventId }: { eventId: string }) {
         onDelete={() => {}}
         mode="select"
         selectedIds={selectedTableIds}
-        onToggleSelect={toggleTable}
+        onToggleSelect={readOnly ? () => {} : toggleTable}
         watermarkUrl={logoUrl}
       />
       <div className="qb-legend" style={{ marginTop: 10 }}>

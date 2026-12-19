@@ -5,6 +5,7 @@ import { createCoupleSession } from "@/lib/couple/session-token";
 import { validateAndRenewCoupleSession } from "@/lib/couple/session-verify";
 import { POST as login } from "@/app/api/couple/login/route";
 import { POST as rsvp } from "@/app/api/invite/[slug]/rsvp/route";
+import { createManagerElevation } from "@/lib/venue/manager-elevation";
 import { getVenueAccess } from "@/lib/venue/venue-access";
 import { getCurrentVenue } from "@/lib/venue/current-venue";
 
@@ -177,7 +178,7 @@ describe("blocked venue (spec D8)", () => {
   });
 
   // Group E decision 4: support tickets stay open for a blocked venue.
-  it("lets blocked staff open and read their support tickets", async () => {
+  it("lets blocked staff open a support ticket, and their manager read it (T1.3)", async () => {
     const c = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
     await c.auth.signInWithPassword({ email: `blk-${stamp}@test.local`, password: "staff-password-9" });
     session.client = c;
@@ -193,8 +194,13 @@ describe("blocked venue (spec D8)", () => {
     const { ticket } = await res.json();
     const { data } = await admin.from("support_tickets").select("venue_id").eq("id", ticket.id).single();
     expect(data!.venue_id).toBe(venueId);
-    const thread = await supportThreadRoute(new NextRequest(`http://localhost/api/venue/support/${ticket.id}`), { params: { id: ticket.id } });
-    expect(thread.status).toBe(200);
+    const read = (headers?: Record<string, string>) =>
+      supportThreadRoute(new NextRequest(`http://localhost/api/venue/support/${ticket.id}`, { headers }), { params: { id: ticket.id } });
+    const { data: owner } = await admin.from("venue_managers").select("id, name").eq("venue_id", venueId).eq("is_owner", true).maybeSingle();
+    expect(owner).not.toBeNull();
+    expect((await read()).status).toBe(403);
+    const { token } = await createManagerElevation(venueId, owner!.id, owner!.name, true);
+    expect((await read({ "x-venue-manager-token": token })).status).toBe(200);
   });
 
   it("staff cannot unblock or change the plan themselves", async () => {

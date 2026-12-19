@@ -112,14 +112,17 @@ describe("venue layout: blocked venue (0172, group E decision 4)", () => {
     expect(el.props).toMatchObject({ reason: "неплатено", deletionScheduledFor: "2026-12-04T10:00:00Z", hasOwner: true });
     const support = el.props.support as ReactElement<Record<string, unknown>>;
     expect(support.type).toBe(BlockedSupport);
-    expect(support.props).toEqual({ venueId: "venue-1", tickets: [{ id: "t1" }], unreadCoupleTickets: 2 });
+    expect(support.props).toEqual({ venueId: "venue-1", tickets: null, unreadCoupleTickets: 2 });
   });
 
   it("offers the export without a scheduled deletion too; without an owner login the form is left out", async () => {
     access = { status: "blocked", reason: null, venueId: "venue-1", deletionScheduledFor: null };
     expect((await render()).props).toMatchObject({ deletionScheduledFor: null, hasOwner: true });
     vi.mocked(venueOwnerName).mockResolvedValue(null);
-    expect((await render()).props).toMatchObject({ hasOwner: false });
+    const noOwner = (await render()).props;
+    expect(noOwner).toMatchObject({ hasOwner: false });
+    // Nobody can sign in as a manager there, so the tickets come with the page (T1.3).
+    expect((noOwner.support as ReactElement<Record<string, unknown>>).props.tickets).toEqual([{ id: "t1" }]);
   });
 });
 

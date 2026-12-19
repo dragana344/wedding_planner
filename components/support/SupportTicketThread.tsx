@@ -21,11 +21,13 @@ const AUTHOR_LABEL: Record<"venue" | "couple", Record<Exclude<TicketAuthor, "req
 export function SupportTicketThread({
   endpoint,
   requester = "venue",
+  headers,
   ticket,
   onTicketChange,
 }: {
   endpoint: string;
   requester?: "venue" | "couple";
+  headers?: Record<string, string>;
   ticket: SupportTicket;
   onTicketChange: (ticket: SupportTicket) => void;
 }) {
@@ -34,7 +36,7 @@ export function SupportTicketThread({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${endpoint}/${ticket.id}`)
+    (headers ? fetch(`${endpoint}/${ticket.id}`, { headers }) : fetch(`${endpoint}/${ticket.id}`))
       .then(async (res) => {
         const data = await res.json().catch(() => null);
         if (cancelled) return;
@@ -59,7 +61,7 @@ export function SupportTicketThread({
     try {
       const res = await fetch(`${endpoint}/${ticket.id}`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...headers },
         body: JSON.stringify({ body }),
       });
       const data = await res.json().catch(() => null);

@@ -7,7 +7,7 @@ const presetsLib = vi.hoisted(() => ({
   getRoomPresetSnapshot: vi.fn(),
   saveRoomPresetFromElements: vi.fn(),
 }));
-const floorplanLib = vi.hoisted(() => ({ listFixedElements: vi.fn() }));
+const floorplanLib = vi.hoisted(() => ({ listFixedElements: vi.fn(), listRoomLayoutElements: vi.fn() }));
 const roomsLib = vi.hoisted(() => ({ listTableTypes: vi.fn() }));
 
 vi.mock("@/lib/venue/room-presets", () => presetsLib);
@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   presetsLib.listRoomPresets.mockResolvedValue([]);
   floorplanLib.listFixedElements.mockResolvedValue([]);
+  floorplanLib.listRoomLayoutElements.mockResolvedValue([]);
   roomsLib.listTableTypes.mockResolvedValue([]);
 });
 
@@ -58,6 +59,17 @@ describe("EventRoomLayoutModal", () => {
     await waitFor(() => expect(onResolved).toHaveBeenCalledWith(elements));
   });
 
+  it("offers the hall's current plan, with round podiums kept round (T1.3)", async () => {
+    floorplanLib.listRoomLayoutElements.mockResolvedValue([
+      { id: "el1", room_id: "r1", element_type: "stage", table_type_id: null, x_cm: 10, y_cm: 20, width_cm: 300, length_cm: 300, rotation_deg: 0, label: "Подиум", shape: "round", created_at: "x" },
+    ]);
+    const { onResolved } = renderModal();
+    expect(await screen.findByText("План на салата", { selector: ".rl-name" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Користи го овој распоред" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "Користи го овој распоред" }));
+    await waitFor(() => expect(onResolved).toHaveBeenCalledWith([expect.objectContaining({ element_type: "stage", x_cm: 10, shape: "round" })]));
+  });
+
   it("flips between saved layouts with the arrows, loading each one once", async () => {
     presetsLib.listRoomPresets.mockResolvedValue([
       { id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" },
@@ -88,7 +100,7 @@ describe("EventRoomLayoutModal", () => {
     const current = [{ element_type: "stage" as const, table_type_id: null, x_cm: 0, y_cm: 0, width_cm: 300, length_cm: 200, rotation_deg: 0, label: null, group_id: null, table_role: null }];
     const { onResolved } = renderModal({ initialElements: current as never });
 
-    expect(await screen.findByText("Тековен распоред", { selector: ".rl-name" })).toBeInTheDocument();
+    expect(await screen.findByText("Избран распоред", { selector: ".rl-name" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Користи го овој распоред" }));
     expect(onResolved).toHaveBeenCalledWith(current);
     expect(presetsLib.getRoomPresetSnapshot).not.toHaveBeenCalled();

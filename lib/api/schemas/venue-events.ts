@@ -60,7 +60,9 @@ const roomLayoutElementShape = z.object({
   rotation_deg: z.number(),
   label: z.string().nullable(),
   group_id: uuid.nullable(),
-  table_role: z.enum(["guest", "couple", "head"]),
+  table_role: z.enum(["guest", "couple", "head", "crew"]),
+  // A round podium or stage (0145); without it here it was saved as a rectangle.
+  shape: z.enum(["round", "rectangular"]).nullable().optional(),
 });
 
 // 0191: a new event has both times ("HH:MM", seconds allowed).
@@ -106,7 +108,8 @@ export const createEventBody = z
     },
     { error: EVENT_INPUT_REQUIRED_ERROR },
   )
-  .refine((v) => !v.total_price || !v.deposit_paid || v.deposit_paid <= v.total_price, {
+  // A price of 0 is a price: only an empty one leaves the deposit unchecked.
+  .refine((v) => v.total_price == null || v.deposit_paid == null || v.deposit_paid <= v.total_price, {
     error: DEPOSIT_OVER_TOTAL_ERROR,
     path: ["deposit_paid"],
   })

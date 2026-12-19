@@ -3,22 +3,23 @@
 import { useState } from "react";
 import type { SupportTicket } from "@/lib/venue/support";
 import { ManagerElevationProvider, useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
-import { SupportTicketPanel } from "@/components/support/SupportTicketPanel";
+import { VenueOwnTickets } from "@/components/support/VenueOwnTickets";
 import { VenueCoupleTickets } from "@/components/support/VenueCoupleTickets";
 
 /**
  * Group E decision 4: the whole Поддршка area stays open on BlockedScreen —
- * the venue's own tickets, and its couples' tickets (decision 7), which only
- * an elevated manager reads. The panel's account menu (where a manager
+ * the venue's own tickets and its couples' tickets (decision 7), which only
+ * an elevated manager reads (`tickets` is set only for a venue with no
+ * manager login). The panel's account menu (where a manager
  * normally signs in) is out of reach while blocked, so the sign-in is here.
  * A blocked venue's name is not read, so its id ties the sign-in to the venue.
  */
-export function BlockedSupport({ venueId, tickets, unreadCoupleTickets }: { venueId: string; tickets: SupportTicket[]; unreadCoupleTickets: number }) {
+export function BlockedSupport({ venueId, tickets, unreadCoupleTickets }: { venueId: string; tickets: SupportTicket[] | null; unreadCoupleTickets: number }) {
   return (
     <ManagerElevationProvider venueName={venueId}>
       <ManagerSignIn />
       <VenueCoupleTickets unreadCount={unreadCoupleTickets} />
-      <SupportTicketPanel endpoint="/api/venue/support" initialTickets={tickets} />
+      <VenueOwnTickets openTickets={tickets} />
     </ManagerElevationProvider>
   );
 }
@@ -57,7 +58,7 @@ function ManagerSignIn() {
   return (
     <form onSubmit={submit} className="panel" style={{ padding: 16, margin: "0 0 16px", display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
       <p className="muted" style={{ flexBasis: "100%", margin: 0 }}>
-        Пораките од парови ги чита менаџер.
+        Пораките од парови и одговорите од поддршка ги чита менаџер.
       </p>
       <div>
         <label className="lab-s" htmlFor="blocked-elevate-name">

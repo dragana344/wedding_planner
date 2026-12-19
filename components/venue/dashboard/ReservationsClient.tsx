@@ -157,7 +157,7 @@ export function ReservationsClient({
     setWizardOpen(false);
     setCounts((prev) => applyReservationCountChange(prev, null, created.status));
     setDate(created.date);
-    if (created.date === date) setDayReservations((prev) => [...prev, created]);
+    if (created.date === date) setDayReservations((prev) => [...prev, created].sort((a, b) => a.start_time.localeCompare(b.start_time)));
     setNotice(`Резервацијата за ${created.guest_name} е зачувана (${formatVenueDatePadded(created.date)}, ${created.start_time.slice(0, 5)}).`);
   }
 

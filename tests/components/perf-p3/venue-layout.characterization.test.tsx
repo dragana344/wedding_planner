@@ -113,7 +113,7 @@ describe("venue layout: gates, results and fallbacks (pinned on the old code)", 
 
   it("blocked venue: the blocked screen with its three fallbacks, no panel reads", async () => {
     data.access = { status: "blocked", reason: "r", venueId: "v1", deletionScheduledFor: null };
-    data.owner = new Error("x");
+    data.owner = null;
     data.supportList = new Error("y");
     data.tickets = new Error("z");
     const e = await el();
@@ -122,6 +122,11 @@ describe("venue layout: gates, results and fallbacks (pinned on the old code)", 
     expect(names()).toContain("log:blocked_venue_tickets_read_failed");
     for (const r of PANEL_READS.filter((r) => r !== "tickets")) expect(names()).not.toContain(r);
     expect(names().filter((n) => n === "getUser")).toHaveLength(0);
+    // T1.3: with an owner login the page never reads the tickets; the manager asks for them.
+    calls.length = 0;
+    data.owner = "Марија";
+    expect((await el()).props).toMatchObject({ hasOwner: true });
+    expect(names()).not.toContain("supportList");
   });
 
   it("password screen: no features, branding, badge reads", async () => {

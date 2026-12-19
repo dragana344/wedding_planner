@@ -3,12 +3,12 @@ import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
 import { ClientsClient } from "@/components/venue/dashboard/ClientsClient";
+import { formatDen } from "@/lib/money";
 import type { EventDetail } from "@/lib/venue/events";
 
 const eventsClient = vi.hoisted(() => ({ deleteEventViaApi: vi.fn() }));
 vi.mock("@/lib/venue/events-client", async (orig) => ({ ...(await orig<object>()), ...eventsClient }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }) }));
-vi.mock("@/lib/date", async (orig) => ({ ...(await orig<object>()), todayIn: () => "2027-06-01" }));
 
 function ev(overrides: Partial<EventDetail>): EventDetail {
   return {
@@ -42,6 +42,7 @@ function renderClients() {
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-06-01T12:00:00+02:00") });
   let current = events;
   fetchMock = vi.fn(async () => new Response(JSON.stringify({ venueId: "v1", events: current, rooms: [], menuTemplates: [] }), { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
@@ -49,7 +50,10 @@ beforeEach(() => {
     current = current.filter((e) => e.id !== id);
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("ClientsClient — finished events", () => {
   it("lists active clients first and moves past or completed events into a Завршени section below", async () => {
@@ -70,6 +74,18 @@ describe("ClientsClient — finished events", () => {
     await userEvent.click(within(finished).getByRole("button", { name: "Избриши засекогаш" }));
     await waitFor(() => expect(eventsClient.deleteEventViaApi).toHaveBeenCalledWith("past", "tok"));
     await waitFor(() => expect(screen.queryByText("Стара Свадба")).not.toBeInTheDocument());
+  });
+
+  it("shows what was paid (not only the deposit) as money, and an event that ended last night as finished (T1.3)", async () => {
+    const list = [
+      ev({ id: "paid", couple_names: "Платена", total_price: 100000, deposit_paid: 20000, amount_paid: 60000.5 } as Partial<EventDetail>),
+      ev({ id: "old", couple_names: "Само капар", total_price: 100000, deposit_paid: 20000, amount_paid: null } as Partial<EventDetail>),
+    ];
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ venueId: "v1", events: list, rooms: [], menuTemplates: [] }), { status: 200 }));
+    const { container } = renderClients();
+    await screen.findByText("Платена");
+    expect(container).toHaveTextContent(formatDen(60000.5));
+    expect(container).toHaveTextContent(formatDen(20000));
   });
 
   it("can cancel the delete, and active clients have no delete button", async () => {

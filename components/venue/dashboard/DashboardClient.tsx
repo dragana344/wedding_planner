@@ -125,6 +125,10 @@ export function DashboardClient({
   const reservedTableIds = new Set(
     todayReservations.filter((r) => r.status !== "cancelled" && r.status !== "completed").flatMap((r) => r.table_ids)
   );
+  // A full event (a wedding) holds its whole hall, so every table in it is taken.
+  const hallTaken = [...todayEvents, ...continuedEvents].some(
+    (ev) => ev.seating_mode !== "mini" && ev.status !== "cancelled" && ev.status !== "completed" && ev.room_ids.includes(selectedRoomId),
+  );
 
   const tableNumbers = useMemo(
     () => (selectedLayout ? numberTables(selectedLayout.layoutElements) : new Map<string, number>()),
@@ -148,7 +152,7 @@ export function DashboardClient({
           const isTable = el.element_type === "table";
           const tableType = el.table_type_id ? selectedLayout.tableTypes.find((tt) => tt.id === el.table_type_id) : null;
           const shape: "rect" | "circle" = isTable && tableType?.shape === "round" ? "circle" : "rect";
-          const color = !isTable ? "#737373" : reservedTableIds.has(el.id) ? "#DC2626" : "#16A34A";
+          const color = !isTable ? "#737373" : hallTaken || reservedTableIds.has(el.id) ? "#DC2626" : "#16A34A";
           return {
             id: el.id,
             x_cm: el.x_cm,
@@ -325,7 +329,7 @@ export function DashboardClient({
           <span className="badge"><Icon name="cal-dot" size="lg" /></span>
           <div>
             <div className="num">{stats.todayCount}</div>
-            <div className="lab">Настани денес<span>во сите статуси</span></div>
+            <div className="lab">Настани денес<span>без откажаните</span></div>
           </div>
         </div>
         <div className="tile">

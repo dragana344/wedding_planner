@@ -286,6 +286,12 @@ describe("event times (0191)", () => {
     }
   });
 
+  it("a total price of 0 is a price: no deposit can be above it (T1.3)", () => {
+    expect(parse({ ...create, total_price: 0, deposit_paid: 100 })).toEqual({ success: false, error: "Капарот не може да биде поголем од вкупната цена." });
+    expect(parse({ ...create, total_price: 0, deposit_paid: 0 }).success).toBe(true);
+    expect(parse({ ...create, total_price: null, deposit_paid: 100 }).success).toBe(true);
+  });
+
   it("an edit may still carry no times (an older event; the database asks for them when the date, hours or halls change)", () => {
     const update = {
       couple_names: "Ана и Марко", event_date: "2031-06-01", start_time: null, end_time: null, status: "confirmed",

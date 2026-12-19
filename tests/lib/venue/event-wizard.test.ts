@@ -8,6 +8,8 @@ import {
   wizardOrganizers,
   emptyOrganizerDraft,
   WIZARD_STEP_COUNT,
+  contactFromOrganizers,
+  PAST_DATE_ERROR,
   type WizardState,
 } from "@/lib/venue/event-wizard";
 
@@ -107,6 +109,25 @@ describe("validateStep", () => {
     );
     expect(validateStep(7, state({ totalPrice: "100", depositPaid: "50" }))).toBeNull();
     expect(validateStep(7, state())).toBeNull();
+  });
+
+  it("step 7: a price of 0 is a price, so no deposit can be above it (T1.3)", () => {
+    expect(validateStep(7, state({ totalPrice: "0", depositPaid: "50" }))).toBe("Капарот не може да биде поголем од вкупната цена.");
+    expect(validateStep(7, state({ totalPrice: "0", depositPaid: "0" }))).toBeNull();
+  });
+
+  it("step 3 refuses a past date unless it is entered on purpose (T1.3)", () => {
+    const past = { date: "2026-12-18", startTime: "18:00", endTime: "23:00" };
+    expect(validateStep(3, state(past), "2026-12-19")).toBe(PAST_DATE_ERROR);
+    expect(validateStep(3, state({ ...past, allowPast: true }), "2026-12-19")).toBeNull();
+    expect(validateStep(3, state({ ...past, date: "2026-12-19" }), "2026-12-19")).toBeNull();
+  });
+
+  it("the contact step copies the organizers, and keeps what was typed by hand (T1.3)", () => {
+    const first = contactFromOrganizers(state({ ...org1, orgPhone: "070 111 222" }), null);
+    expect(first).toMatchObject({ email: "ana@example.com", phone: "070 111 222" });
+    const edited = state({ ...org1, orgEmail: "new@example.com", orgPhone: "070 999 999", contactEmail: "hand@example.com", contactPhone: first.phone });
+    expect(contactFromOrganizers(edited, first)).toMatchObject({ email: "hand@example.com", phone: "070 999 999" });
   });
 
   const org1 = { orgName: "Ана Петрова", orgEmail: "ana@example.com", username: "ana-petar", password: "a-strong-password" };

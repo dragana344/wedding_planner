@@ -89,6 +89,20 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     expect(screen.getByText("1 маси · 8 седишта")).toBeInTheDocument();
   });
 
+  it("after the event the tables are shown but can't be changed (T1.3)", async () => {
+    mockAll();
+    const updateSpy = vi.spyOn(reservationsClient, "setReservationTablesViaApi");
+    render(<MiniEventTablesTab eventId="e1" ended />);
+    await screen.findByTestId("floor-plan-element-t1");
+    expect(screen.getByText("Настанот заврши, масите повеќе не се менуваат.")).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByTestId("floor-plan-element-t2"));
+    fireEvent.pointerUp(window);
+    expect(screen.getByText("1 маси · 8 седишта")).toBeInTheDocument();
+    const save = screen.queryByRole("button", { name: "Зачувај маси" });
+    if (save) expect(save).toBeDisabled();
+    expect(updateSpy).not.toHaveBeenCalled();
+  });
+
   it("adding a table updates the count, and saving sends every selected table with the remembered staff name", async () => {
     mockAll();
     window.localStorage.setItem("venue.staffName", "Марко");

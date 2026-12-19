@@ -295,6 +295,9 @@ describe("export (DATA-005)", () => {
       }),
     );
 
+    await must(admin.from("events").update({ price_per_guest: 1500, contracted_guests: 120 }).eq("id", eventA.eventId));
+    const type = await must(admin.from("table_types").insert({ room_id: a.roomId, name: "Округла", shape: "round", seats: 8, width_cm: 150, length_cm: 150, quantity: 2 }).select("id").single());
+    await must(admin.from("room_layout_elements").insert({ room_id: a.roomId, element_type: "table", table_type_id: type.id, x_cm: 100, y_cm: 100, width_cm: 150, length_cm: 150, rotation_deg: 0 }));
     await must(
       admin.rpc("create_event_organizer", { p_event_id: eventA.eventId, p_full_name: `Organizer ${eventA.tag}`, p_email: `org-${eventA.tag}@couple.test`, p_phone: "", p_party: "", p_username: `co-${eventA.tag}`, p_password: "long-enough-password" }),
     );
@@ -320,6 +323,11 @@ describe("export (DATA-005)", () => {
     // The guests are the couples' data: nothing identifying them is in the venue's export,
     // only the note saying so and the sums per menu.
     expectNoGuestData(data, eventA);
+    // The halls with their tables, so the ids in the bookings and events can be read (T1.3).
+    expect(data!.rooms).toEqual([
+      expect.objectContaining({ id: a.roomId, name: "Hall", table_types: expect.arrayContaining([expect.objectContaining({ name: "Округла", seats: 8 })]), tables: [expect.objectContaining({ number: 1 })] }),
+    ]);
+    expect(data!.events[0].event).toEqual(expect.objectContaining({ price_per_guest: 1500, contracted_guests: 120, event_rooms: [{ room_id: a.roomId }] }));
     // What the venue records itself stays: the event row with its prices.
     expect(data!.events[0].event).toEqual(expect.objectContaining({ id: eventA.eventId, couple_names: `Couple ${eventA.tag}` }));
     expect(data!.events[0].guest_menu_counts).toEqual([

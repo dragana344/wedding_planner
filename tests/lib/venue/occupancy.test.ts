@@ -166,12 +166,16 @@ describe("computeHourlyTableOccupancy", () => {
     expect(result[23].reservedTables).toBe(0);
   });
 
-  it("handles a booking that crosses midnight", () => {
+  it("a booking past midnight takes this day's last hour, and the next day's first as `previousDay` (T1.3)", () => {
     const reservations = [res({ start_time: "23:00", end_time: "01:00", table_ids: ["t1"] })];
     const result = computeHourlyTableOccupancy(reservations, 1);
     expect(result[23].reservedTables).toBe(1);
-    expect(result[0].reservedTables).toBe(1);
-    expect(result[1].reservedTables).toBe(0);
+    // It used to show 00:00 of the same day as taken too.
+    expect(result[0].reservedTables).toBe(0);
+    const nextDay = computeHourlyTableOccupancy([], 1, reservations);
+    expect(nextDay[0].reservedTables).toBe(1);
+    expect(nextDay[1].reservedTables).toBe(0);
+    expect(nextDay[23].reservedTables).toBe(0);
   });
 
   it("counts a table once per hour even with overlapping reservations on it", () => {

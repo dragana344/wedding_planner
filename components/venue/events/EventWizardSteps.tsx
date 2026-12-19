@@ -14,7 +14,7 @@ import { LockedBanner } from "@/components/entitlements/LockedBanner";
 import { EventDatePicker } from "./EventDatePicker";
 import { EventTypeIllustration, SeatingModeIllustration } from "./EventTypeIllustration";
 import { PriceCalculator } from "./PriceCalculator";
-import { formatMkDateWithWeekday } from "@/lib/date";
+import { formatMkDateWithWeekday, todayIn } from "@/lib/date";
 import { TimeInput } from "@/components/shared/TimeInput";
 import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
 
@@ -168,6 +168,8 @@ export function DateTimeStep({
   rooms,
   bookedDatesByRoom,
   eventCountsByDate,
+  allowPast = false,
+  onAllowPastChange,
   onDateChange,
   onStartChange,
   onEndChange,
@@ -182,6 +184,9 @@ export function DateTimeStep({
   bookedDatesByRoom?: Record<string, string[]>;
   /** date -> how many events the venue already has that day, in the visible month. */
   eventCountsByDate?: Record<string, number>;
+  /** "Внеси минат настан": past days stay closed until it is ticked. */
+  allowPast?: boolean;
+  onAllowPastChange?: (value: boolean) => void;
   onDateChange: (value: string) => void;
   onStartChange: (value: string) => void;
   onEndChange: (value: string) => void;
@@ -213,8 +218,15 @@ export function DateTimeStep({
             rooms={rooms ?? []}
             bookedDatesByRoom={bookedDatesByRoom ?? {}}
             eventCountsByDate={eventCountsByDate ?? {}}
+            minDate={allowPast ? undefined : todayIn()}
             onMonthChange={onCalendarMonthChange ?? (() => {})}
           />
+          {onAllowPastChange ? (
+            <label className="ev-dt-past">
+              <input type="checkbox" checked={allowPast} onChange={(e) => onAllowPastChange(e.target.checked)} />
+              Внеси минат настан
+            </label>
+          ) : null}
         </div>
         <div className="ev-dt-time-col">
           <div className="ev-field">
@@ -502,7 +514,7 @@ export function PriceStep({
             Вкупна цена
           </label>
           <div className="ev-wiz-cur">
-            <input id="ev-wiz-total" className="fld" type="number" min={0} value={totalPrice} onChange={(e) => onTotalChange(e.target.value)} placeholder="0" />
+            <input id="ev-wiz-total" className="fld" type="number" min={0} step="0.01" value={totalPrice} onChange={(e) => onTotalChange(e.target.value)} placeholder="0" />
             <span>МКД</span>
           </div>
           <div style={{ marginTop: 6 }}>
@@ -514,7 +526,7 @@ export function PriceStep({
             Платен капар
           </label>
           <div className="ev-wiz-cur">
-            <input id="ev-wiz-deposit" className="fld" type="number" min={0} value={depositPaid} onChange={(e) => onDepositChange(e.target.value)} placeholder="0" />
+            <input id="ev-wiz-deposit" className="fld" type="number" min={0} step="0.01" value={depositPaid} onChange={(e) => onDepositChange(e.target.value)} placeholder="0" />
             <span>МКД</span>
           </div>
         </div>

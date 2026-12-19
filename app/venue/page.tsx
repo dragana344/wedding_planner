@@ -70,7 +70,10 @@ export default async function VenueHomePage() {
     TABLE_RESERVATIONS_ENABLED ? listReservationsForDate(venueId, today, supabase) : Promise.resolve([]),
   ]);
 
+  // Cancelled events stay on today's list (with their status) but in none of the numbers.
+  const liveEvents = windowEvents.filter((e) => e.status !== "cancelled");
   const todayEvents = windowEvents.filter((e) => e.event_date === today);
+  const todayLive = liveEvents.filter((e) => e.event_date === today);
   // Yesterday's events that end after midnight (lib/venue/calendar-lanes.ts), still on today's plan.
   const continuedEvents = (continuationsByDate(windowEvents).get(today) ?? []).filter((e) => e.status !== "cancelled");
   const upcomingEvents = upcomingPage.events;
@@ -78,7 +81,7 @@ export default async function VenueHomePage() {
     const d = new Date(weekStart);
     d.setDate(weekStart.getDate() + i);
     const iso = localIsoDate(d);
-    return { iso, count: windowEvents.filter((e) => e.event_date === iso).length };
+    return { iso, count: liveEvents.filter((e) => e.event_date === iso).length };
   });
 
   // Each day-of-month's events (as their room ids), for the mini calendar's
@@ -86,7 +89,7 @@ export default async function VenueHomePage() {
   // grid is compact on its own.
   function eventDaysForMonthPrefix(prefix: string): Record<number, string[][]> {
     const days: Record<number, string[][]> = {};
-    for (const e of windowEvents) {
+    for (const e of liveEvents) {
       if (e.event_date.startsWith(prefix)) {
         const day = Number(e.event_date.slice(8, 10));
         (days[day] ??= []).push(e.room_ids);
@@ -134,15 +137,14 @@ export default async function VenueHomePage() {
       nextMonthEventDays={nextMonthEventDays}
       nextMonthLabel={`${MK_MONTHS[nextMonthDate.getMonth()]} ${nextMonthDate.getFullYear()}`}
       stats={{
-        todayCount: todayEvents.length,
-        // Cancelled events bring no guests (the occupancy tile beside it skips them too).
-        todayGuests: todayEvents.filter((e) => e.status !== "cancelled").reduce((s, e) => s + (e.guest_count_estimate ?? 0), 0),
+        todayCount: todayLive.length,
+        todayGuests: todayLive.reduce((s, e) => s + (e.guest_count_estimate ?? 0), 0),
         // Occupancy compares seats against the busiest moment, not the day's
         // total footfall — sequential events reuse the same seats.
         peakGuests: peakConcurrentGuests(todayEvents),
         inPreparation: todayEvents.filter((e) => e.status === "preparation").length,
         completedToday: todayEvents.filter((e) => e.status === "completed").length,
-        upcomingCount: counts.after_today,
+        upcomingCount: counts.upcoming_active,
         totalCapacity,
       }}
     />

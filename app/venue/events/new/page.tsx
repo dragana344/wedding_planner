@@ -98,10 +98,9 @@ export default function NewEventPage() {
           rooms={rooms}
           initialRoomIds={initialRoomIds}
           menuTemplates={menuTemplates}
-          onCreated={() => {
-            router.refresh();
-            router.push("/venue/events");
-          }}
+          // No refresh() first: it reloaded this page before leaving it, so the
+          // click seemed to do nothing. The list is always loaded fresh.
+          onCreated={() => router.push("/venue/events")}
         />
       )}
     </div>

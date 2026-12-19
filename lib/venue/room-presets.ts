@@ -116,7 +116,7 @@ export async function loadRoomPresetChecked(venueId: string, roomId: string, pre
 }
 
 const EVENT_LAYOUT_COLUMNS =
-  "id, event_id, room_id, element_type, table_type_id, x_cm, y_cm, width_cm, length_cm, rotation_deg, label, group_id, table_role";
+  "id, event_id, room_id, element_type, table_type_id, x_cm, y_cm, width_cm, length_cm, rotation_deg, label, group_id, table_role, shape";
 
 /**
  * Replaces one event's room seating with a fresh copy of a saved preset's

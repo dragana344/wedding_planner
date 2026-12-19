@@ -25,9 +25,9 @@ const MK_MONTHS = [
 const MK_DAYS_SHORT = ["Пон", "Вто", "Сре", "Чет", "Пет", "Саб", "Нед"];
 const MK_DAYS_LONG = ["Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота", "Недела"];
 
-// The grid only renders this hour range — venue events never start before 8am
-// or run past midnight in practice, and a full 24-row grid would mostly be
-// empty, unscrollable dead space on a dashboard-style page. The window
+// The grid renders this hour range — a full 24-row grid would mostly be
+// empty, unscrollable dead space on a dashboard-style page. It only grows
+// when a shown event starts earlier or ends later (gridHours). The window
 // deliberately runs past midnight (HOUR_END > 24): an event that starts in
 // the evening and ends after midnight (e.g. 19:00–02:00) still belongs
 // entirely to the day it started on, not a continuation into the next
@@ -35,15 +35,6 @@ const MK_DAYS_LONG = ["Понеделник", "Вторник", "Среда", "�
 const HOUR_START = 7;
 const HOUR_END = 27; // 03:00 the next calendar day, still this column
 const ROW_HEIGHT = 44;
-const GRID_HEIGHT = (HOUR_END - HOUR_START) * ROW_HEIGHT;
-
-/** Maps a time-of-day (minutes since 00:00) onto this grid's continuous
- * HOUR_START–HOUR_END scale: anything before HOUR_START is the small-hours
- * tail of *this* column (+24h), not literally tomorrow. Shared by event
- * blocks and the "now" line so both use the same day-boundary convention. */
-function toGridMinutes(minutesOfDay: number): number {
-  return minutesOfDay < HOUR_START * 60 ? minutesOfDay + 24 * 60 : minutesOfDay;
-}
 
 /** "2027-06-12" as a local Date at midnight (the grid's day arithmetic is local). */
 function dateOfIso(iso: string) {
@@ -63,12 +54,34 @@ function timeToMinutes(t: string) {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 }
-/** An event's [start, end) on the grid's minute scale; no times → a one-hour block at the top. */
+/** An event's [start, end) in minutes from its own day's 00:00; an end at or
+ * before the start is the next day's. No times → a one-hour block at the top. */
 function eventMinutes(ev: EventDetail): { start: number; end: number } {
-  const start = ev.start_time ? toGridMinutes(timeToMinutes(ev.start_time)) : HOUR_START * 60;
-  const end = ev.end_time ? toGridMinutes(timeToMinutes(ev.end_time)) : start + 60;
-  // An end at or before the start (bad data) still gets a visible block.
-  return { start, end: end > start ? end : start + 60 };
+  const start = ev.start_time ? timeToMinutes(ev.start_time) : HOUR_START * 60;
+  if (!ev.end_time) return { start, end: start + 60 };
+  const end = timeToMinutes(ev.end_time);
+  return { start, end: end > start ? end : end + 24 * 60 };
+}
+
+/** The hours the grid shows: the usual window, wider when an event starts before it or ends after it. */
+function gridHours(events: EventDetail[]): { from: number; to: number } {
+  let from = HOUR_START;
+  let to = HOUR_END;
+  for (const ev of events) {
+    const { start, end } = eventMinutes(ev);
+    from = Math.min(from, Math.floor(start / 60));
+    to = Math.max(to, Math.ceil(end / 60));
+  }
+  return { from, to };
+}
+
+/** "14 – 20 Декември 2026"; a week over two months or years names both: "28 Декември 2026 – 3 Јануари 2027". */
+function weekLabel(start: Date): string {
+  const end = addDays(start, 6);
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const sameMonth = sameYear && start.getMonth() === end.getMonth();
+  const from = `${start.getDate()}${sameMonth ? "" : ` ${MK_MONTHS[start.getMonth()]}`}${sameYear ? "" : ` ${start.getFullYear()}`}`;
+  return `${from} – ${end.getDate()} ${MK_MONTHS[end.getMonth()]} ${end.getFullYear()}`;
 }
 
 function buildMonthCells(year: number, month: number): (number | null)[] {
@@ -205,7 +218,7 @@ export function WeekCalendarClient({
     viewMode === "day"
       ? `${MK_DAYS_LONG[(anchor.getDay() + 6) % 7]}, ${anchor.getDate()} ${MK_MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`
       : viewMode === "week"
-        ? `${weekStart.getDate()} – ${addDays(weekStart, 6).getDate()} ${MK_MONTHS[addDays(weekStart, 6).getMonth()]} ${weekStart.getFullYear()}`
+        ? weekLabel(weekStart)
         : `${MK_MONTHS[miniCalMonth.getMonth()]} ${miniCalMonth.getFullYear()}`;
 
   function step(dir: 1 | -1) {
@@ -740,13 +753,15 @@ function TimeGrid({
     const id = setInterval(tick, 60_000);
     return () => clearInterval(id);
   }, []);
-  // Before HOUR_START (e.g. 01:00), "now" is the small-hours tail of
-  // *yesterday's* business day, not the start of today's — same convention
-  // as toGridMinutes applies to events.
-  const nowIsTail = nowMinutes !== null && nowMinutes < HOUR_START * 60;
-  const nowGridMinutes = nowMinutes === null ? null : toGridMinutes(nowMinutes);
+  const { from: hourFrom, to: hourTo } = gridHours(days.flatMap((d) => eventsByDate.get(localIsoDate(d)) ?? []));
+  const gridHeight = (hourTo - hourFrom) * ROW_HEIGHT;
+  const hours = Array.from({ length: hourTo - hourFrom }, (_, i) => i);
+  // Before the first hour shown (e.g. 01:00), "now" is the small-hours tail
+  // of *yesterday's* column, where last night's events are drawn.
+  const nowIsTail = nowMinutes !== null && nowMinutes < hourFrom * 60;
+  const nowGridMinutes = nowMinutes === null ? null : nowIsTail ? nowMinutes + 24 * 60 : nowMinutes;
   const nowLineIso = nowIsTail ? addDaysToIso(todayIso, -1) : todayIso;
-  const showNowLine = nowGridMinutes !== null && nowGridMinutes >= HOUR_START * 60 && nowGridMinutes <= HOUR_END * 60;
+  const showNowLine = nowGridMinutes !== null && nowGridMinutes <= hourTo * 60;
 
   return (
     <div className={`cal-grid${days.length === 1 ? " is-day" : ""}`} style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
@@ -770,10 +785,10 @@ function TimeGrid({
         );
       })}
 
-      <div className="cal-gutter" style={{ height: GRID_HEIGHT }}>
-        {Array.from({ length: HOUR_END - HOUR_START }, (_, i) => (
+      <div className="cal-gutter" style={{ height: gridHeight }}>
+        {hours.map((i) => (
           <div className="cal-hour-label" key={i} style={{ top: i * ROW_HEIGHT }}>
-            {String((HOUR_START + i) % 24).padStart(2, "0")}:00
+            {String((hourFrom + i) % 24).padStart(2, "0")}:00
           </div>
         ))}
       </div>
@@ -784,21 +799,21 @@ function TimeGrid({
         // Events that overlap in time share the column as thinner side-by-side lanes.
         const lanes = assignLanes(dayEvents, eventMinutes);
         return (
-          <div className="cal-day-col" key={iso} style={{ height: GRID_HEIGHT }}>
-            {Array.from({ length: HOUR_END - HOUR_START }, (_, i) => (
+          <div className="cal-day-col" key={iso} style={{ height: gridHeight }}>
+            {hours.map((i) => (
               <div className="cal-hour-line" key={i} style={{ top: i * ROW_HEIGHT }} />
             ))}
             {iso === nowLineIso && showNowLine ? (
               <div
                 className="cal-now-line"
-                style={{ top: (((nowGridMinutes ?? 0) - HOUR_START * 60) / 60) * ROW_HEIGHT }}
+                style={{ top: (((nowGridMinutes ?? 0) - hourFrom * 60) / 60) * ROW_HEIGHT }}
               />
             ) : null}
             {dayEvents.map((ev) => {
               const type = { ...TYPE_META[ev.event_type], label: eventTypeLabel(ev) };
               const color = eventRoomColor(ev.room_ids, rooms.map((r) => r.id));
               const { start: startMin, end: endMin } = eventMinutes(ev);
-              const top = Math.max(0, ((startMin - HOUR_START * 60) / 60) * ROW_HEIGHT);
+              const top = Math.max(0, ((startMin - hourFrom * 60) / 60) * ROW_HEIGHT);
               const height = Math.max(24, ((endMin - startMin) / 60) * ROW_HEIGHT);
               const { lane, lanes: laneCount } = lanes.get(ev) ?? { lane: 0, lanes: 1 };
               const roomNames = ev.room_ids.map((id) => rooms.find((r) => r.id === id)?.name).filter(Boolean).join(", ");

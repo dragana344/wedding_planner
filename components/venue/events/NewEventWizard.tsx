@@ -11,7 +11,7 @@ import { listMenuItems, type MenuItem } from "@/lib/venue/menus";
 import { Modal } from "@/components/venue/dashboard/Modal";
 import { PackageBuilder } from "@/components/venue/dashboard/PackageBuilder";
 import { eventTypeLabel, normalizeEventTypeLabel } from "@/lib/venue/event-display";
-import { formatMkDate, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
+import { todayIn } from "@/lib/date";
 import { parseCoupleContacts } from "@/lib/venue/event-contacts";
 import { Icon } from "@/components/venue/shell/Icon";
 import { MenuFlipModal } from "./MenuFlipModal";
@@ -24,6 +24,7 @@ import {
   nameChanged,
   validateStep,
   wizardOrganizers,
+  contactFromOrganizers,
   emptyOrganizerDraft,
   wizardWho,
   wizardStepTitles,
@@ -54,6 +55,9 @@ import type { SnapshotElement } from "@/lib/venue/room-presets";
 
 /** How long the type grid pauses on the picked card before auto-advancing, so the selection reads as a deliberate click, not a jump-cut. */
 const TYPE_SELECT_ADVANCE_DELAY_MS = 240;
+
+/** "Како да ги контактираме?", the last step. */
+const CONTACT_STEP = 9;
 
 export function NewEventWizard({
   venueId,
@@ -270,7 +274,11 @@ export function NewEventWizard({
     });
   }
 
+  // What the contact step last copied from the organizers: a field edited by hand is kept.
+  const copiedContact = useRef<ReturnType<typeof contactFromOrganizers> | null>(null);
+
   function resetWizard() {
+    copiedContact.current = null;
     setWizard(initialWizardState(presetRoomIds));
     setStep(0);
     setMaxStepReached(0);
@@ -288,6 +296,11 @@ export function NewEventWizard({
           return;
         }
       }
+    }
+    if (target === CONTACT_STEP) {
+      const contact = contactFromOrganizers(wizard, copiedContact.current);
+      copiedContact.current = contact;
+      update({ contactEmail: contact.email, contactEmail2: contact.email2, contactPhone: contact.phone });
     }
     setStep(target);
     setMaxStepReached((m) => Math.max(m, target));
@@ -349,8 +362,6 @@ export function NewEventWizard({
       setError(contacts.error);
       return;
     }
-    // A date that has already passed is worth one question before saving.
-    if (wizard.date < todayIn(VENUE_TIME_ZONE) && !window.confirm(`Датумот ${formatMkDate(wizard.date)} е во минатото. Да се креира настанот сепак?`)) return;
     setIsSubmitting(true);
     try {
       // A hall already taken at these hours: no "create anyway" (decision
@@ -472,6 +483,9 @@ export function NewEventWizard({
               rooms={rooms}
               bookedDatesByRoom={bookedDatesByRoom}
               eventCountsByDate={eventCountsByDate}
+              allowPast={wizard.allowPast}
+              // Turned off again, a past day already picked is dropped.
+              onAllowPastChange={(allowPast) => update({ allowPast, ...(!allowPast && wizard.date && wizard.date < todayIn() ? { date: "" } : {}) })}
               onDateChange={(date) => update({ date })}
               onStartChange={(startTime) => update({ startTime })}
               onEndChange={(endTime) => update({ endTime })}

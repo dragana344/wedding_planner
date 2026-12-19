@@ -213,7 +213,7 @@ export function WizardRoomLayoutEditor({
     })),
     ...elements.map((el) => {
       const tableType = el.table_type_id ? tableTypes.find((tt) => tt.id === el.table_type_id) : null;
-      const shape: "rect" | "circle" = el.element_type === "table" ? (tableType?.shape === "rectangular" ? "rect" : "circle") : "rect";
+      const shape: "rect" | "circle" = el.element_type === "table" ? (tableType?.shape === "rectangular" ? "rect" : "circle") : el.shape === "round" ? "circle" : "rect";
       const tableNumber = tableNumbers.get(el.localId);
       const role = el.table_role ?? "guest";
       const label =

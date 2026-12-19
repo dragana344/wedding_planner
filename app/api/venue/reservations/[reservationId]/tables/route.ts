@@ -7,6 +7,7 @@ import {
   updateReservationTables,
   ReservationNotFoundError,
 } from "@/lib/venue/reservations";
+import { assertEventNotEnded, PastEventError } from "@/lib/venue/events";
 import { listRoomLayoutElements, numberTables } from "@/lib/venue/floorplan";
 import { reservationCaller, staffNameMissing } from "@/lib/venue/reservation-caller";
 import { recordAudit } from "@/lib/audit";
@@ -34,6 +35,8 @@ export const PUT = withPublic(
       if (!isActiveReservation(reservation)) {
         return NextResponse.json({ error: "Масите се менуваат само на активна резервација." }, { status: 400 });
       }
+      // Decision 4: once the mini event has ended its tables are history too.
+      if (reservation.event_id) await assertEventNotEnded(reservation.event_id, who.venueId, db);
       // The service role bypasses RLS: only this hall's tables.
       const numbers = numberTables(await listRoomLayoutElements(reservation.room_id, db));
       const tableIds = [...new Set(body.table_ids)];
@@ -57,6 +60,7 @@ export const PUT = withPublic(
       return NextResponse.json(updated);
     } catch (err) {
       if (err instanceof ReservationNotFoundError) return NextResponse.json({ error: err.message }, { status: 404 });
+      if (err instanceof PastEventError) return NextResponse.json({ error: err.message }, { status: 409 });
       return errorResponse(err, "Не успеа зачувувањето на масите. Обидете се повторно.", request);
     }
   },

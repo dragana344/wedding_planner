@@ -6,6 +6,15 @@ import type { EventDetail } from "@/lib/venue/events";
 vi.mock("next/link", () => ({ default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => <a href={href} {...rest}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }) }));
 
+const canvas = vi.hoisted(() => ({ elements: [] as { id: string; color: string }[] }));
+vi.mock("@/components/venue/dashboard/FloorPlanCanvas", async (original) => ({
+  ...(await original<object>()),
+  FloorPlanCanvas: ({ elements }: { elements: { id: string; color: string }[] }) => {
+    canvas.elements = elements;
+    return null;
+  },
+}));
+
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
@@ -95,5 +104,31 @@ describe("dashboard day plan: past midnight", () => {
     expect(screen.getByText("до 02:30")).toBeInTheDocument();
     expect(screen.getByText(/Голема сала · продолжува од вчера/)).toBeInTheDocument();
     expect(screen.queryByText("Нема настани денес")).not.toBeInTheDocument();
+  });
+});
+
+describe("dashboard hall plan (T1.3)", () => {
+  const table = { id: "t1", room_id: "r1", element_type: "table", table_type_id: null, x_cm: 0, y_cm: 0, width_cm: 150, length_cm: 150, rotation_deg: 0, label: null, created_at: "2026-01-01T00:00:00Z" };
+  const draw = (event: EventDetail) => {
+    const layout = { fixedElements: [], layoutElements: [table], tableTypes: [] };
+    render(
+      <DashboardClient
+        today="2027-06-01" rooms={rooms as never} roomLayouts={{ r1: layout, r2: layout } as never} menuTemplates={[]}
+        todayEvents={[event]} todayReservations={[]} upcomingEvents={[]} weekCounts={[]}
+        monthEventDays={{}} monthLabel="Јуни" nextMonthEventDays={{}} nextMonthLabel="Јули"
+        stats={{ todayCount: 1, todayGuests: 0, peakGuests: 0, inPreparation: 0, completedToday: 0, upcomingCount: 0, totalCapacity: 480 }}
+      />,
+    );
+    return canvas.elements.find((e) => e.id === "t1")!.color;
+  };
+
+  it("a wedding takes every table of its hall; a mini event or a cancelled wedding doesn't", () => {
+    const wedding = { ...ev("w", "Свадба", ["r1"]), seating_mode: "full" } as EventDetail;
+    const taken = draw(wedding);
+    const mini = draw({ ...wedding, seating_mode: "mini" } as EventDetail);
+    const cancelled = draw({ ...wedding, status: "cancelled" } as EventDetail);
+    expect(taken).toBe("#DC2626");
+    expect(mini).toBe("#16A34A");
+    expect(cancelled).toBe("#16A34A");
   });
 });

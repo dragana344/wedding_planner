@@ -69,6 +69,35 @@ export async function assertEventNotEnded(
   if (hasEventEnded(data as EventTimes, now)) throw new PastEventError();
 }
 
+/** How long after creating it a wrongly dated (already past) event can still be moved. */
+const WRONG_DATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * T1.3: an event typed with a date that has already passed counts as ended
+ * from its first minute, so the mistake could never be corrected. Its edit
+ * stays open while the event is under a day old and nothing has happened on
+ * it yet: no guest answer, nobody seated, no money taken.
+ */
+async function wrongDateFixable(eventId: string, venueId: string, client: SupabaseClient, now: Date): Promise<boolean> {
+  const { data, error } = await client
+    .from("events")
+    .select("created_at, deposit_paid, amount_paid")
+    .eq("id", eventId)
+    .eq("venue_id", venueId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  if (now.getTime() - new Date(data.created_at).getTime() >= WRONG_DATE_WINDOW_MS) return false;
+  if (Number(data.deposit_paid ?? 0) > 0 || Number(data.amount_paid ?? 0) > 0) return false;
+  const counts = await Promise.all([
+    client.from("event_rsvp_answers").select("event_id", { count: "exact", head: true }).eq("event_id", eventId),
+    client.from("event_guests").select("id", { count: "exact", head: true }).eq("event_id", eventId).in("rsvp_status", ["confirmed", "declined", "later"]),
+    client.from("event_seat_assignments").select("event_id", { count: "exact", head: true }).eq("event_id", eventId),
+  ]);
+  for (const c of counts) if (c.error) throw c.error;
+  return counts.every((c) => (c.count ?? 0) === 0);
+}
+
 /** Decision 4: the status alone — open before and after the event (the
  * full edit closes once it has ended). Reopening a cancelled or completed
  * event is checked for space by the database (0186). */
@@ -90,7 +119,13 @@ export async function updateEvent(
   client: SupabaseClient = resolveSupabaseClient()
 ): Promise<{ rsvpDeadlineReset: boolean }> {
   const supabase = client;
-  await assertEventNotEnded(eventId, venueId, supabase);
+  try {
+    await assertEventNotEnded(eventId, venueId, supabase);
+  } catch (err) {
+    // Only a save that moves the event out of the past may correct the date.
+    const movesForward = !hasEventEnded(input);
+    if (!(err instanceof PastEventError && movesForward && (await wrongDateFixable(eventId, venueId, supabase, new Date())))) throw err;
+  }
   if (input.room_ids.length > 0) {
     const { data: rooms, error: roomsCheckError } = await supabase
       .from("rooms")

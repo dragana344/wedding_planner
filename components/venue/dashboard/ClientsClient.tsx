@@ -13,7 +13,7 @@ import type { EventDetail, EventType } from "@/lib/venue/events";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
-import { todayIn } from "@/lib/date";
+import { formatDen } from "@/lib/money";
 import { deleteEventViaApi } from "@/lib/venue/events-client";
 import { errorMessage } from "@/lib/venue/user-error";
 import { hasEventEnded } from "@/lib/venue/event-end";
@@ -37,18 +37,11 @@ function weekdayName(iso: string) {
   return MK_DAYS[new Date(`${iso}T00:00:00`).getDay()];
 }
 
-// Intl's mk-MK thousands-separator formatting differs between Node (SSR) and
-// the browser (client render), which trips a hydration mismatch — so this
-// formats manually instead of via toLocaleString.
-function formatMoney(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
+/** "Платено / вкупно": everything paid so far (0187), or just the deposit while nothing more was recorded. */
 function formatFinance(event: EventDetail): string {
-  if (event.total_price === null && event.deposit_paid === null) return "—";
-  const deposit = event.deposit_paid !== null ? formatMoney(event.deposit_paid) : "0";
-  const total = event.total_price !== null ? formatMoney(event.total_price) : "?";
-  return `${deposit} / ${total} МКД`;
+  const paid = event.amount_paid ?? event.deposit_paid;
+  if (event.total_price === null && paid === null) return "—";
+  return `${formatDen(paid ?? 0)} / ${event.total_price !== null ? formatDen(event.total_price) : "?"}`;
 }
 
 /** "Ана & Филип" → "АФ"; falls back to the first two letters of a single name. */
@@ -88,8 +81,6 @@ export function ClientsClient() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
-
-  const today = useMemo(() => todayIn(), []);
 
   useEffect(() => {
     if (!managerToken) {
@@ -134,15 +125,16 @@ export function ClientsClient() {
     );
   }, [events, tab, query]);
 
-  // Finished = its day has passed, or it was marked completed (same rule as
-  // Настани's "Завршени"). Active ones nearest first; finished newest first.
+  // Finished = it has ended (its end time, so last night's party that runs to
+  // 02:00 is still on at 01:00), or it was marked completed. Active ones
+  // nearest first; finished newest first.
   const [activeVisible, finishedVisible] = useMemo(() => {
-    const isFinished = (e: EventDetail) => e.event_date < today || e.status === "completed";
+    const isFinished = (e: EventDetail) => hasEventEnded(e) || e.status === "completed";
     return [
       visible.filter((e) => !isFinished(e)).sort((a, b) => a.event_date.localeCompare(b.event_date)),
       visible.filter(isFinished).sort((a, b) => b.event_date.localeCompare(a.event_date)),
     ];
-  }, [visible, today]);
+  }, [visible]);
   // Each list shows 10 rows at a time; a new filter or search starts over.
   const pageKey = `${tab}|${query}`;
   const activePage = usePaged(activeVisible, pageKey);
@@ -164,7 +156,7 @@ export function ClientsClient() {
 
   const openEvent = events.find((e) => e.id === openEventId) ?? null;
   // Decision 4: closed for planning once the event has ended (its end time).
-  const isOpenEventPast = openEvent ? today >= openEvent.event_date && hasEventEnded(openEvent) : false;
+  const isOpenEventPast = openEvent ? hasEventEnded(openEvent) : false;
 
   if (!managerName) {
     return (

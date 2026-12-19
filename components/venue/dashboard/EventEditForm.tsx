@@ -11,6 +11,7 @@ import { KitchenTablesSection } from "./KitchenTablesSection";
 import { ChangeBox } from "./ChangeBox";
 import { EventSeatingOverlay } from "./EventSeatingOverlay";
 import { MiniEventTablesTab } from "./MiniEventTablesTab";
+import { WrongDateFix, mayFixDate } from "./WrongDateFix";
 import { MiniRoomTablesPicker } from "./MiniRoomTablesPicker";
 import { EventContactSection } from "./EventContactSection";
 import { EventFinanceSection } from "./EventFinanceSection";
@@ -455,6 +456,10 @@ export function EventEditForm({
         </form>
       ) : null}
 
+      {readOnly && canEdit && managerToken && privateLoaded && mayFixDate(event) ? (
+        <WrongDateFix event={event} managerToken={managerToken} onChanged={onChanged} onClose={onClose} />
+      ) : null}
+
       <form id="event-edit-form" onSubmit={handleSave} className="ev-form">
         {!event.end_time && !readOnly ? (
           <p role="status" className="ev-warn" data-testid="end-time-missing" style={{ margin: "0 0 10px" }}>
@@ -700,7 +705,7 @@ export function EventEditForm({
 
       {showMiniTables ? (
         <Modal title="Маси" onClose={() => setShowMiniTables(false)}>
-          <MiniEventTablesTab eventId={event.id} />
+          <MiniEventTablesTab eventId={event.id} ended={readOnly} />
         </Modal>
       ) : null}
 

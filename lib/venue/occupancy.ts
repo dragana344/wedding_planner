@@ -95,10 +95,24 @@ function toSpan(startTime: string, endTime: string | null): { s: number; e: numb
  * hour-by-hour occupancy slider. A table counts once per hour no matter how
  * many reservations touch it (overlapping bookings on the same table are a
  * data anomaly elsewhere, not something to double-count here).
+ *
+ * `reservations` are the measured day's own bookings: one that runs past
+ * midnight fills the day only up to 24:00 (its tail is the next day's).
+ * `previousDay` are the bookings of the day before, for their tail.
  */
-export function computeHourlyTableOccupancy(reservations: Reservation[], totalTables: number): HourOccupancy[] {
-  const active = reservations.filter((r) => !INACTIVE_STATUSES.has(r.status));
-  const spans = active.map((r) => ({ ...toSpan(r.start_time, r.end_time), table_ids: r.table_ids }));
+export function computeHourlyTableOccupancy(
+  reservations: Reservation[],
+  totalTables: number,
+  previousDay: Reservation[] = [],
+): HourOccupancy[] {
+  const spansOf = (list: Reservation[], shift: number) =>
+    list
+      .filter((r) => !INACTIVE_STATUSES.has(r.status))
+      .map((r) => {
+        const { s, e } = toSpan(r.start_time, r.end_time);
+        return { s: s + shift, e: e + shift, table_ids: r.table_ids };
+      });
+  const spans = [...spansOf(reservations, 0), ...spansOf(previousDay, -24 * 60)];
 
   const hours: HourOccupancy[] = [];
   for (let hour = 0; hour < 24; hour++) {
@@ -106,11 +120,7 @@ export function computeHourlyTableOccupancy(reservations: Reservation[], totalTa
     const hourEnd = hourStart + 60;
     const occupied = new Set<string>();
     for (const span of spans) {
-      // Check the span itself and shifted ±24h so a booking anchored to the
-      // previous or next day's clock (e.g. 23:00-01:00) still covers the
-      // hours it actually spans today.
-      const covers = [-24 * 60, 0, 24 * 60].some((shift) => hourStart < span.e + shift && hourEnd > span.s + shift);
-      if (covers) {
+      if (hourStart < span.e && hourEnd > span.s) {
         for (const id of span.table_ids) occupied.add(id);
       }
     }

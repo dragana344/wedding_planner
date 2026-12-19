@@ -38,6 +38,7 @@ export function EventDatePicker({
   rooms,
   bookedDatesByRoom,
   eventCountsByDate = {},
+  minDate,
   onMonthChange,
 }: {
   value: string;
@@ -48,6 +49,8 @@ export function EventDatePicker({
   bookedDatesByRoom: Record<string, string[]>;
   /** date -> how many events the venue already has that day: one dot per event under the number. */
   eventCountsByDate?: Record<string, number>;
+  /** Days before this one can't be picked. */
+  minDate?: string;
   /** Fires on mount and whenever the visible month changes, so the parent can fetch that month's booked dates. */
   onMonthChange: (year: number, month: number) => void;
 }) {
@@ -101,6 +104,7 @@ export function EventDatePicker({
               className={["ev-cal-day", date === value ? "selected" : "", date === today ? "today" : ""].filter(Boolean).join(" ")}
               style={ringStyle(colors)}
               aria-pressed={date === value}
+              disabled={minDate !== undefined && date < minDate}
               title={titleParts.length > 0 ? titleParts.join(" · ") : undefined}
               onClick={() => onChange(date)}
             >
