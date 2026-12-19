@@ -135,6 +135,11 @@ describe("stated facts match the system", () => {
     }
   });
 
+  it("the policy and the DPA both say the kitchen gets allergies by seat, without names (T3.3)", () => {
+    for (const d of [privacy.mk, dpa.mk]) expect(fullText(d)).toContain("која алергија на кое место), без имиња");
+    for (const d of [privacy.en, dpa.en]) expect(fullText(d)).toContain("which allergy at which seat), without names");
+  });
+
   it("the guests' email and the emails sent to them are stated in the policy and the DPA (T3.3)", () => {
     for (const d of [privacy.mk, dpa.mk]) expect(fullText(d)).toMatch(/е-пошта \(по избор[;,] ја внесуваат младенците/);
     for (const d of [privacy.en, dpa.en]) expect(fullText(d)).toMatch(/email \(optional[;,] entered by the couple/);

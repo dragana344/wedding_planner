@@ -417,8 +417,8 @@ const privacyDocument: BiDocument = {
               `If you answer through the shared link, your browser remembers your answer for ${R.rsvpRememberDays} days (a signed code in the browser's local storage, not a cookie), so a later visit changes the same answer. "Not you?" deletes the code.`,
             ),
             bi(
-              "Вашите податоци ги гледаат младенците или организаторот. Локалот не го гледа вашето име ни податоци (за кујната добива само броеви и распоред по маса без имиња) и не може да ги извезе, но може да ги избрише. Другите гости не ги гледаат.",
-              "Your data is seen by the couple or organizer. The venue does not see your name or details (for the kitchen it receives only numbers and a distribution by table without names) and cannot export them, but it can erase them. Other guests do not see it.",
+              "Вашите податоци ги гледаат младенците или организаторот. Локалот не го гледа вашето име ни податоци (за кујната добива само броеви и распоред по маса и седиште, со менито и алергијата, без имиња) и не може да ги извезе, но може да ги избрише. Другите гости не ги гледаат.",
+              "Your data is seen by the couple or organizer. The venue does not see your name or details (for the kitchen it receives only numbers and a distribution by table and seat, with the menu and the allergy, without names) and cannot export them, but it can erase them. Other guests do not see it.",
             ),
             bi(
               `Податоците, вклучително честитките и фотографиите што сте ги испратиле, се бришат автоматски ${R.guestDataMonthsAfterEvent} месеци по настанот, или ${R.cancelledEventAccessDays} дена по откажување на настанот (види „Колку долго ги чуваме податоците“).`,
