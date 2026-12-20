@@ -213,6 +213,22 @@
   font-weight: 400;
   color: #6b6450;
 }
+/* A phone: the table's number above its menus, and a long menu name wraps instead of pushing the window wider. */
+@media screen and (max-width: 560px) {
+  .kitchen-table-block {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kitchen-table-block h3 {
+    grid-row: auto;
+  }
+  .kitchen-table-block > * {
+    grid-column: 1;
+  }
+}
+.kitchen-table th,
+.kitchen-table td {
+  overflow-wrap: anywhere;
+}
 .kitchen-table-summary {
   margin: 0;
   font-weight: 600;
