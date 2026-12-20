@@ -1,7 +1,7 @@
 // @vitest-environment node
 //
 // Controller ruling (task 4.1 review): proxy.ts is a hot path and must
-// never *await* the maintenance flag's own database call — it only reads
+// never *await* the maintenance flag's own database call - it only reads
 // the synchronous in-memory cache and starts a background refresh it never
 // waits on. This file proves that contract by mocking the refresh function
 // to hang forever and asserting proxy() still resolves promptly.
@@ -13,7 +13,7 @@ let refreshCalls = 0;
 vi.mock("@/lib/platform-settings", () => ({
   peekMaintenanceMode: () => false,
   // Stale/cold on every check, so proxy() always tries to kick off a
-  // refresh — this is the scenario that must never block the response.
+  // refresh - this is the scenario that must never block the response.
   isMaintenanceModeStale: () => true,
   refreshMaintenanceMode: () => {
     refreshCalls++;

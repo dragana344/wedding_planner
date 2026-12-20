@@ -117,7 +117,7 @@ export function VenueBillingPanel({
                   <td data-label="Период">
                     {fmt(p.periodFrom)} – {fmt(p.periodTo)}
                   </td>
-                  <td data-label="Белешка">{p.note ?? "—"}</td>
+                  <td data-label="Белешка">{p.note ?? "-"}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button type="button" className="btn btn-ghost" onClick={() => setEditing(p.id)}>

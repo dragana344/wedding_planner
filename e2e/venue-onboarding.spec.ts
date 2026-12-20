@@ -25,9 +25,9 @@ test("first login: own password, then the Terms, then the tour", async ({ page }
   // T1.1: accepting the Terms signs the owner in, and a reload keeps it.
   await expect(page.getByText(`Менаџер: ${account.ownerName}`)).toBeVisible();
   await page.goto("/venue/tables");
-  await expect(page.getByRole("button", { name: "ДОДАДИ ПРОСТОРИЈА" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Додади просторија" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "ДОДАДИ ПРОСТОРИЈА" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Додади просторија" })).toBeVisible();
   const { data } = await adminClient().from("venues").select("terms_version, terms_accepted_at").eq("name", account.venueName).single();
   expect(data!.terms_version).toBe(LEGAL_VERSION);
   expect(data!.terms_accepted_at).not.toBeNull();

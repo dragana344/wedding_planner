@@ -8,7 +8,7 @@ import { adminClient, createVenueAndSignIn, elevateAsOwner, futureDate, uniqueId
 // a guest's name — in the event window, on the kitchen sheet and its sketch, in
 // the PDF, on the seating plan and in the data export.
 
-const EMPTY = "Распоредот на маси сè уште не е направен — нема што да се прикаже";
+const EMPTY = "Распоредот на маси сè уште не е направен - нема што да се прикаже";
 
 async function must<T>(query: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<NonNullable<T>> {
   const { data, error } = await query;
@@ -153,26 +153,26 @@ async function seatRows(section: Locator, table: string): Promise<string[]> {
 async function expectTables(section: Locator, { menuA, menuB }: Seeded) {
   await expect(section.getByText("Зафатени места: 7")).toBeVisible();
   await expect(section.getByText("Распоредот не е завршен: седнати се 7 од 9 лица.")).toBeVisible();
-  await expect(section.getByText(`${menuA} — столчиња 3, испратено 4`)).toBeVisible();
+  await expect(section.getByText(`${menuA} - столчиња 3, испратено 4`)).toBeVisible();
 
   expect(await seatRows(section, "Маса 1")).toEqual([`1|${menuA}`, `2|${menuA}`, `3|${menuB}`]);
   expect(await seatRows(section, "Маса 2")).toEqual(["2|Мешано (група 1)", "3|Мешано (група 1)"]);
   await expect(section.getByRole("region", { name: "Маса 3" })).toHaveCount(0);
 
   const first = section.getByRole("region", { name: "Маса 1", exact: true });
-  await expect(first.getByRole("heading", { name: "Маса 1 · 3 места" })).toBeVisible();
+  await expect(first.getByRole("heading", { name: "Маса 1 3 места" })).toBeVisible();
   await expect(first.getByText(`2× ${menuA} · 1× ${menuB}`, { exact: true })).toBeVisible();
   await expect(first.getByText("Алергии: ореви ×1")).toBeVisible();
 
   const second = section.getByRole("region", { name: "Маса 2", exact: true });
-  await expect(second.getByRole("heading", { name: "Маса 2 · 4 места" })).toBeVisible();
+  await expect(second.getByRole("heading", { name: "Маса 2 4 места" })).toBeVisible();
   await expect(second.getByText("2 места без избрано мени", { exact: true })).toBeVisible();
   await expect(second.getByText(`Мешана група 1: група од 2: 1× ${menuA} + 1× ${menuB} (на оваа маса: 2)`)).toBeVisible();
 
   // One list of allergies, each once, with the tables it goes to.
   await expect(section.getByText("Бројката е колку покани ја пријавиле алергијата, не колку оброци.")).toHaveCount(1);
-  await expect(section.getByRole("listitem").filter({ hasText: "без глутен — 1 пријава" })).toHaveText("без глутен — 1 пријавабез распоредено место: 1");
-  await expect(section.getByRole("listitem").filter({ hasText: "ореви — 1 пријава" })).toHaveText("ореви — 1 пријаваМаса 1: 1");
+  await expect(section.getByRole("listitem").filter({ hasText: "без глутен - 1 пријава" })).toHaveText("без глутен - 1 пријавабез распоредено место: 1");
+  await expect(section.getByRole("listitem").filter({ hasText: "ореви - 1 пријава" })).toHaveText("ореви - 1 пријаваМаса 1: 1");
   await expect(section.getByText("1 маса без заседнати гости не е прикажана.")).toBeVisible();
 }
 
@@ -202,14 +202,14 @@ test("the restaurant sees table, seat and menu — and no guest name anywhere", 
   const seatList = page.waitForResponse((r) => r.url().includes("/rpc/event_seat_list") && r.ok());
   await page.getByRole("button", { name: "Отвори седење" }).click();
   const overlay = page.locator(".seating-overlay-panel");
-  await expect(overlay.getByRole("heading", { name: `Кристална сала — ${coupleNames}` })).toBeVisible();
+  await expect(overlay.getByRole("heading", { name: `Кристална сала - ${coupleNames}` })).toBeVisible();
   // What the database itself sends for the taken seats, before the app touches it.
   const seats = await (await seatList).text();
   expect(seats).toContain("Зафатено");
   expectNoNames(seats, guestNames, "the seat list");
   await expect(overlay.getByText("Се вчитува распоредот...")).toHaveCount(0);
   expectNoNames(await overlay.innerHTML(), guestNames, "the seating plan");
-  await overlay.getByRole("button", { name: "Затвори", exact: true }).click();
+  await overlay.locator(".modal-close").click();
 
   // The kitchen sheet, with the sketch of the hall.
   const sheetLink = section.getByRole("link", { name: "Печати лист за кујна" });
@@ -284,8 +284,8 @@ test("no seating yet: the section, the sheet and the PDF say so", async ({ page 
   const section = await openEvent(page, coupleNames);
   await expect(section.getByText(EMPTY)).toBeVisible();
   // The allergies of confirmed guests stay visible even with nobody seated.
-  await expect(section.getByText("без глутен — 1 пријава")).toBeVisible();
-  await expect(section.getByText("ореви — 1 пријава")).toBeVisible();
+  await expect(section.getByText("без глутен - 1 пријава")).toBeVisible();
+  await expect(section.getByText("ореви - 1 пријава")).toBeVisible();
   await expect(section.locator("tbody tr")).toHaveCount(0);
   await expect(section.getByText("Распоредот не е завршен")).toHaveCount(0);
 

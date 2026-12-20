@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 // A stand-in for the real nav links OnboardingTour looks for via
-// document.querySelector — present so the component has something to
+// document.querySelector - present so the component has something to
 // measure, matching how it will actually find PanelShell's real nav links.
 function renderWithTargets() {
   return render(
@@ -93,7 +93,7 @@ describe("OnboardingTour", () => {
 
   describe("what it points at", () => {
     const rectOf = (top: number, left: number) => ({ top, left, bottom: top + 40, right: left + 60, width: 60, height: 40, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
-    function renderPhone(inBar: string) {
+    function renderPhone(menuButton: boolean) {
       return render(
         <div>
           {["/venue/tables", "/venue/menus", "/venue/events"].map((href) => (
@@ -101,11 +101,7 @@ describe("OnboardingTour", () => {
               {href}
             </button>
           ))}
-          <nav className="tabbar">
-            <a href={inBar} ref={(el) => { if (el) el.getBoundingClientRect = () => rectOf(window.innerHeight - 50, 200); }}>
-              Настани
-            </a>
-          </nav>
+          {menuButton ? <button className="top-menu" ref={(el) => { if (el) el.getBoundingClientRect = () => rectOf(4, 20); }}>Мени</button> : null}
           <OnboardingTour />
         </div>,
       );
@@ -113,19 +109,19 @@ describe("OnboardingTour", () => {
 
     it("on a phone a link that is only in the closed menu is not pointed at: the card stands in the middle", () => {
       mockSearchParams = new URLSearchParams("tour=1");
-      const { container } = renderPhone("/venue/events");
+      const { container } = renderPhone(false);
       expect(container.querySelector(".tour-spotlight")).toBeNull();
       expect(container.querySelector(".tour-layer")).toHaveClass("is-center");
       expect(screen.getByRole("button", { name: /прескокни/i })).toBeInTheDocument();
     });
 
-    it("on a phone the bottom bar's link is lit, with the card above it", () => {
+    it("on a phone the menu button is lit, with the card under it", () => {
       mockSearchParams = new URLSearchParams("tour=1");
-      const { container } = renderPhone("/venue/events");
+      const { container } = renderPhone(true);
       fireEvent.click(screen.getByRole("button", { name: /следно/i }));
       fireEvent.click(screen.getByRole("button", { name: /следно/i }));
-      expect(container.querySelector<HTMLElement>(".tour-spotlight")!.style.left).toBe("200px");
-      expect(container.querySelector<HTMLElement>(".tour-bubble")!.style.bottom).toBe("62px");
+      expect(container.querySelector<HTMLElement>(".tour-spotlight")!.style.left).toBe("20px");
+      expect(container.querySelector<HTMLElement>(".tour-bubble")!.style.top).toBe("56px");
     });
   });
 });

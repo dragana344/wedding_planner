@@ -33,7 +33,7 @@ export function ComingSoon({
           >
             <Icon name={icon} size="lg" />
           </div>
-          <b style={{ fontSize: 18 }}>{title}</b>
+          <b style={{ fontSize: "var(--fs-xl)" }}>{title}</b>
           <p style={{ maxWidth: 460, margin: "8px auto 0", lineHeight: 1.6 }}>{note}</p>
           <span
             className="pill p-warn"

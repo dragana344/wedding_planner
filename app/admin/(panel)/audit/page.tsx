@@ -44,7 +44,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           searchParams: an invalid/dropped value (a bad UUID, an unknown
           actor, a nonsense date) never gets echoed back into the form. */}
       <FilterBar activeCount={[filters.venueId, filters.eventId, filters.action, filters.actorType, filters.from, filters.to].filter(Boolean).length}>
-        <form className="bar" aria-label="Филтер на дневникот">
+        <form className="bar au-bar" aria-label="Филтер на дневникот">
           <input className="fld" name="action" defaultValue={filters.action} placeholder="Акција" aria-label="Акција" />
           <select className="fld" name="actor" defaultValue={filters.actorType ?? ""} aria-label="Актер">
             <option value="">Сите актери</option>
@@ -64,7 +64,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <span>До</span>
             <input type="date" className="fld" name="to" defaultValue={filters.to} aria-label="До датум" />
           </label>
-          <button className="btn btn-gold" type="submit">
+          <button className="btn btn-ghost" type="submit">
             Филтрирај
           </button>
         </form>
@@ -83,7 +83,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 <th>Локал</th>
                 <th>Настан</th>
                 <th>Детали</th>
-                <th>Барање</th>
               </tr>
             </thead>
             <tbody>
@@ -91,14 +90,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 <tr key={r.id}>
                   <td data-label="Време">{formatSkopjeDateTime(r.occurredAt)}</td>
                   <td data-label="Актер">{ACTOR_LABELS[r.actorType as (typeof ACTOR_TYPES)[number]] ?? r.actorType}</td>
-                  <td data-label="Акција" className="tc-main">{r.action}</td>
-                  <td data-label="Локал">{r.venueId ? <Link href={`/admin/venues/${r.venueId}`}>локал</Link> : "—"}</td>
-                  <td data-label="Настан">{r.eventId ? <Link href={`/admin/events/${r.eventId}`}>настан</Link> : "—"}</td>
+                  <td data-label="Акција" className="tc-main" title={r.requestId ? `Барање ${r.requestId}` : undefined}>{r.action}</td>
+                  <td data-label="Локал">{r.venueId ? <Link href={`/admin/venues/${r.venueId}`}>локал</Link> : "-"}</td>
+                  <td data-label="Настан">{r.eventId ? <Link href={`/admin/events/${r.eventId}`}>настан</Link> : "-"}</td>
                   <td data-label="Детали">
-                    <code>{JSON.stringify(r.details)}</code>
-                  </td>
-                  <td data-label="Барање">
-                    <code>{r.requestId ?? "—"}</code>
+                    {Object.keys(r.details ?? {}).length > 0 ? <code>{JSON.stringify(r.details)}</code> : "-"}
                   </td>
                 </tr>
               ))}

@@ -31,7 +31,7 @@ const ANSWERS: { value: RsvpAnswer; label: string }[] = [
 const THANKS: Record<RsvpAnswer, string> = {
   confirmed: "Ви благодариме! Го забележавме вашето доаѓање.",
   declined: "Ви благодариме што нè известивте.",
-  later: "Во ред — можете да одговорите подоцна преку истиот линк.",
+  later: "Во ред - можете да одговорите подоцна преку истиот линк.",
 };
 
 const THANKS_WAITING = "Ви благодариме! Пријавивте повеќе лица отколку што се поканети, па бројот чека потврда од домаќините.";
@@ -389,7 +389,7 @@ export function RsvpForm({
     deadline && phase === "open" ? <p className="mt-2 text-center text-sm text-neutral-600">Ве молиме одговорете до {formatDeadline(deadline)}</p> : null;
   const postponedBanner = postponedTo ? (
     <p role="status" className="mt-4 rounded-lg border px-3 py-2 text-center text-sm font-medium" style={{ borderColor: accentColor, color: accentColor }}>
-      Датумот е променет на {formatDeadline(postponedTo)} — потврдете дали доаѓате
+      Датумот е променет на {formatDeadline(postponedTo)} - потврдете дали доаѓате
     </p>
   ) : null;
 
@@ -457,7 +457,7 @@ export function RsvpForm({
                 className="mt-4 block min-h-11 w-full rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                 style={{ background: accentColor }}
               >
-                {isSubmitting ? "Се испраќа…" : "Потврдувам — доаѓам"}
+                {isSubmitting ? "Се испраќа…" : "Потврдувам - доаѓам"}
               </button>
             ) : null}
             {error ? (
@@ -569,7 +569,7 @@ export function RsvpForm({
           </div>
           <div>
             <label htmlFor="rsvp-phone" className={labelClass}>
-              Телефон (по желба — за полесно да ве најдат младенците)
+              Телефон (по желба - за полесно да ве најдат младенците)
             </label>
             <input
               id="rsvp-phone"

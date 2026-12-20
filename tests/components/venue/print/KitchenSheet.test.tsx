@@ -57,8 +57,8 @@ const base: KitchenSheetData = {
 describe("KitchenSheet", () => {
   it("prints the headcount, menus with the estimate marked, no-meal, the tables with their seats and the changes", () => {
     render(<KitchenSheet data={base} />);
-    expect(screen.getByRole("heading", { name: "Лист за кујна — Ана и Марко" })).toBeInTheDocument();
-    expect(screen.getByText("01.06.2030 · 19:00 · Голема сала")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Ана и Марко" })).toBeInTheDocument();
+    for (const fact of ["01.06.2030", "19:00", "Голема сала"]) expect(screen.getAllByText(fact).length).toBeGreaterThan(0);
     expect(screen.getByText(/Вкупно лица:/)).toHaveTextContent("Вкупно лица: 180 (од кои проценка: 24)");
     expect(screen.getByText("174 (од кои проценка: 24)")).toBeInTheDocument();
     const noMealRow = screen.getAllByText("Деца без оброк").map((n) => n.closest("tr")).find((r) => r && within(r).queryByText("6"))!;
@@ -81,7 +81,7 @@ describe("KitchenSheet", () => {
   it("shows the empty-seating message and the mismatch notice, never hiding the data", () => {
     const empty = { ...base.tables, isEmpty: true, tables: [] };
     const { unmount } = render(<KitchenSheet data={{ ...base, tables: empty }} />);
-    expect(screen.getByText("Распоредот на маси сè уште не е направен — нема што да се прикаже")).toBeInTheDocument();
+    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже")).toBeInTheDocument();
     unmount();
     render(
       <KitchenSheet
@@ -90,7 +90,7 @@ describe("KitchenSheet", () => {
     );
     const notes = screen.getAllByRole("status").map((n) => n.textContent);
     expect(notes.some((t) => t?.includes("Распоредот не е потврден"))).toBe(false);
-    expect(notes.some((t) => t?.includes("Месо — столчиња 2, испратено 5") && t.includes("без проценката (24 лица)"))).toBe(true);
+    expect(notes.some((t) => t?.includes("Месо - столчиња 2, испратено 5") && t.includes("без проценката (24 лица)"))).toBe(true);
     expect(screen.getByRole("region", { name: "Маса 3" })).toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe("KitchenSheet", () => {
     u2();
     render(<KitchenSheet data={{ ...base, tables: { ...base.tables, isEmpty: true, tables: [], seatingNotice: null } }} />);
     expect(screen.queryByText(/Распоредот не е завршен/)).not.toBeInTheDocument();
-    expect(screen.getByText("Распоредот на маси сè уште не е направен — нема што да се прикаже")).toBeInTheDocument();
+    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже")).toBeInTheDocument();
   });
 
   it("says there are no allergies only when nothing is reported; unseated guests' allergies stay visible", () => {
@@ -117,7 +117,7 @@ describe("KitchenSheet", () => {
     render(<KitchenSheet data={unseated} />);
     expect(screen.queryByText("Нема пријавени алергии.")).toBeNull();
     // Once on the sheet, not again under the tables.
-    expect(screen.getAllByText("млеко — 1 пријава")).toHaveLength(1);
+    expect(screen.getAllByText("млеко - 1 пријава")).toHaveLength(1);
     expect(screen.getAllByText("без распоредено место: 1")).toHaveLength(1);
   });
 

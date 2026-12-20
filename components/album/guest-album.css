@@ -28,22 +28,18 @@
 .ga-kicker {
   margin: 0;
   color: var(--ga-gold-dark);
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
 }
 .ga-title {
   margin: 6px 0 4px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(30px, 8vw, 44px);
+  font-weight: 700;
+  font-size: var(--fs-4xl);
   line-height: 1.1;
 }
 .ga-date {
   margin: 0;
   color: var(--ga-muted);
-  font-size: 15px;
+  font-size: var(--fs-md);
 }
 .ga-stack {
   display: grid;
@@ -59,20 +55,19 @@
 }
 .ga-h2 {
   margin: 0 0 6px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 22px;
+  font-size: var(--fs-2xl);
   font-weight: 600;
   color: var(--ga-gold-dark);
 }
 .ga-note {
   margin: 0 0 14px;
   color: var(--ga-muted);
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 .ga-label {
   display: block;
   margin: 12px 0 6px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 .ga-page .ga-input {
@@ -85,7 +80,7 @@
   background: #fff;
   color: var(--ga-ink);
   font: inherit;
-  font-size: 16px; /* no iOS zoom on focus */
+  font-size: var(--fs-lg); /* no iOS zoom on focus */
 }
 .ga-page .ga-input:focus-visible,
 .ga-page .ga-button:focus-visible,
@@ -109,7 +104,7 @@
 .ga-count {
   margin: 4px 0 0;
   text-align: right;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--ga-muted);
 }
 .ga-check {
@@ -117,7 +112,7 @@
   gap: 10px;
   align-items: flex-start;
   margin: 16px 0;
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.4;
 }
 .ga-check input {
@@ -139,7 +134,7 @@
   background: var(--ga-gold-dark);
   color: #fff;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   cursor: pointer;
 }
@@ -171,7 +166,7 @@
   border-radius: 10px;
   background: #fbe9e7;
   color: #8c1d18;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 .ga-success {
   margin: 0 0 12px;
@@ -179,11 +174,11 @@
   border-radius: 10px;
   background: #e8f3e6;
   color: #1f5d1a;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 .ga-footer {
   text-align: center;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   margin: 28px 0 0;
 }
 .ga-footer a {
@@ -205,7 +200,7 @@
   border-radius: 10px;
   background: #f8f1df;
   color: var(--ga-ink);
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 .ga-notice p {
   margin: 0 0 6px;
@@ -215,7 +210,7 @@
   border: 1px solid var(--ga-line);
   border-radius: 10px;
   background: #fff;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
 }
 .ga-list-title {
   margin: 0 0 6px;
@@ -291,7 +286,7 @@
   border-radius: 999px;
   background: rgba(43, 38, 32, 0.78);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .ga-page .ga-delete {
   min-height: 40px;
@@ -300,7 +295,7 @@
   background: #fff;
   color: var(--ga-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 .ga-page .ga-delete:focus-visible {
@@ -311,7 +306,7 @@
   margin: 0;
   text-align: center;
   color: var(--ga-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .ga-page .ga-button.ga-button-quiet:hover {
   background: transparent;

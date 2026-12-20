@@ -7,18 +7,19 @@
   gap: 14px 20px;
   margin: 0 0 18px;
   padding: 18px 20px;
-  background: var(--cs-card);
-  border: 1px solid var(--cs-gold);
-  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--cs-line);
+  border-left: 3px solid var(--cs-gold);
+  border-radius: 12px;
 }
 .vp .cs-page .pk-now h2 {
   margin: 0 0 4px;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   color: var(--cs-ink);
 }
 .vp .cs-page .pk-now p {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .vp .cs-page .pk-now-text {
@@ -30,50 +31,172 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.vp .cs-page .pk-grid {
+/* One row per package: name and price, what it adds, how to ask for it. The three columns line up. */
+.vp .cs-page .pk-offer {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+  gap: 14px 32px;
+  padding: 24px;
+  border-top: 1px solid var(--cs-line);
 }
-.vp .cs-page .pk-card.is-active {
-  border-color: var(--cs-gold);
-  box-shadow: 0 0 0 1px var(--cs-gold);
+.vp .cs-page .pk-offer:first-child {
+  border-top: 0;
 }
-.vp .cs-page .pk-card .panel-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.vp .cs-page .pk-offer.is-active {
+  background: var(--cs-gold-tint);
 }
-.vp .cs-page .pk-body {
-  padding: 8px 14px 14px;
-}
-.vp .cs-page .pk-desc {
-  margin: 0 0 8px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-.vp .cs-page .pk-count {
-  margin: 0 0 4px;
-  font-size: 13.5px;
+.vp .cs-page .pk-offer h2 {
+  margin: 0;
+  font-size: var(--fs-3xl);
   font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  color: var(--cs-ink);
 }
-.vp .cs-page .pk-list {
-  list-style: none;
+.vp .cs-page .pk-price {
+  margin: 6px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cs-gold-dark);
+}
+.vp .cs-page .pk-base {
+  margin: 0 0 10px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--cs-ink);
+}
+.vp .cs-page .pk-ticks {
+  display: grid;
+  gap: 9px 24px;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
-.vp .cs-page .pk-list li {
+.vp .cs-page .pk-ticks li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--cs-ink);
+}
+.vp .cs-page .pk-ticks .i,
+.vp .cs-page .pk-table .i {
+  color: var(--cs-gold-dark);
+}
+.vp .cs-page .pk-ticks .i {
+  margin-top: 3px;
+}
+.vp .cs-page .pk-offer > .btn {
+  justify-content: center;
+  min-height: 44px;
+}
+.vp .cs-page .pk-offer > .pill {
+  justify-self: start;
+}
+@media (min-width: 701px) {
+  .vp .cs-page .pk-ticks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 701px) {
+  .vp .cs-page .pk-offer {
+    grid-template-columns: 200px minmax(0, 1fr) 190px;
+    align-items: start;
+  }
+  .vp .cs-page .pk-offer > .pill {
+    justify-self: center;
+  }
+}
+/* The comparison: three parts, a tick where it is included, a number where it is limited. */
+.vp .cs-page .pk-compare {
+  margin-top: 18px;
+}
+.vp .cs-page .pk-compare > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--cs-line);
-  font-size: 13px;
+  min-height: 60px;
+  padding: 0 24px;
+  list-style: none;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--cs-ink);
+  cursor: pointer;
 }
-.vp .cs-page .pk-list li:last-child {
-  border-bottom: 0;
+.vp .cs-page .pk-compare > summary::-webkit-details-marker {
+  display: none;
+}
+.vp .cs-page .pk-compare[open] > summary {
+  border-bottom: 1px solid var(--cs-line);
+}
+.vp .cs-page .pk-compare[open] .pk-chev {
+  transform: rotate(180deg);
+}
+.vp .cs-page .pk-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+.vp .cs-page .pk-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-md);
+}
+.vp .cs-page .pk-table th,
+.vp .cs-page .pk-table td {
+  padding: 12px 10px;
+  border-top: 1px solid var(--cs-line);
+  text-align: center;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--cs-ink);
+}
+.vp .cs-page .pk-table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  width: 290px;
+  padding-left: 20px;
+  text-align: left;
+  background: var(--cs-card);
+}
+.vp .cs-page .pk-table thead th {
+  border-top: 0;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.vp .cs-page .pk-table .pk-group th {
+  padding-top: 20px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--cs-gold-dark);
+}
+.vp .cs-page .pk-table td .i {
+  display: inline-block;
+  vertical-align: middle;
+}
+.vp .cs-page .pk-table .is-active {
+  background: var(--cs-gold-tint);
+}
+.vp .cs-page .pk-table .is-off {
+  color: var(--cs-muted);
+}
+@media (max-width: 560px) {
+  .vp .cs-page .pk-table {
+    min-width: 560px;
+    font-size: var(--fs-md);
+  }
+  .vp .cs-page .pk-table tr > th:first-child {
+    width: 140px;
+    padding-left: 12px;
+  }
+  .vp .cs-page .pk-offer {
+    padding: 18px 16px;
+  }
 }
 @media (max-width: 560px) {
   .vp .cs-page .pk-contact,

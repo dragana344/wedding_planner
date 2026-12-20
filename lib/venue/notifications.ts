@@ -388,7 +388,7 @@ async function coupleNotifications(venueId: string, limit: number, range?: { fro
     const estimated = s.estimated_total ?? 0;
     const parts = [estimated > 0 ? `Вкупно ${s.total + estimated} (од кои проценка: ${estimated})` : `Вкупно ${s.total}`];
     if (s.source === "auto") {
-      parts.push("Испратено автоматски — непотполно");
+      parts.push("Испратено автоматски - непотполно");
       if (s.unanswered) parts.push(`${countOf(s.unanswered, "гостин", "гости")} без одговор`);
     }
     out.push({

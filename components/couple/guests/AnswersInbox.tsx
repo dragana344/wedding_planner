@@ -188,7 +188,7 @@ function PendingAnswer({
           </div>
         ) : null}
         {error ? (
-          <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "6px 0 0" }}>
+          <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "6px 0 0" }}>
             {error}
           </p>
         ) : null}
@@ -212,7 +212,7 @@ function AppliedAnswer({ answer, menus }: { answer: InboxAnswer; menus: { id: st
           {isNew ? <span className="change-mark">нов гостин од линкот</span> : null}
           {over > 0 ? <span className="cg-over">{overInvitedLabel(over)}</span> : null}
           {answer.reviewState === "ignored" ? <span className="cg-over">Игнорирано</span> : null}
-          {linked ? <span className="cg-over">Само поврзано — бројките не се сменети</span> : null}
+          {linked ? <span className="cg-over">Само поврзано - бројките не се сменети</span> : null}
         </p>
         {answer.guestName && answer.guestName !== answer.fullName ? <p className="cg-meta cg-small">Внесено име: {answer.fullName}</p> : null}
         <AnswerDetails answer={answer} menus={menus} />
@@ -266,12 +266,12 @@ export function AnswersInbox({
 
   if (error) {
     return (
-      <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+      <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
         {error}
       </p>
     );
   }
-  if (answers === null) return <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Се вчитува…</p>;
+  if (answers === null) return <p style={{ color: "var(--muted)", fontSize: "var(--fs-md)", margin: 0 }}>Се вчитува…</p>;
 
   const pending = answers.filter((a) => a.reviewState === "pending");
   const rest = answers.filter((a) => a.reviewState !== "pending");
@@ -297,7 +297,7 @@ export function AnswersInbox({
           Сите одговори
         </h2>
         {rest.length === 0 ? (
-          <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Сè уште нема одговори.</p>
+          <p style={{ color: "var(--muted)", fontSize: "var(--fs-md)", margin: 0 }}>Сè уште нема одговори.</p>
         ) : (
           rest.map((a) => <AppliedAnswer key={a.id} answer={a} menus={menus} />)
         )}

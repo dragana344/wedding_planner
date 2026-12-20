@@ -36,7 +36,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           <option value="admin">До админ</option>
           <option value={STALE_ROUTING_FILTER}>Чека кај локалот &gt; 3 дена</option>
         </select>
-        <button className="btn btn-gold" type="submit">
+        <button className="btn btn-ghost" type="submit">
           Филтрирај
         </button>
       </form>

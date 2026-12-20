@@ -174,7 +174,7 @@ it("without an exception there is no note to keep, and the editor says so", asyn
   const label = FEATURES.find((f) => f.key === "seating")!.label;
   expect(screen.getByLabelText(`Белешка за ${label}`)).toHaveValue("договор");
   fireEvent.change(screen.getByRole("combobox", { name: label }), { target: { value: "inherit" } });
-  expect(screen.getByLabelText(`Белешка за ${label}`)).toBeDisabled();
+  expect(screen.queryByLabelText(`Белешка за ${label}`)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: `Зачувај ${label}` }));
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ enabled: null, limitOverride: false, note: null })));
   expect(await screen.findByText("Важи нивото, без исклучок.")).toBeInTheDocument();

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { NAV_ITEMS, type NavItem } from "./nav";
+import { NavGroup, groupNav } from "@/components/shared/PanelTop";
 import { useManagerElevation } from "./ManagerElevationContext";
 import type { FeatureKey } from "@/lib/entitlements/features";
 
@@ -11,6 +12,13 @@ const BADGE_NOUN: Record<string, string> = {
   "/venue/events": "настани со промени",
   "/venue/support": "нови пораки од парови",
 };
+
+/** How the menu on phones and upright tablets is divided. */
+const MENU_GROUPS = [
+  { label: "Секој ден", hrefs: ["/venue", "/venue/reservations", "/venue/calendar", "/venue/events"] },
+  { label: "Локалот", hrefs: ["/venue/clients", "/venue/menus", "/venue/tables", "/venue/reports"] },
+  { label: "Помош и поставки", hrefs: ["/venue/notifications", "/venue/support", "/venue/settings"] },
+];
 
 /**
  * Rendered inside <ManagerElevationProvider> (PanelShell can't read the
@@ -42,40 +50,45 @@ export function VenueNav({
 
   return (
     <nav className="nav" aria-label="Главна навигација">
-      {visibleItems.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          data-tour={item.href}
-          className={[
-            item.href === activeHref ? "on" : "",
-            item.ready ? "" : "soon",
-          ].filter(Boolean).join(" ")}
-          aria-current={item.href === activeHref ? "page" : undefined}
-          data-locked={isLocked(item.feature) ? "true" : undefined}
-        >
-          <Icon name={item.icon} />
-          <span>{item.label}</span>
-          {(badges?.[item.href] ?? 0) > 0 ? (
-            <span className="nav-badge" aria-label={`${badges?.[item.href]} ${BADGE_NOUN[item.href] ?? "нови"}`}>
-              {badges?.[item.href]}
-            </span>
-          ) : dots?.[item.href] ? (
-            <>
-              <span className="unseen-dot" aria-hidden="true" />
-              <span className="sr-only"> (има нови известувања)</span>
-            </>
-          ) : null}
-          {item.ready ? null : <span className="soon-tag">Наскоро</span>}
-          {item.ready && isLocked(item.feature) ? (
-            <>
-              <span aria-hidden="true" style={{ marginLeft: 4 }}>
-                🔒
-              </span>
-              <span className="sr-only"> (заклучено)</span>
-            </>
-          ) : null}
-        </Link>
+      {groupNav(visibleItems, MENU_GROUPS).map((group) => (
+        <NavGroup key={group.label} label={group.label}>
+          {group.items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-tour={item.href}
+              style={item.style}
+              className={[
+                item.href === activeHref ? "on" : "",
+                item.ready ? "" : "soon",
+              ].filter(Boolean).join(" ")}
+              aria-current={item.href === activeHref ? "page" : undefined}
+              data-locked={isLocked(item.feature) ? "true" : undefined}
+            >
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              {(badges?.[item.href] ?? 0) > 0 ? (
+                <span className="nav-badge" aria-label={`${badges?.[item.href]} ${BADGE_NOUN[item.href] ?? "нови"}`}>
+                  {badges?.[item.href]}
+                </span>
+              ) : dots?.[item.href] ? (
+                <>
+                  <span className="unseen-dot" aria-hidden="true" />
+                  <span className="sr-only"> (има нови известувања)</span>
+                </>
+              ) : null}
+              {item.ready ? null : <span className="soon-tag">Наскоро</span>}
+              {item.ready && isLocked(item.feature) ? (
+                <>
+                  <span aria-hidden="true" style={{ marginLeft: 4 }}>
+                    🔒
+                  </span>
+                  <span className="sr-only"> (заклучено)</span>
+                </>
+              ) : null}
+            </Link>
+          ))}
+        </NavGroup>
       ))}
     </nav>
   );

@@ -8,13 +8,13 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { AdminBadgeCounts } from "@/lib/admin/queries";
 import { ADMIN_NAV, matchAdminNav } from "./nav";
 import { useDrawer } from "@/components/venue/shell/useDrawer";
-import { BottomTabBar } from "@/components/shared/BottomTabBar";
+import { NavGroup, TopAlert, TopMenuButton, groupNav } from "@/components/shared/PanelTop";
 
-const TAB_ITEMS: { href: string; label: string; badge?: "inbox" | "tasks" | "overdue" }[] = [
-  { href: "/admin", label: "Преглед" },
-  { href: "/admin/venues", label: "Локали", badge: "overdue" },
-  { href: "/admin/messages", label: "Пораки", badge: "inbox" },
-  { href: "/admin/support", label: "Задачи", badge: "tasks" },
+/** How the menu on phones and upright tablets is divided. */
+const MENU_GROUPS = [
+  { label: "Секој ден", hrefs: ["/admin", "/admin/venues", "/admin/events", "/admin/messages", "/admin/support"] },
+  { label: "Понуда", hrefs: ["/admin/plans", "/admin/pricing", "/admin/vendors"] },
+  { label: "Систем", hrefs: ["/admin/audit", "/admin/admins", "/admin/system"] },
 ];
 
 export function AdminShell({ children, badges }: { children: React.ReactNode; badges?: AdminBadgeCounts }) {
@@ -25,13 +25,7 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
   const active = matchAdminNav(pathname.startsWith("/admin") ? pathname : `/admin${pathname === "/" ? "" : pathname}`);
 
   const { open: drawerOpen, toggle: toggleDrawer, close: closeDrawer, drawerRef, buttonRef } = useDrawer();
-  const tabs = TAB_ITEMS.map((t) => ({
-    href: t.href,
-    label: t.label,
-    icon: ADMIN_NAV.find((i) => i.href === t.href)!.icon,
-    active: active.href === t.href,
-    badge: t.badge && badges ? badges[t.badge] : undefined,
-  }));
+  const moreDot = ADMIN_NAV.some((i) => i.badge && i.badge !== "inbox" && (badges?.[i.badge] ?? 0) > 0);
 
   async function signOut() {
     await createBrowserSupabaseClient().auth.signOut({ scope: "local" });
@@ -43,7 +37,7 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
   }
 
   return (
-    <div className="vp app">
+    <div className="vp app vp-admin">
       <IconSprite />
 
       <aside id="panel-nav" ref={drawerRef} className={`side${drawerOpen ? " open" : ""}`}>
@@ -56,37 +50,52 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
           </svg>
           <div>
             <div className="brand-name">Каде си?</div>
-            <div className="brand-sub">АДМИН ПАНЕЛ</div>
+            <div className="brand-sub">Админ панел</div>
           </div>
         </div>
 
         <nav className="nav" aria-label="Главна навигација">
-          {ADMIN_NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={item.href === active.href ? "on" : ""}
-              aria-current={item.href === active.href ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              {item.badge && badges && badges[item.badge] > 0 ? (
-                <span className="nav-badge">
-                  {badges[item.badge]}
-                </span>
-              ) : null}
-            </Link>
+          {groupNav(ADMIN_NAV, MENU_GROUPS).map((group) => (
+            <NavGroup key={group.label} label={group.label}>
+              {group.items.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={item.style}
+                  className={item.href === active.href ? "on" : ""}
+                  aria-current={item.href === active.href ? "page" : undefined}
+                >
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                  {item.badge && badges && badges[item.badge] > 0 ? (
+                    <span className="nav-badge">
+                      {badges[item.badge]}
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
+            </NavGroup>
           ))}
         </nav>
+        {/* Up to 900px (app/panel-top.css): there the top bar has no room for it. */}
+        <div className="side-out">
+          <button type="button" className="btn btn-ghost" onClick={signOut}>
+            Одјави се
+          </button>
+        </div>
       </aside>
 
       {drawerOpen && <div className="scrim" onClick={closeDrawer} aria-hidden />}
 
       <div className="main">
         <header className="top">
-          <div className="title-wrap">
-            <h1 className="page-title">{active.label}</h1>
+          <div className="top-lead">
+            <TopMenuButton open={drawerOpen} dot={moreDot} onClick={toggleDrawer} buttonRef={buttonRef} />
+            <div className="title-wrap">
+              <h1 className="page-title">{active.label}</h1>
+            </div>
           </div>
+          <TopAlert href="/admin/messages" icon="msg" label="Пораки и барања" count={badges?.inbox} />
           <div className="meta">
             <div className="meta-item">
               <button type="button" className="btn btn-ghost" onClick={signOut}>
@@ -99,13 +108,6 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
         {children}
       </div>
 
-      <BottomTabBar
-        items={tabs}
-        moreOpen={drawerOpen}
-        moreActive={!tabs.some((t) => t.active)}
-        onMore={toggleDrawer}
-        moreRef={buttonRef}
-      />
     </div>
   );
 }

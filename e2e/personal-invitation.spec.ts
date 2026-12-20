@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, setUpCouple, uniqueId } from "./helpers";
+import { adminClient, setUpCouple, uniqueId, openGuestRow } from "./helpers";
 
 // Session 2 acceptance: a guest opens their personal link, answers with a
 // menu choice and a note without typing a name, and the couple sees it all
@@ -40,6 +40,7 @@ test("personal link → RSVP with menu → the couple sees it in the details", a
   await expect(anonPage.getByText("Вашиот одговор: Ќе присуствувате", { exact: false })).toBeVisible();
 
   await page.goto("/couple/guests");
+  await openGuestRow(page, guestName);
   await page.getByRole("button", { name: `Детали за ${guestName}` }).click();
   const details = page.getByRole("dialog", { name: guestName });
   await expect(details.getByText("Потврден")).toBeVisible();

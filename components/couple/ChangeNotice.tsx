@@ -43,18 +43,20 @@ export function ChangeNotice({
   }
 
   return (
-    <section className="change-box" role="region" aria-label={title} style={{ marginBottom: 16 }}>
+    <section className="change-box cn-row" role="region" aria-label={title}>
+      <div className="cn-text">
       <b className="change-box-label">{title}</b>
       {lines.map((l) => (
         <div key={l.key}>{l.text}</div>
       ))}
-      {newer ? <p role="status" className="change-box-note">Има нови промени — освежете.</p> : null}
+      {newer ? <p role="status" className="change-box-note">Има нови промени - освежете.</p> : null}
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "6px 0 0" }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "6px 0 0" }}>
           {error}
         </p>
       ) : null}
-      <button type="button" className="btn btn-gold" style={{ marginTop: 8 }} onClick={() => void handleSeen()} disabled={busy}>
+      </div>
+      <button type="button" className="btn btn-ghost" onClick={() => void handleSeen()} disabled={busy}>
         Видено
       </button>
     </section>

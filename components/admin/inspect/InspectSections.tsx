@@ -34,7 +34,7 @@ export function InspectHeader({ venue }: { venue: InspectVenue }) {
       </div>
       <div style={{ padding: "12px 20px 16px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6 }}>
         <p role="note" className="pill p-info" style={{ margin: 0, justifySelf: "start", maxWidth: "100%", whiteSpace: "normal" }}>
-          Преглед само за читање — ништо не може да се промени
+          Преглед само за читање - ништо не може да се промени
         </p>
         <p className="muted" style={{ margin: 0 }}>
           Ниво: {venue.planName} · Отворен: {dmy(venue.createdAt)}
@@ -146,7 +146,7 @@ export function InspectEvents({
             {events.map((e) => (
               <tr key={e.id} className={e.date < today ? "row-past" : undefined}>
                 <td data-label="Датум">{dmy(e.date)}</td>
-                <td data-label="Време">{formatTimeRange(e.startTime, e.endTime) ?? "—"}</td>
+                <td data-label="Време">{formatTimeRange(e.startTime, e.endTime) ?? "-"}</td>
                 <td data-label="Пар / настан" className="tc-main">
                   {e.coupleNames}
                   <div className="muted">
@@ -154,12 +154,12 @@ export function InspectEvents({
                     {e.mini ? " · мал настан" : ""}
                   </div>
                 </td>
-                <td data-label="Сали">{e.halls.length ? e.halls.join(", ") : "—"}</td>
+                <td data-label="Сали">{e.halls.length ? e.halls.join(", ") : "-"}</td>
                 <td data-label="Статус">
                   <span className={`pill ${STATUS_META[e.status]?.pill ?? "p-info"}`}>{STATUS_META[e.status]?.label ?? e.status}</span>
                 </td>
                 <td data-label="Гости">
-                  {e.finalGuests ?? "—"}
+                  {e.finalGuests ?? "-"}
                   {e.finalGuestsSource ? <span className="muted"> ({SOURCE_LABEL[e.finalGuestsSource]})</span> : null}
                   {e.contractedGuests !== null ? <div className="muted">Договорени: {e.contractedGuests}</div> : null}
                 </td>
@@ -214,7 +214,7 @@ export function InspectReservations({ venueId, from, days }: { venueId: string; 
         </table>
       )}
       <p className="muted" style={{ padding: "0 20px 16px", margin: 0 }}>
-        Само бројки по ден — имињата и телефоните на гостите не се прикажуваат.
+        Само бројки по ден - имињата и телефоните на гостите не се прикажуваат.
       </p>
     </section>
   );
@@ -245,10 +245,10 @@ export function InspectHalls({ halls }: { halls: InspectHall[] }) {
                   {h.name}
                   {h.archived ? <span className="muted"> (архивирана)</span> : null}
                 </td>
-                <td data-label="Големина">{h.sizeM ?? "—"}</td>
+                <td data-label="Големина">{h.sizeM ?? "-"}</td>
                 <td data-label="Видови маси">
                   {h.tableTypes.length === 0
-                    ? "—"
+                    ? "-"
                     : h.tableTypes.map((t) => `${t.name}: ${t.quantity} × ${t.seats} места`).join(" · ")}
                 </td>
                 <td data-label="Маси на планот">{h.placedTables}</td>
@@ -335,10 +335,10 @@ export function InspectManagers({ managers }: { managers: InspectManager[] }) {
 
 export function InspectSettings({ settings }: { settings: InspectSettingsData }) {
   const rows: [string, string][] = [
-    ["Адреса", settings.address || "—"],
-    ["Телефон", settings.phone || "—"],
+    ["Адреса", settings.address || "-"],
+    ["Телефон", settings.phone || "-"],
     ["Лого", yesNo(settings.hasLogo)],
-    ["Боја", settings.brandColor ?? "—"],
+    ["Боја", settings.brandColor ?? "-"],
     ["Паровите сами го уредуваат распоредот", yesNo(settings.coupleSeatingSelfEdit)],
     ["Рок за одговор (дена пред настанот)", String(settings.rsvpDeadlineDays)],
     ["Прифатени услови", settings.termsVersion && settings.termsAcceptedAt ? `${settings.termsVersion} (${dmy(settings.termsAcceptedAt)})` : "Не"],

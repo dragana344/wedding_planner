@@ -44,7 +44,7 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
             </option>
           ))}
         </select>
-        <button className="btn btn-gold" type="submit">
+        <button className="btn btn-ghost" type="submit">
           Филтрирај
         </button>
       </form>
@@ -77,8 +77,8 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
                   <td data-label="Регистриран">{formatMkDate(v.createdAt)}</td>
                   <td data-label="Вработени">{v.staffCount}</td>
                   <td data-label="Настани">{v.eventCount}</td>
-                  <td data-label="Последна најава">{v.lastSignInAt ? formatMkDate(v.lastSignInAt) : "—"}</td>
-                  <td data-label="Простор">{storage ? formatStorage(storage.get(v.id) ?? 0) : "—"}</td>
+                  <td data-label="Последна најава">{v.lastSignInAt ? formatMkDate(v.lastSignInAt) : "-"}</td>
+                  <td data-label="Простор">{storage ? formatStorage(storage.get(v.id) ?? 0) : "-"}</td>
                   <td data-label="Плаќање">
                     <BillingStatusPill status={billingStatus(v.paidUntil, today)} />
                   </td>

@@ -17,7 +17,7 @@ export default async function InboxTicketPage({ params }: { params: Promise<{ id
   const { ticket, messages } = thread;
   return (
     <div className="wrap">
-      <BackButton label="Назад кон пораки" />
+      <BackButton label="Пораки" />
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">{ticket.problem}</h2>
@@ -27,7 +27,7 @@ export default async function InboxTicketPage({ params }: { params: Promise<{ id
           </span>
         </div>
         <p className="muted" style={{ margin: 0, padding: "12px 20px 0" }}>
-          {ticket.submittedBy === "couple" ? `Пар: ${ticket.coupleNames ?? "—"} · ` : "Локал · "}
+          {ticket.submittedBy === "couple" ? `Пар: ${ticket.coupleNames ?? "-"} · ` : "Локал · "}
           {ticket.venueName} · испратил/а {ticket.name}
         </p>
         {ticket.routing === "venue" ? (

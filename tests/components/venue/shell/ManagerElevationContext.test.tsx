@@ -138,14 +138,14 @@ describe("ManagerElevationContext", () => {
     await waitFor(() => expect(screen.getByTestId("status")).toHaveTextContent("Марко"));
 
     // Simulates what lib/venue/events-client.ts and every other gated fetch
-    // call site do on a 403 — reported through the module-level hook since
+    // call site do on a 403 - reported through the module-level hook since
     // they have no React access to this provider's own deAuthorize.
     act(() => reportElevationRejected());
     expect(screen.getByTestId("status")).toHaveTextContent("staff");
   });
 
   it.each([
-    ["the venue is read-only", "Сметката е само за читање — контактирајте нè.", "Марко"],
+    ["the venue is read-only", "Сметката е само за читање - контактирајте нè.", "Марко"],
     ["the plan lacks the feature", "Оваа функција не е вклучена во вашиот пакет.", "Марко"],
     ["the token is no longer valid", "Потребна е најава како менаџер.", "staff"],
   ])("a 403 because %s (%s) leaves: %s", async (_why, message, expected) => {

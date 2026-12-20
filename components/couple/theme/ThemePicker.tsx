@@ -120,14 +120,15 @@ export function ThemePicker({ eventType, savedThemeId }: { eventType: string; sa
   }
 
   return (
-    <section ref={hostRef} className="cs-card ct-picker" aria-labelledby="ct-title" data-testid="theme-picker" style={{ maxWidth: 560, padding: "18px 20px" }}>
-      <div>
-        <h3 id="ct-title" className="panel-t" style={{ margin: 0 }}>
+    <section ref={hostRef} className="cs-card set-row" aria-labelledby="ct-title" data-testid="theme-picker">
+      <div className="set-head">
+        <h3 id="ct-title" className="panel-t">
           Боја на настанот
         </h3>
-        <p className="ct-hint">Изберете една боја — целиот изглед, поканата и страницата на гостите ја добиваат нејзината нијанса.</p>
+        <p className="set-note">Изберете една боја: целиот изглед, поканата и страницата на гостите ја добиваат нејзината нијанса.</p>
       </div>
 
+      <div className="set-body ct-picker">
       <div className="ct-swatches" role="radiogroup" aria-label="Боја на настанот" onKeyDown={onArrows}>
         {EVENT_THEMES.map((t) => (
           <div key={t.id} role="presentation">
@@ -198,10 +199,11 @@ export function ThemePicker({ eventType, savedThemeId }: { eventType: string; sa
         </span>
       </div>
       {error ? (
-        <p role="alert" style={{ margin: 0, color: "#b91c1c", fontSize: 14 }}>
+        <p role="alert" style={{ margin: 0, color: "#b91c1c", fontSize: "var(--fs-md)" }}>
           {error}
         </p>
       ) : null}
+      </div>
     </section>
   );
 }

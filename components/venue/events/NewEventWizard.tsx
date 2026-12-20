@@ -443,7 +443,7 @@ export function NewEventWizard({
       <div className={`ev-wiz-main${step === 1 ? " has-sprig" : ""}`}>
         {step === 1 ? <SprigIcon className="ev-wiz-sprig" /> : null}
         <div className="ev-wiz-head">
-          <p className="ev-wiz-eyebrow">НОВ НАСТАН</p>
+          <h2 className="ev-wiz-title">{title}</h2>
           <div className="ev-wiz-dots" role="group" aria-label="Чекори">
             {titles.map((_, i) => (
               <button
@@ -461,7 +461,6 @@ export function NewEventWizard({
         </div>
 
         <div className="ev-wiz-fade" key={step}>
-          <h2 className="ev-wiz-title">{title}</h2>
           <p className="ev-wiz-sub">{subtitle}</p>
 
           {step === 0 ? (
@@ -577,7 +576,7 @@ export function NewEventWizard({
             </button>
           </div>
         ) : step === 0 || step === 1 ? (
-          <p style={{ margin: "14px 0 0", fontSize: 12.5, color: "var(--muted)", textAlign: "center" }}>
+          <p style={{ margin: "14px 0 0", fontSize: "var(--fs-sm)", color: "var(--muted)", textAlign: "center" }}>
             {step === 0 ? "Кликнете на типот за да продолжите" : "Кликнете на начинот на седење за да продолжите"}
           </p>
         ) : (

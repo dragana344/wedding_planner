@@ -14,7 +14,7 @@ describe("FeatureOverridesEditor", () => {
     const onSave = vi.fn(async () => ({ ok: true as const, data: null }));
     render(<FeatureOverridesEditor scope="event" features={features} overrides={[]} onSave={onSave} />);
     expect(screen.getAllByRole("row").length).toBeGreaterThanOrEqual(11);
-    // max_guests is enabled with a numeric cap (150) — "limited", not a
+    // max_guests is enabled with a numeric cap (150) - "limited", not a
     // plain on/off, so it's marked yellow (p-warn) rather than green.
     expect(screen.getByText("Ограничено · 150")).toHaveClass("p-warn");
     fireEvent.change(screen.getByLabelText("Распоред на седење"), { target: { value: "on" } });
@@ -33,7 +33,7 @@ describe("FeatureOverridesEditor", () => {
     expect(screen.getAllByRole("row").length).toBe(FEATURE_KEYS.length + 1);
   });
 
-  it("folds a feature's edit fields behind 'Уреди' on phones (row class only — CSS does the hiding)", () => {
+  it("folds a feature's edit fields behind 'Уреди' on phones (row class only - CSS does the hiding)", () => {
     const onSave = vi.fn(async () => ({ ok: true as const, data: null }));
     render(<FeatureOverridesEditor scope="event" features={features} overrides={[]} onSave={onSave} />);
     const toggle = screen.getByRole("button", { name: "Уреди Распоред на седење" });

@@ -88,17 +88,17 @@ export function EventHeroCard({
             <>
               <div className="countdown__unit">
                 <div className={`countdown__num ${cormorant.className}`}>{pad(phase.days)}</div>
-                <div className="countdown__label">ДЕНА</div>
+                <div className="countdown__label">дена</div>
               </div>
               <div className="countdown__sep" />
               <div className="countdown__unit">
                 <div className={`countdown__num ${cormorant.className}`}>{pad(phase.hours)}</div>
-                <div className="countdown__label">ЧАСА</div>
+                <div className="countdown__label">часа</div>
               </div>
               <div className="countdown__sep" />
               <div className="countdown__unit">
                 <div className={`countdown__num ${cormorant.className}`}>{pad(phase.minutes)}</div>
-                <div className="countdown__label">МИН</div>
+                <div className="countdown__label">мин</div>
               </div>
             </>
           ) : (

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { AlbumClient } from "@/components/couple/AlbumClient";
 import type { EventPhoto } from "@/lib/media/photos";
 
-// C3/C10: the couple's album — browse, filter, preview, hide, delete, download.
+// C3/C10: the couple's album - browse, filter, preview, hide, delete, download.
 
 const photo = (id: string, uploaderName: string | null, createdAt: string, hidden = false): EventPhoto => ({
   id, kind: "photo", url: `https://storage.test/${id}.jpg`, width: 800, height: 600, uploaderName, hidden, createdAt, bytes: 1000,

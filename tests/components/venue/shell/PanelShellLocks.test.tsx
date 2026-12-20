@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 // PanelShell renders OnboardingTour (lazily, inside Suspense), which also
-// calls useRouter/useSearchParams — mirrors tests/components/venue/shell/OnboardingTour.test.tsx.
+// calls useRouter/useSearchParams - mirrors tests/components/venue/shell/OnboardingTour.test.tsx.
 vi.mock("next/navigation", () => ({
   usePathname: () => "/venue/reports",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -12,8 +12,8 @@ vi.mock("next/navigation", () => ({
 import { PanelShell } from "@/components/venue/shell/PanelShell";
 
 // Извештаи is hidden from the sidebar entirely for unelevated staff (new
-// behaviour), so the lock-banner test below — about entitlements gating, not
-// elevation gating — elevates through the real AccountMenu flow first, same
+// behaviour), so the lock-banner test below - about entitlements gating, not
+// elevation gating - elevates through the real AccountMenu flow first, same
 // as tests/components/venue/shell/AccountMenu.test.tsx: PanelShell owns its
 // own ManagerElevationProvider internally, so a pre-seeded outer context
 // would just be shadowed by it.
@@ -51,7 +51,7 @@ describe("venue lock UI (spec §4.4)", () => {
     // still say "locked" via a visually-hidden suffix (review ruling).
     expect(screen.getByRole("link", { name: /Извештаи.*заклучено/ })).toHaveAttribute("data-locked", "true");
     expect(screen.getByText(/Оваа функција не е вклучена во вашиот пакет/)).toBeInTheDocument();
-    // Group A task 2: the page stays readable — not blurred, inert or hidden from assistive tech.
+    // Group A task 2: the page stays readable - not blurred, inert or hidden from assistive tech.
     const content = screen.getByText("content");
     expect(content.closest("[aria-hidden]")).toBeNull();
     expect(content.closest("[inert]")).toBeNull();

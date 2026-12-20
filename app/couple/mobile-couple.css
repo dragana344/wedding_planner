@@ -25,8 +25,8 @@
   border: 0;
   background: none;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16.5px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
   text-align: left;
   cursor: pointer;
   overflow-wrap: break-word;
@@ -37,16 +37,16 @@
 .vp .cg-meta {
   margin: 2px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 .vp .cg-small {
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .vp .cg-unsent {
   margin: 2px 0 0;
   color: var(--bad);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 /* 0179: "+2 над поканетите" and the answers inbox. */
@@ -58,7 +58,7 @@
   background: var(--warn-bg);
   color: #8a5a12;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   vertical-align: middle;
   white-space: nowrap;
@@ -88,7 +88,7 @@
   display: none;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
   background: var(--line-soft);
@@ -149,7 +149,7 @@
   padding: 1px 7px;
   border-radius: 99px;
   background: rgb(46 38 23 / 0.08);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0;
   text-align: center;
@@ -180,11 +180,11 @@
 .vp .cg-side-list {
   scroll-margin-top: 170px;
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   /* Pinned under the top bar, so the other side is one tap away mid-list. */
   .vp .cg-sides {
     position: sticky;
-    top: 66px;
+    top: 60px;
     z-index: 20;
     align-self: stretch;
     flex-wrap: nowrap;
@@ -197,13 +197,13 @@
     padding: 9px 4px;
     min-height: 42px;
     gap: 5px;
-    font-size: 13px;
+    font-size: var(--fs-md);
     white-space: nowrap;
   }
   .vp .cg-sides .cg-side-n {
     min-width: max-content;
     padding: 1px 6px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
   }
 }
 .vp .cg-filters {
@@ -221,7 +221,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .vp .cg-add {
   display: grid;
@@ -239,7 +239,7 @@
   justify-self: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   /* Row = name + status chip + ⋯; the actions open beneath on tap. */
   .vp .cg-row {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -260,7 +260,7 @@
     border-radius: 10px;
     background: #fff;
     color: var(--ink-2);
-    font-size: 20px;
+    font-size: var(--fs-xl);
     line-height: 1;
     cursor: pointer;
   }
@@ -329,7 +329,7 @@
   gap: 8px;
   min-height: 40px;
   color: var(--gold-text);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -342,7 +342,7 @@
 .vp .cg-remind > summary::after {
   content: "▾";
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .vp .guests-summary-wait[open] > summary::after,
 .vp .cg-remind[open] > summary::after {
@@ -376,10 +376,9 @@
 
 /* Headline numbers in the serif of the budget card. */
 .vp .stat-summary-num {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 400;
+  font-weight: 700;
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .vp .panel.couple-card.stat-summary {
     padding: 18px 18px;
   }
@@ -396,10 +395,10 @@
     border-top: 1px solid var(--line);
   }
   .vp .stat-summary-stat-main .stat-summary-num {
-    font-size: 40px;
+    font-size: var(--fs-4xl);
   }
   .vp .stat-summary-stat:not(.stat-summary-stat-main) .stat-summary-num {
-    font-size: 24px;
+    font-size: var(--fs-2xl);
   }
   .vp .stat-summary-stat:not(.stat-summary-stat-main) {
     flex-direction: column;
@@ -407,7 +406,7 @@
   }
   .vp .stat-summary-legend {
     gap: 4px 14px;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .vp .cg-remind-links .btn {
     padding: 8px 12px;
@@ -432,12 +431,12 @@
   gap: 16px;
   align-items: start;
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .vp .cp-split {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   /* The framed "invitation card" lists (Агенда, Локации): less nested padding. */
   .vp .panel.invite-card.agenda-card {
     padding: 8px;
@@ -458,7 +457,7 @@
   background: var(--gold-tint);
   border-radius: 8px;
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.5;
 }
 .vp .access-banner b {

@@ -184,7 +184,7 @@ export async function sendReminderNow(eventId: string, now: Date = new Date()): 
   const { data: event, error: eventError } = await client.from("events").select("event_date").eq("id", eventId).maybeSingle();
   if (eventError) throw eventError;
   if (event && (event.event_date as string) <= todayIn(VENUE_TIME_ZONE, now)) {
-    throw new Error("Настанот е веќе денес — потсетник повеќе нема смисла.");
+    throw new Error("Настанот е веќе денес - потсетник повеќе нема смисла.");
   }
   const content = await loadReminderContent(client, eventId);
   const { data: done, error } = await client.rpc("reminder_send_now", {

@@ -46,7 +46,7 @@ describe("AnswersInbox", () => {
   it("0180: explains an answer that waits because the guest limit was reached", async () => {
     respond({ answers: [makeAnswer({ reviewReason: "guest_limit" })], pending: 1 });
     render(<AnswersInbox guests={guests} menus={[]} onGuestChanged={vi.fn()} onPendingChange={vi.fn()} />);
-    expect(await screen.findByText("Лимитот на гости е достигнат — гостинот не можеше да се додаде.")).toBeInTheDocument();
+    expect(await screen.findByText("Лимитот на гости е достигнат - гостинот не можеше да се додаде.")).toBeInTheDocument();
   });
 
   it("shows 'Да се провери' on top with the likely guest first, and applies the answer to the chosen guest", async () => {
@@ -86,7 +86,7 @@ describe("AnswersInbox", () => {
     expect(screen.queryByRole("heading", { name: /Да се провери/ })).not.toBeInTheDocument();
   });
 
-  it("0184: a guest with a newer answer — the couple picks 'Примени го сепак' or 'Само поврзи'", async () => {
+  it("0184: a guest with a newer answer - the couple picks 'Примени го сепак' or 'Само поврзи'", async () => {
     const pending = makeAnswer({ suggestions: [{ id: "g1", fullName: "Ана Петровска" }] });
     const fetchMock = respond({ answers: [pending], pending: 1 });
     fetchMock.mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ error: "Овој гостин има понов одговор (02.05 12:30).", conflict: { newer_at: "x" } }) });
@@ -102,7 +102,7 @@ describe("AnswersInbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "Само поврзи" }));
     await waitFor(() => expect(onGuestChanged).toHaveBeenCalledWith(linked));
     expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({ action: "guest", guest_id: "g1", mode: "link" });
-    expect(await screen.findByText("Само поврзано — бројките не се сменети")).toBeInTheDocument();
+    expect(await screen.findByText("Само поврзано - бројките не се сменети")).toBeInTheDocument();
   });
 
   it("'Нов гостин' and 'Игнорирај' send their own action; a server error is shown", async () => {
@@ -222,7 +222,7 @@ describe("GuestsClient answers tab", () => {
     const over = makeGuest({ rsvp_status: "confirmed", party_size: 5, invited_party_size: 3, household_names: ["Марко", "Ива"] });
     render(<GuestsClient initialGuests={[over]} initialStats={stats} eventType="birthday" pendingAnswers={1} />);
     expect(screen.getByText("+2 над поканетите")).toBeInTheDocument();
-    expect(screen.getByText("Со: Марко, Ива")).toBeInTheDocument();
+    expect(screen.getByText("Доаѓа со").nextElementSibling).toHaveTextContent("Марко, Ива");
     fireEvent.click(screen.getByRole("button", { name: "Да се провери (1)" }));
     expect(await screen.findByRole("heading", { name: "Да се провери (1)" })).toBeInTheDocument();
   });
@@ -292,7 +292,7 @@ describe("CoupleAnswerForm (decision 7)", () => {
     const form = screen.getByRole("form", { name: "Внеси одговор" });
     expect(screen.queryByText(/Бројот на лица се промени/)).not.toBeInTheDocument();
     fireEvent.change(within(form).getByRole("spinbutton", { name: "Број на лица" }), { target: { value: "2" } });
-    expect(screen.getByText("Бројот на лица се промени — поправете ги децата и менијата погоре.")).toBeInTheDocument();
+    expect(screen.getByText("Бројот на лица се промени - поправете ги децата и менијата погоре.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Мени Месо"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Мени Посно"), { target: { value: "1" } });
     expect(screen.queryByText(/Бројот на лица се промени/)).not.toBeInTheDocument();
@@ -361,7 +361,7 @@ describe("CoupleAnswerForm: someone else changed the guest meanwhile (group D de
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).updated_at).toBe(theirs.updated_at);
   });
 
-  it("after a 409, a guest the page updated since is the version the next save sends — not the one the 409 carried", async () => {
+  it("after a 409, a guest the page updated since is the version the next save sends - not the one the 409 carried", async () => {
     const loaded = makeGuest({ updated_at: "2026-11-01T10:00:00.000000+00:00" });
     const theirs = makeGuest({ rsvp_status: "confirmed", party_size: 4, updated_at: "2026-11-01T10:05:00.000000+00:00" });
     // The couple then flips the status with the quick toggle on the same page: the list hands the form a newer guest.

@@ -32,7 +32,7 @@ function mockGet(body: object) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("GuestsSummary send numbers", () => {
-  it("0182: not everyone answered — send stays open, with the answer counts, the names and a prefilled estimate", async () => {
+  it("0182: not everyone answered - send stays open, with the answer counts, the names and a prefilled estimate", async () => {
     mockGet({
       current,
       notDone: [{ id: "g", full_name: "Борис", people: 2 }, { id: "h", full_name: "Васил", people: 2 }],
@@ -107,7 +107,7 @@ describe("GuestsSummary send numbers", () => {
     const old = { menus: [{ id: "m1", name: "Класично", count: 3 }, { id: "m2", name: "Посно", count: 0 }], total: 3 };
     mockGet({ current, notDone: [], allergyNotes: [], latest: latestOf(old), changedSinceLatest: true });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    expect(await screen.findByText("Променети по испраќањето — испратете повторно")).toBeInTheDocument();
+    expect(await screen.findByText("Променети по испраќањето - испратете повторно")).toBeInTheDocument();
     expect(screen.getByText(/\(Посно \+1\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Испрати повторно" })).toBeEnabled();
   });
@@ -115,7 +115,7 @@ describe("GuestsSummary send numbers", () => {
   it("changed but no per-menu difference: says so without a dangling list", async () => {
     mockGet({ current, notDone: [], allergyNotes: [], latest: latestOf(current), changedSinceLatest: true });
     render(<GuestsSummary stats={stats} canSendNumbers />);
-    expect(await screen.findByText("Променети по испраќањето — испратете повторно")).toBeInTheDocument();
+    expect(await screen.findByText("Променети по испраќањето - испратете повторно")).toBeInTheDocument();
     expect(screen.queryByText(/\(.*[+−]\d+\)/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Испрати повторно" })).toBeEnabled();
   });

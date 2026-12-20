@@ -62,15 +62,15 @@ export function EventCoupleLogin({ login }: { login: CoupleLogin }) {
   return (
     <fieldset className="ev-fieldset">
       <legend className="lab-s">Пристап за паровите</legend>
-      <p style={{ fontSize: 13.5, margin: "0 0 8px" }}>
+      <p style={{ fontSize: "var(--fs-md)", margin: "0 0 8px" }}>
         Корисничко име: <b>{isLoadingUsername ? "Се вчитува..." : username}</b>
       </p>
       {regeneratedPassword ? (
-        <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 8px" }}>
+        <p style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 8px" }}>
           Нова лозинка (се прикажува само еднаш): {regeneratedPassword}
         </p>
       ) : null}
-      {regenerateError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 8px" }}>{regenerateError}</p> : null}
+      {regenerateError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 8px" }}>{regenerateError}</p> : null}
       {!canEdit ? null : (
         <button type="button" onClick={handleRegeneratePassword} disabled={isRegenerating} className="btn btn-ghost">
           {isRegenerating ? "Се генерира..." : "Генерирај нова лозинка"}

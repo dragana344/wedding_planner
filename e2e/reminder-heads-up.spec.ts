@@ -153,7 +153,7 @@ test.describe("reminder heads-up", () => {
 
     await page.goto("/couple");
     const banner = page.getByRole("region", { name: "Потсетник до гостите" });
-    await expect(banner.getByText("Потсетникот е на чекање — датумот на настанот е преблиску")).toBeVisible();
+    await expect(banner.getByText("Потсетникот е на чекање - датумот на настанот е преблиску")).toBeVisible();
     await expect(banner.getByRole("button", { name: "Остави како што е" })).toHaveCount(0);
 
     await banner.getByRole("button", { name: "Остави исклучен" }).click();

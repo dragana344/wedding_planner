@@ -41,7 +41,7 @@ export function StorageMeter({ usage }: { usage: StorageUsage }) {
           it exists the router's prefetch of it never settles (seen in e2e). */}
       {!unlimited && (
         <a className="s4-meter-cta" href="/couple/packages">
-          Повеќе простор →
+          Повеќе простор
         </a>
       )}
     </section>

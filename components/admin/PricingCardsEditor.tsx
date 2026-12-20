@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AddPanel } from "@/components/shared/AddPanel";
+import { Icon } from "@/components/venue/shell/Icon";
 import { attempt } from "@/components/admin/attempt";
 import type { PricingCardRow } from "@/lib/admin/queries";
 import { createPricingCard, deletePricingCard, updatePricingCard } from "@/app/admin/(panel)/pricing/actions";
@@ -25,23 +27,30 @@ export function PricingCardsEditor({ cards }: { cards: PricingCardRow[] }) {
           <h2 className="panel-t">Картички на почетната страница</h2>
           <span className="count">{cards.filter((c) => c.isPublished).length} објавени</span>
         </div>
-        <p className="s1-empty" style={{ paddingBottom: 0 }}>
-          Ова се картичките во делот „Цени“ на почетната страница. Промените се гледаат веднаш по зачувување. Тие се само текст: што смее
-          секој локал се поставува во „Нивоа“.
-        </p>
+        <p className="pc-note">Само текст за делот „Цени“ на почетната страница. Што смее секој локал се поставува во „Нивоа“.</p>
         {cards.length === 0 ? <p className="s1-empty">Нема картички. Додадете ја првата подолу.</p> : null}
         {cards.map((card) => (
-          <CardForm key={card.id} cardId={card.id} initial={card} />
+          <details key={card.id} className="pc-row">
+            <summary>
+              <b>{card.name || "Картичка без име"}</b>
+              <span className="pc-price">
+                {card.price} {card.period}
+              </span>
+              <span className="pc-meta">
+                {card.features.length} ставки{card.isFeatured ? ", препорачано" : ""}
+              </span>
+              <span className={`pill ${card.isPublished ? "p-ok" : "p-bad"}`}>{card.isPublished ? "Објавено" : "Необјавено"}</span>
+              <span className="pc-edit">Измени</span>
+            </summary>
+            <CardForm cardId={card.id} initial={card} />
+          </details>
         ))}
       </section>
 
-      <section className="panel">
-        <div className="panel-h">
-          <h2 className="panel-t">Нова картичка</h2>
-        </div>
+      <AddPanel title="Нова картичка" defaultOpen={cards.length === 0}>
         {/* Re-keyed on the card count so the form empties after a successful add. */}
         <CardForm key={`new-${cards.length}`} cardId={null} initial={{ ...EMPTY, sortOrder: nextSort }} />
-      </section>
+      </AddPanel>
     </>
   );
 }
@@ -77,13 +86,6 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
 
   return (
     <form onSubmit={save} className="s1-price-card">
-      {cardId ? (
-        <div className="s1-price-card-head">
-          <b>{draft.name || "Картичка без име"}</b>
-          {draft.isFeatured ? <span className="pill p-ok">Препорачано</span> : null}
-          <span className={`pill ${draft.isPublished ? "p-ok" : "p-bad"}`}>{draft.isPublished ? "Објавено" : "Необјавено"}</span>
-        </div>
-      ) : null}
       <div className="s1-price-fields">
         <div>
           <label className="lab-s" htmlFor={`pc-name-${uid}`}>
@@ -141,7 +143,6 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
         <legend className="lab-s">Што се добива</legend>
         {draft.features.map((feature, i) => (
           <div key={i} className="s1-price-item">
-            <span aria-hidden="true">✓</span>
             <input
               className="fld"
               value={feature}
@@ -152,16 +153,17 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
             />
             <button
               type="button"
-              className="btn btn-ghost"
+              className="pc-x"
               onClick={() => set({ features: draft.features.filter((_, j) => j !== i) })}
               aria-label={`Отстрани ставка ${i + 1}`}
+              title="Отстрани"
             >
-              Отстрани
+              <Icon name="x" size="sm" />
             </button>
           </div>
         ))}
         {draft.features.length < MAX_FEATURES ? (
-          <button type="button" className="btn btn-ghost" onClick={() => set({ features: [...draft.features, ""] })}>
+          <button type="button" className="pc-add" onClick={() => set({ features: [...draft.features, ""] })}>
             + Додади ставка
           </button>
         ) : null}
@@ -183,7 +185,7 @@ function CardForm({ cardId, initial }: { cardId: string | null; initial: Draft }
             </span>
           ) : null}
           {cardId ? (
-            <button type="button" className="btn btn-ghost" onClick={remove} disabled={pending}>
+            <button type="button" className="btn btn-ghost pc-del" onClick={remove} disabled={pending}>
               Избриши
             </button>
           ) : null}

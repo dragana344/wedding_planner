@@ -552,11 +552,11 @@ export function AgendaClient({
             : shown === "saved"
               ? "Зачувано"
               : shown === "error"
-                ? "Не е зачувано — обидете се повторно"
+                ? "Не е зачувано - обидете се повторно"
                 : shown === "needTitle"
                   ? "Внесете наслов за да се зачува"
                   : shown === "conflict"
-                    ? "Не е зачувано — некој друг ја измени ставката"
+                    ? "Не е зачувано - некој друг ја измени ставката"
                     : ""}
           {draftState === "error" && shown === "error" ? (
             <>
@@ -569,7 +569,7 @@ export function AgendaClient({
         </p>
       )}
       <div className="cp-split">
-        <AddPanel title="Додај точка" defaultOpen={items.length === 0}>
+        <AddPanel title="Додај точка" defaultOpen={true}>
           <form
             onSubmit={handleAdd}
             style={{ display: "flex", flexDirection: "column", gap: 12 }}
@@ -658,7 +658,7 @@ export function AgendaClient({
               />
             </div>
             {error ? (
-              <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+              <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
                 {error}
               </p>
             ) : null}
@@ -776,19 +776,19 @@ export function AgendaClient({
                     ) : null}
                     {photoBusy ? <p className="agenda-hint" role="status">Се прикачува…</p> : null}
                     {photoError ? (
-                      <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+                      <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
                         {photoError}
                       </p>
                     ) : null}
                   </div>
                   {!staleItem && (draftState === "needTitle" || draftState === "error") ? (
-                    <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+                    <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
                       {draftState === "needTitle" ? "Внесете наслов за да се зачува." : (editError ?? "Не е зачувано.")}{" "}
                       Поправете го, или притиснете „Откажи“ за да се вратите на последното зачувано.
                     </p>
                   ) : null}
                   {staleItem && staleItem.id === item.id ? (
-                    <div role="alert" style={{ color: "var(--bad)", fontSize: 13.5 }}>
+                    <div role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)" }}>
                       <p style={{ margin: "0 0 8px" }}>
                         Некој друг го измени ова во меѓувреме. Сега е: <b>{itemSummary(staleItem)}</b>. Вашите измени
                         не се зачувани и ништо не е препишано.
@@ -819,7 +819,7 @@ export function AgendaClient({
               ) : (
                 <div key={item.id} className="agenda-row">
                   <span className={`agenda-time ${cormorant.className}`}>
-                    {item.time ? item.time.slice(0, 5) : "—"}
+                    {item.time ? item.time.slice(0, 5) : "-"}
                   </span>
                   <span className="agenda-dot" />
                   <div className="agenda-content">

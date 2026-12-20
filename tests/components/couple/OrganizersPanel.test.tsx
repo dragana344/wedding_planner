@@ -79,7 +79,7 @@ describe("OrganizersPanel", () => {
     expect(screen.queryByRole("heading", { name: "Мои податоци" })).not.toBeInTheDocument();
     unmount();
     render(<AccountClient username="ana" access="full" organizerId="o1" fullName="Ана Петрова" organizers={[ana]} />);
-    expect(screen.getByText("Организатор — Ана Петрова")).toBeInTheDocument();
+    expect(screen.getByText("Организатор: Ана Петрова")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Мои податоци" })).toBeInTheDocument();
   });
 
@@ -135,6 +135,6 @@ describe("OrganizersPanel", () => {
 
   it("shows the party in the account header line", () => {
     render(<AccountClient username="ana" access="full" organizerId="o1" fullName="Ана Петрова" organizers={[{ ...ana, party: "bride" }]} eventType="wedding" />);
-    expect(screen.getByText("Организатор — Ана Петрова (Невеста)")).toBeInTheDocument();
+    expect(screen.getByText("Организатор: Ана Петрова (Невеста)")).toBeInTheDocument();
   });
 });

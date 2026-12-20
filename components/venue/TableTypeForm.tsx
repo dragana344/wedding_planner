@@ -145,7 +145,7 @@ export function TableTypeForm({
           />
         </div>
       </div>
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
       <div style={{ display: "flex", gap: 8 }}>
         <button type="submit" className="btn btn-gold" disabled={isSubmitting}>
           {isSubmitting ? "Се зачувува..." : editingType ? "Зачувај промени" : "Зачувај вид маса"}

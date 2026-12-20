@@ -81,7 +81,7 @@ export function EventSeatingOverlay({
       <div className="seating-overlay-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h2>
-            {room.name} — {eventName}
+            {room.name} - {eventName}
           </h2>
           <button onClick={onClose} aria-label="Затвори" className="modal-close">
             <Icon name="x" size="sm" />
@@ -108,7 +108,7 @@ export function EventSeatingOverlay({
               logoUrl={data.logoUrl}
               printLinks={{ plan: `/venue/events/${eventId}/print/plan`, qr: `/venue/events/${eventId}/print/qr` }}
               onBack={onClose}
-              backLabel="← Затвори"
+              backLabel="Затвори"
             />
           )}
         </div>

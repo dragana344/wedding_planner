@@ -73,7 +73,7 @@ export function MapLinkHelp() {
         <div className="st-modal" role="presentation" onClick={() => setOpen(false)}>
           <div className="st-modal-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
             <h3 id={titleId} className="st-modal-t">
-              КАКО ДА ДОБИЕТЕ ЛИНК ОД GOOGLE MAPS
+              Како да добиете линк од Google Maps
             </h3>
             <p className="st-modal-p">Отворете ја локацијата на Google Maps, притиснете Share (Сподели), изберете Copy link (Копирај линк) и потоа залепете го линкот во ова поле.</p>
             <ol className="st-howto">
@@ -88,7 +88,7 @@ export function MapLinkHelp() {
               ))}
             </ol>
             <button ref={closeRef} type="button" className="st-btn st-btn-next" onClick={() => { setOpen(false); openerRef.current?.focus(); }}>
-              РАЗБРАВ
+              Разбрав
             </button>
           </div>
         </div>

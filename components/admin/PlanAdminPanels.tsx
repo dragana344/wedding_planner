@@ -21,12 +21,6 @@ export function PlanAdminPanels({ plan }: { plan: PlanRow }) {
           <h2 className="panel-t">Основни</h2>
         </div>
         <PlanDetailsForm plan={plan} />
-      </section>
-
-      <section className="panel">
-        <div className="panel-h">
-          <h2 className="panel-t">Стандардно ниво</h2>
-        </div>
         <DefaultPanel plan={plan} />
       </section>
 
@@ -34,7 +28,7 @@ export function PlanAdminPanels({ plan }: { plan: PlanRow }) {
         <div className="panel-h">
           <h2 className="panel-t">Функции и лимити</h2>
         </div>
-        <div style={{ padding: "0 20px 16px" }}>
+        <div style={{ paddingBottom: 18 }}>
           <PlanFeaturesEditor initial={plan.features} onSave={(features) => setPlanFeatures({ planId: plan.id, features })} />
         </div>
       </section>
@@ -67,7 +61,7 @@ function PlanDetailsForm({ plan }: { plan: PlanRow }) {
   }
 
   return (
-    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", padding: "0 20px 16px" }}>
+    <form onSubmit={submit} className="adm-form adm-form-plan">
       <div>
         <label className="lab-s" htmlFor="plan-name">
           Име
@@ -84,18 +78,20 @@ function PlanDetailsForm({ plan }: { plan: PlanRow }) {
         <label className="lab-s" htmlFor="plan-sort">
           Редослед
         </label>
-        <input id="plan-sort" className="fld" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} style={{ width: 90 }} />
+        <input id="plan-sort" className="fld" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
       </div>
-      <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <label className="chk-box">
         {/* Couples on /couple/packages only ever see plans with is_public = true
             (migration 0052) — the default plan and any custom/negotiated plan
             stay hidden unless an admin explicitly opts one in here. */}
         <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Прикажи на страницата Пакети
       </label>
-      <button type="submit" className="btn btn-gold" disabled={pending}>
-        Зачувај
-      </button>
-      {status ? <span className="muted"> {status}</span> : null}
+      <div className="adm-form-end">
+        {status ? <span className="muted">{status}</span> : null}
+        <button type="submit" className="btn btn-gold" disabled={pending}>
+          Зачувај
+        </button>
+      </div>
     </form>
   );
 }
@@ -124,7 +120,7 @@ function DefaultPanel({ plan }: { plan: PlanRow }) {
 
   return (
     <div style={{ padding: "0 20px 16px" }}>
-      <p>
+      <p style={{ margin: 0 }}>
         {plan.isDefault
           ? "Ова е стандардното ниво за нови локали."
           : `Го користат ${plan.venueCount} ${plan.venueCount === 1 ? "локал" : "локали"}.`}
@@ -174,7 +170,7 @@ function DeletePlanPanel({ planId, planName }: { planId: string; planName: strin
 
   return (
     <div style={{ padding: "0 20px 16px" }}>
-      <p className="muted">Не може да се избрише стандардното ниво или ниво што го користат локали — прво преместете ги.</p>
+      <p className="muted">Не може да се избрише стандардното ниво или ниво што го користат локали - прво преместете ги.</p>
       <ConfirmTyped expected={planName} label="Избриши ниво" onConfirm={confirm} pending={pending} />
       {error ? <p className="auth-error">{error}</p> : null}
     </div>

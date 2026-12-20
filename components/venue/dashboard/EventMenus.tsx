@@ -192,19 +192,19 @@ export function EventMenusField({ menus }: { menus: EventMenus }) {
     ) : null}
     {canEdit && !readOnly && customMenuEnabled === false ? <LockedBanner audience="venue" /> : null}
     {customMenuError ? (
-      <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{customMenuError}</p>
+      <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{customMenuError}</p>
     ) : null}
     {removedMenuIds
       .filter((id) => (menuUsage?.[id] ?? 0) > 0)
       .map((id) => (
         <p key={id} role="status" className="ev-warn" style={{ margin: "6px 0 0" }}>
-          {menuName(id) ?? "Мени"}: {countOf(menuUsage?.[id] ?? 0, "гостин", "гости")} {wordFor(menuUsage?.[id] ?? 0, "го избрал", "го избрале")} ова мени — нивниот избор ќе се избрише
+          {menuName(id) ?? "Мени"}: {countOf(menuUsage?.[id] ?? 0, "гостин", "гости")} {wordFor(menuUsage?.[id] ?? 0, "го избрал", "го избрале")} ова мени - нивниот избор ќе се избрише
         </p>
       ))}
     {/* 0181: going from one menu to two, nobody's choice is guessed — the couple is told who has to choose. */}
     {event.menus.length === 1 && menuIds.length >= 2 ? (
       <p role="status" className="ev-warn" style={{ margin: "6px 0 0" }}>
-        Гостите што веќе потврдиле ќе треба да изберат мени — парот ќе биде известен.
+        Гостите што веќе потврдиле ќе треба да изберат мени - парот ќе биде известен.
       </p>
     ) : null}
   </div>

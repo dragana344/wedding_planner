@@ -138,7 +138,7 @@ describe("floorplan data layer: fixed elements + lock password", () => {
     expect(await verifyLayoutLockPassword(venueId, "", admin)).toBe(false);
   });
 
-  it("sets and changes the lock password (owner-only route, service role — 0107) and the server checks it", async () => {
+  it("sets and changes the lock password (owner-only route, service role - 0107) and the server checks it", async () => {
     await expect(setLayoutLockPassword(venueId, "1234", staffClient)).rejects.toThrow();
     await setLayoutLockPassword(venueId, "1234", admin);
     expect(await verifyLayoutLockPassword(venueId, "1234", admin)).toBe(true);
@@ -304,7 +304,7 @@ describe("floorplan data layer: event layout elements", () => {
     const stageInEvent = firstInit.find((e) => e.element_type === "stage")!;
     await updateEventLayoutElementPosition(stageInEvent.id, 999, 999);
 
-    // Calling initialize again must NOT re-copy or duplicate — it should
+    // Calling initialize again must NOT re-copy or duplicate - it should
     // return the event's current (already-customized) layout untouched.
     const secondInit = await initializeEventLayoutFromStandard(eventId, roomId);
     const stagesAfterSecondInit = secondInit.filter((e) => e.element_type === "stage");
@@ -327,7 +327,7 @@ describe("floorplan data layer: event layout elements", () => {
 
     // Simulates two overlapping requests for the same event+room (e.g. the
     // couple's seating page being hit twice) both seeing "not yet
-    // initialized" — the atomic claim on event_rooms must let only one of
+    // initialized" - the atomic claim on event_rooms must let only one of
     // them actually copy the standard layout in.
     const [first, second] = await Promise.all([
       initializeEventLayoutFromStandard(eventId, raceRoomId),

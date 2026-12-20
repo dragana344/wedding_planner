@@ -365,7 +365,7 @@ export function EventEditForm({
           )}
 
           {confirmingDelete ? (
-            <span role="group" aria-label="Бришење на настанот" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 13.5 }}>
+            <span role="group" aria-label="Бришење на настанот" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: "var(--fs-md)" }}>
               {/* Group A task 4: deleting is for good; cancelling (status) keeps the record. */}
               {`Да се избрише засекогаш „${event.couple_names}“, со гостите, менијата и сите податоци? Ова не може да се врати. За да остане запис, наместо тоа сменете го статусот во „Откажан“.`}
               <button
@@ -448,7 +448,7 @@ export function EventEditForm({
               {cancelWarning}
             </div>
           </div>
-          {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{statusError}</p> : null}
+          {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{statusError}</p> : null}
           {canEdit && status !== event.status ? (
             <button type="submit" className="btn btn-ghost" style={{ marginTop: 8 }} disabled={isSavingStatus}>
               {isSavingStatus ? "Се зачувува..." : "Зачувај статус"}
@@ -577,7 +577,7 @@ export function EventEditForm({
             />
             {deadlineReset ? (
               <p className="ev-hint" data-testid="rsvp-deadline-reset" style={{ margin: "4px 0 0", color: "var(--gold-text)" }}>
-                Рокот за одговор е вратен на стандардниот — датумот на настанот е подоцна.
+                Рокот за одговор е вратен на стандардниот - датумот на настанот е подоцна.
               </p>
             ) : null}
             <p className="ev-hint" style={{ margin: "4px 0 0" }}>
@@ -701,7 +701,7 @@ export function EventEditForm({
           </fieldset>
         ) : null}
 
-        {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+        {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
       </form>
 
       {showMiniTables ? (

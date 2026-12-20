@@ -330,7 +330,7 @@ describe("venue sees the numbers (Видено)", () => {
     await sendMenuNumbers(e);
     const res = await seenReq(e, managerToken, shown.id);
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("Парот испрати нови бројки — освежете.");
+    expect((await res.json()).error).toBe("Парот испрати нови бројки - освежете.");
     const rows = (await admin.from("event_menu_submissions").select("seen_at").eq("event_id", e)).data!;
     expect(rows.every((r) => r.seen_at === null)).toBe(true);
     const current = (await detailOf(e)).menuNumbers.latest!;

@@ -110,7 +110,7 @@ describe("InvitationClient", () => {
         })
       )
     );
-    // Same slug stays — switching templates updates the existing link in place.
+    // Same slug stays - switching templates updates the existing link in place.
     expect(await screen.findByText(/existing-slug/i)).toBeInTheDocument();
   });
 

@@ -54,7 +54,7 @@ export function StaffNameDialog({
           Се запишува кој ја направил промената. Се памети на овој уред.
         </p>
         {error ? (
-          <p id="staff-name-error" role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>
+          <p id="staff-name-error" role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 10px" }}>
             {error}
           </p>
         ) : null}
@@ -74,7 +74,7 @@ export function StaffNameDialog({
 /** "Како: Марко (промени)", or a prompt to enter a name when the device has none. */
 export function StaffNameLine({ name, onChange }: { name: string; onChange: () => void }) {
   return (
-    <p className="staff-as" style={{ fontSize: 13.5, margin: 0 }}>
+    <p className="staff-as" style={{ fontSize: "var(--fs-md)", margin: 0 }}>
       {name ? (
         <>
           Како: <b>{name}</b>{" "}

@@ -7,6 +7,9 @@ import { Icon } from "@/components/venue/shell/Icon";
 import type { Room } from "@/lib/venue/rooms";
 import { PALETTE_BUTTON_CLASS, type SeatingLook } from "./types";
 
+/** Low enough for a wide room to fit a phone. */
+const ZOOM_MIN = 0.25;
+
 /**
  * The plan's zoom: the level, the fit-to-width on entering a room, and the
  * +/- / reset control of either look. Attach `wrapRef` to the element that
@@ -21,11 +24,11 @@ export function useCanvasZoom(room: Room, look: SeatingLook) {
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    setZoom(fitZoom(room.width_cm, PX_PER_CM, el.clientWidth));
+    setZoom(fitZoom(room.width_cm, PX_PER_CM, el.clientWidth, ZOOM_MIN));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.id]);
 
-  const zoomOut = () => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)));
+  const zoomOut = () => setZoom((z) => Math.max(ZOOM_MIN, +(z - 0.25).toFixed(2)));
   const zoomIn = () => setZoom((z) => Math.min(2, +(z + 0.25).toFixed(2)));
 
   const controls =
@@ -46,13 +49,12 @@ export function useCanvasZoom(room: Room, look: SeatingLook) {
           <button type="button" aria-label="Одзумирај" onClick={zoomOut} className={PALETTE_BUTTON_CLASS}>
             −
           </button>
-          <button type="button" onClick={() => setZoom(1)} className={PALETTE_BUTTON_CLASS}>
-            100%
+          <button type="button" onClick={() => setZoom(1)} className={PALETTE_BUTTON_CLASS} title="Врати на 100%">
+            {Math.round(zoom * 100)}%
           </button>
           <button type="button" aria-label="Зумирај" onClick={zoomIn} className={PALETTE_BUTTON_CLASS}>
             +
           </button>
-          <span className="ml-1 text-xs text-neutral-500">{Math.round(zoom * 100)}%</span>
         </div>
     );
 

@@ -131,33 +131,33 @@ export function ReminderPanel({
       <h2 className="panel-t" style={{ margin: 0 }}>
         Потсетник до гостите
       </h2>
-      <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
+      <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>
         Email до гостите што потврдиле или ќе одговорат подоцна.
       </p>
       {readOnly ? null : (
-      <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>
+      <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>
         Ако не направите ништо, потсетникот се праќа сам 15 дена пред настанот; 2–3 дена претходно ќе ве известиме.
       </p>
       )}
 
       {reminder.dateChange && !done && !readOnly ? (
-        <p role="status" style={{ margin: 0, padding: "8px 12px", borderRadius: 9, background: "var(--gold-tint)", fontSize: 13.5 }}>
+        <p role="status" style={{ margin: 0, padding: "8px 12px", borderRadius: 9, background: "var(--gold-tint)", fontSize: "var(--fs-md)" }}>
           {reminder.dateChange === "moved_after_sent"
             ? "Датумот на настанот е променет по праќањето. Изберете време за нов потсетник или оставете го исклучен."
             : reminder.dateChange === "too_close"
-            ? "Потсетникот не е испратен автоматски — датумот е преблиску. Испратете го рачно ако сакате."
+            ? "Потсетникот не е испратен автоматски - датумот е преблиску. Испратете го рачно ако сакате."
             : reminder.dateChange === "reset"
-              ? `Датумот на настанот е променет — потсетникот е вратен на стандардното време: ${formatSkopjePadded(reminder.sendAt)}.`
-              : `Датумот на настанот е променет — потсетникот е поместен на ${formatSkopjePadded(reminder.sendAt)}.`}
+              ? `Датумот на настанот е променет - потсетникот е вратен на стандардното време: ${formatSkopjePadded(reminder.sendAt)}.`
+              : `Датумот на настанот е променет - потсетникот е поместен на ${formatSkopjePadded(reminder.sendAt)}.`}
         </p>
       ) : null}
 
       {readOnly && !done ? (
-        <p style={{ margin: 0, fontSize: 14 }}>Потсетникот не е испратен.</p>
+        <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>Потсетникот не е испратен.</p>
       ) : pendingSend ? (
-        <p style={{ margin: 0, fontSize: 14 }}>Потсетникот ќе се прати при следното праќање — најдоцна до утре.</p>
+        <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>Потсетникот ќе се прати при следното праќање - најдоцна до утре.</p>
       ) : done ? (
-        <p style={{ margin: 0, fontSize: 14 }}>
+        <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>
           {reminder.status === "sent" && reminder.sentAt
             ? `Испратен ${formatSkopje(reminder.sentAt)} до ${countOf(reminder.sentCount, "гостин", "гости")}.`
             : "Потсетникот се праќа."}
@@ -181,7 +181,7 @@ export function ReminderPanel({
               required
             />
           </span>
-          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--fs-md)" }}>
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
             Прати потсетник по email
           </label>
@@ -191,13 +191,13 @@ export function ReminderPanel({
         </form>
       )}
       {!share.emailEnabled && !readOnly ? (
-        <p style={{ margin: 0, fontSize: 13.5, color: "var(--warn)" }}>
-          Email не е вклучен — потсетете ги гостите рачно.
+        <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--warn)" }}>
+          Email не е вклучен - потсетете ги гостите рачно.
         </p>
       ) : null}
-      {notice ? <p style={{ margin: 0, fontSize: 13.5, color: "var(--ok)" }}>{notice}</p> : null}
+      {notice ? <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--ok)" }}>{notice}</p> : null}
       {error ? (
-        <p role="alert" style={{ margin: 0, fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}
@@ -218,7 +218,7 @@ export function ReminderPanel({
 
       {!readOnly && failed.length > 0 ? (
         <div className="cg-remind-failed">
-          <h3 style={{ margin: "6px 0 0", fontSize: 14, fontWeight: 600 }}>Не пристигна до</h3>
+          <h3 style={{ margin: "6px 0 0", fontSize: "var(--fs-md)", fontWeight: 600 }}>Не пристигна до</h3>
           <ul aria-label="Не пристигна до" className="cg-remind-list">
             {failed.map((g) => (
               <li key={g.id}>
@@ -231,7 +231,7 @@ export function ReminderPanel({
               </li>
             ))}
           </ul>
-          <p style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--muted)" }}>
+          <p style={{ margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--muted)" }}>
             Ќе се обидеме повторно при следното праќање. Ако адресата не е точна, поправете ја во листата на гости или пратете рачно.
           </p>
         </div>

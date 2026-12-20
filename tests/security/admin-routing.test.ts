@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 // proxy.ts's maintenanceResponse now ORs the env flag with the DB-stored
-// flag (task 4.1) — this unit suite has no database, so the module is
+// flag (task 4.1) - this unit suite has no database, so the module is
 // mocked here rather than exercising the real one (that's
 // tests/supabase/platform_settings.test.ts's job). isMaintenanceModeStale
 // returns false so proxy() never starts a background refresh in this file.
@@ -43,7 +43,7 @@ function req(path: string, host: string, cookie?: string) {
 // NextResponse.rewrite/next's `{ request: { headers } }` option reflects
 // every header of that object onto the response as `x-middleware-request-
 // <name>` (node_modules/next/dist/server/web/spec-extension/response.js's
-// handleMiddlewareField) — that's how a unit test can observe what proxy.ts
+// handleMiddlewareField) - that's how a unit test can observe what proxy.ts
 // forwards downstream without a real second request.
 function forwardedHost(res: Response): string | null {
   return res.headers.get("x-middleware-request-x-forwarded-host");
@@ -60,7 +60,7 @@ describe("admin subdomain routing", () => {
 
   it("does not double-prefix a path that already starts with /admin", async () => {
     // Passes through (NextResponse.next()) rather than rewriting again once
-    // the pathname already has its final "/admin..." form — proxy.ts's own
+    // the pathname already has its final "/admin..." form - proxy.ts's own
     // comment explains why a second rewrite here would be wrong on a real
     // server. Still forwards x-forwarded-host on this pass-through path too.
     const res = await proxy(req("/admin/venues", "admin.localhost:3000"));

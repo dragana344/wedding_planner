@@ -173,7 +173,7 @@ describe("lib/couple/guests", () => {
     await admin.from("venues").delete().eq("id", venueId);
   });
 
-  it("declined guests are done and never counted — their choice is kept for a later yes (0181)", async () => {
+  it("declined guests are done and never counted - their choice is kept for a later yes (0181)", async () => {
     const { venueId, eventId, ids } = await eventWithMenus("Guests Declined Venue", ["Класично", "Посно"]);
     const guest = await addGuest(eventId, { full_name: "Ана", phone: null, party_size: 2, notes: null, side: null });
     await updateGuestStatus(eventId, guest.id, "confirmed");

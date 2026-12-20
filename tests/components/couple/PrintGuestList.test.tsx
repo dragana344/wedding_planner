@@ -51,7 +51,7 @@ describe("PrintGuestList (couple guest list print view)", () => {
 
   it("shows a back link only when given one", () => {
     render(<PrintGuestList title="А" subtitle="" groups={groups} backHref="/couple/guests" />);
-    expect(screen.getByRole("link", { name: "← Назад" })).toHaveAttribute("href", "/couple/guests");
+    expect(screen.getByRole("link", { name: "Назад" })).toHaveAttribute("href", "/couple/guests");
   });
 
   it("has a table and seat column, marks hand-added guests", () => {

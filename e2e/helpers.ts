@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from "crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../lib/legal/facts";
 import { countOf } from "../lib/plural";
 
@@ -60,7 +60,7 @@ export async function createVenueAndSignIn(page: Page): Promise<VenueAccount> {
   await signInVenue(page, account);
   await page.waitForURL((url) => url.pathname === "/venue", { timeout: 30_000 });
   // The page title, not a dashboard card: some cards are hidden on phones.
-  await expect(page.getByRole("heading", { level: 1, name: "КОНТРОЛНА ТАБЛА" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Контролна табла" })).toBeVisible();
   return account;
 }
 
@@ -167,7 +167,7 @@ export async function createEventWithCouple(
   // page.goto afterward would drop it (final review finding: this test used
   // to create an event without ever elevating).
   await elevateAsOwner(page, account);
-  await page.getByRole("link", { name: "ДОДАДИ НАСТАН" }).click();
+  await page.getByRole("link", { name: "Додади настан" }).click();
   await page.waitForURL("**/venue/events/new");
 
   // The new-event wizard (2026-10-20 redesign, seating-mode step added Project
@@ -243,6 +243,19 @@ export async function loginCouple(page: Page, couple: CoupleAccount): Promise<vo
   await page.getByLabel("Лозинка").fill(couple.password);
   await page.getByRole("button", { name: "Најави се" }).click();
   await page.waitForURL((url) => url.pathname === "/couple", { timeout: 30_000 });
+}
+
+/** A guest's row in the couple's list; its details and actions are behind the row. */
+export function guestRow(page: Page, name: string): Locator {
+  return page.locator("details.cg-item").filter({ has: page.locator("summary").getByText(name, { exact: true }) });
+}
+
+/** Opens a guest's row (only one is open at a time) and returns it. */
+export async function openGuestRow(page: Page, name: string): Promise<Locator> {
+  const row = guestRow(page, name);
+  await expect(row).toBeVisible();
+  if ((await row.getAttribute("open")) === null) await row.locator("summary").click();
+  return row;
 }
 
 /** A signed-in couple with a fresh venue and event behind it. */

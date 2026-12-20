@@ -42,7 +42,7 @@ const fetchMock = vi.fn();
 
 // The delete-account flow navigates to /login with a hard
 // `window.location.href` assignment rather than router.push (see the
-// comment in SettingsClient.tsx for why) — jsdom's window.location can't be
+// comment in SettingsClient.tsx for why) - jsdom's window.location can't be
 // reassigned directly, so it's replaced with a stand-in that records it.
 let locationHref = "";
 beforeEach(() => {
@@ -50,7 +50,7 @@ beforeEach(() => {
   mockSignOut.mockClear();
   // Settings is owner-gated and renders ManagersSection, which fires its
   // own GET /api/venue/managers on mount, and now fetches its own venue
-  // data from GET /api/venue/settings too — both routed to fixed stubs
+  // data from GET /api/venue/settings too - both routed to fixed stubs
   // here so they never touch fetchMock, keeping every existing
   // toHaveBeenCalledWith/toHaveBeenCalledTimes assertion about the
   // delete-account/export/erase calls accurate.
@@ -165,10 +165,10 @@ describe("Settings: delete account (DATA-006)", () => {
 });
 
 describe("Event form: erase personal data (DATA-006)", () => {
-  // Erase requires manager elevation (security review minor finding — it
+  // Erase requires manager elevation (security review minor finding - it
   // used to render for any staff member, elevated or not, same class of gap
   // closed elsewhere in this file). It must still work on a read-only (past)
-  // event for an elevated manager though — gated on !canEdit specifically,
+  // event for an elevated manager though - gated on !canEdit specifically,
   // not the combined `locked` flag that also folds in readOnly, matching
   // "Избриши настан" staying available on past events too.
   function renderForm(onChanged = vi.fn(), onClose = vi.fn()) {

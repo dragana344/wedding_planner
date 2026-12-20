@@ -124,7 +124,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
       ) : null}
       {changedSinceLatest ? (
         <p role="status" className="guests-summary-menu">
-          <b>Променети по испраќањето — испратете повторно</b>
+          <b>Променети по испраќањето - испратете повторно</b>
           {changes.length > 0 ? ` (${changes.map((c) => `${c.name} ${signed(c.to - c.from)}`).join(", ")})` : ""}
         </p>
       ) : null}
@@ -175,7 +175,7 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
               <ul>
                 {allergyNotes.map((g) => (
                   <li key={g.menuId}>
-                    {g.menuName}: {g.notes.map((n) => `${n.guestName} — ${n.text}`).join("; ")}
+                    {g.menuName}: {g.notes.map((n) => `${n.guestName} - ${n.text}`).join("; ")}
                   </li>
                 ))}
               </ul>

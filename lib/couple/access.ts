@@ -85,7 +85,7 @@ export const EVENT_DATA_ERASED_MESSAGE =
   "Податоците на овој настан се веќе избришани, па не може повторно да се отвори. Направете нов настан.";
 
 /** Write refused during the read-only "memories" period. */
-export const READ_ONLY_MESSAGE = "Настанот заврши — податоците се само за преглед и преземање.";
+export const READ_ONLY_MESSAGE = "Настанот заврши - податоците се само за преглед и преземање.";
 
 /**
  * Set to "1" by proxy.ts when the couple's venue is read-only (group E

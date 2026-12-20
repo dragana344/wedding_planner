@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 // vi.mock's factory is hoisted above every top-level statement in this file
 // (including plain `const` declarations, per tests/components/admin/PlanAdminPanels.test.tsx's
-// note) — the brief draft's bare `const listAudit = vi.fn(...)` hit the TDZ
+// note) - the brief draft's bare `const listAudit = vi.fn(...)` hit the TDZ
 // ("Cannot access 'listAudit' before initialization"). vi.hoisted() is this
 // codebase's fix for that.
 const { mockListAudit } = vi.hoisted(() => ({

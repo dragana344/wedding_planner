@@ -34,7 +34,7 @@ export function ContactMessageActions({ message }: { message: MessageRow }) {
         Избриши
       </button>
       {error ? (
-        <span role="alert" style={{ color: "var(--bad)", fontSize: 13 }}>
+        <span role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-sm)" }}>
           {error}
         </span>
       ) : null}
@@ -66,7 +66,7 @@ export function AdminTicketThread({ ticket, messages }: { ticket: InboxTicket; m
         <StatusButtons status={ticket.status} onChange={(status) => setTicketStatus({ id: ticket.id, status })} />
         <ThreadMessages entries={entries} empty="" />
         {error ? (
-          <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+          <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
             {error}
           </p>
         ) : null}

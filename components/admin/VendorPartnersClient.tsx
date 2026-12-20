@@ -105,20 +105,20 @@ export function VendorPartnersClient({ vendors }: { vendors: VendorPartner[] }) 
         {status ? <p className="s1-empty">{status}</p> : null}
         {vendors.length === 0 ? <p className="s1-empty">Нема соработници. Додадете го првиот погоре.</p> : null}
         {vendors.map((v) => (
-          <div key={v.id} className="s1-price-card">
-            <div className="s1-price-card-head">
+          <div key={v.id} className="vp-row">
+            <div className="vp-row-main">
               <b>{v.name}</b>
-              <span className="pill">{CATEGORY_LABELS[v.category]}</span>
-              {v.is_featured ? <span className="pill p-ok">Издвоено</span> : null}
+              <span className="muted">
+                {CATEGORY_LABELS[v.category]}, {v.city}
+                {v.is_featured ? ", издвоено" : ""}
+              </span>
+              <p>{v.short_description}</p>
             </div>
-            <p>
-              {v.city} — {v.short_description}
-            </p>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" className="btn btn-ghost" onClick={() => setEditingId(v.id)}>
+            <div className="vp-row-do">
+              <button type="button" className="tbl-link" onClick={() => setEditingId(v.id)}>
                 Уреди
               </button>
-              <button type="button" className="btn btn-ghost" disabled={removing === v.id} onClick={() => void remove(v.id, v.name)}>
+              <button type="button" className="tbl-link is-bad" disabled={removing === v.id} onClick={() => void remove(v.id, v.name)}>
                 Избриши
               </button>
             </div>
@@ -326,7 +326,7 @@ function VendorForm({
               </div>
             ) : null}
           </div>
-          <p className="s1-empty" style={{ fontSize: 12.5 }}>
+          <p className="s1-empty" style={{ fontSize: "var(--fs-sm)" }}>
             Фотографиите стануваат видливи на платформата веднаш штом се прикачени.
           </p>
         </>

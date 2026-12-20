@@ -9,7 +9,6 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { NewEventWizard } from "@/components/venue/events/NewEventWizard";
 import type { MenuTemplateWithItems } from "@/components/venue/events/EventWizardSteps";
-import { Icon } from "@/components/venue/shell/Icon";
 import type { Room } from "@/lib/venue/rooms";
 import { listMenuTemplatesWithItems } from "@/lib/venue/menus";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
@@ -66,8 +65,7 @@ export default function NewEventPage() {
 
   return (
     <div className="wrap">
-      <Link className="btn btn-ghost" href="/venue/events" style={{ alignSelf: "flex-start" }}>
-        <Icon name="left" size="sm" />
+      <Link className="back-link" href="/venue/events">
         Назад кон настани
       </Link>
 

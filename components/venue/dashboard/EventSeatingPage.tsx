@@ -47,7 +47,7 @@ export function EventSeatingPage({
   actions,
   skipInitialization = false,
   backHref = "/venue/events",
-  backLabel = "← Назад кон настани",
+  backLabel = "Назад кон настани",
   onBack,
   initialSeating,
   seatingReadOnly = false,
@@ -564,39 +564,59 @@ export function EventSeatingPage({
   if (look === "couple") return renderCouple();
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
+    <div className="wrap vs-page">
       {onBack ? (
         <button
           type="button"
           onClick={onBack}
-          className="mb-4 inline-block text-sm font-medium text-gold-dark"
+          className="back-link"
         >
           {backLabel}
         </button>
       ) : (
-        <Link href={backHref} className="mb-4 inline-block text-sm font-medium text-gold-dark">
+        <Link href={backHref} className="back-link">
           {backLabel}
         </Link>
       )}
-      <h1 className="mb-1 font-display font-bold text-2xl sm:text-3xl text-neutral-900">{room.name} — Распоред на маси</h1>
-      <p className="mb-1 text-sm text-neutral-500">{eventName}</p>
-      <p className="mb-2 text-sm font-medium text-neutral-900">
-        <span className="inline-flex items-center rounded-full bg-gold-light px-3 py-1">{countOf(seatedCount, "седиште", "седишта")}</span>
-      </p>
+      <div className="vs-head">
+        <div>
+          <h2 className="vs-title">{eventName}</h2>
+          <p className="muted">
+            {room.name}, {countOf(seatedCount, "седиште", "седишта")}
+          </p>
+        </div>
+        <div className="vs-head-do">
+          {printLinks ? (
+            <Link href={printLinks.plan} className={PALETTE_BUTTON_CLASS} target="_blank">
+              Печати план
+            </Link>
+          ) : null}
+          {printLinks?.qr ? (
+            <Link href={printLinks.qr} className={PALETTE_BUTTON_CLASS} target="_blank">
+              QR по маса
+            </Link>
+          ) : null}
+          {!viewOnly && (actions.confirm || actions.sendProposal) ? (
+            <button type="button" onClick={proposals.send} disabled={proposals.isSending} className="btn btn-gold btn-s">
+              {proposals.sendLabel}
+            </button>
+          ) : null}
+        </div>
+      </div>
       {guestCountEstimate !== null && guestCountEstimate > seatedCount ? (
-        <p className="mb-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+        <p className="vs-note">
           Бројот на гости ({guestCountEstimate}) го надминува капацитетот на тековниот распоред ({seatedCount}).
         </p>
       ) : null}
 
-      <SeatingFlags flags={seating?.flags} className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800" />
+      <SeatingFlags flags={seating?.flags} className="vs-note" />
       {viewOnly && viewOnlyNotice ? (
-        <div role="status" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+        <div role="status" className="vs-note">
           {viewOnlyNotice}
         </div>
       ) : null}
 
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="vs-tools">
         {viewOnly ? null : (
         <>
         {editing.renderVenueButtons()}
@@ -617,41 +637,16 @@ export function EventSeatingPage({
             Сите маси
           </button>
         ) : null}
+        <span className="vs-tools-end">
+          {zoomControls}
+          {history.renderVenueButtons()}
+        </span>
       </div>
 
-      {printLinks ? (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <Link href={printLinks.plan} className={PALETTE_BUTTON_CLASS} target="_blank">
-            Печати план
-          </Link>
-          {printLinks.qr ? (
-            <Link href={printLinks.qr} className={PALETTE_BUTTON_CLASS} target="_blank">
-              QR по маса
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
-
-      {!viewOnly && (actions.confirm || actions.sendProposal) ? (
-        <div className="mb-3 space-y-2">
-          <button
-            type="button"
-            onClick={proposals.send}
-            disabled={proposals.isSending}
-            className="rounded-full bg-gold-dark px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {proposals.sendLabel}
-          </button>
-          {proposals.items}
-        </div>
-      ) : null}
+      {!viewOnly && (actions.confirm || actions.sendProposal) ? proposals.items : null}
 
       {error ? <p className="mb-2 text-sm text-red-600">{error}</p> : null}
 
-      <div className="mb-2 flex flex-wrap items-center gap-1">
-        {zoomControls}
-        {history.renderVenueButtons()}
-      </div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div ref={canvasWrapRef} className="min-w-0 flex-1 overflow-x-auto">
         <FloorPlanCanvas

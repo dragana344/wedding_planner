@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 
 // ManagersSection is reached only from the owner-gated Settings page, so it
-// always has an elevated owner token in practice — pre-seed one via the raw
+// always has an elevated owner token in practice - pre-seed one via the raw
 // context the same way tests/components/venue/dashboard/PrivacyActions.test.tsx
 // does, rather than driving the real elevate() flow.
 const elevatedOwnerValue = {

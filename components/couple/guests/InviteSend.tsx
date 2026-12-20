@@ -53,7 +53,7 @@ const NO_INVITATION = "Прво направете покана во „Пока
 export function GuestSendButtons({ guest, share, actions }: { guest: Guest; share: ShareContext | undefined; actions: SendActions }) {
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
-  if (!share?.slug) return <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>{NO_INVITATION}</p>;
+  if (!share?.slug) return <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>;
 
   const message = guestMessage(share, origin, guest);
   const links = shareLinks(guest.phone, message);
@@ -148,10 +148,10 @@ export function BulkSendDialog({
           </button>
         </div>
         {!share?.slug ? (
-          <p style={{ fontSize: 13.5, color: "var(--muted)" }}>{NO_INVITATION}</p>
+          <p style={{ fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>
         ) : (
           <>
-            <p style={{ fontSize: 14, margin: "12px 0" }}>{`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}</p>
+            <p style={{ fontSize: "var(--fs-md)", margin: "12px 0" }}>{`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}</p>
             {unsent.length > 0 ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
                 <button type="button" className="btn btn-gold" onClick={() => void copyAll()}>

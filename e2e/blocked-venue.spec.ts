@@ -39,12 +39,12 @@ test("a read-only venue's staff see the banner and their changes are refused", a
   try {
     await admin.from("venues").update({ restriction: "read_only", restriction_reason: "E2E само читање" }).eq("id", venueId);
     await page.goto("/venue");
-    await expect(page.getByRole("alert").filter({ hasText: "Сметката е само за читање — контактирајте нè." })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Сметката е само за читање - контактирајте нè." })).toBeVisible();
     await expect(page.getByText("E2E само читање")).toBeVisible();
 
     const res = await page.request.post("/api/venue/rooms", { data: { name: "E2E сала" } });
     expect(res.status()).toBe(403);
-    expect((await res.json()).error).toBe("Сметката е само за читање — контактирајте нè.");
+    expect((await res.json()).error).toBe("Сметката е само за читање - контактирајте нè.");
   } finally {
     await admin.from("venues").update({ restriction: "none" }).eq("id", venueId);
   }
@@ -60,7 +60,7 @@ test("a warned venue sees the banner with the default text", async ({ page }) =>
   try {
     await admin.from("venues").update({ restriction: "warning", restriction_reason: null }).eq("id", venueId);
     await page.goto("/venue");
-    await expect(page.getByRole("alert").filter({ hasText: "Плаќањето доцни — контактирајте нè." })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Плаќањето доцни - контактирајте нè." })).toBeVisible();
   } finally {
     await admin.from("venues").update({ restriction: "none" }).eq("id", venueId);
   }

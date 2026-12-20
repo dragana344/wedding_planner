@@ -36,7 +36,7 @@ function baseEvent(overrides: Partial<EventDetail>): EventDetail {
   };
 }
 
-describe("WeekCalendarClient — overnight events", () => {
+describe("WeekCalendarClient - overnight events", () => {
   it("shows hour labels wrapping past midnight (grid runs 07:00 to 03:00 the next day)", () => {
     render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
     expect(screen.getByText("07:00")).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("WeekCalendarClient — overnight events", () => {
     expect(block).toBeTruthy();
     // 19:00 → 1140min, 02:00 wraps to 1560min (26:00) on the grid's scale:
     // top = (1140 - 7*60)/60 * 44 = 528px, height = (1560-1140)/60 * 44 = 308px
-    // — the full 7-hour span, not clamped to a sliver by a negative diff.
+    // - the full 7-hour span, not clamped to a sliver by a negative diff.
     expect(block.style.top).toBe("528px");
     expect(block.style.height).toBe("308px");
   });
@@ -70,7 +70,7 @@ describe("WeekCalendarClient — overnight events", () => {
   });
 });
 
-describe("WeekCalendarClient — two events on one day", () => {
+describe("WeekCalendarClient - two events on one day", () => {
   const two = [
     baseEvent({ id: "a", couple_names: "Ана и Петар", start_time: "18:00:00", end_time: "23:00:00" }),
     baseEvent({ id: "b", couple_names: "Роденден Мила", event_type: "birthday", start_time: "19:00:00", end_time: "22:00:00" }),
@@ -98,7 +98,7 @@ describe("WeekCalendarClient — two events on one day", () => {
   });
 });
 
-describe("WeekCalendarClient — room colors", () => {
+describe("WeekCalendarClient - room colors", () => {
   const rooms = [
     { id: "r1", name: "Голема сала", seatTotal: 200 },
     { id: "r2", name: "Тераса", seatTotal: 60 },
@@ -160,7 +160,7 @@ describe("WeekCalendarClient on a phone", () => {
   });
 });
 
-describe("WeekCalendarClient — today is Skopje's (decision 8)", () => {
+describe("WeekCalendarClient - today is Skopje's (decision 8)", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -180,7 +180,7 @@ describe("WeekCalendarClient — today is Skopje's (decision 8)", () => {
   });
 });
 
-describe("WeekCalendarClient — events past midnight on the next day (group C)", () => {
+describe("WeekCalendarClient - events past midnight on the next day (group C)", () => {
   // Monday of the week on screen, so the next day is in the same week.
   function mondayIso(): string {
     const [y, m, d] = isoToday().split("-").map(Number);
@@ -204,7 +204,7 @@ describe("WeekCalendarClient — events past midnight on the next day (group C)"
   it("names both years in the week over New Year (T1.3)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-30T12:00:00+01:00") });
     render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
-    expect(screen.getByText("28 Декември 2026 – 3 Јануари 2027")).toBeInTheDocument();
+    expect(screen.getByText("28 Декември 2026 - 3 Јануари 2027")).toBeInTheDocument();
     vi.useRealTimers();
   });
 

@@ -84,7 +84,7 @@ describe("couple seating history", () => {
     await actions.revertToStandard(eventId, roomId);
     expect(await seats()).toEqual([]); // standard layout: fresh ids, every seat freed
 
-    // 1: before "стандардно" — the extra table and both seats are back.
+    // 1: before "стандардно" - the extra table and both seats are back.
     let layout = await actions.undo(eventId, roomId);
     expect(layout.map((t) => t.id)).toContain(added.id);
     expect((await seats()).map((s) => s.guest_name)).toEqual(["Кум", "На новата маса"]);
@@ -97,7 +97,7 @@ describe("couple seating history", () => {
     layout = await actions.undo(eventId, roomId);
     expect(layout.find((t) => t.id === first.id)).toMatchObject({ x_cm: first.x_cm, y_cm: first.y_cm });
 
-    // 5: before the first seat — still grouped, nobody seated.
+    // 5: before the first seat - still grouped, nobody seated.
     layout = await actions.undo(eventId, roomId);
     expect(await seats()).toEqual([]);
     expect(new Set(layout.map((t) => t.group_id)).size).toBe(1);

@@ -155,7 +155,7 @@ describe("venue notifications: the couple's changes and menu numbers", () => {
     await must(admin.rpc("insert_auto_menu_submission", { p_event_id: eventA, p_counts: {}, p_titles: {}, p_total: 70, p_unanswered: 12, p_allergy_notes: null }));
     const item = (await listVenueNotifications(staff, venueA)).find((n) => n.kind === "menu_numbers")!;
     expect(item).toMatchObject({ color: "green", unseen: true, title: "Бројки за мени · Ана & Марко" });
-    expect(item.detail).toContain("Испратено автоматски — непотполно");
+    expect(item.detail).toContain("Испратено автоматски - непотполно");
     expect(item.detail).toContain("12 гости без одговор");
     expect(item.seenAction).toMatchObject({ eventId: eventA, section: "menu_numbers" });
     expect(item.seenAction!.submissionId).toBeTruthy();

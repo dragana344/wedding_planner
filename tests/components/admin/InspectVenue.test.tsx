@@ -79,7 +79,7 @@ function expectReadOnly(container: HTMLElement) {
 describe("inspect venue page", () => {
   it("is labelled read-only, shows the overview and audits the view", async () => {
     const { container } = await renderTab();
-    expect(screen.getByText("Преглед само за читање — ништо не може да се промени")).toBeInTheDocument();
+    expect(screen.getByText("Преглед само за читање - ништо не може да се промени")).toBeInTheDocument();
     expect(screen.getByText(/Ограничување: Само за читање/)).toBeInTheDocument();
     expect(screen.getByText("Претстојни настани").nextSibling).toHaveTextContent("4");
     expect(m.recordInspection).toHaveBeenCalledWith(VENUE, "overview");

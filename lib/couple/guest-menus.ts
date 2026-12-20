@@ -68,5 +68,5 @@ export function guestMenuMeals(guest: MenuGuest, menuId: string, menuIds: string
 
 /** "Променето мени — 3 гости да изберат повторно" (0181). */
 export function menusChangedText(n: number): string {
-  return n === 1 ? "Променето мени — 1 гостин да избере повторно" : `Променето мени — ${n} гости да изберат повторно`;
+  return n === 1 ? "Променето мени - 1 гостин да избере повторно" : `Променето мени - ${n} гости да изберат повторно`;
 }

@@ -1,80 +1,124 @@
-/* S3 print pages (B7): A4 plan (landscape) and QR cards (portrait), cream & gold. */
+/* S3 print pages (B7): A4 plan (landscape) and QR cards (portrait), white paper, gold and cream details. */
 .s3-print-root {
-  --s3-cream: #f5efe4;
+  --s3-cream: #fffdf8;
   --s3-gold: #b8913a;
   --s3-ink: #5b4a3a;
-  background: #e9e4da;
+  background: #fff;
   padding: 24px 0 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  container-type: inline-size;
   gap: 24px;
   font-family: var(--s3-serif, "Cormorant Garamond", Georgia, serif);
   color: var(--s3-ink);
 }
-.s3-print-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  max-width: 100%;
-  padding: 0 12px;
-  text-align: center;
-  gap: 12px;
-  align-items: center;
-  font-family: system-ui, sans-serif;
-  font-size: 14px;
-}
-.s3-print-toolbar button,
-.s3-print-toolbar a {
-  border: 1px solid var(--s3-gold);
-  background: #fff;
-  color: var(--s3-ink);
-  border-radius: 999px;
-  padding: 6px 16px;
-  cursor: pointer;
-  text-decoration: none;
-}
 .s3-print-page {
-  background: var(--s3-cream);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  background: #fff;
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
   box-sizing: border-box;
   position: relative;
   overflow: hidden;
 }
 .s3-print-page.is-plan {
-  width: 297mm;
-  height: 210mm;
-  padding: 10mm 12mm;
+  width: min(100% - 48px, 1029px);
+  aspect-ratio: 297 / 210;
+  padding: 3.2cqw 3.4cqw;
   display: flex;
   flex-direction: column;
   page: s3-plan;
 }
 .s3-print-page.is-cards {
-  width: 210mm;
+  width: min(100% - 48px, 210mm);
   height: 297mm;
   padding: 12mm;
   page: s3-cards;
 }
 .s3-print-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4mm;
+  gap: 12px 32px;
+  margin-bottom: 5mm;
 }
 .s3-print-title {
-  font-size: 26px;
-  font-style: italic;
+  font-size: 30px;
   font-weight: 500;
+  line-height: 1.15;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .s3-print-sub {
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  color: #6b6450;
+}
+.s3-print-facts {
+  display: flex;
+  flex: none;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+.s3-print-facts > div {
+  padding: 0 18px;
+  border-left: 1px solid #eaddbf;
+}
+.s3-print-facts > div:last-child {
+  padding-right: 0;
+}
+.s3-print-facts dt {
+  font-size: 12px;
+  color: #6b6450;
+}
+.s3-print-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2e2617;
+}
+.s3-print-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 4mm;
+  background: var(--s3-cream);
+  border: 1px solid #eaddbf;
+  border-radius: 10px;
+}
+.s3-print-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  color: #5b4a3a;
+}
+.s3-print-key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.s3-print-key i {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--s3-gold);
+  border-radius: 50%;
+}
+.s3-print-key .is-named {
+  width: 22px;
+  border-radius: 5px;
+}
+.s3-print-key .is-floor {
+  border-style: double;
+  border-width: 4px;
+}
+.s3-print-key .is-menu {
+  color: #b13a3a;
 }
 .s3-print-svg {
   flex: 1;
@@ -88,7 +132,7 @@
    sit on top of the frame. */
 .s3-print-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 6mm;
@@ -98,11 +142,6 @@
   max-height: 12mm;
   max-width: 40mm;
   object-fit: contain;
-}
-.s3-print-room {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .s3-qr-grid {
   display: grid;
@@ -114,75 +153,135 @@
 .s3-qr-card {
   margin: 0;
   border: 1px solid var(--s3-gold);
-  outline: 1px solid var(--s3-gold);
-  outline-offset: -3mm;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  justify-items: center;
   align-items: center;
-  justify-content: center;
-  gap: 3mm;
-  padding: 6mm;
+  gap: 2mm;
+  padding: 6mm 5mm;
   text-align: center;
-  background: #fffdf8;
+  background: var(--s3-cream);
+  box-shadow: inset 0 0 0 2.5mm var(--s3-cream), inset 0 0 0 calc(2.5mm + 1px) #e3d4ad;
 }
-.s3-qr-card svg {
-  width: 38mm;
-  height: 38mm;
+.s3-qr-card .s3-qr-names {
+  font-size: 15px;
+  color: #7a5c12;
 }
 .s3-qr-card .s3-qr-title {
-  font-size: 30px;
-  font-style: italic;
-  line-height: 1.1;
+  font-size: 34px;
+  line-height: 1.05;
   max-width: 100%;
   overflow-wrap: anywhere;
+  color: #2e2617;
 }
 .s3-qr-card .s3-qr-title.is-long {
-  font-size: 20px;
+  font-size: 22px;
+}
+.s3-qr-card .s3-qr-code {
+  display: block;
+  padding: 2mm;
+  background: #fff;
+  border: 1px solid #eaddbf;
+  border-radius: 8px;
+}
+.s3-qr-card svg {
+  display: block;
+  width: 40mm;
+  height: 40mm;
 }
 .s3-qr-card .s3-qr-hint {
-  font-size: 13px;
-  letter-spacing: 0.06em;
+  font-family: system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #2e2617;
 }
 .s3-qr-card .s3-qr-meta {
-  font-size: 11px;
-  opacity: 0.7;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-family: system-ui, sans-serif;
+  font-size: 11.5px;
+  color: #6b6450;
 }
-.s3-howto {
+/* What to do with the cards: three equal steps, on screen only. */
+.s3-steps {
+  box-sizing: border-box;
   display: grid;
-  gap: 8mm;
-  font-size: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100% - 48px, 1029px);
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: s3-step;
+  background: var(--s3-cream);
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
+  font-family: system-ui, sans-serif;
+  font-size: 13.5px;
   line-height: 1.5;
+  color: #5b4a3a;
 }
-.s3-howto ol {
-  margin: 0;
-  padding-left: 6mm;
+.s3-steps li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-content: start;
+  gap: 0 12px;
+  padding: 16px 18px;
+  counter-increment: s3-step;
+}
+.s3-steps li + li {
+  border-left: 1px solid #eaddbf;
+}
+.s3-steps li::before {
+  content: counter(s3-step);
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #c9a24a;
+  border-radius: 50%;
+  background: #fff;
+  font-weight: 700;
+  color: #7a5c12;
+}
+.s3-steps b {
+  font-size: 14.5px;
+  color: #2e2617;
+}
+@media (max-width: 760px) {
+  .s3-steps {
+    grid-template-columns: 1fr;
+    width: calc(100% - 30px);
+  }
+  .s3-steps li + li {
+    border-left: 0;
+    border-top: 1px solid #eaddbf;
+  }
 }
 
-/* A narrow screen shows a scaled preview; the millimetres stay for paper. */
-@media screen and (max-width: 1180px) {
+/* On screen the sheet is a preview that always fits its place; the millimetres are for paper. */
+@container (max-width: 760px) {
   .s3-print-page.is-plan {
     width: calc(100% - 24px);
     height: auto;
+    aspect-ratio: auto;
     min-height: 0;
     padding: 16px;
   }
   .s3-print-page.is-plan .s3-print-head {
     flex-wrap: wrap;
   }
-  .s3-print-page.is-plan .s3-print-title,
-  .s3-print-page.is-plan .s3-print-sub {
-    white-space: normal;
+  .s3-print-facts > div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .s3-print-page.is-plan .s3-print-frame {
+    padding: 8px;
   }
   .s3-print-page.is-plan .s3-print-svg {
     flex: none;
     height: auto;
   }
 }
-@media screen and (max-width: 840px) {
+@container (max-width: 800px) {
   .s3-print-page.is-cards {
     width: calc(100% - 24px);
     height: auto;
@@ -198,7 +297,7 @@
   }
   .s3-print-page.is-cards .s3-qr-card svg {
     width: 100%;
-    max-width: 38mm;
+    max-width: 40mm;
     height: auto;
   }
 }
@@ -225,12 +324,23 @@
     padding: 0;
     gap: 0;
     background: none;
+    container-type: normal;
   }
-  .s3-print-toolbar {
+  .s3-print-page.is-plan {
+    width: 297mm;
+    height: 210mm;
+    aspect-ratio: auto;
+    padding: 10mm 12mm;
+  }
+  .s3-print-page.is-cards {
+    width: 210mm;
+  }
+  .s3-steps {
     display: none;
   }
   .s3-print-page {
-    box-shadow: none;
+    border: 0;
+    border-radius: 0;
     break-after: page;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

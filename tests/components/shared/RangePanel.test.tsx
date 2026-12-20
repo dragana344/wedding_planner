@@ -27,7 +27,7 @@ describe("RangePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Избери период/ }));
     expect(screen.getByText("резултати")).toBeInTheDocument();
     expect(screen.getByLabelText("Од датум")).toBeRequired();
-    // "До датум" is deliberately optional — the server defaults a blank
+    // "До датум" is deliberately optional - the server defaults a blank
     // one to today, so picking just a start date alone still searches.
     expect(screen.getByLabelText(/До датум/)).not.toBeRequired();
   });

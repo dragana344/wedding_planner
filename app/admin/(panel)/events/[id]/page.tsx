@@ -20,7 +20,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   ]);
   return (
     <div className="wrap">
-      <BackButton label="Назад" />
+      <BackButton label="Настани" />
       <EventAdminPanels event={event} overrides={overrides} features={features} organizers={organizers} />
     </div>
   );

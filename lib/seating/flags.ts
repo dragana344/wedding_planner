@@ -48,7 +48,7 @@ export function seatFlags(guests: readonly SeatFlagGuest[], seats: readonly Seat
       .map(tableName);
     const where = here.length > 0 ? ` на ${here.join(", ")}` : "";
     if (g.rsvpStatus === "declined") {
-      flags.push({ guestId: g.id, fullName: g.fullName, kind: "declined", extra: g.seatsTaken, text: `Одбил — ослободете ги местата${where}` });
+      flags.push({ guestId: g.id, fullName: g.fullName, kind: "declined", extra: g.seatsTaken, text: `Одбил - ослободете ги местата${where}` });
     } else if (g.seatsTaken > g.partySize) {
       const extra = g.seatsTaken - g.partySize;
       flags.push({ guestId: g.id, fullName: g.fullName, kind: "over", extra, text: `${places(extra)} повеќе${where}` });

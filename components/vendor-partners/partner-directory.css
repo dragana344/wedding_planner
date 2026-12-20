@@ -4,8 +4,8 @@
 .vp .panel.pv-page {
   padding: 30px 32px 34px;
   border: 1px solid #eaddbf;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #fffdf8 0%, #fdf9ef 55%, #fffdf8 100%);
+  border-radius: 12px;
+  background: #fffdf8;
 }
 .pv-head {
   display: flex;
@@ -20,10 +20,8 @@
   gap: 10px;
   margin: 0 0 18px;
   color: #b0924f;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 .pv-eyebrow-star {
   width: 18px;
@@ -33,16 +31,15 @@
 }
 .vp .pv-title {
   margin: 0 0 12px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(28px, 3.4vw, 40px);
-  font-weight: 400;
+  font-size: var(--fs-page);
+  font-weight: 700;
   line-height: 1.1;
   color: #2e2617;
 }
 .pv-sub {
   margin: 0;
   color: #8a7d64;
-  font-size: 15.5px;
+  font-size: var(--fs-md);
 }
 .pv-head-star {
   width: 60px;
@@ -67,12 +64,12 @@
 }
 .pv-directory .pv-pill {
   padding: 10px 18px;
-  border: 1px solid #e6dfcf;
-  border-radius: 10px;
+  border: 1px solid #eaddbf;
+  border-radius: 999px;
   background: #fff;
   color: #4a4234;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-md);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -80,9 +77,10 @@
   border-color: #cdb989;
 }
 .pv-directory .pv-pill[aria-pressed="true"] {
-  background: #26241f;
-  border-color: #26241f;
-  color: #fff;
+  background: #f3e3bd;
+  border-color: #b8862b;
+  color: #2e2617;
+  font-weight: 600;
 }
 /* .pv-directory-scoped so the couple panel's `.vp label { display: initial }`
  * reset can't turn the field back into an inline box. */
@@ -108,12 +106,12 @@
   appearance: none;
   height: 44px;
   padding: 0 36px 0 38px;
-  border: 1px solid #e6dfcf;
-  border-radius: 12px;
+  border: 1px solid #eaddbf;
+  border-radius: 10px;
   background: #fff;
   color: #4a4234;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-field);
   min-width: 190px;
 }
 .pv-directory .pv-field input {
@@ -135,8 +133,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid #e6dfcf;
-  border-radius: 14px;
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
   background: #fff;
   transition: box-shadow 0.2s, transform 0.2s;
 }
@@ -182,11 +180,11 @@
   top: 18px;
   left: 18px;
   z-index: 1;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
   background: #fdf6e3;
   color: #6f5a2c;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
@@ -199,16 +197,14 @@
 }
 .pv-card-category {
   color: #b0924f;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 .vp .pv-card-name,
 .pv-card-name {
   margin: 2px 0 0;
   color: #2e2617;
-  font-size: 20px;
+  font-size: var(--fs-xl);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -217,7 +213,7 @@
   align-items: center;
   gap: 6px;
   color: #8a7d64;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .pv-pin {
   width: 14px;
@@ -235,7 +231,7 @@
   background: none;
   color: #7a6230;
   font: inherit;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
   cursor: pointer;
   text-align: left;
@@ -376,13 +372,11 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 999px;
   background: rgba(250, 244, 230, 0.94);
   color: #7a5c22;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 .pv-modal-chip-ic {
   width: 14px;
@@ -423,7 +417,7 @@
   gap: 14px;
 }
 .pv-modal-kicker .pv-card-category {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 0.18em;
 }
 .pv-modal-featured {
@@ -434,7 +428,7 @@
   border-radius: 6px;
   background: #fbf2df;
   color: #7a6230;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .pv-modal-featured-ic {
   width: 12px;
@@ -444,9 +438,8 @@
 .pv-modal .pv-modal-title {
   margin: 10px 0 6px;
   color: #2e2617;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(26px, 3.6vw, 34px);
-  font-weight: 400;
+  font-size: var(--fs-3xl);
+  font-weight: 700;
   line-height: 1.08;
 }
 .pv-modal-city {
@@ -454,7 +447,7 @@
   align-items: center;
   gap: 8px;
   color: #8a7d64;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .pv-modal-city .pv-pin {
   width: 15px;
@@ -472,13 +465,13 @@
 .pv-modal .pv-modal-sec h3 {
   margin: 0 0 8px;
   color: #22201b;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 .pv-modal .pv-detail-desc {
   margin: 0;
   color: #5d5749;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   line-height: 1.7;
   white-space: pre-wrap;
 }
@@ -538,7 +531,7 @@
   border-radius: 10px;
   background: #fff;
   color: #5b4520;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 700;
   text-decoration: none;
   transition: border-color 0.15s, background 0.15s, transform 0.15s;
@@ -567,7 +560,7 @@
 .pv-modal-note {
   margin: 10px 0 0;
   color: #9a9284;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   text-align: center;
 }
 
@@ -683,7 +676,7 @@
 .pv-carousel-count {
   min-width: 56px;
   color: #8a7d64;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -703,4 +696,10 @@
 @media (max-width: 440px) {
   /* One card plus a peek of the next, so it reads as swipeable. */
   .pv-carousel { --pv-per-view: 1.25; }
+}
+
+/* The profile window's small text at 4.5:1 or more. */
+.pv-modal .pv-modal-city,
+.pv-modal .pv-modal-note {
+  color: #665a42;
 }

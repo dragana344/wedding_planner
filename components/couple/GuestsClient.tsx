@@ -26,6 +26,7 @@ import { GuestsSummary } from "@/components/couple/guests/GuestsSummary";
 import { BulkSendDialog, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { Icon } from "@/components/venue/shell/Icon";
+import { usePaged } from "@/components/venue/dashboard/ShowMore";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { AnswersInbox } from "@/components/couple/guests/AnswersInbox";
@@ -52,6 +53,17 @@ const ROW_SIDE_OPTIONS: { value: GuestSide; label: string }[] = [
   { value: "groom", label: "Младоженец" },
   { value: "shared", label: "Заедничка" },
 ];
+
+/** A side's guests, ten at a time, as one list of rows that open. */
+function GuestRows({ guests, resetKey, render }: { guests: Guest[]; resetKey: string; render: (guest: Guest) => React.ReactNode }) {
+  const { visible, showMore } = usePaged(guests, resetKey);
+  return (
+    <>
+      <div className="cg-list">{visible.map(render)}</div>
+      {showMore}
+    </>
+  );
+}
 
 /** What a group's guests share: one attendance for all, or mixed. */
 function groupAttendanceStatus(members: Guest[]): string {
@@ -144,8 +156,8 @@ function ClearNewButton({ upTo }: { upTo: string }) {
       <button type="button" className="btn btn-gold" disabled={busy} onClick={() => void clear()}>
         Означи ги како видени
       </button>
-      {newer ? <span role="status" style={{ fontSize: 13.5 }}>Има нови промени — освежете.</span> : null}
-      {error ? <span role="alert" style={{ color: "var(--bad)", fontSize: 13.5 }}>{error}</span> : null}
+      {newer ? <span role="status" style={{ fontSize: "var(--fs-md)" }}>Има нови промени - освежете.</span> : null}
+      {error ? <span role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)" }}>{error}</span> : null}
     </>
   );
 }
@@ -232,7 +244,6 @@ export function GuestsClient({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const sideListRef = useRef<HTMLDivElement>(null);
   const [openGuestId, setOpenGuestId] = useState<string | null>(null);
-  const [openActionsId, setOpenActionsId] = useState<string | null>(null);
   const closeDetail = useCallback(() => setOpenGuestId(null), []);
   const [bulkOpen, setBulkOpen] = useState(false);
   const closeBulk = useCallback(() => setBulkOpen(false), []);
@@ -391,7 +402,7 @@ export function GuestsClient({
       );
       setGuests((prev) => prev.map((g) => (g.group_name === group ? { ...g, attendance: value } : g)));
       const count = typeof result?.count === "number" ? result.count : 0;
-      setNotice(`Група „${group}“: ${count} ${count === 1 ? "гостин" : "гости"} — ${ATTENDANCE_LABELS[value]}.`);
+      setNotice(`Група „${group}“: ${count} ${count === 1 ? "гостин" : "гости"} - ${ATTENDANCE_LABELS[value]}.`);
       // The write moved each guest's `updated_at`; fetch the fresh ones so a later edit in the details is not refused as stale.
       await reload().catch(() => undefined);
     } catch (err) {
@@ -487,6 +498,9 @@ export function GuestsClient({
   const activeGroup = shownGroupFilter !== "" && shownGroupFilter !== NO_GROUP ? shownGroupFilter : null;
   const groupMembers = useMemo(() => (activeGroup ? guests.filter((g) => g.group_name === activeGroup) : []), [guests, activeGroup]);
 
+  // A new search or filter starts every list from its first rows.
+  const listKey = [query, statusFilter, menuFilter, sentFilter, onlyNew, originFilter, shownGroupFilter, seatFilter, sideView].join("|");
+
   const openGuest = guests.find((g) => g.id === openGuestId) ?? null;
 
   function renderGuestRow(guest: Guest) {
@@ -494,90 +508,95 @@ export function GuestsClient({
     const menuText = menuSummary(guest, menus);
     const seat = seatSummary(seatsByGuest?.[guest.id]);
     const seatText = seat.table ? `${seat.table}${seat.seat ? `, столче ${seat.seat}` : ""}` : "";
-    const actionsOpen = openActionsId === guest.id;
     const over = overInvited(guest.rsvp_status, guest.party_size, guest.invited_party_size);
+    const facts: [string, React.ReactNode][] = [
+      ["Телефон", guest.phone || "-"],
+      ["Мени", menuText || "-"],
+      ["Место", seatText || "-"],
+      [GROUP_LABEL, guest.group_name ? <span className="cg-group">{guest.group_name}</span> : "-"],
+      ["Покана", unsent ? <span className="cg-unsent">Неиспратена покана</span> : "Испратена"],
+      ["Додаден", isManualGuest(guest) ? <span className="cg-manual">{MANUAL_GUEST_BADGE}</span> : "Преку поканата"],
+      ...(personalLinks && guest.attendance === "restaurant_only" ? ([["Присуство", ATTENDANCE_LABELS.restaurant_only]] as [string, React.ReactNode][]) : []),
+      ...((guest.household_names ?? []).length > 0 ? ([["Доаѓа со", guest.household_names!.join(", ")]] as [string, React.ReactNode][]) : []),
+      ...(guest.notes ? ([["Белешка", guest.notes]] as [string, React.ReactNode][]) : []),
+      ...(guest.rsvp_changed_via_link_at ? ([["Одговор преку поканата", formatLinkChange(guest.rsvp_changed_via_link_at)]] as [string, React.ReactNode][]) : []),
+    ];
     return (
-      <div key={guest.id} className={`cg-row${actionsOpen ? " is-open" : ""}`} data-unsent={unsent ? "true" : "false"}>
-        <div className="cg-main">
-          <button type="button" className="cg-name" onClick={() => setOpenGuestId(guest.id)} aria-label={`Детали за ${guest.full_name}`}>
-            {guest.full_name}
-          </button>
-          {newIds.has(guest.id) ? <span className="change-mark">Ново</span> : null}
-          {over > 0 ? <span className="cg-over">{overInvitedLabel(over)}</span> : null}
-          {isManualGuest(guest) ? <span className="cg-manual">{MANUAL_GUEST_BADGE}</span> : null}
-          {guest.group_name ? <span className="cg-group" title={GROUP_LABEL}>{guest.group_name}</span> : null}
-          {personalLinks && guest.attendance === "restaurant_only" ? <span className="cg-manual">{ATTENDANCE_LABELS.restaurant_only}</span> : null}
-          <p className="cg-meta">
+      // One guest at a time: the shared name closes the last one when another opens.
+      <details key={guest.id} name="cg-guest" className="cg-item" data-unsent={unsent ? "true" : "false"}>
+        <summary className="cg-sum">
+          <span className="cg-sum-n">
+            <b>{guest.full_name}</b>
+            {newIds.has(guest.id) ? <span className="change-mark">Ново</span> : null}
+            {over > 0 ? <span className="cg-over">{overInvitedLabel(over)}</span> : null}
+          </span>
+          <span className="cg-sum-c">
             {guest.party_size} {guest.party_size === 1 ? "гостин" : "гости"}
-            {guest.phone ? ` · ${guest.phone}` : ""}
-            {menuText ? ` · ${menuText}` : ""}
-            {seatText ? ` · ${seatText}` : ""}
-          </p>
-          {(guest.household_names ?? []).length > 0 ? <p className="cg-meta cg-small">Со: {guest.household_names!.join(", ")}</p> : null}
-          {unsent ? <p className="cg-unsent">Неиспратена покана</p> : null}
-          {guest.notes ? <p className="cg-meta">{guest.notes}</p> : null}
-          {guest.rsvp_changed_via_link_at ? (
-            <p className="cg-meta cg-small">Одговор преку поканата: {formatLinkChange(guest.rsvp_changed_via_link_at)}</p>
-          ) : null}
-        </div>
-        <span className={`cg-status cg-st-${guest.rsvp_status}`} aria-hidden="true">
-          {STATUS_LABELS[guest.rsvp_status] ?? guest.rsvp_status}
-        </span>
-        {readOnly ? null : (
-        <>
-        <button
-          type="button"
-          className="cg-more"
-          aria-expanded={actionsOpen}
-          aria-label={`Акции за ${guest.full_name}`}
-          onClick={() => setOpenActionsId(actionsOpen ? null : guest.id)}
-        >
-          <span aria-hidden="true">⋯</span>
-        </button>
-        <div className="cg-actions">
-          {sendingEnabled ? (
-            <button type="button" className="btn btn-ghost" onClick={() => setOpenGuestId(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
-              Прати
-            </button>
-          ) : null}
-          <select
-            aria-label={`Статус за ${guest.full_name}`}
-            className="fld cg-select"
-            value={guest.rsvp_status}
-            onChange={(e) => handleStatusChange(guest.id, e.target.value as RsvpStatus)}
-          >
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+          </span>
+          <span className={`cg-pill cg-st-${guest.rsvp_status}`}>{STATUS_LABELS[guest.rsvp_status] ?? guest.rsvp_status}</span>
+          <Icon name="down" size="sm" className="cg-sum-chev" />
+        </summary>
+        <div className="cg-body">
+          <dl className="cg-facts">
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
             ))}
-          </select>
-          {isWedding ? (
-            <select
-              aria-label={`Страна за ${guest.full_name}`}
-              className="fld cg-select"
-              value={guest.side ?? ""}
-              onChange={(e) => handleSideChange(guest.id, e.target.value as GuestSide)}
-            >
-              {guest.side === null ? (
-                <option value="" disabled>
-                  Без страна
-                </option>
-              ) : null}
-              {ROW_SIDE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          ) : null}
-          <button type="button" onClick={() => handleDelete(guest.id)} aria-label={`Избриши ${guest.full_name}`} className="btn btn-ghost cg-del">
-            Избриши
-          </button>
+          </dl>
+          <div className="cg-acts">
+            {readOnly ? null : (
+              <>
+                <select
+                  aria-label={`Статус за ${guest.full_name}`}
+                  className="fld"
+                  value={guest.rsvp_status}
+                  onChange={(e) => handleStatusChange(guest.id, e.target.value as RsvpStatus)}
+                >
+                  {STATUS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                {isWedding ? (
+                  <select
+                    aria-label={`Страна за ${guest.full_name}`}
+                    className="fld"
+                    value={guest.side ?? ""}
+                    onChange={(e) => handleSideChange(guest.id, e.target.value as GuestSide)}
+                  >
+                    {guest.side === null ? (
+                      <option value="" disabled>
+                        Без страна
+                      </option>
+                    ) : null}
+                    {ROW_SIDE_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+              </>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={() => setOpenGuestId(guest.id)} aria-label={`Детали за ${guest.full_name}`}>
+              {readOnly ? "Детали" : "Измени"}
+            </button>
+            {sendingEnabled && !readOnly ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setOpenGuestId(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
+                Прати покана
+              </button>
+            ) : null}
+            {readOnly ? null : (
+              <button type="button" onClick={() => handleDelete(guest.id)} aria-label={`Избриши ${guest.full_name}`} className="btn btn-ghost cg-del">
+                Избриши
+              </button>
+            )}
+          </div>
         </div>
-        </>
-        )}
-      </div>
+      </details>
     );
   }
 
@@ -657,7 +676,7 @@ export function GuestsClient({
                 aria-label="Поканети лица"
                 min={1}
                 max={100}
-                placeholder="—"
+                placeholder="-"
                 value={invited}
                 onChange={(e) => setInvited(e.target.value)}
               />
@@ -703,7 +722,7 @@ export function GuestsClient({
                 </select>
               </label>
             ) : (
-              <p className="cg-span2" style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
+              <p className="cg-span2" style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--muted)" }}>
                 {ATTENDANCE_NEEDS_LINKS_NOTE}
               </p>
             )}
@@ -719,7 +738,7 @@ export function GuestsClient({
             </label>
             <input className="fld cg-span2" aria-label="Белешки (по желба)" placeholder="Белешки (по желба)" value={notes} onChange={(e) => setNotes(e.target.value)} />
             {error ? (
-              <p role="alert" className="cg-span2" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+              <p role="alert" className="cg-span2" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
                 {error}
               </p>
             ) : null}
@@ -761,6 +780,11 @@ export function GuestsClient({
             <option value="unsent">Неиспратени</option>
           </select>
         </div>
+        <details className="cg-morefilters" open={originFilter !== "" || shownGroupFilter !== "" || seatFilter !== "" ? true : undefined}>
+        <summary>
+          Повеќе филтри
+          <Icon name="down" size="sm" className="cg-sum-chev" />
+        </summary>
         <div className={`cg-filters cg-filters-x${1 + (seatsByGuest ? 1 : 0) + (groups.length > 0 ? 1 : 0)}`}>
           <select aria-label="Филтер по начин на додавање" className="fld" value={originFilter} onChange={(e) => setOriginFilter(e.target.value as OriginFilter)}>
             <option value="">Рачно додадени / Дигитални</option>
@@ -794,6 +818,7 @@ export function GuestsClient({
             </select>
           ) : null}
         </div>
+        </details>
         <div id="invites" className="cg-tools" style={{ scrollMarginTop: 90 }}>
           {needMenuCount > 0 && menuFilter !== "none" ? (
             <button type="button" className="btn btn-ghost" onClick={() => setMenuFilter("none")}>
@@ -871,7 +896,7 @@ export function GuestsClient({
           </div>
         ) : null}
         {notice ? (
-          <p role="status" style={{ color: "var(--ok)", fontSize: 13.5, margin: 0, overflowWrap: "anywhere" }}>
+          <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-md)", margin: 0, overflowWrap: "anywhere" }}>
             {notice}
           </p>
         ) : null}
@@ -931,9 +956,9 @@ export function GuestsClient({
                         </button>
                       </h2>
                       {isCollapsed ? null : list.length === 0 ? (
-                        <p style={{ color: "var(--muted)", fontSize: 13.5 }}>{emptyText}</p>
+                        <p style={{ color: "var(--muted)", fontSize: "var(--fs-md)" }}>{emptyText}</p>
                       ) : (
-                        list.map(renderGuestRow)
+                        <GuestRows guests={list} resetKey={listKey} render={renderGuestRow} />
                       )}
                     </div>
                   );
@@ -942,7 +967,7 @@ export function GuestsClient({
           </>
         ) : (
           <div style={COLUMN_STYLE}>
-            {visibleGuests.length === 0 ? <p style={{ color: "var(--muted)", fontSize: 13.5 }}>{emptyText}</p> : visibleGuests.map(renderGuestRow)}
+            {visibleGuests.length === 0 ? <p style={{ color: "var(--muted)", fontSize: "var(--fs-md)" }}>{emptyText}</p> : <GuestRows guests={visibleGuests} resetKey={listKey} render={renderGuestRow} />}
           </div>
         )}
 

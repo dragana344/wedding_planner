@@ -81,7 +81,7 @@ describe("wedding book", () => {
       "01.03.2027 · 15.000 ден · Ана · Капаро",
       "20.05.2027 · 5.000 ден · Марко",
       "Нарачај торта",
-      "Perfect — Ed Sheeran",
+      "Perfect - Ed Sheeran",
       "Ти си мојата љубов",
     ]) {
       expect(text).toContain(expected.replace(/\s+/g, ""));

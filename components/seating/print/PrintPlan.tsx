@@ -1,6 +1,6 @@
 import "./print.css";
 import { printContentBox, printScale, printTextSize, type PrintItem, type PrintRoom } from "@/lib/seating/print";
-import { PrintButton } from "./PrintButton";
+import { PrintBar } from "./PrintBar";
 
 const GOLD = "#B8913A";
 const INK = "#5B4A3A";
@@ -101,9 +101,9 @@ export function PrintRoomSvg({ room, testId = "print-plan-svg", className = "s3-
 }
 
 /**
- * The printable seating plan (B7): one A4 landscape page per hall, cream and
- * gold like the client's printed sample, the couple's names on top and the
- * venue's logo bottom right.
+ * The printable seating plan (B7): one white A4 landscape page per hall, the
+ * plan in a cream frame, the hall's facts on top, a key and the venue's logo
+ * at the bottom.
  */
 export function PrintPlan({
   title,
@@ -122,20 +122,51 @@ export function PrintPlan({
 }) {
   return (
     <div className={`s3-print-root ${fontClassName ?? ""}`}>
-      <div className="s3-print-toolbar">
-        {backHref ? <a href={backHref}>← Назад</a> : null}
-        <PrintButton />
-        <span>A4, пејзажно. Во прозорецот за печатење вклучете „Background graphics“.</span>
-      </div>
+      <PrintBar title="План на салата за печатење" text="Еден лист А4, легнат. Во прозорецот за печатење вклучете „Background graphics“." backHref={backHref} />
       {rooms.map((room) => (
         <section key={room.id} className="s3-print-page is-plan" aria-label={`План на сала ${room.name}`}>
           <header className="s3-print-head">
-            <h1 className="s3-print-title">{title}</h1>
-            <span className="s3-print-sub">{subtitle}</span>
+            <div>
+              <h1 className="s3-print-title">{title}</h1>
+              <span className="s3-print-sub">{subtitle}</span>
+            </div>
+            <dl className="s3-print-facts">
+              {title !== room.name ? (
+                <div>
+                  <dt>Сала</dt>
+                  <dd>{room.name}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>Димензии</dt>
+                <dd>{`${room.widthCm / 100} × ${room.heightCm / 100} м`}</dd>
+              </div>
+              <div>
+                <dt>Маси</dt>
+                <dd>{room.items.filter((i) => i.kind === "table" || i.kind === "named-table").length}</dd>
+              </div>
+            </dl>
           </header>
-          <PrintRoomSvg room={room} />
+          <div className="s3-print-frame">
+            <PrintRoomSvg room={room} />
+          </div>
           <footer className="s3-print-foot">
-            <span className="s3-print-room">{room.name}</span>
+            <ul className="s3-print-key">
+              <li>
+                <i className="is-table" /> Маса за гости
+              </li>
+              {room.items.some((i) => i.kind === "named-table") ? (
+                <li>
+                  <i className="is-named" /> Посебна маса
+                </li>
+              ) : null}
+              {room.items.some((i) => i.kind === "floor") ? (
+                <li>
+                  <i className="is-floor" /> Танц подиум
+                </li>
+              ) : null}
+              {room.items.some((i) => i.menuNote) ? <li className="is-menu">Црвено: друго мени на масата</li> : null}
+            </ul>
             {/* eslint-disable-next-line @next/next/no-img-element -- venue logo from public storage */}
             {logoUrl ? <img className="s3-print-logo" src={logoUrl} alt="Лого на локалот" /> : null}
           </footer>

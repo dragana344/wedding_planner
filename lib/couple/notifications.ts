@@ -118,7 +118,7 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
         `Вкупно: ${sentMeals(s)}${s.estimate ? ` (${estimateNote(s.estimate.total)})` : ""}`,
       ];
       if ((s.numbers.noMeal ?? 0) > 0) parts.push(`${NO_MEAL_LABEL}: ${s.numbers.noMeal}`);
-      if (s.source === "auto") parts.push(s.estimate ? "Испратено автоматски — гостите без одговор се проценети" : "Испратено автоматски — непотполно");
+      if (s.source === "auto") parts.push(s.estimate ? "Испратено автоматски - гостите без одговор се проценети" : "Испратено автоматски - непотполно");
       out.push({
         id: `num-${s.id}`,
         at: s.sentAt,
@@ -216,7 +216,7 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
         at: new Date(Math.min(sendAtMs - REMINDER_HEADS_UP_DAYS * 86_400_000, now.getTime())).toISOString(),
         kind: "reminder",
         title: `Потсетникот до гостите се праќа на ${formatVenueDateTime(reminderNotice.sendAt, { time: true })}`,
-        detail: `Ако не направите ништо, ќе се прати сам. Можете да го поместите или исклучите.${reminderNotice.emailEnabled ? "" : " Email сè уште не е вклучен — ќе излезе штом се вклучи."}`,
+        detail: `Ако не направите ништо, ќе се прати сам. Можете да го поместите или исклучите.${reminderNotice.emailEnabled ? "" : " Email сè уште не е вклучен - ќе излезе штом се вклучи."}`,
         unseen: false,
         href: "/couple/guests#reminder",
       });
@@ -236,7 +236,7 @@ export async function listCoupleNotifications(eventId: string): Promise<CoupleNo
         at: now.toISOString(),
         kind: "reminder",
         title: "Потсетникот до гостите е на чекање",
-        detail: "Датумот е променет и е преблиску — не се праќа сам. Може да го пратите сега, да изберете ново време или да го оставите исклучен.",
+        detail: "Датумот е променет и е преблиску - не се праќа сам. Може да го пратите сега, да изберете ново време или да го оставите исклучен.",
         unseen: false,
         href: "/couple/guests#reminder",
       });

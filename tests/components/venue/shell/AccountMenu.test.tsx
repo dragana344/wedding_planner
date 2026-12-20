@@ -28,7 +28,7 @@ function renderMenu() {
 
 const reopenMenu = () => fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
 
-describe("AccountMenu — manager elevation", () => {
+describe("AccountMenu - manager elevation", () => {
   it("shows 'Најави се како менаџер' when not elevated", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
@@ -42,7 +42,7 @@ describe("AccountMenu — manager elevation", () => {
     expect(screen.queryByText(/Менаџер/)).not.toBeInTheDocument();
   });
 
-  it("never shows 'Поставки' in the dropdown when not elevated — it only lives in the sidebar", () => {
+  it("never shows 'Поставки' in the dropdown when not elevated - it only lives in the sidebar", () => {
     renderMenu();
     fireEvent.click(screen.getByRole("button", { name: /Сала Езеро/ }));
     expect(screen.queryByRole("menuitem", { name: /Поставки/ })).not.toBeInTheDocument();
@@ -115,14 +115,14 @@ describe("AccountMenu — manager elevation", () => {
       ),
     );
     // A password change revokes every elevation for this manager server-side
-    // (final review finding) — the tab drops its own token to match, even
+    // (final review finding) - the tab drops its own token to match, even
     // though deAuthorize()'s own best-effort fetch call to /deauthorize has
     // no mocked response configured here.
     const successMessage = await screen.findByText(/Лозинката е сменета/);
     expect(successMessage).toBeInTheDocument();
     // The success message must not render in the error colour (final review finding).
     expect(successMessage).toHaveStyle({ color: "var(--ok)" });
-    // The top button's badge reverts to the plain staff role — deAuthorize()
+    // The top button's badge reverts to the plain staff role - deAuthorize()
     // really did clear the elevation, even though the change-password form
     // itself stays open so the confirmation message stays visible.
     expect(screen.queryByText("Менаџер: Марко")).not.toBeInTheDocument();
@@ -143,17 +143,17 @@ describe("AccountMenu — manager elevation", () => {
     expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Смени ја мојата лозинка/ }));
-    // Submitting without the current password never reaches the server —
+    // Submitting without the current password never reaches the server -
     // the field is required, same as every other required field here.
     fireEvent.change(screen.getByLabelText("Нова лозинка"), { target: { value: "new-password-123" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај" }));
-    expect(mockFetch).toHaveBeenCalledTimes(1); // only the elevate call so far — no change-password call fired
+    expect(mockFetch).toHaveBeenCalledTimes(1); // only the elevate call so far - no change-password call fired
 
     fireEvent.change(screen.getByLabelText("Тековна лозинка"), { target: { value: "wrong-current" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај" }));
     expect(await screen.findByText("Тековната лозинка не е точна.")).toBeInTheDocument();
-    // Still elevated — a wrong current password doesn't touch the session.
-    expect(screen.getByText("Менаџер: Марко")).toBeInTheDocument();
+    // Still elevated - a wrong current password doesn't touch the session.
+    expect(screen.getAllByText("Менаџер: Марко").length).toBeGreaterThan(0);
   });
 
   it("Откажи leaves the manager login form and forgets what was typed", () => {

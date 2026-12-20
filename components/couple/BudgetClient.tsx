@@ -510,7 +510,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
             <div className="bg-conflict" role="alert">
               <p className="bg-conflict-title">{conflict.message}</p>
               <p>
-                Сега е: „{conflict.item.name}“ · проценето {conflict.item.estimated_amount !== null ? formatDen(conflict.item.estimated_amount) : "—"}
+                Сега е: „{conflict.item.name}“ · проценето {conflict.item.estimated_amount !== null ? formatDen(conflict.item.estimated_amount) : "-"}
                 {conflict.item.notes ? ` · ${conflict.item.notes}` : ""}
               </p>
               <p>Вашиот текст е подолу. „Зачувај“ го запишува врз новата верзија, „Откажи“ ја остава неа.</p>
@@ -566,7 +566,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
             </div>
           </div>
           <span className="bg-item-amount">
-            Платено {formatDen(item.paid_amount)} од {item.estimated_amount !== null ? formatDen(item.estimated_amount) : "—"}
+            Платено {formatDen(item.paid_amount)} од {item.estimated_amount !== null ? formatDen(item.estimated_amount) : "-"}
             {rest !== null ? (
               <span className="bg-item-rest">{rest >= 0 ? `Преостанато ${formatDen(rest)}` : `Преплатено за ${formatDen(-rest)}`}</span>
             ) : null}
@@ -655,8 +655,8 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                 </div>
               </div>
               <span className="bg-item-amount">
-                {summary.venue.paid_amount !== null ? formatDen(summary.venue.paid_amount) : "—"} од{" "}
-                {summary.venue.estimated_amount !== null ? formatDen(summary.venue.estimated_amount) : "—"}
+                {summary.venue.paid_amount !== null ? formatDen(summary.venue.paid_amount) : "-"} од{" "}
+                {summary.venue.estimated_amount !== null ? formatDen(summary.venue.estimated_amount) : "-"}
               </span>
               <span className="bg-pill bg-pill-fixed">Фиксно</span>
             </div>
@@ -814,14 +814,15 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                 aria-expanded={suggestionsOpen}
               >
                 <span className="bg-card-title">Предложени ставки</span>
-                <span className="bg-muted">{suggestions.length}</span>
+                <span className="bg-muted">({suggestions.length})</span>
                 <Icon name="down" size="sm" className="bg-caret" />
               </button>
             </h2>
             {!suggestionsOpen ? null : suggestions.length === 0 ? (
               <p className="bg-empty">Ги додадовте сите предложени ставки.</p>
             ) : (
-              suggestions.map((s) => (
+              <div className="bg-suggest-grid">
+              {suggestions.map((s) => (
                 <div key={s.id} className="bg-suggestion-row">
                   <div>
                     <p className="bg-suggestion-name">{s.name}</p>
@@ -834,10 +835,11 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                     disabled={addingSuggestionId === s.id}
                     onClick={() => handleAddSuggestion(s)}
                   >
-                    <Icon name="check" size="sm" />
+                    <Icon name="plus" size="sm" />
                   </button>
                 </div>
-              ))
+              ))}
+              </div>
             )}
           </section>
         </div>

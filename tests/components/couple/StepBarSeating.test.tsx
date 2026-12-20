@@ -9,16 +9,16 @@ const flow = buildStepFlow({ rooms: [{ id: "r1" }], isWedding: true, lockedFeatu
 
 // Step 4 (seating) gets the same bar as the other steps; the plan itself is not touched.
 describe("StepBar on the seating step", () => {
-  it("shows Чекор 4 од 9 with ВРАТИ НАЗАД to the guests and ПОНАТАМУ to the reminder", () => {
+  it("shows Чекор 4 од 9 with Назад to the guests and Понатаму to the reminder", () => {
     render(<StepBar n={4} flow={flow} />);
     expect(screen.getByText("Чекор 4 од 9")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /ВРАТИ НАЗАД/ })).toHaveAttribute("href", "/couple/guests");
-    expect(screen.getByRole("link", { name: /ПОНАТАМУ/ })).toHaveAttribute("href", "/couple/guests#reminder");
+    expect(screen.getByRole("link", { name: /Назад/ })).toHaveAttribute("href", "/couple/guests");
+    expect(screen.getByRole("link", { name: /Понатаму/ })).toHaveAttribute("href", "/couple/guests#reminder");
   });
 
-  it("never disables ПОНАТАМУ here (only step 1 with an empty agenda waits)", () => {
+  it("never disables Понатаму here (only step 1 with an empty agenda waits)", () => {
     render(<StepBar n={4} flow={flow} />);
-    expect(screen.queryByRole("button", { name: /ПОНАТАМУ/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Понатаму/ })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

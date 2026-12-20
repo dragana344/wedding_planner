@@ -17,13 +17,13 @@ export function AdminUsersClient({ admins, currentAdminId }: { admins: AdminUser
         <div className="panel-h">
           <h2 className="panel-t">Администратори ({admins.length})</h2>
         </div>
-        <table className="s1-tbl s1-cards">
+        <table className="s1-tbl s1-cards ad-list">
           <thead>
             <tr>
               <th>Е-пошта</th>
               <th>Додаден</th>
               <th>Последна најава</th>
-              <th />
+              <th>Пристап</th>
             </tr>
           </thead>
           <tbody>
@@ -63,12 +63,14 @@ function AdminRow({ admin, isSelf, isLast }: { admin: AdminUser; isSelf: boolean
     <tr>
       <td data-label="Е-пошта" className="tc-main">
         {admin.email}
-        {isSelf ? <span className="muted"> (вие)</span> : null}
+        
       </td>
       <td data-label="Додаден">{dmy(admin.createdAt)}</td>
-      <td data-label="Последна најава">{admin.lastSignInAt ? dmy(admin.lastSignInAt) : "—"}</td>
+      <td data-label="Последна најава">{admin.lastSignInAt ? dmy(admin.lastSignInAt) : "-"}</td>
       <td>
-        {isSelf || isLast ? null : confirming ? (
+        {isSelf ? (
+          <span className="pill p-info">Вие</span>
+        ) : isLast ? null : confirming ? (
           <span role="alertdialog" aria-label={`Отстрани ${admin.email}`} style={{ display: "inline-flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <span>Ќе го изгуби пристапот до админ панелот веднаш.</span>
             <button type="button" className="btn btn-ghost" style={{ color: "var(--bad)" }} disabled={pending} onClick={() => void remove()}>
@@ -122,11 +124,11 @@ function AddAdminForm() {
   if (added) return <AddedAdminCard added={added} onDone={() => setAdded(null)} />;
 
   return (
-    <form onSubmit={submit} style={{ display: "grid", gap: 10, padding: "0 20px 16px" }}>
+    <form onSubmit={submit} className="ad-add">
       <p className="muted" style={{ margin: 0 }}>
         Администраторот гледа и менува сè: сите локали, настани, нивоа и пораки. Додавајте само луѓе од вашиот тим.
       </p>
-      <div className="adm-inline-form" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+      <div className="adm-form adm-form-admin">
         <div>
           <label className="lab-s" htmlFor="new-admin-email">
             Е-пошта
@@ -135,7 +137,7 @@ function AddAdminForm() {
         </div>
         <div>
           <label className="lab-s" htmlFor="new-admin-confirm">
-            Повторете ја е-поштата за потврда
+            Повторете ја е-поштата
           </label>
           <input
             id="new-admin-confirm"
@@ -179,13 +181,13 @@ function AddedAdminCard({ added, onDone }: { added: AddedAdmin; onDone: () => vo
       </p>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span className="lab-s">Лозинка за најава:</span>
-        <code style={{ fontSize: 15, userSelect: "all" }}>{added.password}</code>
+        <code style={{ fontSize: "var(--fs-md)", userSelect: "all" }}>{added.password}</code>
         <button type="button" className="btn btn-ghost" onClick={() => void copy()}>
           {copied ? "Копирано" : "Копирај"}
         </button>
       </div>
       <p className="muted" style={{ margin: 0 }}>
-        Лозинката се прикажува само сега — испратете ја на сигурен начин.
+        Лозинката се прикажува само сега - испратете ја на сигурен начин.
         {added.emailSent ? " Испратена е и е-пошта со линк за поставување лозинка." : " Е-поштата со линк не беше испратена."}
       </p>
       <div>

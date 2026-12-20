@@ -67,21 +67,23 @@ function ActionsTable({ rows }: { rows: { id: number; occurredAt: string; action
  * Decision 1: the billing reminders. Nothing happens to an overdue venue by
  * itself — the admin opens it and picks the restriction level (decision 4).
  */
-function BillingAlerts({ title, rows, empty }: { title: string; rows: BillingAlertRow[]; empty: string }) {
+function BillingAlerts({ overdue, soon }: { overdue: BillingAlertRow[]; soon: BillingAlertRow[] }) {
+  const rows = [...overdue.map((r) => ({ ...r, late: true })), ...soon.map((r) => ({ ...r, late: false }))];
   return (
-    <section className="panel" aria-label={title}>
+    <section className="panel" aria-label="Плаќања">
       <div className="panel-h">
         <h2 className="panel-t">
-          {title} {rows.length > 0 ? <span className="muted">({rows.length})</span> : null}
+          Плаќања што бараат внимание {rows.length > 0 ? <span className="panel-n">{rows.length}</span> : null}
         </h2>
       </div>
       {rows.length === 0 ? (
-        <p className="s1-empty">{empty}</p>
+        <p className="s1-empty">Нема задоцнети плаќања, ниту такви што истекуваат во следните 7 дена.</p>
       ) : (
         <table className="s1-tbl s1-cards">
           <thead>
             <tr>
               <th>Локал</th>
+              <th>Состојба</th>
               <th>Платено до</th>
               <th>Ограничување</th>
               <th />
@@ -93,10 +95,13 @@ function BillingAlerts({ title, rows, empty }: { title: string; rows: BillingAle
                 <td data-label="Локал" className="tc-main">
                   <Link href={`/admin/venues/${r.id}`}>{r.name}</Link>
                 </td>
+                <td data-label="Состојба">
+                  <span className={`pill ${r.late ? "p-bad" : "p-warn"}`}>{r.late ? "Задоцнето" : "Наскоро истекува"}</span>
+                </td>
                 <td data-label="Платено до">{formatVenueDatePadded(r.paidUntil)}</td>
                 <td data-label="Ограничување">{RESTRICTION_LABELS[r.restriction]}</td>
                 <td>
-                  <Link className="btn btn-ghost" href={`/admin/venues/${r.id}#${RESTRICTION_ANCHOR}`}>
+                  <Link className="tbl-link" href={`/admin/venues/${r.id}#${RESTRICTION_ANCHOR}`}>
                     Ограничи
                   </Link>
                 </td>
@@ -132,13 +137,13 @@ function OrphanedPayments({ rows }: { rows: OrphanedPaymentRow[] }) {
         <tbody>
           {rows.map((p) => (
             <tr key={p.id}>
-              <td data-label="Локал" className="tc-main">{p.venueName ?? "—"}</td>
+              <td data-label="Локал" className="tc-main">{p.venueName ?? "-"}</td>
               <td data-label="Примено">{formatVenueDatePadded(p.receivedOn)}</td>
               <td data-label="Износ">{formatDen(p.amount)}</td>
               <td data-label="Период">
                 {formatVenueDatePadded(p.periodFrom)} – {formatVenueDatePadded(p.periodTo)}
               </td>
-              <td data-label="Белешка">{p.note ?? "—"}</td>
+              <td data-label="Белешка">{p.note ?? "-"}</td>
             </tr>
           ))}
         </tbody>
@@ -201,14 +206,14 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         ))}
       </section>
 
-      <BillingAlerts title="Задоцнето" rows={billing.overdue} empty="Нема локали со задоцнето плаќање." />
-      <BillingAlerts title="Наскоро истекува" rows={billing.soon} empty="Ниту едно плаќање не истекува во следните 7 дена." />
+      <BillingAlerts overdue={billing.overdue} soon={billing.soon} />
       <OrphanedPayments rows={orphanedPayments} />
 
+      <div className="adm-cols">
       <section className="panel">
         <div className="panel-h">
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <h2 className="panel-t">Регистрации по недела (последни 4)</h2>
+            <h2 className="panel-t">Нови локали по недела</h2>
             <RangePanel
               title="Регистрации по период"
               fromName="signupsFrom"
@@ -266,7 +271,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
               </tr>
             </thead>
             <tbody>
-              {audit.rows.slice(0, 20).map((r) => (
+              {audit.rows.slice(0, 8).map((r) => (
                 <tr key={r.id}>
                   <td data-label="Кога">{formatSkopjeDateTime(r.occurredAt)}</td>
                   <td data-label="Акција" className="tc-main">{r.action}</td>
@@ -276,6 +281,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           </table>
         )}
       </section>
+      </div>
     </div>
   );
 }

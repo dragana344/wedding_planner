@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, setUpCouple, uniqueId, loginCouple } from "./helpers";
+import { adminClient, setUpCouple, uniqueId, loginCouple, guestRow, openGuestRow } from "./helpers";
 
 // Flow 3: the couple signs in and adds a guest, who then appears in the list.
 test("couple logs in and adds a guest", async ({ page }) => {
@@ -12,6 +12,7 @@ test("couple logs in and adds a guest", async ({ page }) => {
   await page.getByRole("button", { name: "Додади гостин" }).click();
 
   await expect(page.getByText(guestName, { exact: true })).toBeVisible();
+  await openGuestRow(page, guestName);
   await expect(page.getByRole("combobox", { name: `Статус за ${guestName}` })).toBeVisible();
 
   // Persisted, not just optimistic UI state.
@@ -28,7 +29,7 @@ test.describe("shared side and groups", () => {
     await page.getByLabel("Страна", { exact: true }).selectOption("shared");
     await page.getByLabel("Група / семејство (по желба)").fill(group);
     await page.getByRole("button", { name: "Додади гостин" }).click();
-    await expect(page.getByRole("button", { name: `Детали за ${name}` })).toBeVisible();
+    await expect(guestRow(page, name)).toBeVisible();
   }
 
   test("shared guests in a group: tab, group filter, whole-group attendance, Excel export", async ({ page }) => {
@@ -47,24 +48,25 @@ test.describe("shared side and groups", () => {
     await page.getByLabel("Страна", { exact: true }).selectOption("bride");
     await page.getByLabel("Група / семејство (по желба)").fill("");
     await page.getByRole("button", { name: "Додади гостин" }).click();
-    await expect(page.getByRole("button", { name: `Детали за ${other}` })).toBeVisible();
+    await expect(guestRow(page, other)).toBeVisible();
 
     // (a) persisted; the Заедничка tab shows the shared guests only.
     await page.reload();
-    await expect(page.getByRole("button", { name: `Детали за ${first}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Детали за ${second}` })).toBeVisible();
+    await expect(guestRow(page, first)).toBeVisible();
+    await expect(guestRow(page, second)).toBeVisible();
     const tabs = page.getByRole("group", { name: "Прикажи страна" });
     await tabs.getByRole("button", { name: /^Заедничка/ }).click();
-    await expect(page.getByRole("button", { name: `Детали за ${first}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Детали за ${second}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Детали за ${other}` })).toHaveCount(0);
+    await expect(guestRow(page, first)).toBeVisible();
+    await expect(guestRow(page, second)).toBeVisible();
+    await expect(guestRow(page, other)).toHaveCount(0);
     await tabs.getByRole("button", { name: /^Сите/ }).click();
 
     // (b) the group filter.
+    await page.locator("details.cg-morefilters > summary").click();
     await page.getByLabel("Филтер по група").selectOption(group);
-    await expect(page.getByRole("button", { name: `Детали за ${first}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Детали за ${second}` })).toBeVisible();
-    await expect(page.getByRole("button", { name: `Детали за ${other}` })).toHaveCount(0);
+    await expect(guestRow(page, first)).toBeVisible();
+    await expect(guestRow(page, second)).toBeVisible();
+    await expect(guestRow(page, other)).toHaveCount(0);
 
     // (c) the whole group to "само ресторан" (the default package has personal links).
     const bar = page.getByRole("group", { name: `Присуство за групата ${group}` });
@@ -72,8 +74,9 @@ test.describe("shared side and groups", () => {
     await bar.getByRole("button", { name: "Цела група: само ресторан" }).click();
     await expect(bar).toContainText("сите само ресторан");
     await page.reload();
+    await page.locator("details.cg-morefilters > summary").click();
     await page.getByLabel("Филтер по група").selectOption(group);
-    await expect(page.locator(".cg-manual", { hasText: "Само ресторан" })).toHaveCount(2);
+    await expect(page.locator("details.cg-item", { hasText: "Само ресторан" })).toHaveCount(2);
 
     // (d) the Excel export of the group holds its name and the shared side, not the other guest.
     await page.getByText("Извоз", { exact: true }).click();

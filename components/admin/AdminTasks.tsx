@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { attempt } from "@/components/admin/attempt";
 import { attachmentsError } from "@/lib/admin/attachment-limits";
 import type { AdminAccount, AdminTaskComment, AdminTaskRow } from "@/lib/admin/queries";
-import { todayIn } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 import { commentOnAdminTask, createAdminTask, deleteAdminTask, setAdminTaskStatus } from "@/app/admin/(panel)/support/actions";
 import { Attachments, ThreadMessages, ThreadReplyForm } from "@/components/support/ThreadMessages";
@@ -17,7 +17,7 @@ import { FilePicker } from "@/components/shared/FilePicker";
 
 const EVERYONE = "";
 
-export const assigneeLabel = (task: AdminTaskRow): string => (task.assignedTo === null ? "Сите админи" : (task.assignedToEmail ?? "—"));
+export const assigneeLabel = (task: AdminTaskRow): string => (task.assignedTo === null ? "Сите админи" : (task.assignedToEmail ?? "-"));
 
 /** "New task" form: title, description, who gets it (one admin, or every
  * admin), and up to 5 photo/PDF attachments (0153). */
@@ -107,7 +107,7 @@ export function CreateAdminTaskForm({ admins }: { admins: AdminAccount[] }) {
           />
         </div>
         {error ? (
-          <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+          <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
             {error}
           </p>
         ) : null}
@@ -135,26 +135,20 @@ export function AdminTasksTable({ tasks, currentAdminId }: { tasks: AdminTaskRow
           <th>Од</th>
           <th>До</th>
           <th>Статус</th>
-          <th />
         </tr>
       </thead>
       <tbody>
         {tasks.map((t) => (
           <tr key={t.id}>
-            <td data-label="Ажурирано">{todayIn(undefined, new Date(t.updatedAt))}</td>
+            <td data-label="Ажурирано">{formatVenueDatePadded(todayIn(undefined, new Date(t.updatedAt)))}</td>
             <td data-label="Задача" className="tc-main">
-              {t.title}
+              <Link href={`/admin/support/${t.id}`}>{t.title}</Link>
               {isUnread(t, currentAdminId) ? <span className="pill p-warn" style={{ marginLeft: 8 }}>Непрочитано</span> : null}
             </td>
-            <td data-label="Од">{t.createdByEmail ?? "—"}</td>
+            <td data-label="Од">{t.createdByEmail ?? "-"}</td>
             <td data-label="До">{assigneeLabel(t)}</td>
             <td data-label="Статус">
               <span className={`pill ${SUPPORT_STATUS_PILL[t.status]}`}>{SUPPORT_STATUS_LABEL[t.status]}</span>
-            </td>
-            <td>
-              <Link className="btn btn-ghost" href={`/admin/support/${t.id}`}>
-                Отвори
-              </Link>
             </td>
           </tr>
         ))}
@@ -183,7 +177,7 @@ export function AdminTaskDetail({
   const entries = comments.map((c) => ({
     id: c.id,
     mine: c.authorId === currentAdminId,
-    author: c.authorEmail ?? "—",
+    author: c.authorEmail ?? "-",
     body: c.body,
     createdAt: c.createdAt,
     attachments: c.attachments,
@@ -218,7 +212,7 @@ export function AdminTaskDetail({
         </div>
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           <p className="muted" style={{ margin: 0 }}>
-            Од {task.createdByEmail ?? "—"} · до {assigneeLabel(task)} · испратено {todayIn(undefined, new Date(task.createdAt))}
+            Од {task.createdByEmail ?? "-"} · до {assigneeLabel(task)} · испратено {todayIn(undefined, new Date(task.createdAt))}
             {task.completedAt ? ` · решено ${todayIn(undefined, new Date(task.completedAt))}` : ""}
           </p>
           {task.description ? <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{task.description}</p> : null}
@@ -236,7 +230,7 @@ export function AdminTaskDetail({
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           <ThreadMessages entries={entries} empty="" />
           {error ? (
-            <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+            <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
               {error}
             </p>
           ) : null}

@@ -24,10 +24,8 @@
 }
 .ck .ck-eyebrow {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .ck .ck-progress-row {
@@ -42,21 +40,22 @@
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
 }
 .ck .ck-score-done {
-  font-size: 52px;
+  font-size: var(--fs-4xl);
   line-height: 1.1;
   color: var(--cs-ink);
+  font-weight: 700;
 }
 .ck .ck-score-total {
-  font-size: 52px;
+  font-size: var(--fs-4xl);
   line-height: 1.1;
   color: var(--cs-gold);
+  font-weight: 700;
 }
 .ck .ck-score-lab {
   font-family: inherit;
-  font-size: 18px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .ck .ck-open {
@@ -64,8 +63,9 @@
   border-left: 1px solid var(--cs-line);
 }
 .ck .ck-open-num {
-  font-size: 34px;
+  font-size: var(--fs-4xl);
   color: var(--cs-ink);
+  font-weight: 700;
 }
 .ck .ck-bar {
   height: 12px;
@@ -121,25 +121,23 @@
 }
 .ck .ck-card-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .ck .ck-muted {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .ck .ck-empty {
   margin: 0;
   padding: 18px 20px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .ck .ck-error {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: #a8433a;
 }
 
@@ -176,8 +174,8 @@
 }
 .ck .ck-title {
   margin: 0 0 6px;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 18px;
+  font-weight: 600;
+  font-size: var(--fs-xl);
   color: var(--cs-ink);
 }
 .ck .ck-row.is-done .ck-title {
@@ -200,7 +198,7 @@
   background: #fff;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -219,7 +217,7 @@
   border: 1px solid var(--cs-line);
   border-radius: 999px;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   color: var(--cs-ink);
 }
@@ -248,7 +246,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .ck .ck-action .i {
@@ -307,7 +305,7 @@
 }
 .ck .ck-subtask-edit .fld {
   flex: 1;
-  font-size: 13.5px;
+  font-size: var(--fs-field);
 }
 
 /* Subtasks (open under a row) */
@@ -335,7 +333,7 @@
 }
 .ck .ck-subtask-title {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .ck .ck-subtask.is-done .ck-subtask-title {
   opacity: 0.55;
@@ -348,7 +346,7 @@
 }
 .ck .ck-subtask-add .fld {
   flex: 1;
-  font-size: 13.5px;
+  font-size: var(--fs-field);
 }
 
 /* Add card */
@@ -385,11 +383,11 @@
   align-self: flex-start;
   height: 42px;
   padding: 0 32px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 700px) {
   .ck .ck-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -407,7 +405,7 @@
   }
   .ck .ck-score-done,
   .ck .ck-score-total {
-    font-size: 40px;
+    font-size: var(--fs-4xl);
   }
   .ck .ck-open {
     padding-left: 16px;

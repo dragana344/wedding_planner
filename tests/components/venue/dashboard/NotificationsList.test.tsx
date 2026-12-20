@@ -92,7 +92,7 @@ describe("NotificationsList", () => {
     expect(rows[0]).toHaveClass("notif-blue");
     expect(rows[1]).toHaveClass("notif-yellow");
     expect(container.querySelectorAll(".nf-row.notif-blue")).toHaveLength(1);
-    expect(screen.getAllByText("Не е видено")).toHaveLength(1);
+    expect([...rows].map((row) => row.classList.contains("is-unseen"))).toEqual([false, true]);
   });
 
   it("hides Видено without a manager and shows it with one", () => {
@@ -128,14 +128,14 @@ describe("NotificationsList", () => {
     vi.spyOn(changesClient, "markChangesSeenViaApi").mockResolvedValue({ newer: true });
     manager(<NotificationsList items={[change]} today="2028-01-01" />);
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени — освежете.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени - освежете.");
   });
 
   it("shows a stale-numbers conflict as the refresh note and other errors as alerts", async () => {
     vi.spyOn(numbersClient, "markMenuNumbersSeenViaApi").mockRejectedValueOnce(new numbersClient.NewerMenuNumbersError("x"));
     manager(<NotificationsList items={[numbers]} today="2028-01-01" />);
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени — освежете.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени - освежете.");
     vi.spyOn(numbersClient, "markMenuNumbersSeenViaApi").mockRejectedValueOnce(new Error("Нема дозвола"));
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Нема дозвола");

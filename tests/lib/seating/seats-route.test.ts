@@ -116,7 +116,7 @@ describe("/api/couple/seating/seats", () => {
     await must(admin.from("event_guests").update({ party_size: 1 }).eq("id", familyId).select("id"));
     const res = await call("GET", { query: { room_id: roomId } });
     expect(res.json.flags).toEqual([
-      { guestId, fullName: "Ана Петровска", kind: "declined", extra: 1, text: "Одбил — ослободете ги местата на маса 1" },
+      { guestId, fullName: "Ана Петровска", kind: "declined", extra: 1, text: "Одбил - ослободете ги местата на маса 1" },
       { guestId: familyId, fullName: "Семејство Стојанови", kind: "over", extra: 2, text: "2 места повеќе на Кумови" },
     ]);
 

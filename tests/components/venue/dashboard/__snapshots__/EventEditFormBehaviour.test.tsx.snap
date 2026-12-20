@@ -502,7 +502,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -533,7 +533,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -1297,7 +1297,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -1328,7 +1328,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -1355,7 +1355,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -1557,7 +1557,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
                 <p
                   class="mp-lab mp-pk-course"
                 >
-                  ПРЕДЈАДЕЊЕ
+                  Предјадење
                 </p>
                 <div
                   class="mp-menu-dish-row"
@@ -2071,7 +2071,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -2102,7 +2102,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -2866,7 +2866,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -2897,7 +2897,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -2924,7 +2924,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -3592,7 +3592,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -3623,7 +3623,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -4387,7 +4387,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -4418,7 +4418,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -4445,7 +4445,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -4652,7 +4652,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                   class="mp-lab"
                   style="margin-bottom: 10px;"
                 >
-                  ЈАДЕЊА · ВЛЕЧИ ИЛИ ДОДАЈ
+                  Јадења: влечете или додадете
                 </p>
                 <div
                   class="mp-chips"
@@ -4725,12 +4725,12 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                     style="min-width: 0; flex: 1 1 0%;"
                   >
                     <p
-                      style="margin: 0px; font-size: 14px; color: var(--ink);"
+                      style="margin: 0px; font-size: var(--fs-md); color: var(--ink);"
                     >
                       Печено
                     </p>
                     <p
-                      style="margin: 0px; font-size: 12px; color: var(--muted-2, var(--muted));"
+                      style="margin: 0px; font-size: var(--fs-xs); color: var(--muted-2, var(--muted));"
                     >
                       Главно јадење
                     </p>
@@ -4766,12 +4766,12 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                   <span />
                 </div>
                 <p
-                  style="margin: 22px 0px; font-size: 13px; color: var(--muted-2, var(--muted));"
+                  style="margin: 22px 0px; font-size: var(--fs-sm); color: var(--muted-2, var(--muted));"
                 >
                   Додајте или довлечете јадења тука
                 </p>
                 <div
-                  style="border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; font-size: 12px; color: var(--muted);"
+                  style="border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; font-size: var(--fs-xs); color: var(--muted);"
                 >
                   0 јадења
                    · 
@@ -4827,7 +4827,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         <span
           aria-label="Бришење на настанот"
           role="group"
-          style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px;"
+          style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--fs-md);"
         >
           Да се избрише засекогаш „Ana & Marko“, со гостите, менијата и сите податоци? Ова не може да се врати. За да остане запис, наместо тоа сменете го статусот во „Откажан“.
           <button
@@ -5301,7 +5301,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -5332,7 +5332,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -6096,7 +6096,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -6127,7 +6127,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -6154,7 +6154,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -6827,7 +6827,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -6858,7 +6858,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -7622,7 +7622,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -7653,7 +7653,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -7680,7 +7680,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -8316,7 +8316,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -8347,7 +8347,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -9111,7 +9111,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -9142,7 +9142,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -9169,7 +9169,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -9819,7 +9819,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -9850,7 +9850,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -9908,7 +9908,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -9939,7 +9939,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -9966,7 +9966,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -10616,7 +10616,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -10647,7 +10647,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -10687,7 +10687,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -10718,7 +10718,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -10745,7 +10745,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -11352,7 +11352,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -11383,7 +11383,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -12155,7 +12155,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -12182,7 +12182,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -12985,7 +12985,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -13016,7 +13016,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -13780,7 +13780,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>
@@ -13811,7 +13811,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         style="margin: 0px 0px 12px;"
       >
         <p
-          style="font-size: 13.5px; margin: 0px 0px 6px;"
+          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
         >
           Заедничка најава: 
           <b>
@@ -13838,7 +13838,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         style="display: grid; gap: 8px; margin: 0px 0px 12px;"
       >
         <b
-          style="font-size: 13.5px;"
+          style="font-size: var(--fs-md);"
         >
           Додади организатор
         </b>
@@ -14608,7 +14608,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
         class="ev-hint"
         style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи — без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
       </p>
       <div
         style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
@@ -14639,7 +14639,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен — нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже
       </p>
     </fieldset>
     <fieldset
@@ -14651,7 +14651,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
         Пристап за паровите
       </legend>
       <p
-        style="font-size: 13.5px; margin: 0px 0px 8px;"
+        style="font-size: var(--fs-md); margin: 0px 0px 8px;"
       >
         Корисничко име: 
         <b>

@@ -3,10 +3,10 @@
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
+import { DateNav } from "@/components/venue/dashboard/DateNav";
 import { PhoneQuickContact } from "@/components/shared/PhoneQuickContact";
 import { usePaged } from "./ShowMore";
-import { addDaysToIso, formatVenueDatePadded } from "@/lib/date";
-import { countOf } from "@/lib/plural";
+import { addDaysToIso, formatMkDateWithWeekday, formatVenueDatePadded } from "@/lib/date";
 import { useVenueToday } from "@/components/venue/shell/useVenueToday";
 import { searchReservationsViaApi } from "@/lib/venue/event-lists-client";
 import type { ReservationSearchHit, SearchResult } from "@/lib/venue/venue-search";
@@ -79,7 +79,7 @@ export function ReservationsClient({
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [isPhone, setIsPhone] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia?.("(max-width: 900px)");
+    const mq = window.matchMedia?.("(max-width: 700px)");
     if (!mq) return;
     const sync = () => setIsPhone(mq.matches);
     sync();
@@ -275,15 +275,15 @@ export function ReservationsClient({
           <b>{r.guest_name}</b>
           {r.event_id ? <span className="pill p-info" style={{ marginLeft: 6 }}>Мини настан</span> : null}
         </span>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          {r.phone}
+        <span className="ct-cell">
+          <span>{r.phone}</span>
           <PhoneQuickContact phone={r.phone} compact />
         </span>
-        <span>{roomForRow?.name ?? "—"}</span>
+        <span>{roomForRow?.name ?? "-"}</span>
         <span>{r.party_size}</span>
-        <span>{r.server_name ?? "—"}</span>
+        <span>{r.server_name ?? "-"}</span>
         <span className={`pill ${status.pill}`}>{status.label}</span>
-        <span className="qb-row-actions" style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+        <span className={`qb-row-actions${active ? " is-pair" : ""}`}>
           {readOnly ? null : active ? (
             <>
               <button type="button" className="btn btn-ghost" onClick={() => handleToggleOccupied(r.id, r.status)}>
@@ -324,7 +324,7 @@ export function ReservationsClient({
 
   return (
     <div className="wrap">
-      <section className="tiles tiles-compact" aria-label="Преглед">
+      <section className="tiles tiles-compact" aria-label="Преглед" style={{ gridTemplateColumns: readOnly ? "repeat(3, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))" }}>
         <div className="tile">
           <span className="badge"><Icon name="book" size="lg" /></span>
           <div>
@@ -346,16 +346,22 @@ export function ReservationsClient({
             <div className="lab">Зафатени</div>
           </div>
         </div>
-      </section>
-
-      <div className="qb-new-bar">
-        {staff.line}
         {readOnly ? null : (
-          <button type="button" className="btn btn-gold qb-new-btn" onClick={() => setWizardOpen(true)}>
-            <Icon name="plus" size="sm" /> Нова резервација
+          <button
+            type="button"
+            className="qa qa-primary"
+            onClick={() => setWizardOpen(true)}
+            style={{ width: "100%", height: "100%", justifyContent: "center", cursor: "pointer" }}
+          >
+            <span className="qa-ic"><Icon name="plus" size="lg" /></span>
+            <span className="qa-tx">
+              <b>Нова резервација</b>
+              <span>Брзо додавање</span>
+            </span>
           </button>
         )}
-      </div>
+      </section>
+      {staff.line}
       {staff.dialog}
       {notice ? (
         <p role="status" className="qb-notice">
@@ -381,36 +387,25 @@ export function ReservationsClient({
 
       <section className="panel qb-day">
         <div className="panel-h">
-          <h2 className="panel-t">
-            <Icon name="book" size="sm" /> Резервации за {formatVenueDatePadded(date)}
-          </h2>
-          <div className="qb-day-nav">
-            <button type="button" className="sq" aria-label="Претходен ден" onClick={() => setDate((d) => addDaysToIso(d, -1))}>
-              <Icon name="left" size="sm" />
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={() => setDate(today)}>
-              Денес
-            </button>
-            <button type="button" className="sq" aria-label="Следен ден" onClick={() => setDate((d) => addDaysToIso(d, 1))}>
-              <Icon name="right" size="sm" />
-            </button>
-          </div>
-          <div className="seg">
-            <button type="button" aria-pressed={listRoomFilter === "all"} onClick={() => setListRoomFilter("all")}>
-              Сите простории
-            </button>
-            {activeRooms.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                aria-pressed={listRoomFilter === r.id}
-                aria-label={`Прикажи резервации за: ${r.name}`}
-                onClick={() => setListRoomFilter(r.id)}
-              >
-                {r.name}
-              </button>
-            ))}
-          </div>
+          <h2 className="sr-only">Резервации за {formatVenueDatePadded(date)}</h2>
+          <DateNav
+            label={formatMkDateWithWeekday(date)}
+            prevLabel="Претходен ден"
+            nextLabel="Следен ден"
+            onPrev={() => setDate((d) => addDaysToIso(d, -1))}
+            onNext={() => setDate((d) => addDaysToIso(d, 1))}
+            onToday={() => setDate(today)}
+          />
+          {activeRooms.length > 1 ? (
+            <select className="fld qb-room" aria-label="Сала" value={listRoomFilter} onChange={(e) => setListRoomFilter(e.target.value)}>
+              <option value="all">Сите простории</option>
+              {activeRooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
           <input
             className="fld"
             type="search"
@@ -419,7 +414,6 @@ export function ReservationsClient({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <span className="count">{countOf(activeDayReservations.length, "резервација", "резервации")}</span>
         </div>
 
         {trimmedSearch ? (
@@ -529,11 +523,11 @@ function ReservationSearchResults({
               {hit.event_id ? <span className="pill p-info" style={{ marginLeft: 6 }}>Мини настан</span> : null}
             </span>
             <span>{hit.phone}</span>
-            <span>{rooms.find((r) => r.id === hit.room_id)?.name ?? "—"}</span>
+            <span>{rooms.find((r) => r.id === hit.room_id)?.name ?? "-"}</span>
             <span>{hit.party_size}</span>
             <span>{hit.start_time.slice(0, 5)}</span>
             <span className={`pill ${status.pill}`}>{status.label}</span>
-            <span className="qb-row-actions" style={{ display: "flex", justifyContent: "flex-end" }}>
+            <span className="qb-row-actions">
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -548,7 +542,7 @@ function ReservationSearchResults({
       })}
       {result.limited ? (
         <p className="muted" style={{ padding: "10px 20px", margin: 0 }}>
-          Прикажани се првите 50 — внесете повеќе за попрецизно пребарување.
+          Прикажани се првите 50 - внесете повеќе за попрецизно пребарување.
         </p>
       ) : null}
     </div>

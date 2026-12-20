@@ -1,0 +1,351 @@
+/*
+ * Phones (up to 700 px), December 2026. Loaded last by the venue, couple and
+ * admin layouts. Nothing scrolls sideways. The top bar is in app/panel-top.css.
+ */
+@media (min-width: 701px), print {
+  .vp.app .wrap .phone-only.phone-only {
+    display: none !important;
+  }
+}
+@media screen and (max-width: 700px) {
+  .vp .wide-only {
+    display: none;
+  }
+
+  /* Number cards: four stand two by two, an odd last one takes the row. */
+  .vp .tiles:has(> .tile:nth-child(4):last-child) > .tile {
+    flex-basis: 46%;
+  }
+  .vp.vp-admin .tiles > .tile:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* Filters and sections wrap, they never scroll sideways. */
+  .vp .nf-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .vp .nf-filters > * {
+    justify-content: space-between;
+    min-width: 0;
+    padding-inline: 11px;
+    font-size: var(--fs-sm);
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .vp .nf-managers {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .vp .nf-managers > a {
+    display: inline-flex;
+    align-items: center;
+  }
+  .vp.app .pv-cats {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .vp.app .pv-cats > * {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: var(--fs-md);
+  }
+  .vp .seg.seg-scroll,
+  .vp .bar > .seg.seg-scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .vp .seg.seg-scroll a,
+  .vp .bar > .seg.seg-scroll a {
+    flex: 1 1 30%;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .vp .bar > .seg:not(.seg-scroll) a {
+    font-size: var(--fs-md);
+  }
+
+  /* Admin lists: two facts in a row under the name, so a list is half as long. */
+  .vp.vp-admin .s1-cards:not(:has(.ov-row)) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 14px;
+  }
+  .vp.vp-admin .s1-cards:not(:has(.ov-row)) tbody td {
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .vp.vp-admin .s1-cards:not(:has(.ov-row)) tbody :is(.tc-main, td:has(code), td:has(.btn), td[colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  /* Reservations: the three numbers in their own card, the button under it. */
+  .vp.vp-venue .tiles:has(> .qa-primary) {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px 0 !important;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .vp.vp-venue .tiles:has(> .qa-primary) > .tile {
+    margin: 0;
+    padding: 12px 8px !important;
+    border: solid var(--line);
+    border-width: 1px 0 1px 1px;
+    background: var(--surface);
+  }
+  .vp.vp-venue .tiles:has(> .qa-primary) > .tile:first-child {
+    border-radius: 12px 0 0 12px;
+  }
+  .vp.vp-venue .tiles:has(> .qa-primary) > .tile:nth-child(3) {
+    border-right-width: 1px;
+    border-radius: 0 12px 12px 0;
+  }
+  .vp.vp-venue .tiles > .qa-primary {
+    grid-column: 1 / -1;
+    height: auto !important;
+    flex-direction: row;
+    justify-content: center;
+    min-height: 56px;
+    padding: 8px 16px;
+  }
+
+  /* Календар: the view first, then the date, then the buttons. */
+  .vp .cal-page .cal-nav {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+  }
+  .vp .cal-page .cal-nav .sq {
+    width: 44px;
+    height: 44px;
+  }
+  .vp .cal-page .cal-range {
+    color: var(--ink-2);
+    font-weight: 600;
+    font-size: var(--fs-lg);
+    text-align: center;
+  }
+  .vp .cal-page .cal-toolbar > .cal-filters.is-open {
+    order: 1;
+  }
+  .vp .cal-page .cal-toolbar > .cal-new {
+    grid-column: 1 / -1;
+    order: 2;
+    min-height: 42px;
+  }
+  .vp.app .cal-month-h {
+    color: var(--faint);
+    font-size: var(--fs-xs);
+    text-transform: uppercase;
+  }
+  .vp.app .cal-legend-t {
+    color: var(--faint);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Мени и пакети: the numbers stand in their own card, not in the tabs. */
+  .vp .mp-head .seg-n {
+    display: none;
+  }
+  .vp.app .mp-lab {
+    color: var(--gold-text);
+    font-size: var(--fs-xs);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .vp.app .mp-page .mp-course-head {
+    font-size: var(--fs-md);
+  }
+
+  /* План на сала */
+  .vp .rp-back {
+    align-self: stretch;
+  }
+  .vp.app .rp-room-switch {
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Нов настан: the types in short rows, picture on the left. */
+  .vp .ev-wiz-types:has(.ev-wiz-ty-art) .ev-wiz-ty {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 8px;
+    font-size: var(--fs-md);
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .vp .ev-wiz-ty-art {
+    flex: none;
+    width: 32px;
+  }
+  .vp .ev-wiz-ty-art svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Седење: the tools in even columns. */
+  .vp.vp-venue .vs-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
+  }
+  .vp.vp-venue .vs-tools > .btn {
+    justify-content: center;
+    min-height: 40px;
+    padding-inline: 8px;
+    font-size: var(--fs-md);
+    line-height: 1.2;
+    white-space: normal;
+  }
+  .vp.vp-venue .vs-tools > .vs-tools-end {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    margin: 0;
+  }
+  .vp.vp-venue .vs-head-do {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .vp.vp-venue .vs-head-do > .btn {
+    justify-content: center;
+    min-height: 42px;
+  }
+  .vp.vp-venue .vs-head-do > .btn-gold {
+    grid-column: 1 / -1;
+  }
+
+  /* Покана: the handwritten names fit their card. */
+  .vp .cs-page .inv-opts .inv-opt-v {
+    font-size: var(--fs-lg) !important;
+  }
+
+  .vp .cs-toolbar > .cs-btn {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  /* Пакети: all five plans on the screen, their names written upwards. */
+  .vp.app .cs-page .pk-table-wrap {
+    overflow: visible;
+  }
+  .vp.app .cs-page .pk-table {
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+  .vp.app .cs-page .pk-table tr > th:first-child {
+    position: static;
+    width: 40%;
+    padding-left: 12px;
+  }
+  .vp.app .cs-page .pk-table :is(th, td) {
+    padding: 10px 3px;
+    overflow-wrap: anywhere;
+  }
+  .vp.app .cs-page .pk-table thead th:not(:first-child) {
+    height: 92px;
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: left;
+  }
+
+  /* Гости за печатење: on the screen every guest is a short card, three facts in
+     a row under each other, on paper a table. */
+  .vp.app .gl-print-group {
+    overflow: visible;
+  }
+  .vp.app .gl-print-table,
+  .vp.app .gl-print-table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .vp.app .gl-print-table :is(colgroup, thead) {
+    display: none;
+  }
+  .vp.app .gl-print-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 3px 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid #e6dcc6;
+  }
+  .vp.app .gl-print-table tr > td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .vp.app .gl-print-table td:nth-child(1) {
+    grid-area: 1 / 1 / auto / span 2;
+    font-weight: 700;
+  }
+  .vp.app .gl-print-table td:nth-child(6) {
+    grid-area: 1 / 3;
+  }
+  .vp.app .gl-print-table td:nth-child(2) {
+    grid-area: 2 / 1;
+  }
+  .vp.app .gl-print-table td:nth-child(4) {
+    grid-area: 2 / 2;
+  }
+  .vp.app .gl-print-table td:nth-child(5) {
+    grid-area: 2 / 3;
+  }
+  .vp.app .gl-print-table td:nth-child(3) {
+    grid-area: 3 / 2;
+  }
+  .vp.app .gl-print-table td:nth-child(7) {
+    grid-area: 3 / 1;
+  }
+  .vp.app .gl-print-table td:nth-child(8) {
+    grid-area: 3 / 3;
+  }
+  .vp.app .gl-print-table td:nth-child(3)::before {
+    content: "Лица: ";
+  }
+  .vp.app .gl-print-table td:nth-child(5)::before {
+    content: "Седиште: ";
+  }
+  .vp.app .gl-print-table td:nth-child(8)::before {
+    content: "Алергии: ";
+  }
+
+  /* The other side stays under the bar while the guests scroll. */
+  .vp .cg-sides {
+    top: var(--bar, 52px);
+  }
+  .vp .cg-side-list {
+    scroll-margin-top: 98px;
+  }
+}

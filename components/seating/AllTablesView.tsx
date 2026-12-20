@@ -26,7 +26,7 @@ export function AllTablesView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${roomName} — распоред.csv`;
+    a.download = `${roomName} - распоред.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -44,7 +44,7 @@ export function AllTablesView({
   return (
     <section className="s3-print-lists mt-6" aria-label="Сите маси">
       <div className="s3-no-print mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto font-display font-bold text-xl text-neutral-900">Сите маси — {roomName}</h2>
+        <h2 className="mr-auto font-display font-bold text-xl text-neutral-900">Сите маси - {roomName}</h2>
         <button type="button" onClick={exportCsv} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark">
           Извези CSV
         </button>

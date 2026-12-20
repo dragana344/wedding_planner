@@ -34,7 +34,7 @@ export function ManagerLoginForm({ onDone, onCancel, style }: { onDone: () => vo
         <label className="lab-s" htmlFor="elevate-password">Лозинка</label>
         <input id="elevate-password" className="fld" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
       </div>
-      {error ? <p role="alert" style={{ color: "var(--bad)", fontSize: 12.5, margin: 0 }}>{error}</p> : null}
+      {error ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-sm)", margin: 0 }}>{error}</p> : null}
       <button type="submit" className="btn btn-gold" disabled={pending}>
         {pending ? "Се најавува..." : "Најави се"}
       </button>
@@ -46,7 +46,7 @@ export function ManagerLoginForm({ onDone, onCancel, style }: { onDone: () => vo
        * manager. The app owner's decision is that recovery goes
        * through support instead, who reset it from the admin
        * dashboard after verifying the caller by phone. */}
-      <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>
+      <p className="muted" style={{ fontSize: "var(--fs-sm)", margin: 0 }}>
         Ја заборавивте лозинката? Контактирајте поддршка за ресетирање.
       </p>
     </form>

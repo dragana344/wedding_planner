@@ -49,7 +49,7 @@ describe("ReminderPanel (A10)", () => {
     render(
       <ReminderPanel initial={{ ...reminder, sendAt: "2027-07-12T14:30:00.000Z", isDefault: false, dateChange: "moved" }} guests={[]} share={share} />,
     );
-    const note = "Датумот на настанот е променет — потсетникот е поместен на 12.07.2027 16:30.";
+    const note = "Датумот на настанот е променет - потсетникот е поместен на 12.07.2027 16:30.";
     expect(screen.getByRole("status")).toHaveTextContent(note);
     expect(screen.getByLabelText("Датум на потсетникот")).toHaveValue("2027-07-12");
 
@@ -61,7 +61,7 @@ describe("ReminderPanel (A10)", () => {
   it("says the reminder is back on the default time when the moved time had passed", () => {
     render(<ReminderPanel initial={{ ...reminder, dateChange: "reset" }} guests={[]} share={share} />);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Датумот на настанот е променет — потсетникот е вратен на стандардното време: 05.07.2027 10:00.",
+      "Датумот на настанот е променет - потсетникот е вратен на стандардното време: 05.07.2027 10:00.",
     );
   });
 
@@ -70,7 +70,7 @@ describe("ReminderPanel (A10)", () => {
     render(
       <ReminderPanel initial={{ ...reminder, status: "cancelled", isDefault: false, dateChange: "too_close" }} guests={[withEmail]} share={share} />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот не е испратен автоматски — датумот е преблиску. Испратете го рачно ако сакате.");
+    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот не е испратен автоматски - датумот е преблиску. Испратете го рачно ако сакате.");
     expect(screen.queryByText(/Датумот на настанот е променет/)).not.toBeInTheDocument();
     // Switched off: the box is unticked, and the couple can still tick it and pick a new time.
     expect(screen.getByLabelText("Прати потсетник по email")).not.toBeChecked();
@@ -86,7 +86,7 @@ describe("ReminderPanel (A10)", () => {
 
   it("after Прати сега (scheduled, time in the past) shows the pending message instead of the form", () => {
     render(<ReminderPanel initial={{ ...reminder, sendAt: "2020-01-01T08:00:00.000Z" }} guests={[]} share={share} />);
-    expect(screen.getByText("Потсетникот ќе се прати при следното праќање — најдоцна до утре.")).toBeInTheDocument();
+    expect(screen.getByText("Потсетникот ќе се прати при следното праќање - најдоцна до утре.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Датум на потсетникот")).toBeNull();
   });
 

@@ -48,11 +48,12 @@ export function EventMenusView({ menus, totals }: { menus: CoupleEventMenu[]; to
         );
         return (
           <section key={menu.id} className="cm-card">
+            <div className="cm-frame">
             <Twig />
             <Twig flip />
             <span className={`cm-badge ${menu.isCustom ? "cm-badge-alt" : ""}`}>
               <Icon name="cutlery" size="sm" />
-              {menu.isCustom ? "АЛТЕРНАТИВНО МЕНИ" : "ГЛАВНО МЕНИ"}
+              {menu.isCustom ? "Алтернативно мени" : "Главно мени"}
             </span>
             <h2 className={`cm-title ${cormorant.className}`}>{menu.name}</h2>
             {count !== undefined ? (
@@ -78,7 +79,7 @@ export function EventMenusView({ menus, totals }: { menus: CoupleEventMenu[]; to
                           <Icon name={COURSE_ICON[course]} size="sm" />
                         </span>
                         <span>
-                          <p className="cm-dish-name">{dish.name}</p>
+                          <p className={`cm-dish-name ${cormorant.className}`}>{dish.name}</p>
                           <p className="cm-dish-course">{COURSE_LABELS[course]}</p>
                         </span>
                       </div>
@@ -87,6 +88,7 @@ export function EventMenusView({ menus, totals }: { menus: CoupleEventMenu[]; to
                 ))}
               </div>
             )}
+            </div>
           </section>
         );
       })}

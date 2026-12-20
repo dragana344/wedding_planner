@@ -2,7 +2,7 @@
 //
 // Grep-based boundary scan (spec D2): every check below reads each admin
 // source file as plain text and looks for literal substrings/word matches.
-// It has no understanding of imports, re-exports, or indirection — a
+// It has no understanding of imports, re-exports, or indirection - a
 // reference built dynamically or hidden behind a variable (e.g.
 // `.from(tableVar)` where `tableVar` holds "reservations", or a table name
 // assembled from a template literal) will not be caught. Treat this as a
@@ -30,7 +30,7 @@ const PRIVATE_TABLES = [
   // contact_submissions is deliberately NOT listed here: it is the
   // platform's own data (the marketing site's contact form), not a venue's
   // or a couple's, so admin code may read its name/email/message (spec §5
-  // item 5, task 4.1) — see lib/admin/queries.ts's listInbox.
+  // item 5, task 4.1) - see lib/admin/queries.ts's listInbox.
 ];
 const PRIVATE_COLUMNS = ["guest_name", "contact_email", "contact_email_2", "contact_phone"];
 
@@ -59,7 +59,7 @@ describe("admin code boundaries", () => {
 
   it("guards every Server Action module with adminAction", () => {
     // lib/admin/actions.ts is the framework module that *defines* adminAction
-    // itself (task 1.3) — it is not a page's Server Action module and can't
+    // itself (task 1.3) - it is not a page's Server Action module and can't
     // wrap its own factory. The per-domain modules this guards (e.g. a future
     // app/admin/venues/actions.ts) live elsewhere and still get scanned.
     for (const f of adminFiles.filter((f) => f.endsWith("actions.ts") && f !== path.join("lib", "admin", "actions.ts"))) {

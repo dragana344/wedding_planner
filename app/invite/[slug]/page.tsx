@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
   const [year, month, day] = invitation.event_date.split("-").map(Number);
   const when = `${day} ${MK_MONTHS[month - 1]} ${year}${invitation.start_time ? ` во ${invitation.start_time.slice(0, 5)}` : ""}`;
-  const title = `Покана — ${invitation.couple_names}`;
+  const title = `Покана - ${invitation.couple_names}`;
   const description = `${when}, ${invitation.venue_name}. Отворете ја поканата и потврдете го вашето доаѓање.`;
   const photoUrl = getInvitationPhotoUrl(invitation.photo_path);
   return {

@@ -59,12 +59,8 @@ export function BrandColorForm({
         void apply(color);
       }}
     >
-      <p className="ev-hint" style={{ margin: 0 }}>
-        Вашето лого и вашата боја наместо ознаките на платформата: во вашиот панел, во панелот на младенците и на поканата и албумот што ги
-        гледаат гостите.
-      </p>
       {enabled ? null : (
-        <p role="status" style={{ margin: 0, fontSize: 13.5, color: "var(--warn)" }}>
+        <p role="status" style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--warn)" }}>
           Брендирањето не е вклучено во вашиот пакет. За надградба контактирајте нè.
         </p>
       )}
@@ -80,11 +76,11 @@ export function BrandColorForm({
           disabled={!enabled || busy}
           style={{ width: 52, height: 36, padding: 2, border: "1px solid var(--line)", borderRadius: 8, background: "var(--surface)" }}
         />
-        <code style={{ fontFamily: "var(--data)", fontSize: 13 }}>{normalizeBrandColor(color) ?? "—"}</code>
+        <code style={{ fontVariantNumeric: "tabular-nums", fontSize: "var(--fs-sm)" }}>{normalizeBrandColor(color) ?? "-"}</code>
         {preview ? (
           <span
             aria-hidden="true"
-            style={{ background: preview["--gold"], color: preview["--on-gold"], borderRadius: 10, padding: "8px 14px", fontWeight: 700, fontSize: 13.5 }}
+            style={{ background: preview["--gold"], color: preview["--on-gold"], borderRadius: 10, padding: "8px 14px", fontWeight: 700, fontSize: "var(--fs-md)" }}
           >
             Пример копче
           </span>
@@ -101,7 +97,7 @@ export function BrandColorForm({
         ) : null}
       </div>
       {status ? (
-        <p role="status" className={failed ? undefined : "ev-hint"} style={failed ? { color: "var(--bad)", fontSize: 13.5, margin: 0 } : { margin: 0 }}>
+        <p role="status" className={failed ? undefined : "ev-hint"} style={failed ? { color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 } : { margin: 0 }}>
           {status}
         </p>
       ) : null}

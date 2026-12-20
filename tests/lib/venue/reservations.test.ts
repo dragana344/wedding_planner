@@ -13,7 +13,7 @@ import {
   deleteReservation,
 } from "@/lib/venue/reservations";
 
-// A status written straight on the row (service role) — staff change it
+// A status written straight on the row (service role) - staff change it
 // only through the audited route since 0189.
 async function updateReservationStatus(id: string, status: string, client: import("@supabase/supabase-js").SupabaseClient): Promise<void> {
   const { error } = await client.from("reservations").update({ status }).eq("id", id);
@@ -203,7 +203,7 @@ describe("lib/venue/reservations", () => {
     ).rejects.toThrow();
 
     // Genuinely non-overlapping bookings on either side of the overnight
-    // window should still succeed on the same table/date — confirms the fix
+    // window should still succeed on the same table/date - confirms the fix
     // didn't overtighten the check.
     const before = await createReservation(
       {
@@ -294,7 +294,7 @@ describe("lib/venue/reservations", () => {
       admin
     );
 
-    // Same time-of-day, the very next calendar date — an entirely separate,
+    // Same time-of-day, the very next calendar date - an entirely separate,
     // non-overlapping real-world window. Must NOT conflict.
     const conflicts = await findConflictingTables(roomId, "2027-03-11", "18:00", "20:00", [tableBId], null, admin);
     expect(conflicts).toEqual([]);
@@ -331,21 +331,21 @@ describe("lib/venue/reservations", () => {
       admin
     );
 
-    // Well before (10:00) — free, no flag at all.
+    // Well before (10:00) - free, no flag at all.
     const wellBefore = await getTableAvailability(roomId, "2026-12-01", "10:00", [tableAId], null, admin);
     expect(wellBefore.reserved).not.toContain(tableAId);
 
-    // 30 minutes before the booking starts (13:30) — still free: the venue
+    // 30 minutes before the booking starts (13:30) - still free: the venue
     // decides how it wants to work, no automatic lead-time blocking.
     const justBefore = await getTableAvailability(roomId, "2026-12-01", "13:30", [tableAId], null, admin);
     expect(justBefore.reserved).not.toContain(tableAId);
 
     // During the reservation's own occupied window (15:00, no end_time so
-    // it defaults to a 3h span ending 17:00) — genuinely occupied: red.
+    // it defaults to a 3h span ending 17:00) - genuinely occupied: red.
     const duringStay = await getTableAvailability(roomId, "2026-12-01", "15:00", [tableAId], null, admin);
     expect(duringStay.reserved).toContain(tableAId);
 
-    // After the reservation's default window has elapsed (17:00) — free.
+    // After the reservation's default window has elapsed (17:00) - free.
     const afterStay = await getTableAvailability(roomId, "2026-12-01", "17:00", [tableAId], null, admin);
     expect(afterStay.reserved).not.toContain(tableAId);
 

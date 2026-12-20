@@ -148,7 +148,7 @@ describe("the venue's answer deadline", () => {
       guest_count_estimate: null, room_ids: [], added_menu_ids: [], removed_menu_ids: [], seating_self_edit_enabled: null,
     };
     await updateEvent(eventId, venueId, { ...base, rsvp_deadline: day(20) }, admin);
-    // Moved 10 days later: the default (15 days before) is day(25), after day(20) — back to the default.
+    // Moved 10 days later: the default (15 days before) is day(25), after day(20) - back to the default.
     expect(await updateEvent(eventId, venueId, { ...base, event_date: day(40), rsvp_deadline: day(20) }, admin)).toEqual({ rsvpDeadlineReset: true });
     expect(await getRsvpWindow(eventId)).toMatchObject({ deadlineOverride: null, deadline: day(25) });
 

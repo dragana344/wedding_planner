@@ -85,7 +85,7 @@ export function usePhoneSeating({
             {isPhone && seatSheetOpen && selectedSeatTable && seating ? (
               <>
                 <div className="cs-sheet-scrim" onClick={() => setSeatSheetOpen(false)} aria-hidden />
-                <div className="cs-sheet" role="dialog" aria-modal="true" aria-label={`Седишта — ${tableTitle(selectedSeatTable)}`}>
+                <div className="cs-sheet" role="dialog" aria-modal="true" aria-label={`Седишта - ${tableTitle(selectedSeatTable)}`}>
                   <div className="cs-sheet-bar">
                     <span className="cs-sheet-handle" aria-hidden />
                     <button type="button" className="cs-btn cs-btn-primary" onClick={() => setSeatSheetOpen(false)}>
@@ -119,7 +119,7 @@ export function usePhoneSeating({
                         <h3 className="cs-seats-title">{guest.fullName}</h3>
                         <p className="cs-sheet-hint">
                           {needs > 0
-                            ? `Треба уште ${needs} ${needs === 1 ? "место" : "места"}. Изберете маса — гостинот оди на првите слободни седишта.`
+                            ? `Треба уште ${needs} ${needs === 1 ? "место" : "места"}. Изберете маса - гостинот оди на првите слободни седишта.`
                             : "Сите места се веќе доделени. Изберете маса за уште едно место, или отворете ја масата за да преместите."}
                         </p>
                         <ul className="cs-pick-list">

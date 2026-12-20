@@ -4,7 +4,7 @@ import { PlanFeaturesEditor } from "@/components/admin/PlanFeaturesEditor";
 
 type Saved = { featureKey: string; enabled: boolean; limitValue: number | null };
 // The param only exists so onSave.mock.calls[0][0] below is typed as
-// Saved[] instead of never — the fake implementation itself ignores it.
+// Saved[] instead of never - the fake implementation itself ignores it.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const makeOnSave = () => vi.fn(async (_features: Saved[]) => ({ ok: true as const, data: null }));
 

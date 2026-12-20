@@ -32,10 +32,11 @@ export default async function SystemPage() {
             <p className="auth-error">Читањето на состојбата од базата не успеа. Освежете ја страницата.</p>
           ) : (
             <>
-              <p>
-                Флагот во базата е <strong>{state.maintenanceMode ? "вклучен" : "исклучен"}</strong>. Флагот MAINTENANCE_MODE од околината е{" "}
-                <strong>{envMaintenance ? "вклучен" : "исклучен"}</strong>
-                {envMaintenance ? " (го надвладува приказот погоре — страницата за одржување е активна без разлика на копчето подолу)" : ""}.
+              <p className="sys-state">
+                <span className={`pill ${state.maintenanceMode || envMaintenance ? "p-warn" : "p-ok"}`}>
+                  {state.maintenanceMode || envMaintenance ? "Вклучено" : "Исклучено"}
+                </span>
+                {envMaintenance ? <span>Вклучено е од серверот (MAINTENANCE_MODE), па копчето подолу не го менува.</span> : null}
               </p>
               <p className="muted">
                 Кога е вклучено, сите локали, парови и гости ја гледаат страницата за одржување наместо платформата; админ панелот не е засегнат.
@@ -47,12 +48,7 @@ export default async function SystemPage() {
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-h">
-          <h2 className="panel-t">Верзија</h2>
-        </div>
-        <p style={{ padding: "0 20px 16px" }}>Release: {release}</p>
-      </section>
+      <p className="muted">Верзија: {release}</p>
     </div>
   );
 }

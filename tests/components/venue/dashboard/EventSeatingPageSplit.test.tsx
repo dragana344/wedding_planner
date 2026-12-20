@@ -376,7 +376,7 @@ describe("zoom: fit once per room, then manual", () => {
       const after = look === "couple" ? pct() : screen.getAllByText(/^\d+%$/).at(-1)!.textContent;
       expect(after).toBe(manual);
       view.again(actions(), { look, room: { ...room, id: "r2" } });
-      const fit2 = Math.round(fitZoom(2000, PX_PER_CM, 300) * 100);
+      const fit2 = Math.round(fitZoom(2000, PX_PER_CM, 300, 0.25) * 100);
       const refit = look === "couple" ? pct() : screen.getAllByText(/^\d+%$/).at(-1)!.textContent;
       expect(refit).toBe(`${fit2}%`);
     });
@@ -473,7 +473,7 @@ describe("couple look on a phone: sheets", () => {
     document.body.style.overflow = "scroll";
     renderPage(actions(), { look: "couple" });
     fireEvent.click(await screen.findByRole("button", { name: /Маса 1/ }));
-    expect(await screen.findByRole("dialog", { name: "Седишта — Маса 1" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Седишта - Маса 1" })).toBeInTheDocument();
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.keyDown(document, { key: "Enter" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
@@ -486,12 +486,12 @@ describe("couple look on a phone: sheets", () => {
     media = mockMedia(true);
     renderPage(actions(), { look: "couple" });
     fireEvent.click(await screen.findByRole("button", { name: /Маса 2/ }));
-    expect(await screen.findByRole("dialog", { name: "Седишта — Маса 2" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Седишта - Маса 2" })).toBeInTheDocument();
     media.set(false);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe("hidden");
     media.set(true);
-    expect(screen.getByRole("dialog", { name: "Седишта — Маса 2" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Седишта - Маса 2" })).toBeInTheDocument();
   });
 
   it("the matchMedia listener is removed on unmount, and the list view is the phone's start", async () => {
@@ -544,7 +544,7 @@ describe("couple look on a phone: sheets", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     // switching views does not close the sheet (it is only closed by Готово / scrim / Escape)
     fireEvent.click(screen.getByRole("button", { name: "Гости" }));
-    expect(screen.getByRole("dialog", { name: "Седишта — Маса 1" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Седишта - Маса 1" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Готово" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });

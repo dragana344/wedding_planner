@@ -1,6 +1,6 @@
 import "@/components/seating/print/print.css";
 import "./kitchen.css";
-import { PrintButton } from "@/components/seating/print/PrintButton";
+import { PrintBar } from "@/components/seating/print/PrintBar";
 import { formatChangedAt } from "@/lib/changes/format";
 import { countOf, wordFor } from "@/lib/plural";
 import { COUPLE_ALLERGY_NOTE, NO_ALLERGIES_MESSAGE } from "@/lib/kitchen-tables";
@@ -14,24 +14,35 @@ const withEstimate = (n: number, estimated: number) => (estimated > 0 ? `${n} ($
 /** The printable kitchen sheet for one event (decision 10). */
 export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backHref?: string }) {
   const { latest } = data;
-  const sub = [data.date, data.start, data.halls.join(", ")].filter(Boolean).join(" · ");
+  const facts = [
+    ["Датум", data.date],
+    ["Почеток", data.start],
+    ["Сала", data.halls.join(", ")],
+    ["Зафатени места", data.tables.totals.seats],
+  ].filter(([, v]) => v !== "" && v !== null && v !== undefined);
   return (
     <div className="s3-print-root">
-      <div className="s3-print-toolbar">
-        {backHref ? <a href={backHref}>← Назад</a> : null}
-        <PrintButton />
-        <span>A4, портретно.</span>
-      </div>
+      <PrintBar title="Лист за кујна" text="А4, исправено. Менија, алергии и места по маса, без имиња на гости." backHref={backHref} />
       <section className="s3-print-page is-kitchen" aria-label="Лист за кујна">
-        <header>
-          <h1 className="kitchen-title">Лист за кујна — {data.title}</h1>
-          <p className="kitchen-sub">{sub}</p>
+        <header className="kitchen-head">
+          <div>
+            <p className="kitchen-sub">Лист за кујна</p>
+            <h1 className="kitchen-title">{data.title}</h1>
+          </div>
+          <dl className="kitchen-facts">
+            {facts.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
         </header>
 
         <KitchenSketch rooms={data.sketch} />
 
         {!latest ? (
-          <p className="kitchen-headcount">Парот сè уште не ги испратил бројките за мени.</p>
+          <p className="kitchen-note">Парот сè уште не ги испратил бројките за мени.</p>
         ) : (
           <>
             <p className="kitchen-headcount">
@@ -41,7 +52,7 @@ export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backH
 
             {data.changes.length > 0 ? (
               <div className="kitchen-section kitchen-changes" role="status">
-                <b>Промени по испратените бројки — проверете со парот</b>
+                <b>Промени по испратените бројки - проверете со парот</b>
                 <ul>
                   {data.changes.map((c) => (
                     <li key={c.id}>{c.text}</li>
@@ -84,7 +95,7 @@ export function KitchenSheet({ data, backHref }: { data: KitchenSheetData; backH
                 </tbody>
               </table>
               {latest.unanswered ? (
-                <p className="kitchen-estimate">{`${countOf(latest.unanswered, "гостин", "гости")} ${wordFor(latest.unanswered, "немаше", "немаа")} одговор при испраќањето${data.estimated > 0 ? " — нивниот дел е проценка" : ""}.`}</p>
+                <p className="kitchen-estimate">{`${countOf(latest.unanswered, "гостин", "гости")} ${wordFor(latest.unanswered, "немаше", "немаа")} одговор при испраќањето${data.estimated > 0 ? " - нивниот дел е проценка" : ""}.`}</p>
               ) : null}
             </div>
           </>

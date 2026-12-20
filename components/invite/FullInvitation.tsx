@@ -20,7 +20,7 @@ import type { InvitationGreetingState } from "@/lib/couple/invite-greetings";
 import { CountdownTimer, DayBanner, formatMkDate, formatMkWeekday } from "./countdown";
 import { SeatFinder, SeatDisplay, type SeatView } from "./SeatFinder";
 import { COURSE_LABELS, COURSE_ORDER, mapsHref } from "@/lib/couple/invitation-program";
-import { FloralCorner, FloralHeart, SwanHeart, GoldFrameCorner, MinimalRule, WatercolorWash, RusticSprig } from "./motifs";
+import { Divider, FloralCorner, FloralSprig, GoldFrameCorner, Laurel, MinimalRule, RusticBranch, RusticSprig, WatercolorWash } from "./motifs";
 import type { PublicInvitation } from "@/lib/couple/invitations";
 import { skopjeWallClockToUtcIso } from "@/lib/date";
 import { getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
@@ -61,10 +61,12 @@ interface InvitationTheme {
   /** Answer buttons on the RSVP card (white text on it). */
   rsvpAccent: string;
   /** Drawn at both top corners; the right one is mirrored with `flip`. */
-  topMotif?: (props: { color: string; flip?: boolean }) => React.ReactNode;
+  topMotif?: (props: { color: string; flip?: boolean; size?: number }) => React.ReactNode;
   /** One ornament in the middle instead of two corners. */
   topMotifCentered?: boolean;
-  bottomMotif?: (props: { color: string }) => React.ReactNode;
+  bottomMotif?: (props: { color: string; size?: number }) => React.ReactNode;
+  /** The line around the card: a double one, one with soft corners, or none. */
+  frame?: "double" | "soft";
   watercolorWash?: boolean;
   bottomStripe?: string;
 }
@@ -83,8 +85,9 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#D9A5AB",
     cardBg: "#FFFFFF",
     rsvpAccent: "#7A3B42",
-    topMotif: ({ color, flip }) => <FloralCorner color={color} flip={flip} />,
-    bottomMotif: ({ color }) => <FloralHeart color={color} />,
+    topMotif: (props) => <FloralCorner {...props} />,
+    bottomMotif: (props) => <FloralSprig {...props} />,
+    frame: "soft",
   },
   // The house style for guest pages (MASTER §5): cream paper, antique gold.
   "elegant-gold": {
@@ -100,7 +103,9 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#B8913A",
     cardBg: "#FFFBF3",
     rsvpAccent: "#8C6A22",
-    topMotif: ({ color, flip }) => <GoldFrameCorner color={color} flip={flip} />,
+    topMotif: (props) => <GoldFrameCorner {...props} />,
+    bottomMotif: (props) => <FloralSprig {...props} />,
+    frame: "double",
   },
   "classic-minimal": {
     eyebrow: "Ве покануваме",
@@ -133,6 +138,7 @@ const THEMES: Record<string, InvitationTheme> = {
     cardBg: "#FFFFFF",
     rsvpAccent: "#2F5578",
     watercolorWash: true,
+    bottomMotif: (props) => <FloralSprig {...props} />,
   },
   rustic: {
     eyebrow: "Ве покануваме со радост",
@@ -147,16 +153,9 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#A07A52",
     cardBg: "#FBF4E6",
     rsvpAccent: "#5C3E20",
-    topMotif: ({ color, flip }) => <RusticSprig color={color} flip={flip} />,
-    // Two sprigs meeting in the middle.
-    bottomMotif: ({ color }) => (
-      <span style={{ display: "inline-flex" }}>
-        <span style={{ marginRight: -26 }}>
-          <RusticSprig color={color} />
-        </span>
-        <RusticSprig color={color} flip />
-      </span>
-    ),
+    topMotif: (props) => <RusticSprig {...props} />,
+    bottomMotif: (props) => <RusticBranch {...props} />,
+    frame: "soft",
   },
   "royal-green": {
     eyebrow: "Со голема радост Ве покануваме",
@@ -171,8 +170,9 @@ const THEMES: Record<string, InvitationTheme> = {
     lineColor: "#C9BC94",
     cardBg: "#F3EEDF",
     rsvpAccent: "#4F5D3A",
-    topMotif: ({ color, flip }) => <FloralCorner color={color} flip={flip} />,
-    bottomMotif: ({ color }) => <SwanHeart color={color} />,
+    topMotif: (props) => <FloralCorner {...props} />,
+    bottomMotif: (props) => <Laurel {...props} />,
+    frame: "double",
     bottomStripe: "#F3EEDF",
   },
 };
@@ -185,8 +185,8 @@ const THEMES: Record<string, InvitationTheme> = {
 function namesFontSize(names: string, theme: InvitationTheme, unit: "vw" | "cqw"): string {
   const words = names.split(/\s+/).flatMap((word) => word.split(/(?<=-)/));
   const longest = Math.max(1, ...words.map((word) => [...word].length));
-  const fits = `calc(min(100${unit} - ${unit === "cqw" ? "0px" : "40px"}, 480px) / ${(longest * theme.displayGlyphEm).toFixed(2)})`;
-  return `max(20px, min(clamp(34px, 11${unit}, ${theme.displayFontSize}px), ${fits}))`;
+  const fits = `calc((min(100${unit} - ${unit === "cqw" ? "0px" : "40px"}, 480px) - 48px) / ${(longest * theme.displayGlyphEm).toFixed(2)})`;
+  return `max(20px, min(clamp(38px, 14${unit}, ${Math.round(theme.displayFontSize * 1.25)}px), ${fits}))`;
 }
 
 // The faces a couple may pick (lib/couple/invitation-style.ts) as classes of
@@ -228,17 +228,123 @@ function resolveTheme(templateId: string, fontId: string | null | undefined, pal
   };
 }
 
-/** "12.06.2027" */
-function numericDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
+/** "Ана и Марко" as its two names; anything else (one name, a company) stays whole. */
+function splitNames(names: string): [string, string] | null {
+  const parts = names.split(/\s+(?:и|&)\s+/);
+  return parts.length === 2 && parts[0] && parts[1] ? [parts[0], parts[1]] : null;
+}
+
+/** The names one under the other, "и" between two hairlines. Screen readers get them as one line. */
+function StackedNames({ names, lineColor, joinSize = "0.5em" }: { names: string; lineColor: string; joinSize?: string }) {
+  const pair = splitNames(names);
+  if (!pair) return <>{names}</>;
+  const rule = <span style={{ width: 44, height: 1, background: lineColor }} />;
+  return (
+    <>
+      <span className="sr-only">{names}</span>
+      <span aria-hidden style={{ display: "block" }}>
+        {pair[0]}
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, lineHeight: 1.3 }}>
+          {rule}
+          <span style={{ fontSize: joinSize }}>и</span>
+          {rule}
+        </span>
+        {pair[1]}
+      </span>
+    </>
+  );
+}
+
+/** The date as on a printed card: the month, then weekday | day | time, then the year. */
+function CardDate({ iso, time, theme }: { iso: string; time: string | null; theme: InvitationTheme }) {
+  const [day, month, year] = formatMkDate(iso).split(" ");
+  const side: React.CSSProperties = { borderTop: `1px solid ${theme.lineColor}`, borderBottom: `1px solid ${theme.lineColor}`, padding: "7px 4px", fontSize: 17, lineHeight: 1.2 };
+  return (
+    <>
+      <p className="sr-only">
+        {formatMkWeekday(iso)}, {formatMkDate(iso)}
+        {time ? ` во ${time} часот` : ""}
+      </p>
+      <div aria-hidden style={{ color: theme.textColor, margin: "24px auto 0", maxWidth: 330 }}>
+        <div style={{ fontSize: 19 }}>{month}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", alignItems: "center", gap: 16, margin: "4px 0" }}>
+          <span style={side}>{formatMkWeekday(iso)}</span>
+          <span style={{ fontFamily: theme.numeralFont, fontSize: 58, lineHeight: 1, fontVariantNumeric: "lining-nums" }}>{day}</span>
+          <span style={side}>{time ? `во ${time}` : year}</span>
+        </div>
+        {time ? <div style={{ fontSize: 19, fontVariantNumeric: "lining-nums" }}>{year}</div> : null}
+      </div>
+    </>
+  );
+}
+
+/** A design as a small card, for the couple's picker: its own paper, lettering and ornaments with their names on it. */
+export function InvitationCard({ templateId, coupleNames, eventDate }: { templateId: string; coupleNames: string; eventDate: string }) {
+  const theme = resolveTheme(templateId, null, null);
+  const TopMotif = theme.topMotif;
+  const BottomMotif = theme.bottomMotif;
+  const longest = Math.max(1, ...coupleNames.split(/\s+/).map((word) => [...word].length));
+  return (
+    <span
+      aria-hidden
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        position: "relative",
+        overflow: "hidden",
+        containerType: "inline-size",
+        aspectRatio: "5 / 7",
+        padding: 9,
+        background: theme.background,
+        color: theme.textColor,
+        fontFamily: theme.bodyFont,
+        textAlign: "center",
+      }}
+    >
+      {theme.watercolorWash ? <WatercolorWash color={theme.textColor} /> : null}
+      <span
+        style={{
+          position: "relative",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: 6,
+          ...(theme.frame === "double"
+            ? { border: `3px double ${theme.lineColor}` }
+            : theme.frame === "soft"
+              ? { border: `1px solid ${theme.lineColor}`, borderRadius: 8 }
+              : {}),
+        }}
+      >
+        <span style={{ alignSelf: "stretch", display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", minHeight: 34, paddingTop: theme.topMotifCentered ? 14 : 0 }}>
+          {TopMotif ? <TopMotif color={theme.lineColor} size={44} /> : null}
+          {TopMotif && !theme.topMotifCentered ? <TopMotif color={theme.lineColor} flip size={44} /> : null}
+        </span>
+        <span className={theme.displayFontClass} style={{ display: "block", fontSize: `min(${Math.round(theme.displayFontSize * 0.54)}px, calc(82cqw / ${(longest * theme.displayGlyphEm).toFixed(2)}))`, lineHeight: 1.05 }}>
+          {(splitNames(coupleNames) ?? [coupleNames]).map((name, i) => (
+            <span key={i} style={{ display: "block" }}>
+              {i > 0 ? <span style={{ display: "block", fontSize: "0.5em", lineHeight: 1.3 }}>и</span> : null}
+              {name}
+            </span>
+          ))}
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingBottom: 4 }}>
+          <span style={{ fontSize: 13 }}>{formatMkDate(eventDate)}</span>
+          {BottomMotif ? <BottomMotif color={theme.lineColor} size={theme.bottomStripe ? 44 : 84} /> : null}
+        </span>
+      </span>
+    </span>
+  );
 }
 
 function Section({ id, title, theme, children }: { id: string; title: string; theme: InvitationTheme; children: React.ReactNode }) {
   const headingId = `${id}-title`;
   return (
-    <section id={id} aria-labelledby={headingId} style={{ margin: "36px 0 0", textAlign: "center", scrollMarginTop: 64 }}>
-      <h2 id={headingId} className={theme.displayFontClass} style={{ color: theme.textColor, fontSize: 30, fontWeight: 400, margin: "0 0 14px" }}>
+    <section id={id} aria-labelledby={headingId} style={{ margin: "52px 0 0", textAlign: "center", scrollMarginTop: 64 }}>
+      <Divider color={theme.lineColor} />
+      <h2 id={headingId} className={theme.displayFontClass} style={{ color: theme.textColor, fontSize: 34, lineHeight: 1.2, fontWeight: 400, margin: "0 0 16px" }}>
         {title}
       </h2>
       {children}
@@ -373,8 +479,17 @@ export function FullInvitation({
             ))}
           </nav>
         ) : null}
+        <div
+          style={
+            theme.frame === "double"
+              ? { border: `4px double ${theme.lineColor}`, padding: "18px 18px 30px" }
+              : theme.frame === "soft"
+                ? { border: `1px solid ${theme.lineColor}`, borderRadius: 18, padding: "14px 18px 30px" }
+                : { padding: "8px 18px 0" }
+          }
+        >
         {TopMotif ? (
-          <div style={{ display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", alignItems: "flex-start", margin: theme.topMotifCentered ? "0 0 18px" : 0 }}>
+          <div style={{ display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", alignItems: "flex-start", margin: theme.topMotifCentered ? "0 0 26px" : "0 0 -8px" }}>
             <TopMotif color={theme.lineColor} />
             {theme.topMotifCentered ? null : <TopMotif color={theme.lineColor} flip />}
           </div>
@@ -407,18 +522,12 @@ export function FullInvitation({
 
         <Names
           className={theme.displayFontClass}
-          style={{ color: theme.textColor, fontWeight: 400, fontSize: namesFontSize(invitation.couple_names, theme, unit), margin: "10px 0 14px", lineHeight: 1.1, overflowWrap: "anywhere" }}
+          style={{ color: theme.textColor, fontWeight: 400, fontSize: namesFontSize(invitation.couple_names, theme, unit), margin: "16px 0 0", lineHeight: 1.08, overflowWrap: "anywhere" }}
         >
-          {invitation.couple_names}
+          <StackedNames names={invitation.couple_names} lineColor={theme.lineColor} />
         </Names>
 
-        <p style={{ fontFamily: theme.numeralFont, fontStyle: "italic", fontSize: 30, margin: 0, color: theme.textColor, fontVariantNumeric: "lining-nums" }}>
-          {numericDate(invitation.event_date)}
-        </p>
-        <p style={{ color: theme.mutedColor, fontSize: 17, margin: "4px 0 0" }}>
-          {formatMkWeekday(invitation.event_date)}, {formatMkDate(invitation.event_date)}
-          {startTime ? ` во ${startTime} часот` : ""}
-        </p>
+        <CardDate iso={invitation.event_date} time={startTime} theme={theme} />
         {invitation.venue_logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- the venue's logo from public storage, any aspect ratio
           <img
@@ -427,13 +536,13 @@ export function FullInvitation({
             style={{ display: "block", maxWidth: 140, maxHeight: 64, objectFit: "contain", margin: "16px auto 0" }}
           />
         ) : null}
-        <p style={{ color: theme.textColor, fontSize: 18, margin: "10px 0 0" }}>
+        <p style={{ color: theme.textColor, fontSize: 21, lineHeight: 1.35, margin: "22px 0 0" }}>
           {invitation.venue_name}
           {invitation.room_names.length > 0 ? `, ${invitation.room_names.join(", ")}` : ""}
         </p>
 
         {invitation.message ? (
-          <p style={{ color: theme.textColor, fontSize: 18, margin: "22px auto 0", lineHeight: 1.65, maxWidth: "34ch", whiteSpace: "pre-line" }}>
+          <p style={{ color: theme.textColor, fontSize: 19, fontStyle: "italic", margin: "22px auto 0", lineHeight: 1.6, maxWidth: "32ch", whiteSpace: "pre-line" }}>
             {invitation.message}
           </p>
         ) : null}
@@ -443,6 +552,7 @@ export function FullInvitation({
             <BottomMotif color={theme.lineColor} />
           </div>
         ) : null}
+        </div>
 
         {cancelled ? null : (
           <>
@@ -518,8 +628,9 @@ export function FullInvitation({
         ) : null}
 
         {menuBlocks.length > 0 ? (
-          <section aria-label="Мени" style={{ margin: "36px 0 0" }}>
-            <h2 className={theme.displayFontClass} style={{ color: theme.textColor, fontSize: 30, fontWeight: 400, margin: "0 0 14px" }}>
+          <section aria-label="Мени" style={{ margin: "52px 0 0" }}>
+            <Divider color={theme.lineColor} />
+            <h2 className={theme.displayFontClass} style={{ color: theme.textColor, fontSize: 34, lineHeight: 1.2, fontWeight: 400, margin: "0 0 16px" }}>
               Мени
             </h2>
             {menuBlocks.map((menu) => (
@@ -554,7 +665,7 @@ export function FullInvitation({
             background: theme.cardBg,
             borderRadius: 18,
             padding: "22px 20px 24px",
-            margin: "36px 0 40px",
+            margin: "52px 0 40px",
             textAlign: "left",
             border: `1px solid ${theme.lineColor}`,
           }}

@@ -136,7 +136,8 @@ export function AlbumQrPrint({
     <div className="s4-print" ref={root}>
       {/* The print dialog takes its paper from here: A4 for the sheet of A6 cards and the poster, A5 for one A5 card. */}
       <style>{`@media print { @page { size: ${pageSize(options.format)}; margin: 0; } }`}</style>
-      <form className="s4-print-controls" method="get">
+      {/* Every choice shows its result at once: changing a field reloads the cards, so there is no "show" button. */}
+      <form className="s4-print-controls" method="get" onChange={(e) => e.target instanceof HTMLSelectElement && e.currentTarget.requestSubmit()}>
         <label>
           <span>Формат</span>
           <select className="fld" name="format" defaultValue={options.format}>
@@ -156,18 +157,18 @@ export function AlbumQrPrint({
           </select>
         </label>
         <label>
-          <span>Број на картички</span>
-          <input className="fld" type="number" name="count" min={1} max={MAX_PRINT_COUNT} defaultValue={options.count} />
+          <span>Колку картички</span>
+          <input className="fld" type="number" name="count" min={1} max={MAX_PRINT_COUNT} defaultValue={options.count} disabled={poster} onBlur={(e) => e.target.value !== String(options.count) && e.target.form?.requestSubmit()} />
         </label>
-        <label className="s4-print-check">
-          <input type="checkbox" name="numbered" value="1" defaultChecked={options.numbered} />
-          <span>Број на маса на секоја картичка</span>
+        <label>
+          <span>Број на маса</span>
+          <select className="fld" name="numbered" defaultValue={options.numbered ? "1" : ""} disabled={poster}>
+            <option value="">Без број</option>
+            <option value="1">На секоја картичка</option>
+          </select>
         </label>
-        <button className="btn btn-ghost" type="submit">
-          Прикажи
-        </button>
         <button className="btn btn-gold s4-print-main" type="button" aria-expanded={actionsOpen} onClick={() => setActionsOpen((o) => !o)}>
-          ПРЕЗЕМИ / ПРИНТАЈ QR-КОД
+          Преземи или печати
         </button>
       </form>
       {actionsOpen && (

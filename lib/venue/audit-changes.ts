@@ -122,8 +122,8 @@ function dmy(iso: string): string {
 
 function formatValue(field: string, value: AuditValue | undefined): string {
   if (field === "seating_self_edit_enabled") return value === true ? "Вклучено" : value === false ? "Исклучено" : "по локалот";
-  if (value === null || value === undefined || value === "") return "—";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
+  if (value === null || value === undefined || value === "") return "-";
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "-";
   if (typeof value === "boolean") return value ? "Да" : "Не";
   if (DATE_FIELDS.has(field) && typeof value === "string") return dmy(value);
   if (TIME_FIELDS.has(field) && typeof value === "string") return value.slice(0, 5);

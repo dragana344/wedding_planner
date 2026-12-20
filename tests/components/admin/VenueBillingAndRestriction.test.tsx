@@ -63,7 +63,7 @@ describe("VenueBillingPanel", () => {
 
   it("no paid-until yet: says no payment is recorded (not overdue)", () => {
     render(<VenueBillingPanel venueId={VENUE} billingPeriod="monthly" paidUntil={null} payments={[]} today="2026-12-02" />);
-    expect(screen.getByText("Нема евидентирано плаќање")).toBeInTheDocument();
+    expect(screen.getByText("Нема уплата")).toBeInTheDocument();
     expect(screen.queryByText("Задоцнето")).toBeNull();
     expect(screen.getByText("Нема евидентирани плаќања.")).toBeInTheDocument();
   });
@@ -148,7 +148,7 @@ describe("VenueBillingPanel", () => {
 describe("VenueRestrictionPanel", () => {
   it("shows the current level and labels the reason as seen by the venue", () => {
     render(<VenueRestrictionPanel venueId={VENUE} level="warning" reason="Доцни ноември" restrictedAt="2026-12-01T10:00:00Z" />);
-    expect(screen.getByText(/Сега:/)).toHaveTextContent("Сега: Предупредување од 01.12.2026 — Доцни ноември");
+    expect(screen.getByText(/Сега:/)).toHaveTextContent("Сега: Предупредување од 01.12.2026 - Доцни ноември");
     expect(screen.getByLabelText(/Причината ја гледа локалот/)).toHaveValue("Доцни ноември");
   });
 

@@ -23,7 +23,7 @@ const base: VendorPartner = {
 };
 
 describe("PartnerCard", () => {
-  it("keeps contacts off the tile — they live in the profile", () => {
+  it("keeps contacts off the tile - they live in the profile", () => {
     render(<PartnerCard partner={{ ...base, phone: "070123456", website_url: "https://example.mk" }} onOpen={vi.fn()} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.getByText("Музички групи")).toBeInTheDocument();

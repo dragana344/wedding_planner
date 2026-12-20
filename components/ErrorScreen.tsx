@@ -21,8 +21,7 @@ export function ErrorScreen({
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-16 bg-[#faf8f4] text-[#1d1a16]">
       <div className="max-w-md text-center">
-        <p className="text-sm font-semibold tracking-[0.2em] text-[#a8842c]">{code}</p>
-        <h1 className="mt-3 text-2xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-bold">{title}</h1>
         <p className="mt-3 leading-relaxed text-[#5c554b]">{message}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           {action}
@@ -30,6 +29,7 @@ export function ErrorScreen({
             Почетна страница
           </Link>
         </div>
+        {/^\d+$/.test(code) ? <p className="mt-8 text-sm text-[#6b6357]">Код на грешката: {code}</p> : null}
         {reference ? <p className="mt-8 text-xs text-[#8a8275]">Референца: {reference}</p> : null}
       </div>
     </main>

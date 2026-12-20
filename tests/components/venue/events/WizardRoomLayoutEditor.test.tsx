@@ -13,7 +13,7 @@ const round = { id: "tt1", room_id: "r1", name: "Округла 8", shape: "roun
 const rect = { id: "tt2", room_id: "r1", name: "Главна 12", shape: "rectangular" as const, seats: 12, width_cm: 600, length_cm: 90, quantity: 1 };
 const tableTypes: TableType[] = [round, rect];
 
-/** The editor is controlled (elements/onChange) — this wrapper gives it a
+/** The editor is controlled (elements/onChange) - this wrapper gives it a
  * real local state so clicks actually accumulate, the way the wizard itself drives it. */
 function StatefulEditor({ initial = [] as DraftElement[], tableTypesOverride = tableTypes }: { initial?: DraftElement[]; tableTypesOverride?: TableType[] }) {
   const [elements, setElements] = useState<DraftElement[]>(initial);

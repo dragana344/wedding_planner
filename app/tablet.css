@@ -1,0 +1,411 @@
+/*
+ * Tablets (701 to 1199 px), December 2026. Loaded last by the venue, couple and
+ * admin layouts. Upright (up to 900 px) the panel has the menu in the top
+ * bar (app/panel-top.css) and no sidebar; lying it has the sidebar. The space for the content is about the same
+ * (740 to 890 px), so both use the same tables and columns. Phones end at 700 px.
+ */
+
+/* Upright: pop-ups open in the middle, above everything. */
+@media (min-width: 701px) and (max-width: 900px) {
+  .vp .modal-backdrop {
+    z-index: 80;
+  }
+}
+
+/* Lying: a narrower menu leaves more room for the tables. */
+@media (min-width: 901px) and (max-width: 1199px) {
+  .vp.app {
+    grid-template-columns: 232px minmax(0, 1fr);
+    background: linear-gradient(to right, var(--side) 232px, var(--bg) 232px);
+  }
+  .vp .side-toggle {
+    left: 188px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1199px) {
+  /* Nothing scrolls sideways: the lists are as wide as their panel. */
+  .vp.vp-venue .ev-list .scroll {
+    overflow: visible;
+    background: none;
+  }
+  .vp.vp-venue .ev-list .scroll > .grid,
+  .vp.vp-venue .cl-list .scroll > .grid,
+  .vp.vp-venue .qb-slot-row {
+    min-width: 0;
+  }
+  .vp .nf-filters,
+  .vp .nf-managers {
+    flex-wrap: wrap;
+  }
+
+  /* Number cards: always one row. The icon stands beside the number, the label
+     below takes the whole width, so the labels start on one line. */
+  .vp :is(.tiles, .tiles-compact, .cal-stats):has(> .tile) {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .vp :is(.tiles, .cal-stats):has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  .vp :is(.tiles, .cal-stats):has(> :nth-child(6):last-child),
+  .vp :is(.tiles, .cal-stats):has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 14px;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile > :not(.badge) {
+    display: contents;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile > .badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile > .badge .i {
+    width: 18px;
+    height: 18px;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile .num {
+    font-size: var(--fs-3xl);
+  }
+  .vp :is(.tiles, .cal-stats) > .tile .lab {
+    grid-column: 1 / -1;
+    align-self: start;
+    margin: 0;
+    font-size: var(--fs-sm);
+    line-height: 1.3;
+  }
+  .vp :is(.tiles, .cal-stats) > .tile > :not(.badge):first-child .num {
+    grid-column: 1 / -1;
+  }
+
+  /* Dashboard: the five quick links in one row, icon above the text. */
+  .vp.vp-venue .wrap.dm > .quick-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vp.vp-venue .wrap.dm > .quick-row .qa {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 14px;
+  }
+  .vp.vp-venue .wrap.dm > .quick-row .qa-ic {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Календар and Резервации: the date box, the views or the hall, and the buttons on one line. */
+  .vp.vp-venue .cal-toolbar,
+  .vp.vp-venue .qb-day > .panel-h {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  .vp.vp-venue .cal-toolbar:has(> .cal-filters.is-open) {
+    flex-wrap: wrap;
+  }
+  .vp.vp-venue .dnav {
+    grid-template-columns: 38px auto 38px auto;
+  }
+  .vp.vp-venue .dnav .dnav-l {
+    min-width: 150px;
+    padding: 0 6px;
+    font-size: var(--fs-md);
+  }
+  .vp.vp-venue .dnav .dnav-t {
+    padding: 0 10px;
+  }
+  .vp.vp-venue .cal-toolbar > .seg button {
+    padding-inline: 7px;
+  }
+  .vp.vp-venue .cal-toolbar > .btn {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  .vp.vp-venue .qb-day > .panel-h > .qb-room {
+    flex: 0 1 170px;
+    min-width: 0;
+  }
+  .vp.vp-venue .qb-day > .panel-h > input.fld {
+    flex: 1 1 160px;
+  }
+  /* A long event name does not widen its day. */
+  .vp.vp-venue .cal-grid[style*="repeat(7"] {
+    grid-template-columns: 56px repeat(7, minmax(0, 1fr)) !important;
+  }
+  /* Under the calendar: the small month and the event types side by side, then what is coming. */
+  .vp.vp-venue .cal-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .vp.vp-venue .cal-side > .cal-side-mini {
+    max-width: none;
+  }
+  .vp.vp-venue .cal-side > .cal-side-types {
+    order: 1;
+  }
+  .vp.vp-venue .cal-side > .cal-side-block:not(.cal-side-mini, .cal-side-types) {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  /* Reservations: the two phone links and the two buttons of a row stay short. */
+  .vp.vp-venue .qb-slot-table {
+    padding: 0;
+    overflow: visible;
+  }
+  .vp.vp-venue .qb-slot-row .btn,
+  .vp.vp-venue .qb-slot-row .pqc .tbl-link {
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: var(--fs-md);
+  }
+  .vp.vp-venue .qb-slot-row .pqc .tbl-link {
+    font-size: var(--fs-sm);
+  }
+
+  /* Настани and Клиенти: filters on one line, the search and the button below. */
+  .vp.vp-venue .ev-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  .vp.vp-venue .ev-bar .chips {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vp.vp-venue .ev-bar .ev-bar-end {
+    width: 100%;
+  }
+  .vp.vp-venue .ev-bar .search {
+    flex: 1 1 auto;
+    width: 100%;
+    margin: 0;
+  }
+  .vp.vp-venue .ev-list:not(.cl-list) .row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 0.9fr) 118px !important;
+    gap: 14px;
+  }
+  .vp.vp-venue .ev-list:not(.cl-list) .row.ev {
+    padding: 10px 14px;
+  }
+  .vp.vp-venue .ev-list:not(.cl-list) .row.head {
+    padding: 12px 23px;
+  }
+  .vp.vp-venue .ev-list .thumb {
+    width: 92px;
+    height: 70px;
+  }
+  .vp.vp-venue .ev-list .ev-name {
+    gap: 12px;
+  }
+
+  /* Известувања: six filters in two even rows, the colleagues as full-size chips. */
+  .vp .nf-filters:has(> :nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vp .nf-filters:has(> :nth-child(5)) > * {
+    justify-content: space-between;
+  }
+  .vp .nf-managers > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  /* Мени: the course filters are big enough for a finger. */
+  .vp .mp-chips .mp-chip {
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+
+  .vp .terms-panel {
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  /* Admin filters and one-line forms. */
+  .vp.vp-admin form.bar:not(.au-bar):has(> .fbar-date) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 0.8fr)) repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vp.vp-admin form.bar .fbar-date .fld {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .vp.vp-admin form.bar:not(.au-bar):has(> .fbar-date) > select {
+    grid-column: span 2;
+    width: 100%;
+    max-width: none;
+  }
+  .vp.vp-admin .adm-inline-form:has(> div:nth-of-type(4)):not(:has(> div:nth-of-type(5))) {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+  }
+  .vp.vp-admin .s1-tbl :is(th, td) {
+    padding-inline: 7px;
+  }
+  .vp.vp-admin .s1-tbl :is(th, td):first-child {
+    padding-left: 18px;
+  }
+  .vp.vp-admin .s1-tbl :is(th, td):last-child {
+    padding-right: 14px;
+  }
+
+  /* Couple: the forms with a list go one under the other, the list keeps the whole width. */
+  .vp .cs-page .sp-split,
+  .vp .sp-split,
+  .vp .cs-page.ag .cp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp .cs-page.ag .cp-split > .addp,
+  .vp .cs-page .sp-split > .addp {
+    order: -1;
+  }
+  .vp .cs-page.ag .addp fieldset {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+  .vp .cs-page.ag .addp fieldset > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .vp .cs-page .inv-grid {
+    grid-template-columns: minmax(0, 1fr) 316px;
+  }
+  .vp .cs-page .inv-opts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cs-page .bg-progress-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    align-items: end;
+    gap: 16px;
+  }
+  .vp .cs-page .bg-progress-row > p {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .vp .cs-page .bg-progress-row .bg-score-num {
+    font-size: var(--fs-4xl);
+    line-height: 1.15;
+  }
+  .vp .cs-page .ck-filters .ck-search {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .vp .cs-page .guests-donut-row {
+    flex-wrap: nowrap;
+  }
+  .vp .cs-page .guests-donut-legend {
+    flex: 1 1 0;
+    gap: 8px 24px;
+  }
+  .vp .cs-page .cm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cs-page .cm-title {
+    font-size: var(--fs-3xl);
+    white-space: nowrap;
+  }
+  .vp .cs-page .pk-offer {
+    grid-template-columns: 170px minmax(0, 1fr) 180px;
+    gap: 20px;
+  }
+  .vp .cs-page .pk-ticks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .s4-print-controls .s4-print-main {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* The guest list on screen fits its sheet; on paper nothing changes. */
+@media screen and (min-width: 701px) and (max-width: 1199px) {
+  .gl-print-group .gl-print-table {
+    min-width: 0;
+    font-size: var(--fs-sm);
+  }
+  .gl-print-table :is(th, td) {
+    padding-inline: 6px;
+    overflow-wrap: anywhere;
+  }
+  .pb-bar:has(.gl-print-filter) {
+    flex-wrap: nowrap;
+  }
+  .pb-bar:has(.gl-print-filter) .pb-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .pb-bar .gl-print-filter,
+  .pb-bar .gl-print-filter .fld {
+    width: 200px;
+  }
+}
+
+/* The smaller tablets: 768 upright and 1024 lying. */
+@media screen and (min-width: 701px) and (max-width: 800px),
+  screen and (min-width: 901px) and (max-width: 1060px) {
+  .vp.vp-admin .s1-tbl :is(th, td) {
+    padding-inline: 5px;
+    font-size: var(--fs-xs);
+  }
+  .vp.vp-admin .s1-tbl :is(th, td):first-child {
+    padding-left: 14px;
+  }
+  .vp.vp-admin .s1-tbl :is(th, td):last-child {
+    padding-right: 10px;
+  }
+  .vp .cs-page .inv-opts .inv-opt-v {
+    font-size: var(--fs-lg) !important;
+  }
+}
+
+/* Покана on upright tablets: the handwritten names and "опционално" fit their boxes. */
+@media screen and (min-width: 801px) and (max-width: 900px) {
+  .vp .cs-page .inv-opts .inv-opt-v {
+    font-size: var(--fs-xl) !important;
+  }
+}
+@media screen and (min-width: 701px) and (max-width: 900px) {
+  .vp .cs-page .inv-own .panel-t {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+/* The kitchen sheet is as wide as the screen when the screen is narrower than A4. */
+@media screen and (min-width: 701px) and (max-width: 794px) {
+  .vp .s3-print-page.is-kitchen {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 701px) and (max-width: 760px) {
+  .vp.vp-venue .cal-toolbar {
+    flex-wrap: wrap;
+  }
+}

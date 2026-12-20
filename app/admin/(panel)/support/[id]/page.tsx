@@ -22,7 +22,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
   if (!found) notFound();
   return (
     <div className="wrap">
-      <BackButton label="Назад кон задачи" />
+      <BackButton label="Задачи" />
       <AdminTaskDetail
         task={found.task}
         comments={found.comments}

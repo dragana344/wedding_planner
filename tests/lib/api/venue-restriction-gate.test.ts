@@ -23,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => ({
 import { withCoupleEvent, withPublic } from "@/lib/api/handler";
 import { isGatedVenueWrite } from "@/lib/venue/restriction";
 
-const VENUE_READ_ONLY = "Сметката е само за читање — контактирајте нè.";
+const VENUE_READ_ONLY = "Сметката е само за читање - контактирајте нè.";
 const COUPLE_READ_ONLY = "Локалот е привремено во режим само за читање.";
 
 const handler = vi.fn(async () => NextResponse.json({ ok: true }));

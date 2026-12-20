@@ -78,7 +78,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("EventSeatingPage — couple look", () => {
+describe("EventSeatingPage - couple look", () => {
   it("shows the title header, seat count, print links and the legend", () => {
     renderPage(actions());
     expect(screen.getByRole("heading", { name: "Голема сала: распоред на седење" })).toBeInTheDocument();
@@ -191,7 +191,7 @@ describe("EventSeatingPage — couple look", () => {
   });
 });
 
-describe("EventSeatingPage — couple look on a phone", () => {
+describe("EventSeatingPage - couple look on a phone", () => {
   const desktopMatchMedia = window.matchMedia;
   beforeEach(() => {
     window.matchMedia = ((query: string) => ({ ...desktopMatchMedia(query), matches: true })) as typeof window.matchMedia;
@@ -204,7 +204,7 @@ describe("EventSeatingPage — couple look on a phone", () => {
     renderPage(actions());
     const card = await screen.findByRole("button", { name: /Маса 1/ });
     fireEvent.click(card);
-    const sheet = await screen.findByRole("dialog", { name: "Седишта — Маса 1" });
+    const sheet = await screen.findByRole("dialog", { name: "Седишта - Маса 1" });
     expect(within(sheet).getByDisplayValue("Ана Петровска")).toBeInTheDocument();
     fireEvent.click(within(sheet).getByRole("button", { name: "Готово" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

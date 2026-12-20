@@ -15,7 +15,7 @@ async function audit(page: Page, name: string, strict = process.env.A11Y_STRICT 
   await test.info().attach(`axe-${name}.json`, { body: JSON.stringify(results.violations, null, 2), contentType: "application/json" });
   const blocking = results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id} (${v.impact}): ${v.help} — ${v.nodes.map((n) => n.target.join(" ")).slice(0, 5).join(", ")}`);
+    .map((v) => `${v.id} (${v.impact}): ${v.help} - ${v.nodes.map((n) => n.target.join(" ")).slice(0, 5).join(", ")}`);
   for (const line of blocking) console.log(`[a11y] ${name}: ${line}`);
   test.info().annotations.push(...blocking.map((description) => ({ type: `a11y:${name}`, description })));
   if (strict) expect.soft(blocking, `${name}:\n${blocking.join("\n")}`).toEqual([]);

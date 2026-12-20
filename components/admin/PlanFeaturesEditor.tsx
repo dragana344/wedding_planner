@@ -52,7 +52,7 @@ export function PlanFeaturesEditor({
 
   return (
     <div>
-      <table className="s1-tbl s1-cards">
+      <table className="s1-tbl s1-cards pl-features">
         <thead>
           <tr>
             <th>Функција</th>
@@ -66,7 +66,7 @@ export function PlanFeaturesEditor({
             return (
               <tr key={f.key}>
                 <td data-label="Функција" className="tc-main">
-                  <label>
+                  <label className="chk-row">
                     <input type="checkbox" aria-label={f.label} checked={value.enabled} onChange={(e) => set(f.key, { enabled: e.target.checked })} /> {f.label}
                   </label>
                 </td>
@@ -90,15 +90,12 @@ export function PlanFeaturesEditor({
           })}
         </tbody>
       </table>
-      <button
-        type="button"
-        className="btn btn-gold"
-        disabled={pending}
-        onClick={() => void save()}
-      >
-        Зачувај
-      </button>
-      {status ? <span className="muted"> {status}</span> : null}
+      <div className="adm-form-end" style={{ padding: "16px 20px 0" }}>
+        {status ? <span className="muted">{status}</span> : null}
+        <button type="button" className="btn btn-gold" disabled={pending} onClick={() => void save()}>
+          Зачувај
+        </button>
+      </div>
     </div>
   );
 }

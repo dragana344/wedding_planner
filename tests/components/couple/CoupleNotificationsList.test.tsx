@@ -58,7 +58,7 @@ describe("CoupleNotificationsList", () => {
   it("unseen venue change shows Не е видено and posts the section with the newest unseen time of that section", async () => {
     const fetchMock = mockFetch();
     render(<CoupleNotificationsList items={[c2, c1]} active={null} />);
-    expect(screen.getAllByText("Не е видено")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Видено" })).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: "Видено" })[1]);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     const [url, init] = fetchMock.mock.calls[0];
@@ -84,7 +84,7 @@ describe("CoupleNotificationsList", () => {
     mockFetch({ ok: true, newer: true });
     render(<CoupleNotificationsList items={[c1]} active={null} />);
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени — освежете.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени - освежете.");
   });
 
   it("shows an error alert when saving fails", async () => {

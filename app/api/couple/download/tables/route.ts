@@ -56,7 +56,7 @@ export const GET = withCoupleEvent(
     ]);
 
     const seated = seating.filter((r) => r.seats.length > 0);
-    const seatingNames = uniqueFileNames(seated.map((r) => (seated.length === 1 ? "Распоред на маси.csv" : `Распоред на маси — ${safeFileName(r.room.name, "сала")}.csv`)));
+    const seatingNames = uniqueFileNames(seated.map((r) => (seated.length === 1 ? "Распоред на маси.csv" : `Распоред на маси - ${safeFileName(r.room.name, "сала")}.csv`)));
     const entries = [
       textEntry("Гости.csv", guestsToCsv(guests, menus)),
       textEntry("Буџет.csv", budgetCsv(toKeepsakeBudget(budget))),
@@ -65,7 +65,7 @@ export const GET = withCoupleEvent(
     return new Response(zipStream(entries), {
       headers: {
         "content-type": "application/zip",
-        "content-disposition": attachmentDisposition(`Табели — ${safeFileName(event.couple_names, "свадба")}.zip`, "tabeli.zip"),
+        "content-disposition": attachmentDisposition(`Табели - ${safeFileName(event.couple_names, "свадба")}.zip`, "tabeli.zip"),
         "cache-control": "no-store",
       },
     });

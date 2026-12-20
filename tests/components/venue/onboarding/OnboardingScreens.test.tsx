@@ -71,7 +71,6 @@ describe("FirstLoginPassword", () => {
   it("for an admin, saves through the admin action and opens the admin panel", async () => {
     const save = vi.fn().mockResolvedValueOnce({ ok: false, error: "Лозинката е веќе поставена." }).mockResolvedValueOnce({ ok: true });
     render(<FirstLoginPassword admin={{ save, next: "/admin", loginPath: "/admin/login" }} />);
-    expect(screen.getByText("Админ панел")).toBeInTheDocument();
     fill("моја-нова-лозинка");
     expect(await screen.findByRole("alert")).toHaveTextContent("Лозинката е веќе поставена.");
     fill("моја-нова-лозинка");

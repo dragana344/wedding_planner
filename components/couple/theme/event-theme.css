@@ -31,12 +31,6 @@
 .vp.cs-themed .main {
   background: var(--ct-canvas);
 }
-/* The phone's bottom bar sits outside .main. */
-.vp.cs-themed .tabbar {
-  --muted: var(--ct-muted);
-  background: var(--ct-card);
-}
-
 /* Places that spelled the default gold out instead of reading the tokens. */
 .cs-themed .cs-page .cs-btn-primary,
 .cs-themed .cs-page .cs-views button[aria-pressed="true"] {
@@ -124,8 +118,7 @@
 /* Anything but ivory/gold also replaces the shell's gold family inside the
    content (buttons, tabs, focus rings, progress bars), so no gold survives
    another colour, a venue's accent included. The sidebar is not touched. */
-.vp.cs-themed[data-cs-recolor="true"] .main,
-.vp.cs-themed[data-cs-recolor="true"] .tabbar {
+.vp.cs-themed[data-cs-recolor="true"] .main {
   --gold: var(--ct-btn-from);
   --gold-hi: var(--ct-btn-from);
   --gold-lo: var(--ct-btn-to);
@@ -189,7 +182,7 @@
   background: var(--cs-card);
   color: var(--cs-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
@@ -221,7 +214,7 @@
 }
 .ct-std {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 400;
   color: var(--cs-muted);
 }
@@ -233,7 +226,7 @@
 }
 .ct-hint {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .ct-preview {
@@ -254,22 +247,19 @@
 }
 .ct-preview-eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
   color: var(--pv-gold-dark);
 }
 .ct-preview-title {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 22px;
-  font-weight: 400;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
   color: var(--pv-ink);
 }
 .ct-preview-text {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--pv-muted);
 }
 .ct-preview-row {
@@ -283,7 +273,7 @@
   border-radius: 999px;
   background: var(--pv-tint);
   border: 1px solid var(--pv-line);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--pv-gold-dark);
 }
 .ct-preview-btn {
@@ -291,6 +281,6 @@
   border-radius: 12px;
   background: linear-gradient(180deg, var(--pv-btn-from), var(--pv-btn-to));
   color: var(--pv-on-btn);
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }

@@ -13,7 +13,7 @@ describe("budgetCsv", () => {
     const lines = csv.slice(1).split("\r\n");
     expect(lines[0]).toBe("Категорија;Ставка;Планирано (ден);Платено (ден);Платил;Датум на плаќање;Белешка за плаќањето;Белешка");
     expect(lines[1]).toBe("Локал;Локал;300000;50000;;;;");
-    // 0201: two payments, two rows — the planned amount and the item's note only on the first.
+    // 0201: two payments, two rows - the planned amount and the item's note only on the first.
     expect(lines[2]).toBe("Фотографија;Фотограф Марија;40000;15000;Ана;01.03.2027;Капаро;Договор потпишан");
     expect(lines[3]).toBe("Фотографија;Фотограф Марија;;5000;Марко;20.05.2027;;");
     expect(lines[4]).toBe("Цвеќиња и декор;Букет;;3000;;;;");
@@ -145,8 +145,8 @@ describe("file names", () => {
   });
 
   it("sends the real name as RFC 5987 filename* with an ASCII fallback", () => {
-    expect(attachmentDisposition("Свадбена книга — Ана & Марко.pdf", "svadbena-kniga.pdf")).toBe(
-      `attachment; filename="svadbena-kniga.pdf"; filename*=UTF-8''${encodeURIComponent("Свадбена книга — Ана & Марко.pdf")}`,
+    expect(attachmentDisposition("Свадбена книга - Ана & Марко.pdf", "svadbena-kniga.pdf")).toBe(
+      `attachment; filename="svadbena-kniga.pdf"; filename*=UTF-8''${encodeURIComponent("Свадбена книга - Ана & Марко.pdf")}`,
     );
     expect(attachmentDisposition("a'(b)*.zip", 'x"y.zip')).toBe(`attachment; filename="x_y.zip"; filename*=UTF-8''a%27%28b%29%2A.zip`);
   });

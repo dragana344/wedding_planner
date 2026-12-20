@@ -188,7 +188,7 @@ describe("guest album routes", () => {
 
     const refused = await call(startVideo, token, { bytes: 1000 }, ip, phone);
     expect(refused.status).toBe(429);
-    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." });
+    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа - обидете се повторно за неколку минути." });
 
     expect((await call(startVideo, token, { bytes: 1000 }, ip, issueDeviceCookie())).status).toBe(200);
     // The limited phone can still add photos, and its videos in another album.

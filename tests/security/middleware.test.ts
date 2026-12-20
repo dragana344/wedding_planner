@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { afterEach } from "vitest";
 
 // proxy.ts's maintenanceResponse now ORs the env flag with the DB-stored
-// flag (task 4.1) — this unit suite has no database, so the module is
+// flag (task 4.1) - this unit suite has no database, so the module is
 // mocked here rather than exercising the real one (that's
 // tests/supabase/platform_settings.test.ts's job). isMaintenanceModeStale
 // returns false so proxy() never starts a background refresh in this file.

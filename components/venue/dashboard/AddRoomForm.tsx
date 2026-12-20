@@ -58,7 +58,7 @@ export function AddRoomForm({ onSaved }: { venueId?: string; onSaved: () => void
         </label>
         <input id="new-room-map" className="fld" placeholder="https://..." maxLength={2000} value={mapUrl} onChange={(e) => setMapUrl(e.target.value)} />
       </div>
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
       <button type="submit" className="btn btn-gold" disabled={isSubmitting}>
         {isSubmitting ? "Се зачувува..." : "Зачувај просторија"}
       </button>

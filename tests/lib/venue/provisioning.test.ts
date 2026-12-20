@@ -33,7 +33,7 @@ describe("lib/venue/provisioning: provisionVenueForUser", () => {
     await admin.auth.admin.deleteUser(user!.user!.id);
   });
 
-  it("is idempotent — calling it again for an already-provisioned user returns the same venue, not a second one", async () => {
+  it("is idempotent - calling it again for an already-provisioned user returns the same venue, not a second one", async () => {
     const { data: user } = await admin.auth.admin.createUser({
       email: "provision-test-2@test.local",
       password: "test-password-123",

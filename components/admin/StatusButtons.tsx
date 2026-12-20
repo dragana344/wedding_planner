@@ -42,7 +42,7 @@ export function StatusButtons({
         </button>
       )}
       {error ? (
-        <span role="alert" style={{ color: "var(--bad)", fontSize: 13 }}>
+        <span role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-sm)" }}>
           {error}
         </span>
       ) : null}

@@ -54,7 +54,7 @@ const list = [
   makeGuest({ id: "d", full_name: "Горан Дигитален", side: "bride" }),
 ];
 const seats = { a: [{ table: "Маса 1", seat: 2 }], b: [{ table: "Маса 2", seat: 1 }], d: [{ table: "Маса 1", seat: 5 }] };
-const names = () => screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => b.textContent);
+const names = () => screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => (b.getAttribute("aria-label") ?? "").replace("Детали за ", "") || b.textContent);
 
 describe("GuestsClient pack D", () => {
   it("marks hand-added guests with a badge in the list and in the details", () => {

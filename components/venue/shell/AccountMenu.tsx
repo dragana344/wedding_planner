@@ -121,6 +121,11 @@ export function AccountMenu({ venueName }: { venueName: string }) {
       </button>
       {open ? (
         <div className="who-menu" role="menu">
+          {/* Where the button is only an icon (app/panel-top.css), the menu says whose account it is. */}
+          <p className="who-id" role="presentation">
+            <b>{venueName}</b>
+            {managerName ? <span>{`Менаџер: ${managerName}`}</span> : null}
+          </p>
           {showElevateForm ? (
             <ManagerLoginForm
               style={{ padding: "6px 10px" }}
@@ -134,7 +139,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
             <form onSubmit={handleChangePasswordSubmit} style={{ display: "flex", flexDirection: "column", gap: 8, padding: "6px 10px" }}>
               {passwordChanged ? (
                 <>
-                  <p role="status" style={{ color: "var(--ok)", fontSize: 12.5, margin: 0 }}>{changePasswordStatus}</p>
+                  <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-sm)", margin: 0 }}>{changePasswordStatus}</p>
                   <button type="button" className="btn btn-ghost" onClick={backToMenu}>
                     Назад
                   </button>
@@ -166,7 +171,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                       disabled={isChangingPassword}
                     />
                   </div>
-                  {changePasswordStatus ? <p role="alert" style={{ color: "var(--bad)", fontSize: 12.5, margin: 0 }}>{changePasswordStatus}</p> : null}
+                  {changePasswordStatus ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-sm)", margin: 0 }}>{changePasswordStatus}</p> : null}
                   <button type="submit" className="btn btn-gold" disabled={isChangingPassword}>
                     {isChangingPassword ? "Се зачувува..." : "Зачувај"}
                   </button>

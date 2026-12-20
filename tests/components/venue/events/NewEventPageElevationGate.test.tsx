@@ -14,7 +14,7 @@ vi.mock("@/lib/venue/current-venue", () => ({ getCurrentVenueId: async () => "v1
 
 import NewEventPage from "@/app/venue/events/new/page";
 
-describe("NewEventPage — elevation gate (shown before the form, not after submit)", () => {
+describe("NewEventPage - elevation gate (shown before the form, not after submit)", () => {
   it("shows an 'only managers' message instead of the form when not elevated", () => {
     render(
       <ManagerElevationProvider>

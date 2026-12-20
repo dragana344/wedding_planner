@@ -156,7 +156,7 @@ describe("buildKitchenTables", () => {
     expect(view.totals.unseatedAllergies).toEqual([{ text: "млеко", count: 1 }, { text: "ореви", count: 1 }]);
     // The one list: each allergy once, with its tables and the unseated part.
     const list = allergyPlaces(view);
-    expect(list.map(allergyHeadText)).toEqual(["млеко — 1 пријава", "ореви — 2 пријави"]);
+    expect(list.map(allergyHeadText)).toEqual(["млеко - 1 пријава", "ореви - 2 пријави"]);
     expect(list.map(allergyPlacesText)).toEqual(["без распоредено место: 1", "Маса 1: 1 · без распоредено место: 1"]);
     expect(allergyPlaces(buildKitchenTables([room()], [], null))).toEqual([]);
     // One invitation at two tables: listed at both, still one report, and said so.
@@ -167,7 +167,7 @@ describe("buildKitchenTables", () => {
       [{ text: "ореви", total: 1, unseated: 0 }],
     );
     const [only] = allergyPlaces(split);
-    expect(allergyHeadText(only)).toBe("ореви — 1 пријава");
+    expect(allergyHeadText(only)).toBe("ореви - 1 пријава");
     expect(only.places).toHaveLength(2);
     expect(allergyPlacesText(only)).toMatch(/: 1 · .*: 1 \(иста покана седи на повеќе маси\)$/);
   });
@@ -227,7 +227,7 @@ describe("buildKitchenTables", () => {
         { menuId: "m1", name: "Месо", seats: 2, sent: 5 },
         { menuId: null, name: "Деца без оброк", seats: 0, sent: 2 },
       ]);
-      expect(mismatchText(view.mismatch)).toContain("Месо — столчиња 2, испратено 5");
+      expect(mismatchText(view.mismatch)).toContain("Месо - столчиња 2, испратено 5");
     });
 
     it("matches by menu id: a renamed menu is no mismatch, the sent name is shown when it differs", () => {

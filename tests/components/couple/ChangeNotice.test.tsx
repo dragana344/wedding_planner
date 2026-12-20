@@ -43,7 +43,7 @@ describe("ChangeNotice", () => {
     vi.stubGlobal("fetch", vi.fn(() => json({ ok: true, newer: true })));
     render(<ChangeNotice {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени — освежете.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени - освежете.");
     expect(refresh).toHaveBeenCalled();
   });
 

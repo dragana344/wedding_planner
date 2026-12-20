@@ -5,8 +5,8 @@ import { PanelShell } from "@/components/venue/shell/PanelShell";
 import { CoupleShell } from "@/components/couple/shell/CoupleShell";
 import { AdminShell } from "@/components/admin/AdminShell";
 
-// D1: under 900px the sidebar becomes a sheet opened from the bottom tab bar's
-// "Повеќе" button. All three panels share the behaviour (useDrawer).
+// D1: up to 900px the sidebar becomes a menu under the top bar, opened from its
+// "Мени" button. All three panels share the behaviour (useDrawer).
 
 let pathname = "/venue";
 vi.mock("next/navigation", () => ({
@@ -35,15 +35,15 @@ describe.each(shells)("$name shell drawer", ({ path, ui }) => {
     document.body.style.overflow = "";
   });
 
-  const button = () => screen.getByRole("button", { name: "Повеќе" });
+  const button = () => screen.getByRole("button", { name: /^Мени/ });
   const drawer = () => document.getElementById("panel-nav")!;
 
-  it("shows the main sections in the bottom bar, marking the current one", () => {
+  it("has one menu button and one alerts link in the top bar, and marks the current section in the menu", () => {
     render(ui());
-    const bar = screen.getByRole("navigation", { name: "Брза навигација" });
-    const links = bar.querySelectorAll("a");
-    expect(links.length).toBeGreaterThanOrEqual(3);
-    expect(bar.querySelector('a[aria-current="page"]')).toHaveAttribute("href", path);
+    expect(document.querySelectorAll(".top .top-menu")).toHaveLength(1);
+    expect(document.querySelectorAll(".top .top-alert")).toHaveLength(1);
+    expect(document.querySelector(".tabbar")).toBeNull();
+    expect(drawer().querySelector('.nav a[aria-current="page"]')).toHaveAttribute("href", path);
   });
 
   it("opens from the menu button and locks page scroll", async () => {

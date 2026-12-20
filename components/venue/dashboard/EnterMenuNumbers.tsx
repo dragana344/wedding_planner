@@ -68,7 +68,7 @@ export function EnterMenuNumbers({
         ))}
       </div>
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>
           {error}
         </p>
       ) : null}

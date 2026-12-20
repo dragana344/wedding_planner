@@ -81,17 +81,13 @@ describe("GuestsClient", () => {
     expect(screen.getByLabelText("Име и презиме")).toBeInTheDocument();
   });
 
-  it("toggles a row's actions with its ⋯ button (phones show them only when open)", () => {
-    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
-    const more = screen.getByRole("button", { name: "Акции за Ана Петровска" });
-    const row = more.closest(".cg-row")!;
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    expect(row).not.toHaveClass("is-open");
-    fireEvent.click(more);
-    expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(row).toHaveClass("is-open");
-    fireEvent.click(more);
-    expect(row).not.toHaveClass("is-open");
+  it("keeps a guest's details and actions in an accordion, one open at a time", () => {
+    const { container } = render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
+    const row = screen.getByText("Ана Петровска", { selector: ".cg-sum b" }).closest("details")!;
+    expect(row).not.toHaveAttribute("open");
+    // The shared name makes the browser close the last guest when another opens.
+    expect([...container.querySelectorAll("details.cg-item")].every((d) => d.getAttribute("name") === "cg-guest")).toBe(true);
+    expect(within(row).getByRole("button", { name: "Избриши Ана Петровска" })).toBeInTheDocument();
   });
 
   it("changes a guest's RSVP status", async () => {
@@ -174,7 +170,7 @@ describe("GuestsClient shared side and groups", () => {
   ];
 
   function names() {
-    return screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => b.textContent);
+    return screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => (b.getAttribute("aria-label") ?? "").replace("Детали за ", "") || b.textContent);
   }
 
   it("has a Заедничка tab with a count, and no guest vanishes from Сите", () => {
@@ -329,7 +325,7 @@ describe("GuestsClient RSVP changes via the invitation link (SEC-021)", () => {
         eventType="birthday"
       />,
     );
-    expect(screen.getByText(/Одговор преку поканата: /)).toBeInTheDocument();
+    expect(screen.getByText("Одговор преку поканата", { selector: "dt" })).toBeInTheDocument();
     expect(screen.queryByText(/претходно/)).not.toBeInTheDocument();
   });
 
@@ -358,7 +354,7 @@ describe("GuestsClient final list (A7, A8, A17)", () => {
   const listStats = makeStats({ menus: MENUS, total: 3, confirmed: 1, declined: 1, later: 1, pending: 0, invitationsSent: 2 });
 
   function names() {
-    return screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => b.textContent);
+    return screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => (b.getAttribute("aria-label") ?? "").replace("Детали за ", "") || b.textContent);
   }
 
   it("searches by name or phone", () => {
@@ -643,13 +639,13 @@ describe("GuestsClient menu counts", () => {
     ],
     notDone: [{ id: "g2", full_name: "Борис" }],
   });
-  const names = () => screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => b.textContent);
+  const names = () => screen.queryAllByRole("button", { name: /^Детали за / }).map((b) => (b.getAttribute("aria-label") ?? "").replace("Детали за ", "") || b.textContent);
 
   it('guest row shows "Класично 3 · Посно 1" or "Нема избрано мени"', () => {
     render(<GuestsClient initialGuests={[done, incomplete, declined]} initialStats={statsTwo} eventType="birthday" />);
     expect(screen.getByText(/Класично 3 · Посно 1/)).toBeInTheDocument();
     // Only the unfinished guest's row says so (the filter option has the same words).
-    expect(screen.getAllByText(/Нема избрано мени/, { selector: "p" })).toHaveLength(1);
+    expect(screen.getAllByText("Нема избрано мени", { selector: "dd" })).toHaveLength(1);
   });
 
   it("filters by an event menu or by guests with no menu chosen", () => {
@@ -672,9 +668,9 @@ describe("GuestsClient menu counts", () => {
     expect(screen.queryByRole("button", { name: "Треба да изберат мени: 1" })).not.toBeInTheDocument();
   });
 
-  it("0181: the venue changed the menus — a warning with the count, one tap filters to those guests", () => {
+  it("0181: the venue changed the menus - a warning with the count, one tap filters to those guests", () => {
     render(<GuestsClient initialGuests={[done, incomplete, declined]} initialStats={{ ...statsTwo, menuRechoose: 1 }} eventType="birthday" />);
-    expect(screen.getByText("Променето мени — 1 гостин да избере повторно")).toBeInTheDocument();
+    expect(screen.getByText("Променето мени - 1 гостин да избере повторно")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Прикажи ги" }));
     expect(screen.getByLabelText("Филтер по мени")).toHaveValue("none");
     expect(names()).toEqual(["Борис"]);

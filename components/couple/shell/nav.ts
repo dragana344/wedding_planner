@@ -71,8 +71,8 @@ export function buildCoupleNavItems(rooms: { id: string; name: string }[], dots:
 }
 
 export const COUPLE_NAV_GROUP_LABELS: Record<NonNullable<CoupleNavItem["group"]>, string> = {
-  steps: "ЧЕКОРИ ЗА ОРГАНИЗАЦИЈА",
-  other: "ДРУГО",
+  steps: "Чекори за организација",
+  other: "Друго",
 };
 
 export const COUPLE_SUPPORT_HREF = "/couple/support";

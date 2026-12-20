@@ -27,7 +27,7 @@ export const GET = withCoupleEvent(
       return NextResponse.json({ error: INVALID_PART_ERROR }, { status: 400 });
     }
     const entries = parts[part - 1].map((file) => ({ name: file.name, size: file.bytes, open: file.open }));
-    const name = parts.length === 1 ? "Фотографии и видеа.zip" : `Фотографии и видеа — дел ${part} од ${parts.length}.zip`;
+    const name = parts.length === 1 ? "Фотографии и видеа.zip" : `Фотографии и видеа - дел ${part} од ${parts.length}.zip`;
     return new Response(zipStream(entries), {
       headers: {
         "content-type": "application/zip",

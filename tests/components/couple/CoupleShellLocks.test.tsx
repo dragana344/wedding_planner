@@ -17,7 +17,7 @@ describe("couple lock UI (spec §4.4)", () => {
     );
     expect(mainNav().getByRole("link", { name: /Буџет/ })).toHaveAttribute("data-locked", "true");
     expect(screen.getByText(/Оваа функција не е вклучена во вашиот пакет/)).toBeInTheDocument();
-    // Group A task 2: a downgrade never hides data — the page stays readable,
+    // Group A task 2: a downgrade never hides data - the page stays readable,
     // not blurred, inert or hidden from assistive tech.
     const content = screen.getByText("content");
     expect(content.closest("[aria-hidden]")).toBeNull();
@@ -44,11 +44,12 @@ describe("couple lock UI (spec §4.4)", () => {
 
   it("groups the sidebar into the numbered steps and ДРУГО, with Поддршка as a card under the nav", () => {
     render(<CoupleShell coupleNames="Ана и Марко" eventDate="2028-06-01" rooms={[]} lockedFeatures={[]}><p>content</p></CoupleShell>);
-    const labels = screen.getAllByText(/^(ЧЕКОРИ ЗА ОРГАНИЗАЦИЈА|ДРУГО)$/).map((el) => el.textContent);
-    expect(labels).toEqual(["ЧЕКОРИ ЗА ОРГАНИЗАЦИЈА", "ДРУГО"]); // exactly one of each, in this order
+    const labels = screen.getAllByText(/^(Чекори за организација|Друго)$/).map((el) => el.textContent);
+    expect(labels).toEqual(["Чекори за организација", "Друго"]); // exactly one of each, in this order
     // The step number is decorative: the link's name stays the label.
     expect(mainNav().getByRole("link", { name: "Агенда" })).toBeInTheDocument();
-    expect(mainNav().queryByRole("link", { name: /Поддршка/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /Поддршка/ })).toHaveAttribute("href", "/couple/support");
+    // Поддршка is the sidebar's card, and a row of the small screens' menu (app/panel-top.css shows one of the two).
+    expect(mainNav().getByRole("link", { name: "Поддршка" })).toHaveClass("nav-support");
+    expect(screen.getAllByRole("link", { name: /Поддршка/ }).map((a) => a.getAttribute("href"))).toEqual(["/couple/support", "/couple/support"]);
   });
 });

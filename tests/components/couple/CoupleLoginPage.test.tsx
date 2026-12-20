@@ -23,7 +23,7 @@ describe("couple login page", () => {
   });
 
   it("tells a couple who forgot the password to call the venue (group D 4a), also next to the closed message", async () => {
-    const hint = "Ја заборавивте лозинката? Јавете се во локалот — тие можат да ви дадат нова.";
+    const hint = "Ја заборавивте лозинката? Јавете се во локалот - тие можат да ви дадат нова.";
     await renderWith({});
     expect(await screen.findByText(hint)).toBeInTheDocument();
     cleanup();

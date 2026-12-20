@@ -329,14 +329,14 @@ function GreetingsSection({ data }: { data: KeepsakeData }) {
     <Section names={data.coupleNames} eyebrow="Зборови од срце" title="Честитки">
       {videos > 0 ? (
         <Text style={[s.small, { textAlign: "center", marginTop: -6, marginBottom: 12 }]}>
-          {videos === 1 ? "Една честитка има и видео" : `${videos} честитки имаат и видео`} — во папката „Видео честитки“ од преземените фотографии.
+          {videos === 1 ? "Една честитка има и видео" : `${videos} честитки имаат и видео`} - во папката „Видео честитки“ од преземените фотографии.
         </Text>
       ) : null}
       {data.greetings.map((g, i) => (
         <View key={i} wrap={g.message.length > 1500} style={[s.card, { marginBottom: 10, paddingHorizontal: 20 }]}>
           <Text style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 13.5, lineHeight: 1.45, color: C.ink }}>„{g.message}“</Text>
           <View style={[s.row, { justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 }]}>
-            <Text style={{ fontWeight: 600, color: C.goldDark }}>— {g.name}</Text>
+            <Text style={{ fontWeight: 600, color: C.goldDark }}>- {g.name}</Text>
             <Text style={s.small}>
               {g.hasVideo ? "со видео · " : ""}
               {formatVenueDatePadded(g.createdAt)}
@@ -388,7 +388,7 @@ function MenusSection({ data }: { data: KeepsakeData }) {
 }
 
 function money(amount: number | null): string {
-  return amount === null ? "—" : formatDen(amount);
+  return amount === null ? "-" : formatDen(amount);
 }
 
 /**
@@ -505,7 +505,7 @@ export function bookTitle(data: Pick<KeepsakeData, "isWedding">): string {
 export function WeddingBook({ data }: { data: KeepsakeData }) {
   const title = bookTitle(data);
   return (
-    <Document title={`${title} — ${data.coupleNames}`} author={data.coupleNames} language="mk" creator="Каде си?" producer="Каде си?">
+    <Document title={`${title} - ${data.coupleNames}`} author={data.coupleNames} language="mk" creator="Каде си?" producer="Каде си?">
       <BookPage names={data.coupleNames}>
         <Cover data={data} title={title} />
       </BookPage>

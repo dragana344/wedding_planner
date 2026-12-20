@@ -26,7 +26,7 @@ test("a mini-event is created, staff assigns its tables, and the couple sees the
 
   await page.goto("/venue/events");
   await elevateAsOwner(page, account);
-  await page.getByRole("link", { name: "ДОДАДИ НАСТАН" }).click();
+  await page.getByRole("link", { name: "Додади настан" }).click();
   await page.waitForURL("**/venue/events/new");
 
   await page.getByRole("button", { name: "Роденден" }).click();
@@ -53,7 +53,7 @@ test("a mini-event is created, staff assigns its tables, and the couple sees the
   await page.getByLabel(/^Е-пошта/).fill(`${username}@example.mk`);
   await page.getByLabel(/^Телефон/).fill("070 123 456");
   await page.getByRole("button", { name: "Креирај настан" }).click();
-  await expect(page.getByText("НАСТАНОТ Е КРЕИРАН")).toBeVisible();
+  await expect(page.getByText("Настанот е креиран")).toBeVisible();
   await page.getByRole("button", { name: "Кон настаните" }).click();
 
   // Staff assigns a specific table from the Маси tab — always staff-assisted.

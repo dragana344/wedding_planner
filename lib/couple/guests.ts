@@ -181,7 +181,7 @@ export async function addGuest(eventId: string, input: GuestInput & { rsvp_statu
   return toGuest(data as unknown as GuestRow);
 }
 
-export const MENUS_OVER_PARTY_ERROR = "Менијата се избрани за повеќе лица од новиот број — поправете ги во „Внеси одговор“.";
+export const MENUS_OVER_PARTY_ERROR = "Менијата се избрани за повеќе лица од новиот број - поправете ги во „Внеси одговор“.";
 
 export const GUEST_GONE_ERROR = "Гостинот повеќе не постои.";
 

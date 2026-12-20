@@ -295,7 +295,7 @@ describe("Известувања", () => {
     expect(line("Архивирана маса од планот")?.detail).toBe("Маса 1 · од Менаџер Петар");
     expect(line("Вратен чекор во планот")).toBeDefined();
     expect(line("Изменето јадење: Пастрмка")?.detail).toBe("Цена: 900 ден → 1.000 ден · од Менаџер Петар");
-    expect(line("Изменет пакет: Свадбено 2")?.detail).toBe("Име: Свадбено → Свадбено 2 · Јадења: Пастрмка → — · од Менаџер Петар");
+    expect(line("Изменет пакет: Свадбено 2")?.detail).toBe("Име: Свадбено → Свадбено 2 · Јадења: Пастрмка → - · од Менаџер Петар");
     expect(line("Архивиран пакет: Свадбено 2")).toBeDefined();
     expect(items.some((n) => n.kind === "venue_setup" && n.color === "grey")).toBe(true);
     // A table moved is shown only when filtering by the person.

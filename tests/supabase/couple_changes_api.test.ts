@@ -249,7 +249,7 @@ describe("guest replies and notifications", () => {
     const items = (await listCoupleNotifications(e)).filter((n) => n.section === "menu_numbers");
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ kind: "venue_change", section: "menu_numbers", title: "Автоматски испратени бројки", unseen: false });
-    expect(items[0].detail).toBe("Класично: 3 · Вкупно: 3 · Испратено автоматски — непотполно");
+    expect(items[0].detail).toBe("Класично: 3 · Вкупно: 3 · Испратено автоматски - непотполно");
     expect(Date.parse(items[0].at)).toBe(Date.parse(sentAt));
   });
 

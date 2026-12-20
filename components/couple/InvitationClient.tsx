@@ -8,7 +8,7 @@ import QRCode from "qrcode";
 import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
 import { INVITATION_FONTS, INVITATION_PALETTES, getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
 import { ORIGINAL_PALETTE_ID, invitationPaletteFor } from "@/lib/couple/event-theme";
-import { FullInvitation, INVITATION_FONT_CLASSES } from "@/components/invite/FullInvitation";
+import { FullInvitation, INVITATION_FONT_CLASSES, InvitationCard } from "@/components/invite/FullInvitation";
 import type { Invitation, PublicInvitation } from "@/lib/couple/invitations";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -205,197 +205,182 @@ export function InvitationClient({
   const previewPhotoUrl = invitation?.photo_path && photoUrlPrefix ? `${photoUrlPrefix}${invitation.photo_path}` : null;
 
   return (
-    <div className="inv-grid">
-     <fieldset className="inv-main" disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <div>
-        <p className="lab-s" style={{ marginBottom: 8 }}>Изберете дизајн</p>
-        {/* Inline grid, not the `grid` class: panel.css gives `.vp .grid` a 1010px min-width. */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+    <div className="inv-page">
+     <div className="inv-grid">
+      <fieldset className="inv-main" disabled={readOnly}>
+       <section className="panel inv-sec" role="group" aria-labelledby="invitation-design-label">
+        <h2 id="invitation-design-label" className="panel-t">Дизајн</h2>
+        <div className="inv-designs">
           {INVITATION_TEMPLATES.map((template) => (
-            <button
-              key={template.id}
-              type="button"
-              onClick={() => setTemplateId(template.id)}
-              aria-pressed={templateId === template.id}
-              disabled={template.premium && !allTemplates}
-              className="ev"
-              style={{
-                textAlign: "left",
-                cursor: "pointer",
-                borderColor: templateId === template.id ? template.accentColor : undefined,
-                borderWidth: templateId === template.id ? 2 : 1,
-              }}
-            >
-              <p style={{ fontWeight: 700, margin: 0 }}>{template.name}</p>
-              {template.premium ? (
-                <p style={{ margin: "2px 0 0", fontSize: 12.5, color: "var(--gold-lo)" }}>
-                  {allTemplates ? "Премиум" : "Премиум · заклучено"}
-                </p>
-              ) : null}
+            <button key={template.id} type="button" className="inv-design" onClick={() => setTemplateId(template.id)} aria-pressed={templateId === template.id} disabled={template.premium && !allTemplates}>
+              <InvitationCard templateId={template.id} coupleNames={coupleNames} eventDate={eventDate} />
+              <span className="inv-design-n">
+                <b>{template.name}</b>
+                {template.premium ? <span className="inv-prem">{allTemplates ? "Премиум" : "Премиум, заклучено"}</span> : null}
+              </span>
             </button>
           ))}
         </div>
-      </div>
+       </section>
 
-      <div role="group" aria-labelledby="invitation-font-label">
-        <p id="invitation-font-label" className="lab-s" style={{ marginBottom: 8 }}>
-          Фонт
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
-          <button type="button" onClick={() => setFontId(null)} aria-pressed={fontId === null} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: fontId === null ? 2 : 1, borderColor: fontId === null ? "var(--gold-lo)" : undefined }}>
-            <p style={{ fontWeight: 700, margin: 0 }}>Според дизајнот</p>
+       <section className="panel inv-sec" role="group" aria-labelledby="invitation-font-label">
+        <h2 id="invitation-font-label" className="panel-t">Фонт</h2>
+        <div className="inv-opts">
+          <button type="button" className="inv-opt" onClick={() => setFontId(null)} aria-pressed={fontId === null}>
+            <span aria-hidden className="inv-opt-v inv-opt-auto">{coupleNames}</span>
+            <span className="inv-opt-n">Според дизајнот</span>
           </button>
           {INVITATION_FONTS.map((font) => (
-            <button
-              key={font.id}
-              type="button"
-              onClick={() => setFontId(font.id)}
-              aria-pressed={fontId === font.id}
-              className="ev"
-              style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: fontId === font.id ? 2 : 1, borderColor: fontId === font.id ? "var(--gold-lo)" : undefined }}
-            >
-              <p className={INVITATION_FONT_CLASSES[font.id]} style={{ margin: 0, fontSize: 22, lineHeight: 1.2 }}>{font.name}</p>
+            <button key={font.id} type="button" className="inv-opt" onClick={() => setFontId(font.id)} aria-pressed={fontId === font.id}>
+              <span aria-hidden className={`inv-opt-v ${INVITATION_FONT_CLASSES[font.id]}`} style={{ fontSize: Math.round(font.displayFontSize * 0.5) }}>
+                {coupleNames}
+              </span>
+              <span className="inv-opt-n">{font.name}</span>
             </button>
           ))}
         </div>
-      </div>
+       </section>
 
-      <div role="group" aria-labelledby="invitation-palette-label">
-        <p id="invitation-palette-label" className="lab-s" style={{ marginBottom: 8 }}>
-          Бои
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
+       <section className="panel inv-sec" role="group" aria-labelledby="invitation-palette-label">
+        <h2 id="invitation-palette-label" className="panel-t">Бои</h2>
+        <div className="inv-opts">
           {/* Without an event colour, "the design's own" is one choice; with one, there are two. */}
-          <button type="button" onClick={() => setPaletteId(null)} aria-pressed={paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID)} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID) ? 2 : 1, borderColor: paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID) ? "var(--gold-lo)" : undefined }}>
-            <p style={{ fontWeight: 700, margin: 0 }}>{themePaletteId ? "Бојата на настанот" : "Според дизајнот"}</p>
-            {themePaletteId ? (
-              <p className="ev-hint" style={{ margin: "4px 0 0", fontSize: 12 }}>
-                {getInvitationPalette(themePaletteId)?.name}
-              </p>
-            ) : null}
+          <button type="button" className="inv-opt" onClick={() => setPaletteId(null)} aria-pressed={paletteId === null || (!themePaletteId && paletteId === ORIGINAL_PALETTE_ID)}>
+            {themePaletteId ? <PaletteSwatch id={themePaletteId} /> : <span aria-hidden className="inv-sw inv-sw-auto" />}
+            <span className="inv-opt-n">
+              {themePaletteId ? "Бојата на настанот" : "Според дизајнот"}
+              {themePaletteId ? <small>{getInvitationPalette(themePaletteId)?.name}</small> : null}
+            </span>
           </button>
           {themePaletteId ? (
-            <button type="button" onClick={() => setPaletteId(ORIGINAL_PALETTE_ID)} aria-pressed={paletteId === ORIGINAL_PALETTE_ID} className="ev" style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === ORIGINAL_PALETTE_ID ? 2 : 1, borderColor: paletteId === ORIGINAL_PALETTE_ID ? "var(--gold-lo)" : undefined }}>
-              <p style={{ fontWeight: 700, margin: 0 }}>Оригинални бои на дизајнот</p>
+            <button type="button" className="inv-opt" onClick={() => setPaletteId(ORIGINAL_PALETTE_ID)} aria-pressed={paletteId === ORIGINAL_PALETTE_ID}>
+              <span aria-hidden className="inv-sw inv-sw-auto" />
+              <span className="inv-opt-n">Оригинални бои на дизајнот</span>
             </button>
           ) : null}
           {INVITATION_PALETTES.map((palette) => (
-            <button
-              key={palette.id}
-              type="button"
-              onClick={() => setPaletteId(palette.id)}
-              aria-pressed={paletteId === palette.id}
-              className="ev"
-              style={{ textAlign: "left", cursor: "pointer", minHeight: 44, borderWidth: paletteId === palette.id ? 2 : 1, borderColor: paletteId === palette.id ? "var(--gold-lo)" : undefined }}
-            >
-              <span aria-hidden="true" style={{ display: "flex", height: 18, marginBottom: 6, borderRadius: 6, overflow: "hidden", border: "1px solid rgba(0,0,0,0.12)" }}>
-                <span style={{ flex: 3, background: palette.backgroundStops[0] }} />
-                <span style={{ flex: 1, background: palette.textColor }} />
-                <span style={{ flex: 1, background: palette.rsvpAccent }} />
-                <span style={{ flex: 1, background: palette.lineColor }} />
-              </span>
-              <p style={{ fontWeight: 700, margin: 0 }}>{palette.name}</p>
+            <button key={palette.id} type="button" className="inv-opt" onClick={() => setPaletteId(palette.id)} aria-pressed={paletteId === palette.id}>
+              <PaletteSwatch id={palette.id} />
+              <span className="inv-opt-n">{palette.name}</span>
             </button>
           ))}
         </div>
-      </div>
+       </section>
 
-      <div>
-        <label htmlFor="invitation-message" className="lab-s">
-          Порака <OptionalBadge />
-        </label>
-      <textarea id="invitation-message" className="fld" placeholder="Порака за вашите гости" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={3} />
-      </div>
+       <section className="panel inv-sec inv-own">
+        <div>
+          <h2 className="panel-t">
+            <label htmlFor="invitation-message">Порака</label> <OptionalBadge />
+          </h2>
+          <textarea id="invitation-message" className="fld" placeholder="Порака за вашите гости" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={4} />
+        </div>
+        <div>
+          <h2 className="panel-t">
+            <label htmlFor={photoEnabled ? "invitation-photo" : undefined}>Фотографија</label> <OptionalBadge />
+          </h2>
+          {photoEnabled ? (
+            <FilePicker id="invitation-photo" aria-label="Фотографија (опционално)" buttonLabel="Избери фотографија" showName={false} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
+          ) : (
+            <p className="inv-note">Не е вклучено во вашиот пакет.</p>
+          )}
+          {isUploadingPhoto ? <p className="inv-note">Се прикачува...</p> : null}
+          {invitation?.photo_path ? (
+            <div className="inv-photo">
+              {previewPhotoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- a small copy of the photo already in the preview
+                <img src={previewPhotoUrl} alt="" width={56} height={74} />
+              ) : null}
+              <p className="inv-note">Фотографијата е прикачена.</p>
+              <button type="button" className="btn btn-ghost" disabled={isRemovingPhoto || isUploadingPhoto} onClick={() => void handlePhotoRemove()}>
+                {isRemovingPhoto ? "Се брише..." : "Избриши слика"}
+              </button>
+            </div>
+          ) : null}
+        </div>
+       </section>
+      </fieldset>
 
-      <div>
-        <label htmlFor={photoEnabled ? "invitation-photo" : undefined} className="lab-s">
-          Фотографија <OptionalBadge />
-        </label>
-        {photoEnabled ? (
-          <FilePicker id="invitation-photo" aria-label="Фотографија (опционално)" buttonLabel="Избери фотографија" showName={false} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
-        ) : (
-          <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Не е вклучено во вашиот пакет.</p>
-        )}
-        {isUploadingPhoto ? <p style={{ color: "var(--muted)", fontSize: 13.5 }}>Се прикачува...</p> : null}
-        {invitation?.photo_path ? (
-          <p style={{ color: "var(--muted)", fontSize: 13.5, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-            Фотографијата е прикачена.
-            <button type="button" className="btn btn-ghost" disabled={isRemovingPhoto || isUploadingPhoto} onClick={() => void handlePhotoRemove()}>
-              {isRemovingPhoto ? "Се брише..." : "Избриши слика"}
-            </button>
+      <div className="inv-side">
+       <div className="panel inv-stage">
+        <h2 id="invitation-preview-label" className="panel-t">Преглед</h2>
+        {/* The real invitation page (the same components as /invite/<link>), inert: it is only looked at. */}
+        <div role="region" aria-labelledby="invitation-preview-label" tabIndex={0} className="inv-preview">
+          <FullInvitation preview slug={invitation?.public_slug ?? "preview"} invitation={previewInvitation} photoUrl={previewPhotoUrl} />
+        </div>
+        {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
+        {stale ? (
+          <p role="status" className="change-box" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
+            Сега е зачувано: дизајн <b>{(INVITATION_TEMPLATES.find((t) => t.id === stale.template_id) ?? INVITATION_TEMPLATES[0]).name}</b>
+            {getInvitationFont(stale.font_id) ? (
+              <>
+                , фонт <b>{getInvitationFont(stale.font_id)!.name}</b>
+              </>
+            ) : null}
+            {getInvitationPalette(stale.palette_id) ? (
+              <>
+                , бои <b>{getInvitationPalette(stale.palette_id)!.name}</b>
+              </>
+            ) : null}
+            {stale.palette_id === ORIGINAL_PALETTE_ID && themePaletteId ? (
+              <>
+                , бои <b>Оригинални бои на дизајнот</b>
+              </>
+            ) : null}
+            {stale.message ? (
+              <>
+                , порака: <b>„{stale.message}“</b>
+              </>
+            ) : (
+              ", без порака"
+            )}
+            . Вашиот избор и порака останаа тука - проверете ги и зачувајте повторно.
           </p>
         ) : null}
-      </div>
-
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
-      {stale ? (
-        <p role="status" className="change-box" style={{ margin: 0, fontSize: 13.5 }}>
-          Сега е зачувано: дизајн <b>{(INVITATION_TEMPLATES.find((t) => t.id === stale.template_id) ?? INVITATION_TEMPLATES[0]).name}</b>
-          {getInvitationFont(stale.font_id) ? (
-            <>
-              , фонт <b>{getInvitationFont(stale.font_id)!.name}</b>
-            </>
-          ) : null}
-          {getInvitationPalette(stale.palette_id) ? (
-            <>
-              , бои <b>{getInvitationPalette(stale.palette_id)!.name}</b>
-            </>
-          ) : null}
-          {stale.palette_id === ORIGINAL_PALETTE_ID && themePaletteId ? (
-            <>
-              , бои <b>Оригинални бои на дизајнот</b>
-            </>
-          ) : null}
-          {stale.message ? (
-            <>
-              , порака: <b>„{stale.message}“</b>
-            </>
-          ) : (
-            ", без порака"
-          )}
-          . Вашиот избор и порака останаа тука — проверете ги и зачувајте повторно.
-        </p>
-      ) : null}
-      {justSaved && !error ? (
-        <p role="status" style={{ color: "var(--ok)", fontSize: 13.5, margin: 0 }}>
-          Поканата е зачувана.
-        </p>
-      ) : null}
-      {readOnly ? null : (
-        <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold inv-save" style={{ alignSelf: "flex-start" }}>
+        {justSaved && !error ? (
+          <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-md)", margin: 0 }}>
+            Поканата е зачувана.
+          </p>
+        ) : null}
+        {readOnly ? null : (
+        <button type="button" onClick={handleGenerate} disabled={isSaving} className="btn btn-gold inv-save">
           {isSaving ? "Се зачувува..." : invitation ? "Зачувај промени" : "Генерирај линк"}
         </button>
       )}
-
-     </fieldset>
-     <div className="inv-side">
-      <div className="panel" style={{ padding: 16 }}>
-        <p id="invitation-preview-label" className="lab-s" style={{ marginBottom: 8 }}>Преглед</p>
-        {/* The real invitation page (the same components as /invite/<link>), inert: it is only looked at. */}
-        <div
-          role="region"
-          aria-labelledby="invitation-preview-label"
-          tabIndex={0}
-          className="inv-preview"
-          style={{ maxHeight: 560, overflowY: "auto", borderRadius: 12, border: "1px solid var(--line, #e5e0d5)" }}
-        >
-          <FullInvitation preview slug={invitation?.public_slug ?? "preview"} invitation={previewInvitation} photoUrl={previewPhotoUrl} />
-        </div>
+       </div>
       </div>
-      {invitation ? (
-        <div className="ev inv-share">
-          <p style={{ color: "var(--muted)", fontSize: 13.5, margin: 0 }}>Споделете го овој линк:</p>
-          <p style={{ wordBreak: "break-all", fontFamily: "var(--data)", fontSize: 13.5 }}>{inviteUrl}</p>
-          <button type="button" onClick={handleCopyLink} className="btn btn-ghost">
-            {isCopied ? "Копирано!" : "Копирај линк"}
-          </button>
-          {qrDataUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a generated data: URL; next/image has nothing to optimise
-            <img src={qrDataUrl} alt="QR код на поканата" style={{ marginTop: 8, height: 160, width: 160 }} />
-          ) : null}
-        </div>
-      ) : null}
      </div>
+
+     {invitation ? (
+       <section className="panel inv-share" aria-labelledby="invitation-share-label">
+        {qrDataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a generated data: URL; next/image has nothing to optimise
+          <img src={qrDataUrl} alt="QR код на поканата" width={132} height={132} />
+        ) : null}
+        <div className="inv-share-b">
+          <h2 id="invitation-share-label" className="panel-t">Споделете ја поканата</h2>
+          <p className="inv-note">Испратете го линкот на гостите или покажете го QR-кодот.</p>
+          <div className="inv-link">
+            <span>{inviteUrl}</span>
+            <button type="button" onClick={handleCopyLink} className="btn btn-ghost">
+              {isCopied ? "Копирано!" : "Копирај линк"}
+            </button>
+          </div>
+        </div>
+       </section>
+     ) : null}
     </div>
+  );
+}
+
+/** A palette as it lands on the card: the paper, the text, the lines and the buttons. */
+function PaletteSwatch({ id }: { id: string }) {
+  const palette = getInvitationPalette(id);
+  if (!palette) return null;
+  return (
+    <span aria-hidden className="inv-sw" style={{ background: palette.background }}>
+      <i style={{ background: palette.textColor }} />
+      <i style={{ background: palette.lineColor }} />
+      <i style={{ background: palette.rsvpAccent }} />
+    </span>
   );
 }

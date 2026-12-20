@@ -77,6 +77,6 @@ describe("TableQrCards (B7)", () => {
     expect(within(pages[1]).getAllByRole("figure")).toHaveLength(1);
     expect(within(pages[0]).getByText("Маса 1")).toBeInTheDocument();
     expect(within(pages[0]).getAllByText("Скенирај за поканата")).toHaveLength(6);
-    expect(screen.getByRole("region", { name: "Како се поставуваат" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Како се поставуваат" })).toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@ import { ACCESS_CLOSED_MESSAGE, BLOCKED_VENUE_COUPLE_MESSAGE, eventAccessPhase, 
 // SEC-022: one answer for a wrong password, an unknown username and a locked
 // account, so the response never confirms that a username exists.
 const LOGIN_FAILED_MESSAGE =
-  "Неточно корисничко име или лозинка. По повеќе неуспешни обиди најавата привремено се блокира — обидете се повторно за неколку минути.";
+  "Неточно корисничко име или лозинка. По повеќе неуспешни обиди најавата привремено се блокира - обидете се повторно за неколку минути.";
 
 export async function POST(request: NextRequest) {
   return withRequestLog(request, () => login(request));

@@ -10,8 +10,6 @@ import "./GreetingsClient.css";
 const INTRO =
   "Со клик на „Видео честитки“ ги гледате сите честитки од вашите гости. Секоја можете да ја преземете поединечно, или сите одеднаш како ZIP.";
 const PRIVACY = "Честитките ги гледаат само организаторите. Салата не ги гледа во својот панел.";
-const TEAM_QUOTE =
-  "Најубавите моменти не се само оние што ги живееме, туку и оние што засекогаш ги чуваме во срцето. Вашите гости ќе ви подаруваат искрени зборови, насмевки, емоции и љубов, а ние ќе се погрижиме тие моменти да останат зачувани и достапни за повторно да ги доживувате.";
 
 /** The ZIP of the visible video greetings: how many, how big, and the part links (lib/media/download-pin.ts). */
 export type GreetingsZip = { count: number; bytes: number; parts: number; before: string };
@@ -21,10 +19,6 @@ function Intro() {
     <section className="gr-intro">
       <p className="gr-intro-text">{INTRO}</p>
       <p className="gr-intro-note">{PRIVACY}</p>
-      <blockquote className="gr-quote">
-        <p>„{TEAM_QUOTE}“</p>
-        <footer>— Тимот на КАДЕ СИ?</footer>
-      </blockquote>
     </section>
   );
 }

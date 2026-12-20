@@ -3,7 +3,7 @@
 // Group E review: an admin added from the panel carries
 // app_metadata.must_change_password; requireAdmin sends their pages to
 // /admin/first-password and refuses every other action and read until it is
-// cleared — only the first-password page and action get through.
+// cleared - only the first-password page and action get through.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const auth = vi.hoisted(() => ({ user: null as null | { id: string; app_metadata: Record<string, unknown>; factors?: { status: string }[] }, aal: "aal2" }));

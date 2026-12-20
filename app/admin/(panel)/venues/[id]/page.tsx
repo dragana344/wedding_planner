@@ -28,10 +28,15 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
   if (!venue) notFound();
   const [plans, overrides, features] = await Promise.all([listPlans(), getVenueOverrides(id), getVenueFeatures(id)]);
   const today = todayIn();
+  const upcoming = venue.events.filter((e) => e.date >= today);
+  const past = venue.events.filter((e) => e.date < today);
+
   return (
     <div className="wrap">
-      <BackButton label="Назад кон локали" />
-      <InspectLink venueId={venue.id} />
+      <div className="adm-top">
+        <BackButton label="Локали" />
+        <InspectLink venueId={venue.id} />
+      </div>
 
       <VenueAdminPanels venue={venue} plans={plans.map((p) => ({ id: p.id, name: p.name, description: p.description, features: p.features }))} overrides={overrides} features={features} today={today} />
       <VenueLoginEmailPanel venueId={venue.id} />
@@ -42,30 +47,15 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
         <div className="panel-h">
           <h2 className="panel-t">Настани</h2>
         </div>
-        {venue.events.length === 0 ? (
-          <p className="s1-empty">Нема настани за овој локал.</p>
-        ) : (
-          <table className="s1-tbl s1-cards">
-            <thead>
-              <tr>
-                <th>Датум</th>
-                <th>Пар</th>
-                <th>Статус</th>
-              </tr>
-            </thead>
-            <tbody>
-              {venue.events.map((e) => (
-                <tr key={e.id} className={e.date < today ? "row-past" : undefined}>
-                  <td data-label="Датум">{formatMkDate(e.date)}</td>
-                  <td data-label="Пар" className="tc-main">
-                    <Link href={`/admin/events/${e.id}`}>{e.coupleNames}</Link>
-                  </td>
-                  <td data-label="Статус">{STATUS_LABEL[e.status] ?? e.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {venue.events.length === 0 ? <p className="s1-empty">Нема настани за овој локал.</p> : null}
+        {venue.events.length > 0 && upcoming.length === 0 ? <p className="s1-empty">Нема претстојни настани.</p> : null}
+        {upcoming.length > 0 ? <EventsTable events={upcoming} /> : null}
+        {past.length > 0 ? (
+          <details className="adm-fold">
+            <summary className="adm-fold-s">Поминати настани: {past.length}</summary>
+            <EventsTable events={past} />
+          </details>
+        ) : null}
       </section>
 
       <section className="panel">
@@ -83,5 +73,30 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
         )}
       </section>
     </div>
+  );
+}
+
+function EventsTable({ events }: { events: { id: string; date: string; coupleNames: string; status: string }[] }) {
+  return (
+    <table className="s1-tbl s1-cards">
+      <thead>
+        <tr>
+          <th>Датум</th>
+          <th>Пар</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {events.map((e) => (
+          <tr key={e.id}>
+            <td data-label="Датум">{formatMkDate(e.date)}</td>
+            <td data-label="Пар" className="tc-main">
+              <Link href={`/admin/events/${e.id}`}>{e.coupleNames}</Link>
+            </td>
+            <td data-label="Статус">{STATUS_LABEL[e.status] ?? e.status}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

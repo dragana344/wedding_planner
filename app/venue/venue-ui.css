@@ -23,7 +23,7 @@
   box-shadow: none;
 }
 /* On a phone the tiles are cells of one card, without corners of their own. */
-@media (min-width: 901px) {
+@media (min-width: 701px) {
   .vp.vp-venue .tile {
     border-radius: 12px;
     box-shadow: none;
@@ -68,7 +68,7 @@
 .vp.vp-venue .panel-t,
 .vp.vp-venue .card-t {
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -93,16 +93,9 @@
   display: none;
 }
 .vp.vp-venue .quick b {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
   letter-spacing: 0;
-}
-.vp.vp-venue .quick b span {
-  display: inline-block;
-  text-transform: lowercase;
-}
-.vp.vp-venue .quick b span::first-letter {
-  text-transform: uppercase;
 }
 
 /* c07 Top bar: date and time as one quiet line, no labels or large icons. */
@@ -111,7 +104,7 @@
   display: none;
 }
 .vp.vp-venue .meta-clock .meta-val {
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -124,24 +117,20 @@
   border-right: 0;
 }
 
-/* c08 Page title in normal case (the titles in nav.ts are written in capitals). */
+/* c08 Page title in normal case . */
 .vp.vp-venue .page-title {
-  text-transform: lowercase;
   font-weight: 700;
   letter-spacing: 0;
 }
-.vp.vp-venue .page-title::first-letter {
-  text-transform: uppercase;
-}
 @media (min-width: 1024px) {
   .vp.vp-venue .page-title {
-    font-size: 26px;
+    font-size: var(--fs-page);
   }
 }
 
 /* c10 Dashboard date heading: normal case, no gold dot. */
 .vp.vp-venue .day-head {
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   letter-spacing: 0;
   color: var(--ink);
@@ -163,7 +152,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   font-family: var(--sans);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-style: normal;
   color: var(--ink-2);
 }
@@ -199,7 +188,7 @@
    pairs of equal height: today (reservations | plan), room and month
    (floor plan | this month), ahead (upcoming | week). The buttons at the
    bottom of each pair line up. */
-@media (min-width: 1024px) {
+@media (min-width: 701px) {
   .vp.vp-venue .wrap.dm > .tiles {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
@@ -242,5 +231,417 @@
   .vp.vp-venue .dash-grid .plan-row {
     grid-template-columns: 10px max-content minmax(0, 1fr) auto;
     column-gap: 14px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Clean-up, December 2026 (page by page).
+   --------------------------------------------------------------------------- */
+/* Мени и пакети: the tabs carry the counts, so the number cards are gone. */
+.vp.vp-venue .seg-n {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.vp.vp-venue .mp-head {
+  justify-content: space-between;
+}
+.vp.vp-venue .cal-hour-label {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+/* Календар and Резервации: one line above the table. The arrows, the date and "Денес" are one box. */
+.vp .dnav {
+  display: inline-grid;
+  grid-template-columns: 44px auto 44px auto;
+  align-items: stretch;
+  height: 44px;
+  flex: none;
+  border: 1px solid #dccfae;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.vp .dnav > button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-text);
+  font: inherit;
+  cursor: pointer;
+}
+.vp .dnav > button:hover {
+  background: var(--gold-tint);
+}
+.vp .dnav > button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.vp .dnav > * + * {
+  border-left: 1px solid #eaddbf;
+}
+.vp .dnav .dnav-l {
+  display: grid;
+  place-items: center;
+  min-width: 218px;
+  padding: 0 14px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.vp .dnav .dnav-t {
+  padding: 0 16px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.vp.vp-venue .qb-row-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+@media (min-width: 701px) {
+  .vp.vp-venue .cal-toolbar,
+  .vp.vp-venue .qb-day > .panel-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .vp.vp-venue .cal-toolbar > .btn {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filter-toggle {
+    margin-left: auto;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filters {
+    display: none;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filters.is-open {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filters .fld {
+    width: 100%;
+    min-width: 0;
+  }
+  .vp.vp-venue .qb-day > .panel-h > .qb-room {
+    flex: 0 1 190px;
+    width: auto;
+    min-height: 44px;
+  }
+  .vp.vp-venue .qb-day > .panel-h > input.fld {
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 0;
+  }
+}
+@media (min-width: 1100px) {
+  .vp.vp-venue .qb-slot-row {
+    grid-template-columns: 52px minmax(0, 1.2fr) 188px minmax(0, 1fr) 52px minmax(0, 0.8fr) 116px 190px;
+    gap: 14px;
+    font-size: var(--fs-md);
+    padding: 12px 16px;
+  }
+  .vp.vp-venue .qb-slot-row > .pill {
+    justify-self: start;
+  }
+  .vp.vp-venue .qb-slot-row .btn {
+    min-height: 36px;
+    padding: 5px 11px;
+    font-size: var(--fs-md);
+  }
+  .vp.vp-venue .qb-row-actions.is-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* Клиенти: a real table, every column on its own line from top to bottom, always as wide as the panel. */
+@media (min-width: 701px) {
+  .vp.vp-venue .cl-list .scroll {
+    overflow: visible;
+    background: none;
+  }
+  .vp.vp-venue .cl-list .scroll > .grid {
+    min-width: 0;
+    gap: 0;
+  }
+  .vp.vp-venue .cl-list .row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) 140px;
+    gap: 0;
+    align-items: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #eaddbf;
+    border-radius: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .vp.vp-venue .cl-list .row.head {
+    border-top: 1px solid #eaddbf;
+    background: #fffdf8;
+    cursor: default;
+  }
+  .vp.vp-venue .cl-list > .scroll:first-child .row.head {
+    border-top: 0;
+    border-radius: 12px 12px 0 0;
+  }
+  .vp.vp-venue .cl-list .row.ev:hover {
+    background: #fffdf8;
+  }
+  .vp.vp-venue .cl-list .row > * {
+    min-width: 0;
+    padding: 14px 16px;
+  }
+  .vp.vp-venue .cl-list .row > * + * {
+    border-left: 1px solid #eaddbf;
+  }
+  .vp.vp-venue .cl-list .scroll .row.ev {
+    padding: 0;
+  }
+  .vp.vp-venue .cl-list .row.ev > :not(.ev-name) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .vp.vp-venue .cl-list .row.ev > .ev-name {
+    gap: 12px;
+  }
+  .vp.vp-venue .cl-list .row.ev > .do {
+    align-items: stretch;
+  }
+  .vp.vp-venue .cl-list .row.ev > .do > .pill,
+  .vp.vp-venue .cl-list .row.ev > .do > .cl-del {
+    justify-content: center;
+  }
+  .vp.vp-venue .cl-list .lines .sub {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+}
+.vp .cl-sum {
+  display: grid;
+  grid-template-columns: 62px auto;
+  align-items: baseline;
+  font-size: var(--fs-md);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.vp .cl-sum > span {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--muted);
+}
+/* Клиенти: no empty lines for missing contact details. */
+@media (min-width: 701px) {
+  .vp.vp-venue .row.ev {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+}
+/* Известувања: the filters stay on one line. */
+@media (min-width: 1200px) {
+  .vp.vp-venue .nf-filters {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .vp.vp-venue .nf-pill {
+    padding: 7px 10px;
+    font-size: var(--fs-sm);
+    gap: 6px;
+    white-space: nowrap;
+  }
+}
+/* План на сала: one panel, the tools on one line above the drawing. */
+@media (min-width: 701px) {
+  .vp.vp-venue .rp-clean .rp-dims-badge {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 500;
+  }
+}
+/* Седење на настан: the panel's own look. */
+.vp.vp-venue .vs-page {
+  gap: 12px;
+}
+.vp.vp-venue .vs-title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+.vp.vp-venue .vs-head p {
+  margin: 2px 0 0;
+  font-size: var(--fs-md);
+}
+.vp.vp-venue .vs-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: #7a4a06;
+  font-size: var(--fs-md);
+}
+/* Нов настан: the question is the heading, the step count sits beside it. */
+.vp.vp-venue .ev-wiz-head .ev-wiz-title {
+  margin: 0;
+}
+.vp.vp-venue .ev-wiz-preview-eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: var(--fs-sm);
+}
+
+.vp.vp-venue .vs-head,
+.vp.vp-venue .vs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vp.vp-venue .vs-head {
+  justify-content: space-between;
+}
+.vp.vp-venue .vs-head-do,
+.vp.vp-venue .vs-tools-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vp.vp-venue .vs-tools-end {
+  margin-left: auto;
+}
+/* Sala plan: the lock and the saved plans without boxes, the elements as short buttons. */
+@media (min-width: 701px) {
+  .vp.vp-venue .rp-clean .rp-presets {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .vp.vp-venue .rp-clean .rp-tile-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vp.vp-venue .rp-clean .rp-tile {
+    flex-direction: row;
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: var(--fs-md);
+  }
+  .vp.vp-venue .rp-clean .rp-tile svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+.vp.vp-venue [aria-pressed="true"] .seg-n,
+.vp.vp-venue [aria-selected="true"] .seg-n {
+  color: inherit;
+}
+.vp.vp-venue .ev-bar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.vp.vp-venue .ev-bar-end .search {
+  width: 200px;
+  margin: 0;
+}
+.vp.vp-venue .ev-bar-end .search input {
+  width: 100%;
+}
+.vp.vp-venue .ev-add-btn {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .vp.vp-venue .ev-bar-end {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .vp.vp-venue .ev-bar-end .search {
+    width: 100%;
+  }
+}
+.vp.vp-venue .show-more button {
+  color: var(--ink);
+}
+
+/* Извештаи: the month table has six columns, the hall table four. */
+.vp.vp-venue .rp-cols {
+  grid-template-areas: none;
+}
+@media (min-width: 701px) and (max-width: 1339px) {
+  .vp.vp-venue .rp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1340px) {
+  .vp.vp-venue .rp-cols {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+  .vp.vp-venue .rp-cols .s3-report-table :is(th, td) {
+    padding-inline: 9px;
+  }
+  .vp.vp-venue .rp-cols .s3-report-table :is(th, td):first-child {
+    padding-left: 20px;
+  }
+}
+/* Smaller laptops: the tables get tighter columns instead of leaving the page. */
+@media (min-width: 701px) and (max-width: 1199px) {
+  .vp.vp-venue .tiles-compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .vp.vp-venue .cl-list .scroll,
+  .vp.vp-venue .qb-slot-table {
+    overflow-x: auto;
+  }
+  .vp.vp-venue .cl-list .scroll > .grid {
+    min-width: 820px;
+  }
+  .vp.vp-venue .qb-slot-row {
+    min-width: 800px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1339px) {
+  .vp.vp-venue :is(.cl-list, .qb-slot-table) .pqc-s {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .vp.vp-venue .qb-slot-row {
+    grid-template-columns: 48px minmax(0, 1.2fr) 124px minmax(0, 1fr) 44px minmax(0, 0.8fr) 116px 100px;
+    gap: 10px;
+    font-size: var(--fs-md);
+    padding: 12px;
+  }
+  .vp.vp-venue .qb-row-actions,
+  .vp.vp-venue .qb-row-actions.is-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Quick links and number cards of one row start on the same line. */
+@media (min-width: 701px) {
+  .vp.vp-venue .quick-row .qa {
+    align-items: flex-start;
   }
 }

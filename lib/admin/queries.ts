@@ -662,7 +662,7 @@ function toInboxTicket(t: InboxTicketDb): InboxTicket {
   return {
     id: t.id,
     venueId: t.venue_id,
-    venueName: one(t.venues)?.name ?? "—",
+    venueName: one(t.venues)?.name ?? "-",
     eventId: t.event_id,
     coupleNames: one(t.events)?.couple_names ?? null,
     submittedBy: t.submitted_by,
@@ -741,7 +741,7 @@ export async function listInbox(filter: { status?: string; source?: string; rout
       id: t.id,
       source: t.submitted_by,
       from: t.name,
-      venueName: one(t.venues)?.name ?? "—",
+      venueName: one(t.venues)?.name ?? "-",
       coupleNames: one(t.events)?.couple_names ?? null,
       subject: t.problem,
       status: t.status,

@@ -30,6 +30,6 @@ test("a team-opened venue signs in and lands on the venue dashboard", async ({ p
   // The session survives a reload (cookies, not just in-memory state).
   await page.reload();
   await expect(page).toHaveURL(/\/venue$/);
-  await expect(page.getByRole("heading", { level: 1, name: "КОНТРОЛНА ТАБЛА" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Контролна табла" })).toBeVisible();
   expect(account.email).toContain("@");
 });

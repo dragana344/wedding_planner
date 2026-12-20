@@ -137,7 +137,7 @@ export function useRoomIdentity({
           Распоредот на салата го менува само менаџер.
         </ManagerNote>
       ) : null}
-      {restoreRoomError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{restoreRoomError}</p> : null}
+      {restoreRoomError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{restoreRoomError}</p> : null}
       {isEditingRoomName ? (
         <form onSubmit={handleSaveRoomName} className="rp-presets">
           <div className="ev-field" style={{ flex: "0 1 260px" }}>
@@ -172,14 +172,14 @@ export function useRoomIdentity({
           </button>
         </form>
       ) : null}
-      {roomNameError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{roomNameError}</p> : null}
+      {roomNameError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{roomNameError}</p> : null}
 
       {confirmingDeleteRoom ? (
         <p className="rp-presets-note" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           {/* 0189: a hall with upcoming events or reservations isn't deleted; they're moved first. */}
           {/* 0190: a hall with any history is archived, never deleted with it. */}
           {roomInUse && roomUsageInfo
-            ? `Во оваа просторија има ${roomUsageInfo.events} ${roomUsageInfo.events === 1 ? "закажан настан" : "закажани настани"} и ${roomUsageInfo.reservations} ${roomUsageInfo.reservations === 1 ? "идна резервација" : "идни резервации"} — прво преместете ги.`
+            ? `Во оваа просторија има ${roomUsageInfo.events} ${roomUsageInfo.events === 1 ? "закажан настан" : "закажани настани"} и ${roomUsageInfo.reservations} ${roomUsageInfo.reservations === 1 ? "идна резервација" : "идни резервации"} - прво преместете ги.`
             : !isManager
               ? "Просторија може да избрише само менаџер."
               : roomUsageInfo?.history
@@ -201,7 +201,7 @@ export function useRoomIdentity({
           </button>
         </p>
       ) : null}
-      {deleteRoomError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteRoomError}</p> : null}
+      {deleteRoomError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{deleteRoomError}</p> : null}
     </>
   );
 

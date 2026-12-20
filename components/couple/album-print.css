@@ -1,27 +1,44 @@
 /* C4: printable album QR cards. On screen a preview; in print only the cards. */
+/* Four equal fields and the action on one line, in the page's first white box. */
 .s4-print-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: flex-end;
-  margin-bottom: 18px;
+  display: grid;
+  grid-template-columns: 1.5fr 1.5fr 1fr 1.2fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  background: #fff;
+  border: 1px solid var(--cs-line, #eaddbf);
+  border-left: 3px solid var(--cs-gold, #c9a24a);
+  border-radius: 12px;
 }
 .s4-print-controls label {
   display: grid;
-  gap: 4px;
-  font-size: 12.5px;
-  font-weight: 700;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
 }
-.s4-print-controls .s4-print-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.s4-print-controls .fld {
+  width: 100%;
+  font-weight: 400;
+}
+.s4-print-controls .btn {
+  min-height: 44px;
+}
+@media (max-width: 1100px) {
+  .s4-print-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .s4-print-controls .btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
 }
 .s4-sheet {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 105mm), 1fr));
-  gap: 0;
-  background: #fff;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
 }
 .s4-card,
 .s4-poster {
@@ -54,16 +71,14 @@
 }
 .s4-card-kicker {
   margin: 0 0 8mm;
-  color: #8a6a22;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  color: #6b4f14;
   font-size: 14pt;
 }
 .s4-card-table {
   margin: 0 0 4mm;
   font-style: italic;
   font-size: 20pt;
-  color: #8a6a22;
+  color: #6b4f14;
 }
 /* The code always sits on a plain white tile (dark on light), >= 40% of the
    card's width: ~42 mm on A6, far above the 30 mm minimum (lib/media/qr-export.ts). */
@@ -77,7 +92,7 @@
 }
 .s4-card-title {
   margin: 0 0 4mm;
-  color: #8a6a22;
+  color: #6b4f14;
   font-weight: 700;
   letter-spacing: 0.06em;
   font-size: 11pt;
@@ -101,7 +116,7 @@
 }
 .s4-card-footer {
   margin: 3mm 0 0;
-  color: #8a6a22;
+  color: #6b4f14;
   font-weight: 700;
   font-size: 8pt;
   letter-spacing: 0.03em;
@@ -141,6 +156,7 @@
   }
   .s4-sheet {
     grid-template-columns: 105mm 105mm;
+    gap: 0;
   }
   .s4-card {
     width: 105mm;
@@ -253,15 +269,14 @@
 
 /* "ПРЕЗЕМИ / ПРИНТАЈ QR-КОД": the main action, with its options below it. */
 .s4-print-main {
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 .s4-print-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: -6px 0 18px;
+  margin: -4px 0 20px;
 }
 .s4-print-hint {
   flex-basis: 100%;

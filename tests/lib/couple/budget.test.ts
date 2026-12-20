@@ -132,7 +132,7 @@ describe("lib/couple/budget", () => {
     const listed = await listBudgetItems(eventId);
     // Catalog order (lib/couple/budget-categories.ts) is: catering, photography,
     // videography, flowers_decor, music_entertainment, attire, invitations_stationery,
-    // transportation, other — so videography precedes attire, and other is last.
+    // transportation, other - so videography precedes attire, and other is last.
     expect(listed.map((i) => i.category)).toEqual(["catering", "videography", "attire", "other"]);
   });
 
@@ -144,7 +144,7 @@ describe("lib/couple/budget", () => {
     await expect(
       updateBudgetItem(eventB, item.id, { category: "other", custom_label: null, name: "hijacked", estimated_amount: null, notes: null }),
     ).rejects.toThrow(BUDGET_ITEM_GONE_ERROR);
-    // Not even with the item's real version stamp — and the refusal carries nothing of A's.
+    // Not even with the item's real version stamp - and the refusal carries nothing of A's.
     await expect(
       updateBudgetItem(eventB, item.id, { category: "other", custom_label: null, name: "hijacked", estimated_amount: null, notes: null }, item.updated_at),
     ).rejects.toThrow(BUDGET_ITEM_GONE_ERROR);
@@ -155,7 +155,7 @@ describe("lib/couple/budget", () => {
   });
 });
 
-describe("lib/couple/budget — payments (0201)", () => {
+describe("lib/couple/budget - payments (0201)", () => {
   it("paid = the sum of the item's payments, through add, edit and delete; payments come back oldest first, undated last", async () => {
     const eventId = await newEvent("Payments", "2027-09-06", { total_price: 1000, deposit_paid: 100 });
     const item = await addBudgetItem(eventId, { category: "photography", custom_label: null, name: "Фотограф", estimated_amount: 40000, ...unpaid });
@@ -250,7 +250,7 @@ describe("lib/couple/budget — payments (0201)", () => {
   });
 });
 
-describe("lib/couple/budget — two people editing one item (decision 3)", () => {
+describe("lib/couple/budget - two people editing one item (decision 3)", () => {
   const fields = { category: "other", custom_label: null, estimated_amount: 100, notes: null } as const;
 
   it("refuses a save made from an older version, with the item as it is now; nothing is written", async () => {
@@ -299,7 +299,7 @@ describe("lib/couple/budget — two people editing one item (decision 3)", () =>
   });
 });
 
-describe("lib/couple/budget — stale payment save (0225)", () => {
+describe("lib/couple/budget - stale payment save (0225)", () => {
   const input = { amount: 100, paid_on: null, paid_by: "Ана", note: null };
   const fields = { category: "other", custom_label: null, estimated_amount: null, notes: null };
 

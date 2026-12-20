@@ -85,7 +85,7 @@ export function ReminderHeadsUp({ notice }: { notice: ReminderNoticeView }) {
   const sendNow = () =>
     void run(
       () => fetch("/api/couple/reminder/send-now", { method: "POST" }),
-      "Потсетникот ќе се прати при следното праќање — најдоцна до утре.",
+      "Потсетникот ќе се прати при следното праќање - најдоцна до утре.",
     );
 
   const current = skopjeParts(notice.sendAt);
@@ -95,7 +95,7 @@ export function ReminderHeadsUp({ notice }: { notice: ReminderNoticeView }) {
     : resend
     ? "Датумот е променет откако потсетникот беше испратен"
     : held
-      ? "Потсетникот е на чекање — датумот на настанот е преблиску"
+      ? "Потсетникот е на чекање - датумот на настанот е преблиску"
       : `Потсетникот до гостите се праќа на ${current.date} во ${current.time}`;
   const line = details
     ? "Да им се прати нов потсетник со ажурираните податоци?"
@@ -121,7 +121,7 @@ export function ReminderHeadsUp({ notice }: { notice: ReminderNoticeView }) {
       <p className="rhu-line">{line}</p>
       {!notice.emailEnabled && !waiting ? (
         <p className="rhu-line">
-          Email сè уште не е вклучен — потсетникот ќе излезе штом се вклучи; дотогаш потсетете ги гостите рачно.
+          Email сè уште не е вклучен - потсетникот ќе излезе штом се вклучи; дотогаш потсетете ги гостите рачно.
         </p>
       ) : null}
 

@@ -102,9 +102,9 @@ export function ContactInfoEditor({
           <input id="contact-phone" className="fld" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
       </div>
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, marginBottom: 8 }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", marginBottom: 8 }}>{error}</p> : null}
       {conflict ? (
-        <div role="alert" style={{ color: "var(--bad)", fontSize: 13.5, marginBottom: 8 }}>
+        <div role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", marginBottom: 8 }}>
           <p style={{ margin: "0 0 8px" }}>
             Некој друг го измени ова во меѓувреме. Сега е:{" "}
             <b>{[conflict.email, conflict.email2, conflict.phone].filter(Boolean).join(", ") || "нема контакт информации"}</b>. Вашите измени не се
@@ -123,7 +123,7 @@ export function ContactInfoEditor({
       <button type="submit" disabled={isSaving} className="btn btn-gold">
         {isSaving ? "Се зачувува..." : "Зачувај"}
       </button>
-      {saved ? <span style={{ marginLeft: 10, color: "var(--ok)", fontSize: 13.5 }}>Зачувано</span> : null}
+      {saved ? <span style={{ marginLeft: 10, color: "var(--ok)", fontSize: "var(--fs-md)" }}>Зачувано</span> : null}
     </form>
   );
 }

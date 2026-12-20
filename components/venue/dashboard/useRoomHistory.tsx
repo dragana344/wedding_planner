@@ -89,15 +89,15 @@ export function useRoomHistory({
   const controls = canEdit ? (
     <div role="group" aria-label="Историја">
       <button type="button" className="btn btn-ghost" onClick={() => void handleUndo()} disabled={!history.canUndo || isUndoing} title="Ctrl+Z">
-        ← Назад
+        <span className="phone-only">←&nbsp;</span>Назад
       </button>
       <button type="button" className="btn btn-ghost" onClick={() => void handleRedo()} disabled={!history.canRedo || isRedoing} title="Shift+Ctrl+Z">
-        Напред →
+        Напред<span className="phone-only">&nbsp;→</span>
       </button>
     </div>
   ) : null;
 
-  const error = historyError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{historyError}</p> : null;
+  const error = historyError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{historyError}</p> : null;
 
   return { reload, controls, error };
 }

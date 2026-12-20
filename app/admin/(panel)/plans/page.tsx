@@ -34,8 +34,8 @@ export default async function PlansPage() {
                   <td data-label="Ниво" className="tc-main">
                     <Link href={`/admin/plans/${p.id}`}>{p.name}</Link>
                   </td>
-                  <td data-label="Стандардно">{p.isDefault ? "Да" : "—"}</td>
-                  <td data-label="Јавно">{p.isPublic ? "Да" : "—"}</td>
+                  <td data-label="Стандардно">{p.isDefault ? "Да" : "-"}</td>
+                  <td data-label="Јавно">{p.isPublic ? "Да" : "-"}</td>
                   <td data-label="Локали">{p.venueCount}</td>
                 </tr>
               ))}

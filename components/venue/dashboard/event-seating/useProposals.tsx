@@ -32,7 +32,7 @@ function proposalSummary(p: SeatingProposalView): string {
   const who = p.responded_by ? ` (${p.responded_by})` : "";
   if (p.status === "approved") return `Распоред од ${from.toLowerCase()} одобрен${who} на ${formatProposalDate(p.responded_at!)}.`;
   if (p.status === "rejected") {
-    const reason = p.note?.trim() ? ` — „${p.note.trim()}“` : "";
+    const reason = p.note?.trim() ? ` - „${p.note.trim()}“` : "";
     return `Распоред од ${from.toLowerCase()} одбиен${who} на ${formatProposalDate(p.responded_at!)}.${reason}`;
   }
   return `Распоред од ${from.toLowerCase()} од ${formatProposalDate(p.created_at)} (застарен).`;

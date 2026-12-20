@@ -3,8 +3,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { RsvpForm } from "@/components/invite/RsvpForm";
 import type { Invitee } from "@/lib/couple/rsvp";
 
-// 0151: greetings come back with the invitation. Once a guest has answered —
-// yes, no or later — they can send the couple a message and a video. The
+// 0151: greetings come back with the invitation. Once a guest has answered -
+// yes, no or later - they can send the couple a message and a video. The
 // shared link knows the guest through the ticket its RSVP answer returns; a
 // personal link through its token.
 
@@ -51,7 +51,7 @@ async function answerOnSharedLink(name: string, answer: string) {
 }
 
 describe("greeting after the RSVP (0151)", () => {
-  it("shared link: offered only after answering — even a no — and sent with the RSVP's ticket", async () => {
+  it("shared link: offered only after answering - even a no - and sent with the RSVP's ticket", async () => {
     render(<RsvpForm slug="abc123" accentColor="#C9992F" coupleNames="Ана и Марко" greeting={GREETING} />);
     expect(screen.queryByRole("button", { name: "Испрати честитка" })).not.toBeInTheDocument();
 

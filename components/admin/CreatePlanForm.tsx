@@ -61,7 +61,7 @@ export function CreatePlanForm() {
           disabled={pending}
         />
       </div>
-      <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+      <label className="chk-box">
         <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} disabled={pending} /> Прикажи на страницата Пакети
       </label>
       <button type="submit" className="btn btn-gold" disabled={pending || !name.trim()}>

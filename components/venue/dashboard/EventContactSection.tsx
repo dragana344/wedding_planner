@@ -118,7 +118,7 @@ export function EventContactSection({
             </div>
           ) : null}
           </fieldset>
-          {contactError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{contactError}</p> : null}
+          {contactError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 10px" }}>{contactError}</p> : null}
           {!canEdit || readOnly ? null : (
             <button type="submit" className="btn btn-ghost" disabled={isSavingContact}>
               {isSavingContact ? "Се зачувува..." : "Зачувај контакт"}

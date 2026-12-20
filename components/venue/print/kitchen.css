@@ -12,24 +12,55 @@
 }
 /* On a phone the sheet is read on screen: it takes the screen's width instead
    of A4's, so nothing is cut off or scrolls sideways. Print is unaffected. */
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 700px) {
   .s3-print-page.is-kitchen {
-    width: 100%;
+    width: calc(100% - 30px);
     min-height: 0;
     padding: 16px;
     overflow-wrap: anywhere;
   }
 }
+.kitchen-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding-bottom: 5mm;
+  border-bottom: 2px solid #2e2617;
+}
 .kitchen-title {
-  font-family: var(--s3-serif, "Cormorant Garamond", Georgia, serif);
   font-size: 26px;
-  font-style: italic;
-  font-weight: 500;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #2e2617;
   margin: 0;
 }
 .kitchen-sub {
-  margin: 2px 0 0;
-  letter-spacing: 0.02em;
+  margin: 0 0 2px;
+  color: #6b6450;
+}
+.kitchen-facts {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.kitchen-facts > div {
+  padding: 0 16px;
+  border-left: 1px solid #eaddbf;
+}
+.kitchen-facts > div:last-child {
+  padding-right: 0;
+}
+.kitchen-facts dt {
+  font-size: 12px;
+  color: #6b6450;
+}
+.kitchen-facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #2e2617;
 }
 .kitchen-headcount {
   margin: 8mm 0 4mm;
@@ -43,22 +74,25 @@
   break-inside: avoid;
 }
 .kitchen-section h2 {
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border-bottom: 1px solid #b8913a;
-  padding-bottom: 2px;
-  margin: 0 0 3mm;
+  font-size: 17px;
+  font-weight: 700;
+  color: #2e2617;
+  margin: 0 0 2mm;
 }
 .kitchen-table {
   width: 100%;
   border-collapse: collapse;
+  border: 1px solid #eaddbf;
+}
+.kitchen-table th {
+  background: #fbf6ea;
+  font-weight: 600;
 }
 .kitchen-table th,
 .kitchen-table td {
   text-align: left;
-  padding: 3px 6px;
-  border-bottom: 1px solid #e6dfd2;
+  padding: 5px 10px;
+  border: 1px solid #efe6d2;
   vertical-align: top;
 }
 .kitchen-table td.num,
@@ -67,8 +101,7 @@
   white-space: nowrap;
 }
 .kitchen-estimate {
-  font-style: italic;
-  color: #7a5a1e;
+  color: #6b6450;
 }
 .kitchen-changes {
   border: 2px solid #b13a3a;
@@ -89,17 +122,26 @@
   margin: 0 0 1mm;
   font-weight: 600;
 }
+/* Allergies: what and how many on the left, the tables on the right, in one column for every row. */
 .kitchen-allergies ul {
   list-style: none;
-  margin: 1mm 0 4mm;
+  margin: 2mm 0 0;
   padding: 0;
+  border: 1px solid #e5b9b4;
+  border-radius: 8px;
 }
 .kitchen-allergies li {
-  margin: 0 0 2mm;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2px 16px;
+  align-items: center;
+  padding: 8px 12px;
   break-inside: avoid;
 }
+.kitchen-allergies li + li {
+  border-top: 1px solid #f0d8d5;
+}
 .kitchen-allergies li b {
-  display: block;
   color: #7d1f1f;
 }
 .kitchen-tables-section {
@@ -118,9 +160,10 @@
   margin: 0 0 3mm;
   padding: 2mm 3mm;
   border: 1px solid #b8913a;
-  border-radius: 6px;
-  background: #faf3e2;
-  color: #5a4a1e;
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: #fff;
+  color: #2e2617;
 }
 .kitchen-note.is-warn {
   border-color: #b13a3a;
@@ -130,26 +173,48 @@
 .kitchen-empty {
   margin: 0;
   padding: 4mm 0;
-  font-style: italic;
-  color: #7a5a1e;
+    color: #7a5a1e;
 }
+/* One row per table: its number and seats on the left, the menus on the right. */
 .kitchen-table-block {
-  margin: 0 0 4mm;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #eaddbf;
+  border-top: 0;
   break-inside: avoid;
   page-break-inside: avoid;
 }
+:not(.kitchen-table-block) + .kitchen-table-block {
+  border-top: 1px solid #eaddbf;
+  border-radius: 8px 8px 0 0;
+}
+.kitchen-table-block:last-of-type {
+  border-radius: 0 0 8px 8px;
+}
+.kitchen-table-block > * {
+  grid-column: 2;
+}
 .kitchen-table-block h3 {
-  margin: 0 0 1mm;
-  font-size: 14px;
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  align-self: start;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
   color: #2e2617;
-  border-bottom: 1px solid #e6dfd2;
 }
 .kitchen-table-count {
+  display: block;
+  font-size: 12.5px;
   font-weight: 400;
-  color: #7a5a1e;
+  color: #6b6450;
 }
 .kitchen-table-summary {
-  margin: 0 0 1mm;
+  margin: 0;
   font-weight: 600;
 }
 .kitchen-mixed {
@@ -186,5 +251,9 @@
   display: block;
   width: 100%;
   max-height: 85mm;
+  padding: 3mm;
+  box-sizing: border-box;
   background: #fffdf8;
+  border: 1px solid #eaddbf;
+  border-radius: 10px;
 }

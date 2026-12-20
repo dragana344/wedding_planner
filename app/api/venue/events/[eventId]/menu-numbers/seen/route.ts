@@ -41,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ eventI
       if (!latest) return NextResponse.json({ error: "Парот сè уште не ги испратил бројките." }, { status: 404 });
 
       if (latest.id !== submissionId) {
-        return NextResponse.json({ error: "Парот испрати нови бројки — освежете." }, { status: 409 });
+        return NextResponse.json({ error: "Парот испрати нови бројки - освежете." }, { status: 409 });
       }
 
       if (latest.seen_at === null) {

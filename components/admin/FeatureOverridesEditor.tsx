@@ -69,6 +69,9 @@ function OverrideRowEditor({
   // removes the exception, and the note with it.
   const isException = mode !== "inherit" || limitOverride;
 
+  const was = { mode: current?.enabled === true ? "on" : current?.enabled === false ? "off" : "inherit", own: current?.limitOverride ?? false, limit: current?.limitValue?.toString() ?? "", note: current?.note ?? "" };
+  const changed = mode !== was.mode || limitOverride !== was.own || (limitOverride && limit !== was.limit) || (isException && note !== was.note);
+
   async function save() {
     setPending(true);
     setStatus(null);
@@ -106,7 +109,7 @@ function OverrideRowEditor({
     <tr className={`ov-row${open ? " is-open" : ""}`}>
       <td data-label="Функција" className="tc-main">{def.label}</td>
       <td data-label="Важи сега">
-        <span className={`pill ${statusVariant}`}>{statusLabel}</span>
+        <span className={`ov-state ${statusVariant}`}>{statusLabel}</span>
         {current ? <span className="pill p-info ov-flag">Исклучок</span> : null}
         <button type="button" className="btn btn-ghost ov-edit" aria-expanded={open} onClick={() => setOpen((v) => !v)} aria-label={`Уреди ${def.label}`}>
           {open ? "Затвори" : "Уреди"}
@@ -135,17 +138,17 @@ function OverrideRowEditor({
               style={{ width: 110 }}
             />
           </span>
-        ) : (
-          "—"
-        )}
+        ) : null}
       </td>
       <td data-label="Белешка" className="ov-detail">
-        <input className="fld" aria-label={`Белешка за ${def.label}`} value={isException ? note : ""} onChange={(e) => setNote(e.target.value)} maxLength={1000} disabled={!isException || pending} placeholder={isException ? undefined : "само за исклучок"} />
+        {isException ? <input className="fld" aria-label={`Белешка за ${def.label}`} value={isException ? note : ""} onChange={(e) => setNote(e.target.value)} maxLength={1000} disabled={!isException || pending} /> : null}
       </td>
       <td className="ov-detail">
-        <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => void save()} aria-label={`Зачувај ${def.label}`}>
-          Зачувај
-        </button>
+        {changed ? (
+          <button type="button" className="btn btn-gold btn-s" disabled={pending} onClick={() => void save()} aria-label={`Зачувај ${def.label}`}>
+            Зачувај
+          </button>
+        ) : null}
         {status ? <span className="muted"> {status}</span> : null}
       </td>
     </tr>

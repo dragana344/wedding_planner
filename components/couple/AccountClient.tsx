@@ -76,20 +76,28 @@ export function AccountClient({
     <div className="cs-page">
       <CoupleHeader title="Сметка" subtitle="Вашата најава" />
 
-      <section className="cs-card" style={{ maxWidth: 460, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div>
+      <div className="acc-grid">
+      <section className="cs-card set-row">
+        <div className="set-head">
+          <h3 className="panel-t">Вашата најава</h3>
+          <p className="set-note">Со ова корисничко име се најавувате во панелот.</p>
+        </div>
+        <div className="set-body">
           <div className="lab-s">Корисничко име</div>
-          <strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{username}</strong>
+          <strong style={{ fontSize: "var(--fs-lg)", overflowWrap: "anywhere" }}>{username}</strong>
           {access === "full" ? (
-            <div style={{ fontSize: 13, color: "var(--cs-muted)" }}>Организатор — {fullName}{ownParty ? ` (${PARTY_NAMES[ownParty]})` : ""}</div>
+            <div style={{ fontSize: "var(--fs-sm)", color: "var(--cs-muted)" }}>Организатор: {fullName}{ownParty ? ` (${PARTY_NAMES[ownParty]})` : ""}</div>
           ) : null}
         </div>
+      </section>
 
-        <form onSubmit={save} noValidate style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <h3 className="panel-t" style={{ margin: 0 }}>
-            Смени лозинка
-          </h3>
-          <div>
+      <section className="cs-card set-row">
+        <div className="set-head">
+          <h3 className="panel-t">Смени лозинка</h3>
+          <p className="set-note">По промената, другите уреди најавени со оваа најава ќе бидат одјавени.</p>
+        </div>
+        <form onSubmit={save} noValidate className="set-body set-fields">
+          <div className="is-wide">
             <label className="lab-s" htmlFor="account-current-password">
               Тековна лозинка
             </label>
@@ -118,7 +126,7 @@ export function AccountClient({
               minLength={MIN_PASSWORD_LENGTH}
               required
             />
-            <p id="account-new-password-hint" style={{ margin: "5px 0 0", fontSize: 12.5, color: "var(--cs-muted)" }}>
+            <p id="account-new-password-hint" style={{ margin: "5px 0 0", fontSize: "var(--fs-sm)", color: "var(--cs-muted)" }}>
               {PASSWORD_LENGTH_HINT}
             </p>
           </div>
@@ -137,23 +145,20 @@ export function AccountClient({
             />
           </div>
           {error ? (
-            <p role="alert" className="cs-error" style={{ margin: 0 }}>
+            <p role="alert" className="cs-error is-wide" style={{ margin: 0 }}>
               {error}
             </p>
           ) : null}
           {notice ? (
-            <p role="status" className="cs-note" style={{ margin: 0 }}>
+            <p role="status" className="cs-note is-wide" style={{ margin: 0 }}>
               {notice}
             </p>
           ) : null}
-          <div>
+          <div className="is-wide">
             <button type="submit" className="cs-btn cs-btn-primary" disabled={busy || !current || !next || !repeat}>
               {busy ? "Се зачувува..." : "Смени лозинка"}
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: 12.5, color: "var(--cs-muted)" }}>
-            По промената, другите уреди најавени со оваа најава ќе бидат одјавени.
-          </p>
         </form>
       </section>
 
@@ -162,6 +167,7 @@ export function AccountClient({
         eventType={eventType}
         me={access === "full" && organizerId ? { id: organizerId, fullName: fullName ?? "", email: email ?? "", phone: phone ?? "", party: ownParty } : undefined}
       />
+      </div>
     </div>
   );
 }

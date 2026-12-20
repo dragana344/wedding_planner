@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 
 // 0190: the dish is saved through the manager routes (menus-client).
 const lib = vi.hoisted(() => ({ addMenuItem: vi.fn(), updateMenuItem: vi.fn(), uploadMenuItemPhoto: vi.fn() }));
-// 0237: its photo too — checked by the server, never written by the browser.
+// 0237: its photo too - checked by the server, never written by the browser.
 vi.mock("@/lib/venue/photo-upload-client", () => ({ uploadMenuItemPhotoViaApi: lib.uploadMenuItemPhoto }));
 vi.mock("@/lib/venue/menus-client", () => ({ addMenuItemViaApi: lib.addMenuItem, updateMenuItemViaApi: lib.updateMenuItem }));
 

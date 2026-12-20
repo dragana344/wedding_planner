@@ -1,7 +1,8 @@
 import "./print.css";
 import type { PrintGuestGroup } from "@/lib/couple/guest-print";
 import { ATTENDANCE_LABELS } from "@/lib/couple/guest-labels";
-import { PrintButton } from "@/components/seating/print/PrintButton";
+import { PrintBar } from "@/components/seating/print/PrintBar";
+import { PrintFilter } from "./PrintFilter";
 
 /** The couple's printable guest list: name, phone, party size, table and seat, status, menu and allergies, grouped by side for a wedding. */
 export function PrintGuestList({
@@ -27,29 +28,25 @@ export function PrintGuestList({
 }) {
   return (
     <div className={`gl-print-root ${fontClassName ?? ""}`}>
-      <div className="gl-print-toolbar">
-        {backHref ? <a href={backHref}>← Назад</a> : null}
-        {filterOptions ? (
-          <form method="get" className="gl-print-filter">
-            <label>
-              <span>Прикажи:</span>
-              <select name="filter" defaultValue={filterValue} aria-label="Кои гости да се испечатат">
-                {filterOptions.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit">Примени</button>
-          </form>
-        ) : null}
-        <PrintButton />
-      </div>
+      <PrintBar title="Листа на гости за печатење" text="Листови А4, легнати. Насловите на колоните се повторуваат на секој лист." backHref={backHref}>
+        {filterOptions ? <PrintFilter options={filterOptions} value={filterValue} /> : null}
+      </PrintBar>
       <section className="gl-print-page" aria-label="Листа на гости">
         <header className="gl-print-head">
-          <h1 className="gl-print-title">{title}</h1>
-          <span className="gl-print-sub">{subtitle}</span>
+          <div>
+            <h1 className="gl-print-title">{title}</h1>
+            <span className="gl-print-sub">{subtitle}</span>
+          </div>
+          <dl className="gl-print-facts">
+            <div>
+              <dt>Покани</dt>
+              <dd>{groups.reduce((n, g) => n + g.rows.length, 0)}</dd>
+            </div>
+            <div>
+              <dt>Лица</dt>
+              <dd>{groups.reduce((n, g) => n + g.totalPeople, 0)}</dd>
+            </div>
+          </dl>
         </header>
         {groups.map((group) => (
           <div key={group.label ?? "all"} className="gl-print-group">
@@ -65,6 +62,11 @@ export function PrintGuestList({
               <p style={{ fontSize: 13 }}>Нема гости.</p>
             ) : (
               <table className="gl-print-table">
+                <colgroup>
+                  {[21, 14, 7, 10, 8, 13, 14, 13].map((w, i) => (
+                    <col key={i} style={{ width: `${w}%` }} />
+                  ))}
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Име и презиме</th>
@@ -86,16 +88,16 @@ export function PrintGuestList({
                         {showAttendance && row.restaurantOnly ? <span className="gl-print-manual"> · {ATTENDANCE_LABELS.restaurant_only}</span> : null}
                         {row.group ? <span className="gl-print-group-name">{row.group}</span> : null}
                       </td>
-                      <td>{row.phone ?? "—"}</td>
+                      <td>{row.phone ?? "-"}</td>
                       <td>
                         {row.partySize}
                         {row.childrenCount > 0 ? ` (${row.childrenCount} деца)` : ""}
                       </td>
-                      <td>{row.table || "—"}</td>
-                      <td>{row.seat || "—"}</td>
+                      <td>{row.table || "-"}</td>
+                      <td>{row.seat || "-"}</td>
                       <td>{row.status}</td>
-                      <td>{row.menu || "—"}</td>
-                      <td>{row.allergies ?? "—"}</td>
+                      <td>{row.menu || "-"}</td>
+                      <td>{row.allergies ?? "-"}</td>
                     </tr>
                   ))}
                 </tbody>

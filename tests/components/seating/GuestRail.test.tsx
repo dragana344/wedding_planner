@@ -4,7 +4,7 @@ import { GuestRail } from "@/components/seating/GuestRail";
 import type { SeatGuest } from "@/lib/seating/types";
 
 // Not alphabetical: the same order getRoomSeating now returns (created_at),
-// matching the organizer's own Guests page — entered family by family.
+// matching the organizer's own Guests page - entered family by family.
 const guests: SeatGuest[] = [
   { id: "g1", fullName: "Марко Стојанов", partySize: 1, seatsTaken: 0, side: "groom" },
   { id: "g2", fullName: "Ана Петровска", partySize: 2, seatsTaken: 1, side: "bride" },

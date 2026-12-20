@@ -50,7 +50,6 @@ describe("AgendaClient", () => {
     });
     renderAgenda();
 
-    fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
     fireEvent.change(screen.getByLabelText("Наслов"), { target: { value: "Вечера" } });
     fireEvent.change(screen.getByLabelText("Каде (опционално)"), { target: { value: "custom" } });
     fireEvent.change(screen.getByLabelText("Назив на местото"), { target: { value: "Дом" } });
@@ -74,7 +73,6 @@ describe("AgendaClient", () => {
     });
     renderAgenda();
 
-    fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
     fireEvent.change(screen.getByLabelText("Наслов"), { target: { value: "Свечена вечера" } });
     fireEvent.change(screen.getByLabelText("Каде (опционално)"), { target: { value: "venue" } });
     // Nothing to type: the place is shown, not asked for.
@@ -330,7 +328,7 @@ describe("AgendaClient", () => {
       open();
       type("Измени наслов", "Ново");
       await act(async () => { await vi.advanceTimersByTimeAsync(900); });
-      expect(statusLine()).toHaveTextContent("Не е зачувано — обидете се повторно");
+      expect(statusLine()).toHaveTextContent("Не е зачувано - обидете се повторно");
       fireEvent.click(screen.getByRole("button", { name: "Обиди се повторно" }));
       await act(async () => { await vi.advanceTimersByTimeAsync(0); });
       expect(patchCalls()).toHaveLength(2);
@@ -356,7 +354,7 @@ describe("AgendaClient", () => {
         const alert = screen.getByRole("alert");
         expect(alert).toHaveTextContent("Некој друг го измени ова во меѓувреме.");
         expect(alert).toHaveTextContent("16:30 · Дочек на гости");
-        expect(statusLine()).toHaveTextContent("Не е зачувано — некој друг ја измени ставката");
+        expect(statusLine()).toHaveTextContent("Не е зачувано - некој друг ја измени ставката");
         expect(screen.getByLabelText("Измени наслов")).toHaveValue("Мој наслов");
         type("Измени наслов", "Уште еден");
         await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
@@ -401,7 +399,7 @@ describe("AgendaClient", () => {
       global.fetch = vi.fn().mockResolvedValue(ok({ ...items[1], location: null }));
       renderAgenda();
       open(1);
-      fireEvent.change(screen.getByLabelText("Каде (опционално)"), { target: { value: "none" } });
+      fireEvent.change(screen.getAllByLabelText("Каде (опционално)").at(-1)!, { target: { value: "none" } });
       await act(async () => { await vi.advanceTimersByTimeAsync(900); });
       expect(JSON.parse(patchCalls()[0][1].body)).toMatchObject({ location: null, address: null, map_url: null });
     });
@@ -411,7 +409,6 @@ describe("AgendaClient", () => {
     it("new items default to 'Само ресторан', can be added as 'Целодневна', and the list shows the badge", async () => {
       global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...base, id: "a3", time: null, title: "Вечера", location: null, audience: "all_day", sort_order: 2 }) });
       renderAgenda();
-      fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
       expect(screen.getByLabelText("Публика")).toHaveValue("restaurant");
       expect(screen.getByText(/Гостите што доаѓаат само на ресторанот ги гледаат само ставките „Само ресторан“\./)).toBeInTheDocument();
       fireEvent.change(screen.getByLabelText("Наслов"), { target: { value: "Вечера" } });
@@ -432,7 +429,6 @@ describe("AgendaClient", () => {
     it("hides the audience choice in add and edit and says why; photo stays; all-day badge stays", () => {
       global.fetch = vi.fn();
       noLinks([{ ...items[0], audience: "all_day" as const }, items[1]]);
-      fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
       expect(screen.queryByLabelText("Публика")).not.toBeInTheDocument();
       expect(screen.getByLabelText("Фотографија (опционално)")).toBeInTheDocument();
       expect(screen.getByText(note)).toBeInTheDocument();
@@ -473,7 +469,6 @@ describe("AgendaClient", () => {
         "POST /api/couple/agenda/a3/photo": { path: "pending/e1/u", token: "t", bucket: "event-media-uploads" },
       });
       renderAgenda();
-      fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
       fireEvent.change(screen.getByLabelText("Наслов"), { target: { value: "Вечера" } });
       fireEvent.change(screen.getByLabelText("Фотографија (опционално)"), { target: { files: [file()] } });
       fireEvent.click(screen.getByRole("button", { name: /додади/i }));
@@ -485,7 +480,6 @@ describe("AgendaClient", () => {
     it("rejects a wrong type or an oversize file on the client, sending nothing", () => {
       global.fetch = vi.fn();
       renderAgenda();
-      fireEvent.click(screen.getByRole("button", { name: "Додај точка" }));
       fireEvent.change(screen.getByLabelText("Фотографија (опционално)"), { target: { files: [file("application/pdf")] } });
       expect(screen.getByText("Фотографијата мора да е JPG, PNG или WebP.")).toBeInTheDocument();
       fireEvent.change(screen.getByLabelText("Фотографија (опционално)"), { target: { files: [file("image/png", 16 * 1024 * 1024)] } });

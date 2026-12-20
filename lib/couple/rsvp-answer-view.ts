@@ -67,7 +67,7 @@ const people = (n: number) => (n === 1 ? "1 лице" : `${n} лица`);
 
 function menuText(counts: MenuCounts, menus: readonly { id: string; name: string }[]): string {
   const parts = menus.filter((m) => (counts[m.id] ?? 0) > 0).map((m) => `${m.name} ${counts[m.id]}`);
-  return parts.length > 0 ? parts.join(", ") : "—";
+  return parts.length > 0 ? parts.join(", ") : "-";
 }
 
 /**
@@ -95,11 +95,11 @@ export function describeChanges(before: AnswerSnapshot | null, after: AnswerSnap
     lines.push(b ? `Деца без оброк: ${noMealBefore} → ${noMealAfter}` : `Деца без оброк: ${noMealAfter}`);
   }
   if (menus.length > 1) {
-    const was = b ? menuText(b.menu_counts, menus) : "—";
+    const was = b ? menuText(b.menu_counts, menus) : "-";
     const now = menuText(after.menu_counts, menus);
     if (was !== now) lines.push(b ? `Мени: ${was} → ${now}` : `Мени: ${now}`);
   }
-  if ((b?.allergies ?? null) !== after.allergies) lines.push(`Алергии: ${b?.allergies ?? "—"} → ${after.allergies ?? "—"}`);
+  if ((b?.allergies ?? null) !== after.allergies) lines.push(`Алергии: ${b?.allergies ?? "-"} → ${after.allergies ?? "-"}`);
   const names = after.household_names.join(", ");
   if ((b?.household_names ?? []).join(", ") !== names && names) lines.push(`Со: ${names}`);
   return lines;
@@ -116,7 +116,7 @@ export type ReviewState = "none" | "pending" | "applied" | "ignored" | "linked";
  */
 export type ReviewReason = "guest_limit" | "over_invited";
 export const REVIEW_REASON_LABELS: Record<ReviewReason, string> = {
-  guest_limit: "Лимитот на гости е достигнат — гостинот не можеше да се додаде.",
+  guest_limit: "Лимитот на гости е достигнат - гостинот не можеше да се додаде.",
   over_invited: "Пријавени се повеќе лица отколку што сте поканиле. Бројот влегува во списокот дури кога ќе го потврдите.",
 };
 

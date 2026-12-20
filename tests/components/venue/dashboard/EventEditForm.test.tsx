@@ -8,7 +8,7 @@ const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 // EventEditForm is reached from the events list for any staff member,
-// elevated or not — most of these tests exercise actual editing, so they
+// elevated or not - most of these tests exercise actual editing, so they
 // pre-seed an elevated manager (final review finding: the form used to stay
 // fully editable either way, only learning it lacked permission from a 403
 // at submit). The "not elevated" case gets its own dedicated test below.
@@ -83,7 +83,7 @@ describe("EventEditForm", () => {
     expect(screen.getByDisplayValue("150")).toBeInTheDocument();
     expect(await screen.findByText("ana-marko")).toBeInTheDocument();
     // The old design rendered an inner clickable summary row before the real
-    // form appeared — that whole extra layer is gone now.
+    // form appeared - that whole extra layer is gone now.
     expect(screen.queryByText("120/150 seated")).not.toBeInTheDocument();
     // Regression guard for the erase-gating fix below: an elevated manager
     // must still actually see the button, not just plain staff losing it.
@@ -164,7 +164,7 @@ describe("EventEditForm", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("0180: the answer deadline — empty follows the venue's days (shown), a date replaces it and is saved", async () => {
+  it("0180: the answer deadline - empty follows the venue's days (shown), a date replaces it and is saved", async () => {
     mockSupportingCalls();
     const updateSpy = vi.spyOn(eventsClient, "updateEventViaApi").mockResolvedValue();
     renderForm({ event: { ...baseEvent, rsvp_deadline: null, rsvp_deadline_days: 10 }, onClose: vi.fn(), onChanged: vi.fn() });
@@ -246,16 +246,16 @@ describe("EventEditForm", () => {
     renderForm({ event: oneMenu, menuTemplates: [tplA, tplB] as never, onClose: () => {}, onChanged: () => {} });
     expect(screen.queryByText(/ќе треба да изберат мени/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Посно" }));
-    expect(screen.getByText("Гостите што веќе потврдиле ќе треба да изберат мени — парот ќе биде известен.")).toBeInTheDocument();
+    expect(screen.getByText("Гостите што веќе потврдиле ќе треба да изберат мени - парот ќе биде известен.")).toBeInTheDocument();
   });
 
-  it("removing a menu guests chose warns \"3 гости го избрале ова мени — нивниот избор ќе се избрише\"", async () => {
+  it("removing a menu guests chose warns \"3 гости го избрале ова мени - нивниот избор ќе се избрише\"", async () => {
     mockSupportingCalls();
     const usageSpy = vi.spyOn(menuUsageClient, "fetchMenuUsage").mockResolvedValue({ ma: 3, c1: 0 });
     renderForm({ event: withMenus, menuTemplates: [tplA, tplB] as never, onClose: () => {}, onChanged: () => {} });
     expect(screen.queryByText(/гости го избрале/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Класично" }));
-    expect(await screen.findByText("Класично: 3 гости го избрале ова мени — нивниот избор ќе се избрише")).toBeInTheDocument();
+    expect(await screen.findByText("Класично: 3 гости го избрале ова мени - нивниот избор ќе се избрише")).toBeInTheDocument();
     expect(usageSpy).toHaveBeenCalledWith("e1", "test-manager-token");
     // Re-adding clears the warning; removing again does not refetch.
     fireEvent.click(screen.getByRole("button", { name: "Класично" }));
@@ -375,14 +375,14 @@ describe("EventEditForm", () => {
         <EventEditForm venueId="v1" rooms={[]} menuTemplates={[]} event={baseEvent} onClose={() => {}} onChanged={() => {}} />
       </ManagerElevationContext.Provider>,
     );
-    // No save/delete/regenerate/showcase-upload buttons — not just disabled,
+    // No save/delete/regenerate/showcase-upload buttons - not just disabled,
     // not rendered at all, so the only feedback isn't a 403 after the fact.
     expect(screen.queryByRole("button", { name: /зачувај промени/i })).not.toBeInTheDocument();
     expect(screen.getByText("Потребна е најава како менаџер за уредување")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /избриши настан/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /генерирај нова лозинка/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Додади фотографија")).not.toBeInTheDocument();
-    // Contacts and money aren't even shown to plain staff (0117) — the whole
+    // Contacts and money aren't even shown to plain staff (0117) - the whole
     // section is gone, not disabled and not a "managers only" hint either
     // (2026-11-02: staff shouldn't see that these sections exist at all,
     // same as a sidebar item they have no access to).
@@ -393,7 +393,7 @@ describe("EventEditForm", () => {
     expect(screen.queryByText("Само за менаџери: најавете се како менаџер за да ги видите.")).not.toBeInTheDocument();
     // Лични податоци keeps its hint instead of vanishing (unlike Контакт/
     // Финансии above): erasure is destructive enough that staff should see
-    // why they can't use it, not have it unexplainedly disappear — the
+    // why they can't use it, not have it unexplainedly disappear - the
     // server also 403s the erase via requireManagerElevation regardless.
     expect(screen.getByText("Лични податоци")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /избриши ги личните податоци/i })).not.toBeInTheDocument();
@@ -541,7 +541,7 @@ describe("EventEditForm custom menu", () => {
     expect(chip).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "false");
-    expect(await screen.findByText("Мое мени: 2 гости го избрале ова мени — нивниот избор ќе се избрише")).toBeInTheDocument();
+    expect(await screen.findByText("Мое мени: 2 гости го избрале ова мени - нивниот избор ќе се избрише")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /зачувај промени/i }));
     await waitFor(() => expect(updateSpy).toHaveBeenCalled());
     expect(updateSpy.mock.calls.at(-1)![1].added_menu_ids).toEqual([]);
@@ -663,9 +663,9 @@ describe("EventEditForm custom menu", () => {
     it("shows per-menu numbers, total and Испратено на 14.06", () => {
       mockSupportingCalls();
       renderForm({ event: { ...baseEvent, menuNumbers: { latest: { ...latest, seenAt: "2026-06-15T10:00:00Z" }, previous } }, onClose: () => {}, onChanged: () => {} });
-      expect(screen.getByText("Класично — 180")).toBeInTheDocument();
-      expect(screen.getByText("Посно — 23")).toBeInTheDocument();
-      expect(screen.getByText("Вкупно оброци — 203")).toBeInTheDocument();
+      expect(screen.getByText("Класично - 180")).toBeInTheDocument();
+      expect(screen.getByText("Посно - 23")).toBeInTheDocument();
+      expect(screen.getByText("Вкупно оброци - 203")).toBeInTheDocument();
       expect(screen.getByText("Испратено на 14.06.2026 од Младенците")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Видено" })).not.toBeInTheDocument();
     });
@@ -683,11 +683,11 @@ describe("EventEditForm custom menu", () => {
 
     it("a 409 (newer numbers arrived) shows the message and reloads", async () => {
       mockSupportingCalls();
-      vi.spyOn(menuNumbersClient, "markMenuNumbersSeenViaApi").mockRejectedValue(new menuNumbersClient.NewerMenuNumbersError("Парот испрати нови бројки — освежете."));
+      vi.spyOn(menuNumbersClient, "markMenuNumbersSeenViaApi").mockRejectedValue(new menuNumbersClient.NewerMenuNumbersError("Парот испрати нови бројки - освежете."));
       const onChanged = vi.fn();
       renderForm({ event: { ...baseEvent, menuNumbers: { latest, previous } }, onClose: () => {}, onChanged });
       fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-      expect(await screen.findByText("Парот испрати нови бројки — освежете.")).toBeInTheDocument();
+      expect(await screen.findByText("Парот испрати нови бројки - освежете.")).toBeInTheDocument();
       expect(onChanged).toHaveBeenCalled();
     });
 

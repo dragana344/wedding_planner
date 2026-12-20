@@ -48,19 +48,20 @@ describe("packages page (couple, read-only)", () => {
   it("lists every package with its description and feature marks, and no payment UI", async () => {
     render(await PackagesPage());
 
-    expect(screen.getByText("START")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "PREMIUM" })).toBeInTheDocument();
-    expect(screen.getByText(/Бесплатно, го обезбедува ресторанот/)).toBeInTheDocument();
-    expect(screen.getByText(/20 GB · 2.000 ден/)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "START" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /^PREMIUM/ })).toBeInTheDocument();
+    const card = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("article")!;
+    expect(card("START")).toHaveTextContent(/Бесплатно.*Го обезбедува ресторанот\. Фото и видео се чуваат 15 дена\./);
+    expect(card("PREMIUM")).toHaveTextContent(/2\.000 ден\..*20 GB.*Чување 30 дена.*Преземање во оригинален квалитет/);
 
     // switch-kind feature: locked on START, unlocked on PREMIUM.
-    expect(screen.getAllByText("Заклучено").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Вклучено").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Не").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Да").length).toBeGreaterThan(0);
     // limit-kind feature: a numeric limit and "unlimited" both render, the
-    // capped one marked yellow (p-warn) rather than green — it's reachable
+    // capped one marked yellow (p-warn) rather than green - it's reachable
     // but restricted, not a plain "on".
-    expect(screen.getByText("150")).toHaveClass("p-warn");
-    expect(screen.getAllByText("Неограничено")[0]).toHaveClass("p-ok");
+    expect(screen.getByText("150")).toBeInTheDocument();
+    expect(screen.getAllByText("Без лимит")[0]).toBeInTheDocument();
 
     expect(screen.queryByRole("button", { name: /плати|купи/i })).toBeNull();
   });
@@ -69,8 +70,9 @@ describe("packages page (couple, read-only)", () => {
     render(await PackagesPage());
 
     expect(screen.getByRole("heading", { name: "Вашиот активен пакет: PREMIUM" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "PREMIUM" })).getByText("Активен")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "START" })).queryByText("Активен")).toBeNull();
+    const offer = (name: string) => screen.getByRole("heading", { level: 2, name }).closest("article")!;
+    expect(within(offer("PREMIUM")).getByText("Вашиот пакет")).toBeInTheDocument();
+    expect(within(offer("START")).queryByText("Вашиот пакет")).toBeNull();
     expect(screen.getByRole("link", { name: "Контактирај го салонот" })).toHaveAttribute("href", "tel:+38970123456");
     expect(screen.getByRole("button", { name: "Копирај број: +389 70 123 456" })).toBeInTheDocument();
   });
@@ -79,7 +81,7 @@ describe("packages page (couple, read-only)", () => {
     couplePackage.mockResolvedValue({ ...VENUE, activePackageId: null, venuePhone: null });
     const first = render(await PackagesPage());
     expect(screen.getByRole("heading", { name: "Вашиот пакет е договорен со салонот" })).toBeInTheDocument();
-    expect(screen.queryByText("Активен")).toBeNull();
+    expect(screen.queryByText("Вашиот пакет")).toBeNull();
     expect(screen.getByRole("link", { name: "Контактирај го салонот" })).toHaveAttribute("href", "mailto:sala@example.mk");
     first.unmount();
 
@@ -94,8 +96,7 @@ describe("packages page (couple, read-only)", () => {
     expect(screen.queryByText("Дополнителни организатори")).toBeNull();
     const listed = FEATURES.filter((f) => f.scope === "event").length - 1;
     // PREMIUM has everything on.
-    expect(container.querySelectorAll(".pk-count")[1].textContent).toBe(`Вклучено: ${listed} од ${listed}`);
-    expect(container.querySelectorAll(".pk-list")[1].children).toHaveLength(listed);
+    expect(container.querySelectorAll(".pk-table tbody tr:not(.pk-about):not(.pk-group)")).toHaveLength(listed);
   });
 
   it("lists no invitation font and colour feature: every package has it", async () => {

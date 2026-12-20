@@ -58,7 +58,7 @@ async function notifyTeam(input: ContactMessageInput, subject: string, source: s
       to,
       replyTo: input.email,
       subject,
-      text: `Име: ${input.name}\nЕ-пошта: ${input.email}\n\n${input.message}\n\n— Каде си? ${source}`,
+      text: `Име: ${input.name}\nЕ-пошта: ${input.email}\n\n${input.message}\n\n- Каде си? ${source}`,
     });
   } catch (err) {
     log("warn", "contact_notification_failed", errorFields(err));

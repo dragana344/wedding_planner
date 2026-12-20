@@ -1,8 +1,8 @@
 // @vitest-environment node
 //
 // The rules of removing an admin (lib/admin/admin-users-core.ts) that a
-// shared test database cannot set up — exactly one admin left, and two
-// admins removing each other at the same moment — against a stubbed Auth.
+// shared test database cannot set up - exactly one admin left, and two
+// admins removing each other at the same moment - against a stubbed Auth.
 // The real-Auth flows are in tests/supabase/admin_users.test.ts.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 

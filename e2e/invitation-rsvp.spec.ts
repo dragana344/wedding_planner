@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, setUpCouple, uniqueId } from "./helpers";
+import { adminClient, setUpCouple, uniqueId, guestRow, openGuestRow } from "./helpers";
 
 // Flow 4: the couple publishes the invitation link; a guest with no account
 // opens it and answers the RSVP, and the answer reaches the couple's list.
@@ -61,7 +61,7 @@ test("public invitation loads and records an RSVP", async ({ page, anonPage }) =
 
   // ...and visible to the couple as a confirmed guest.
   await page.goto("/couple/guests");
-  await expect(page.getByRole("button", { name: `Детали за ${guestName}` })).toBeVisible();
+  await openGuestRow(page, guestName);
   await expect(page.getByRole("combobox", { name: `Статус за ${guestName}` })).toHaveValue("confirmed");
 
   await page.goto("/couple/greetings");
@@ -108,7 +108,7 @@ test("an unlisted name on the shared link waits for the couple, who adds it as a
   await expect(card).toHaveCount(0);
 
   await page.getByRole("group", { name: "Прикажи", exact: true }).getByRole("button", { name: "Гости" }).click();
-  await expect(page.getByRole("button", { name: `Детали за ${name}` })).toBeVisible();
+  await openGuestRow(page, name);
   await expect(page.getByRole("combobox", { name: `Статус за ${name}` })).toHaveValue("confirmed");
 });
 
@@ -131,6 +131,7 @@ test("the couple gives an unlisted name to a guest they had written differently"
   await expect(page.getByText(`Внесено име: ${typed}`)).toBeVisible();
 
   await page.getByRole("group", { name: "Прикажи", exact: true }).getByRole("button", { name: "Гости" }).click();
+  await openGuestRow(page, listed);
   await expect(page.getByRole("combobox", { name: `Статус за ${listed}` })).toHaveValue("confirmed");
-  await expect(page.getByRole("button", { name: `Детали за ${typed}` })).toHaveCount(0);
+  await expect(guestRow(page, typed)).toHaveCount(0);
 });

@@ -1,0 +1,433 @@
+/*
+ * The panels' top bar and menu up to 900 px (phones and upright tablets),
+ * December 2026. One row at the top says where you are and opens the menu;
+ * nothing stands at the bottom of the screen. The menu is the sidebar's own
+ * links, in named groups. Wider screens keep the sidebar and the full top bar.
+ */
+
+/* In the sidebar the groups are one list, in its own order. */
+.vp .top-lead,
+.vp .nav-g {
+  display: contents;
+}
+.vp .nav {
+  reading-flow: flex-visual;
+}
+.vp .nav-g > .nav-sec:first-child {
+  margin-top: 14px;
+}
+.vp :is(.top-menu, .top-new, .top-alert, .top-date, .nav-gt, .side-out, .who-id),
+.vp .nav a.nav-support {
+  display: none;
+}
+
+@media screen and (max-width: 900px) {
+  .vp.app {
+    --top-h: 52px;
+    --bar: calc(var(--top-h) + env(safe-area-inset-top));
+  }
+  .vp.app .main {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ---------- the row ---------- */
+  .vp.app .top {
+    position: sticky;
+    top: 0;
+    z-index: 45; /* above the page, under every window (50 and up) */
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 0;
+    height: var(--bar);
+    padding: env(safe-area-inset-top) 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .vp.app .top-lead {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .vp.app .top .title-wrap,
+  .vp.app .top .title-wrap > * {
+    min-width: 0;
+  }
+  .vp.app .top .page-title {
+    overflow: hidden;
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vp.app .top .page-title.couple-top-name {
+    font-size: var(--fs-xl);
+  }
+  .vp.app .top :is(.page-sub, .meta-clock),
+  .vp.app:not(.vp-venue) .top .meta {
+    display: none;
+  }
+  .vp.app .top-date {
+    display: block;
+    margin: 0;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 500;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vp.app .top-menu {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 2px 0 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    font: 600 var(--fs-lg)/1 var(--sans);
+    cursor: pointer;
+  }
+  .vp.app .top-menu-ic {
+    position: relative;
+    display: grid;
+  }
+  .vp.app :is(.top-menu, .top-alert) .i {
+    width: 22px;
+    height: 22px;
+  }
+  .vp.app .top-dot {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--surface);
+    border-radius: 50%;
+    background: var(--bad);
+  }
+  .vp.app .top-alert {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    color: var(--ink-2);
+  }
+  .vp.app .top-alert .top-dot {
+    top: 9px;
+    right: 10px;
+  }
+  .vp.app .top-count {
+    position: absolute;
+    top: 4px;
+    right: 2px;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--bad);
+    color: #fff;
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  /* ---------- the account ---------- */
+  .vp.app .top .meta {
+    flex: none;
+  }
+  .vp.app .top .meta-item:last-child {
+    display: flex;
+    padding: 0;
+  }
+  .vp.app .top .who {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .vp.app .top .who > :not(:first-child) {
+    /* still the button's name for a screen reader */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .vp.app .top .who > .i:first-child {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
+  .vp.app .top :is(.who, .top-alert):hover,
+  .vp.app .top .who[aria-expanded="true"] {
+    background: var(--gold-tint);
+  }
+  .vp.app .who-menu {
+    top: calc(100% + 6px);
+    width: 270px;
+  }
+  .vp.app .who-menu button {
+    min-height: 44px;
+    font-size: var(--fs-md);
+    font-weight: 500;
+  }
+  .vp.app .who-id {
+    display: block;
+    margin: 0 0 4px;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: var(--fs-md);
+    line-height: 1.3;
+  }
+  .vp.app .who-id span {
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+
+  /* ---------- the menu ---------- */
+  .vp .side-toggle {
+    display: none;
+  }
+  .vp.app .scrim {
+    position: fixed;
+    inset: var(--bar) 0 0;
+    z-index: 43;
+    background: rgb(46 38 23 / 0.4);
+  }
+  .vp.app .side,
+  .vp.app.mini .side {
+    position: fixed;
+    inset: var(--bar) 0 auto;
+    z-index: 44;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: auto;
+    height: auto;
+    max-height: calc(100dvh - var(--bar));
+    padding: 6px 10px calc(14px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-bottom: 1px solid var(--line);
+    background: #fffdf8;
+    box-shadow: 0 16px 30px rgba(46, 38, 23, 0.16);
+    color: var(--ink);
+    transform: translateY(calc(-100% - var(--bar)));
+    visibility: hidden;
+    transition: transform 0.18s ease, visibility 0s linear 0.18s;
+  }
+  .vp.app .side.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.18s ease;
+  }
+  .vp.app .side :is(.brand, .devs, .side-support) {
+    display: none;
+  }
+  .vp.app .side .nav {
+    display: grid;
+    grid-column: 1 / -1;
+    align-items: start;
+    gap: 0;
+    padding: 0;
+  }
+  .vp.app .side .nav-g {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 6px;
+  }
+  .vp.app .side .nav-g-steps {
+    display: block;
+    columns: 2;
+    column-gap: 6px;
+  }
+  .vp.app .side :is(.nav-gt, .nav-sec) {
+    display: block;
+    grid-column: 1 / -1;
+    column-span: all;
+    margin: 12px 8px 2px;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .vp.app .side .nav a {
+    position: static;
+    display: flex;
+    gap: 10px;
+    min-height: 46px;
+    padding: 4px 8px;
+    break-inside: avoid;
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .vp.app .side .nav a > span:not([class]) {
+    min-width: 0;
+  }
+  .vp.app .side .nav a:hover {
+    background: var(--gold-tint);
+  }
+  .vp.app .side .nav a.on {
+    background: var(--gold-tint-2);
+    box-shadow: none;
+    font-weight: 700;
+  }
+  .vp.app .side .nav a .i {
+    width: 20px;
+    height: 20px;
+    color: var(--gold-text);
+  }
+  .vp.app .side .nav-step,
+  .vp.app .side .nav a.on .nav-step {
+    border: 1.5px solid var(--gold);
+    color: var(--gold-text);
+  }
+  .vp.app .side .nav :is(.nav-badge, .unseen-dot) {
+    flex: none;
+    margin-left: auto !important;
+  }
+  .vp.app .side .quick {
+    display: grid;
+    grid-column: 1 / -1;
+    place-items: center;
+    width: auto;
+    min-height: 46px;
+    margin: 12px 8px 0;
+    padding: 0 16px;
+  }
+  .vp.app .side .quick b {
+    font-size: var(--fs-md);
+  }
+  .vp.app .side .quick b .i {
+    display: none;
+  }
+  .vp.app .side .side-privacy {
+    padding: 14px 8px 0 !important;
+    color: var(--muted) !important;
+    font-size: var(--fs-md) !important;
+  }
+  .vp.app .side .side-out {
+    display: block;
+    grid-column: 2;
+    margin: 12px 8px 0 0;
+  }
+  .vp.app .side .side-out .btn {
+    min-height: 44px;
+    padding-inline: 18px;
+  }
+
+  /* A link to a part of the page stops under the bar, not behind it. */
+  html:has(.vp.app .top-menu) {
+    scroll-padding-top: calc(60px + env(safe-area-inset-top));
+  }
+}
+
+/* Phones: the title is the button. */
+@media screen and (max-width: 700px) {
+  .vp.app .top-menu::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+  }
+  .vp.app .top-menu:focus-visible {
+    outline: 0;
+  }
+  .vp.app .top-menu:focus-visible::after {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+  }
+  .vp.app .top-menu-lab {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Upright tablets: the menu button is named, the main action stands in the row. */
+@media screen and (min-width: 701px) and (max-width: 900px) {
+  .vp.app {
+    --top-h: 60px;
+  }
+  .vp.app .top {
+    padding-inline: 14px 12px;
+  }
+  .vp.app .top-lead {
+    gap: 14px;
+  }
+  .vp.app .top .page-title {
+    font-size: var(--fs-2xl);
+  }
+  .vp.app .top-menu {
+    height: 42px;
+    padding: 0 14px 0 11px;
+    border: 1px solid var(--line);
+  }
+  .vp.app .top-menu[aria-expanded="true"] {
+    border-color: var(--gold);
+    background: var(--gold-tint);
+  }
+  .vp.app .top-new {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 42px;
+    margin: 0 6px 0 14px;
+    padding: 0 16px;
+    border-radius: 10px;
+    background: var(--gold);
+    color: var(--on-gold);
+    font-size: var(--fs-md);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .vp.app .side,
+  .vp.app.mini .side {
+    padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .vp.app .side .nav {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 20px;
+  }
+  .vp.app .side .nav:has(.nav-g-steps) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vp.app .side .nav-g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp.app .side .nav-g-steps {
+    grid-column: span 2;
+  }
+  .vp.app .side .quick {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+  .vp.app .side,
+  .vp.app .side.open {
+    transition: none;
+  }
+}
+
+/* On paper there is no menu to open: only the page itself, with its title. */
+@media print and (max-width: 900px) {
+  .vp.app :is(.side, .scrim, .top .meta-clock) {
+    display: none;
+  }
+}

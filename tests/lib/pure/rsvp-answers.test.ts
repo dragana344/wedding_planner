@@ -137,11 +137,11 @@ describe("describeChanges (before → after)", () => {
 
   it("lists only what changed", () => {
     const after = { ...before, party_size: 4, children_count: 1, menu_counts: { m: 3, p: 1 }, allergies: "ореви", household_names: ["Ана"] };
-    expect(describeChanges(before, after, menus)).toEqual(["2 → 4 лица", "Деца: 0 → 1", "Мени: Месо 2 → Месо 3, Посно 1", "Алергии: — → ореви", "Со: Ана"]);
+    expect(describeChanges(before, after, menus)).toEqual(["2 → 4 лица", "Деца: 0 → 1", "Мени: Месо 2 → Месо 3, Посно 1", "Алергии: - → ореви", "Со: Ана"]);
     expect(describeChanges(before, before, menus)).toEqual([]);
   });
   it("a status change, and a first answer that lists what it set", () => {
-    expect(describeChanges(before, { ...before, status: "declined", menu_counts: {} }, menus)).toEqual(["Потврден → Одбиен", "Мени: Месо 2 → —"]);
+    expect(describeChanges(before, { ...before, status: "declined", menu_counts: {} }, menus)).toEqual(["Потврден → Одбиен", "Мени: Месо 2 → -"]);
     expect(describeChanges(null, before, menus)).toEqual(["Потврден", "2 лица", "Мени: Месо 2"]);
     expect(describeChanges(null, null)).toEqual([]);
   });

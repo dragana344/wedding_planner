@@ -34,7 +34,7 @@ function seatText(seat: GuestSeat): string {
 }
 
 function menuText(guest: Guest, menus: { id: string; name: string }[]): string {
-  if (guest.rsvp_status !== "confirmed") return "—";
+  if (guest.rsvp_status !== "confirmed") return "-";
   if (!isGuestDone(guest, menus.map((m) => m.id))) return "Нема избрано мени";
   const parts = menus.filter((m) => (guest.menu_counts[m.id] ?? 0) > 0).map((m) => `${m.name} ${guest.menu_counts[m.id]}`);
   if ((guest.no_meal_count ?? 0) > 0) parts.push(`Деца без оброк ${guest.no_meal_count}`);
@@ -85,10 +85,10 @@ function MenuCountsEditor({
 
   return (
     <div>
-      <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Мени по лице</h3>
+      <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>Мени по лице</h3>
       <div style={{ display: "grid", gap: 8 }}>
         {menus.map((m) => (
-          <label key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
+          <label key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
             <span>{m.name}</span>
             <input
               type="number"
@@ -104,7 +104,7 @@ function MenuCountsEditor({
           </label>
         ))}
         {guest.children_count > 0 ? (
-          <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
+          <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
             <span>Деца без оброк</span>
             <input
               type="number"
@@ -120,11 +120,11 @@ function MenuCountsEditor({
           </label>
         ) : null}
       </div>
-      <p style={{ margin: "8px 0", fontSize: 13.5, color: total === guest.party_size ? "var(--muted)" : "var(--bad)" }}>
+      <p style={{ margin: "8px 0", fontSize: "var(--fs-md)", color: total === guest.party_size ? "var(--muted)" : "var(--bad)" }}>
         {`Избрано ${total} од ${guest.party_size} лица`}
       </p>
       {error ? (
-        <p role="alert" style={{ margin: "0 0 8px", fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: "0 0 8px", fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}
@@ -161,7 +161,7 @@ async function saveGuest(guest: Guest, changes: Partial<Pick<Guest, "full_name" 
 
 const STALE_GUEST_ERROR = "Некој друг веќе го смени гостинот. Проверете и зачувајте повторно.";
 
-const errorStyle: React.CSSProperties = { margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" };
+const errorStyle: React.CSSProperties = { margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--bad)" };
 
 /** "Измени податоци": name, phone, email and notes. A stale save hands up the fresh guest and keeps what was typed. */
 function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
@@ -275,7 +275,7 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
 
   return (
     <div style={{ marginTop: 14 }}>
-      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 }}>
+      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
         <span>{GROUP_LABEL}</span>
         <span style={{ display: "flex", gap: 8 }}>
           <input
@@ -283,7 +283,7 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
             className="fld"
             style={{ width: 160, minWidth: 0 }}
             maxLength={60}
-            placeholder="—"
+            placeholder="-"
             value={value}
             onChange={(e) => setTyped(e.target.value)}
           />
@@ -375,11 +375,11 @@ export function GuestDetail({
     ],
     ...((guest.household_names ?? []).length > 0 ? ([["Со", guest.household_names!.join(", ")]] as [string, string][]) : []),
     ...(menus.length > 1 ? ([["Мени", menuText(guest, menus)]] as [string, string][]) : []),
-    ["Алергии", guest.allergies ?? "—"],
-    ["Коментар", guest.rsvp_comment ?? "—"],
-    ["Телефон", guest.phone ?? "—"],
-    ["Email", guest.email ?? "—"],
-    ...(showSide ? ([["Страна", guest.side ? SIDE_LABELS[guest.side] : "—"]] as [string, string][]) : []),
+    ["Алергии", guest.allergies ?? "-"],
+    ["Коментар", guest.rsvp_comment ?? "-"],
+    ["Телефон", guest.phone ?? "-"],
+    ["Email", guest.email ?? "-"],
+    ...(showSide ? ([["Страна", guest.side ? SIDE_LABELS[guest.side] : "-"]] as [string, string][]) : []),
     ...(guest.group_name ? ([["Група", guest.group_name]] as [string, string][]) : []),
     [
       "Покана",
@@ -387,7 +387,7 @@ export function GuestDetail({
         ? `Испратена ${formatSent(guest.invitation_sent_at)}${guest.invitation_channel ? ` преку ${CHANNEL_LABELS[guest.invitation_channel]}` : ""}`
         : "Не е испратена",
     ],
-    ["Белешки", guest.notes ?? "—"],
+    ["Белешки", guest.notes ?? "-"],
     ...(personalLinks && guest.attendance === "restaurant_only" ? ([["Присуство", ATTENDANCE_LABELS.restaurant_only]] as [string, string][]) : []),
   ];
 
@@ -428,7 +428,7 @@ export function GuestDetail({
             </span>
           </p>
         ) : null}
-        <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "8px 14px", margin: "14px 0 0", fontSize: 14 }}>
+        <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "8px 14px", margin: "14px 0 0", fontSize: "var(--fs-md)" }}>
           {rows.map(([label, value]) => (
             <div key={label} style={{ display: "contents" }}>
               <dt style={{ color: "var(--muted)" }}>{label}</dt>
@@ -454,17 +454,17 @@ export function GuestDetail({
         <AnswerHistory key={`hist-${guest.id}-${guest.rsvp_status}-${guest.party_size}-${JSON.stringify(guest.menu_counts)}`} guestId={guest.id} menus={menus} />
         {greetingsEnabled ? (
           <>
-            <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Честитка</h3>
+            <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>Честитка</h3>
             {greetings === undefined ? (
-              <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>…</p>
+              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>…</p>
             ) : greetings.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Сè уште нема честитка</p>
+              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Сè уште нема честитка</p>
             ) : (
               greetings.map((g) => (
-                <div key={g.id} style={{ fontSize: 14, margin: "0 0 8px" }}>
+                <div key={g.id} style={{ fontSize: "var(--fs-md)", margin: "0 0 8px" }}>
                   <p style={{ margin: 0, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{g.message}</p>
                   {g.videoUrl ? (
-                    <a href={g.videoUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13.5 }}>
+                    <a href={g.videoUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "var(--fs-md)" }}>
                       Видео честитка
                     </a>
                   ) : null}
@@ -475,9 +475,9 @@ export function GuestDetail({
         ) : null}
         {readOnly ? null : (
           <>
-            <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
+            <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
             {!sendingEnabled ? (
-              <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
+              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
             ) : (
               <GuestSendButtons guest={guest} share={share} actions={actions} />
             )}

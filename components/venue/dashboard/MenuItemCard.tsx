@@ -224,7 +224,7 @@ function MenuItemDetailModal({
           photoPreviewUrl={photoUrl}
         />
 
-        {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+        {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
 
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <button type="submit" className="btn btn-gold" disabled={readOnly || isSubmitting || isDeleting}>
@@ -232,7 +232,7 @@ function MenuItemDetailModal({
           </button>
 
           {confirmingDelete ? (
-            <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--fs-md)" }}>
               Да се избрише јадењето?
               <button type="button" onClick={handleDelete} disabled={isDeleting} className="btn btn-ghost" style={{ color: "var(--bad)" }}>
                 {isDeleting ? "Се брише..." : "Да, избриши"}

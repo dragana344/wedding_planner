@@ -55,7 +55,7 @@ describe("useEventPrivateDetails", () => {
   });
 });
 
-describe("useEventPrivateDetails — failures", () => {
+describe("useEventPrivateDetails - failures", () => {
   it("says it failed (and can retry) instead of loading forever", async () => {
     mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
     const { result } = renderHook(() => useEventPrivateDetails(), { wrapper: wrapperFor("tok") });
@@ -67,7 +67,7 @@ describe("useEventPrivateDetails — failures", () => {
   });
 });
 
-describe("useEventPrivateDetails — only the open events (decision 1)", () => {
+describe("useEventPrivateDetails - only the open events (decision 1)", () => {
   it("asks for just the given ids, and nothing while none is open", async () => {
     mockFetch.mockResolvedValue({ ok: true, json: async () => ({ events: [details] }) });
     let ids: string[] = [];

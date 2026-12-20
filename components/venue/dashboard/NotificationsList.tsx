@@ -53,7 +53,6 @@ function managerHref(params: Record<string, string>, manager?: string): string {
 function ManagerFilter({ active, options, params }: { active: string | null; options: string[]; params: Record<string, string> }) {
   return (
     <nav className="nf-managers" aria-label="Филтер по лице">
-      <Icon name="user" size="sm" />
       <Link href={managerHref(params)} aria-current={active === null ? "true" : undefined}>Сите</Link>
       {options.map((name) => (
         <Link key={name} href={managerHref(params, name)} aria-current={active === name ? "true" : undefined}>
@@ -134,7 +133,7 @@ export function NotificationsList({
                 </span>
                 {n.unseen ? (
                   <span className="notif-unseen">
-                    <span className="notif-badge">Не е видено</span>
+                    {n.seenAction ? null : <span className="notif-badge">Ново</span>}
                     {n.seenAction ? <NotificationSeenButton action={n.seenAction} /> : null}
                   </span>
                 ) : null}

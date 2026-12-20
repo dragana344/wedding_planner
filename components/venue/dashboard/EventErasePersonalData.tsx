@@ -93,7 +93,7 @@ export function EventErasePersonalData({
               autoComplete="off"
             />
           </div>
-          {eraseError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{eraseError}</p> : null}
+          {eraseError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 10px" }}>{eraseError}</p> : null}
           <span style={{ display: "flex", gap: 8 }}>
             <button
               type="submit"

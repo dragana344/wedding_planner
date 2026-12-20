@@ -132,7 +132,7 @@ describe("lib/couple/seating: coupleSeatingActionsFor", () => {
     const actions = coupleSeatingActionsFor(event!.id);
 
     // A malformed room id makes Postgres reject the query outright (invalid
-    // uuid syntax) rather than simply returning no rows — this must surface
+    // uuid syntax) rather than simply returning no rows - this must surface
     // as that real error, not get relabeled as "Room is not assigned to this
     // event.", which would hide a genuine DB failure behind a misleading
     // authorization message.
@@ -227,7 +227,7 @@ describe("lib/couple/seating: coupleSeatingActionsFor", () => {
     expect(afterConfirm).toHaveLength(1);
     expect(afterConfirm![0].x_cm).toBe(0);
 
-    // Move the draft element after confirming — staff's copy shouldn't change.
+    // Move the draft element after confirming - staff's copy shouldn't change.
     await actions.moveElement(created.id, 50, 50);
     const { data: stillConfirmedCopy } = await admin
       .from("event_layout_elements")

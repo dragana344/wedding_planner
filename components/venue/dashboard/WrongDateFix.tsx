@@ -75,7 +75,7 @@ export function WrongDateFix({ event, managerToken, onChanged, onClose }: { even
           {saving ? "Се зачувува..." : "Поправи датум"}
         </button>
       </div>
-      {error ? <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{error}</p> : null}
+      {error ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{error}</p> : null}
     </form>
   );
 }

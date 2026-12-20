@@ -48,7 +48,7 @@ function generatePassword(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
-const hintStyle = { margin: "5px 0 0", fontSize: 12.5, color: "var(--cs-muted)" } as const;
+const hintStyle = { margin: "5px 0 0", fontSize: "var(--fs-sm)", color: "var(--cs-muted)" } as const;
 
 /**
  * 0217: the couple's two equal organizers, each with their own login. Shown to
@@ -134,35 +134,40 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
   }
 
   return (
-    <section id="organizers" className="cs-card" style={{ maxWidth: 460, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14, marginTop: 16 }}>
-      <h3 className="panel-t" style={{ margin: 0 }}>
-        Организатори
-      </h3>
-      <p style={{ margin: 0, fontSize: 13, color: "var(--cs-muted)" }}>
-        Може да има еден или двајца организатори. Ако се двајца, имаат исти права врз целиот настан. Секој се најавува со своја најава, а промените се бележат под името на тој што ги направил.
-      </p>
-
+    <>
+    <section id="organizers" className="cs-card set-row">
+      <div className="set-head">
+        <h3 className="panel-t">Организатори</h3>
+        <p className="set-note">
+          Може да има еден или двајца организатори. Ако се двајца, имаат исти права врз целиот настан. Секој се најавува со своја најава, а промените се бележат под името на тој што ги направил.
+        </p>
+      </div>
+      <div className="set-body set-stack">
+      {rows.length > 0 ? (
+      <div className="org-list">
       {rows.map((row) => (
         <div key={row.id} data-testid="organizer-row">
           <strong style={{ overflowWrap: "anywhere" }}>{row.full_name}</strong>
-          {row.party ? <span style={{ fontSize: 13, color: "var(--cs-muted)" }}> ({PARTY_LABELS[row.party]})</span> : null}
-          <div style={{ fontSize: 13, color: "var(--cs-muted)", overflowWrap: "anywhere" }}>Корисничко име: {row.username}</div>
-          {row.email ? <div style={{ fontSize: 13, color: "var(--cs-muted)", overflowWrap: "anywhere" }}>{row.email}</div> : null}
-          {row.phone ? <div style={{ fontSize: 13, color: "var(--cs-muted)" }}>{row.phone}</div> : null}
+          {row.party ? <span style={{ fontSize: "var(--fs-sm)", color: "var(--cs-muted)" }}> ({PARTY_LABELS[row.party]})</span> : null}
+          <div style={{ fontSize: "var(--fs-sm)", color: "var(--cs-muted)", overflowWrap: "anywhere" }}>Корисничко име: {row.username}</div>
+          {row.email ? <div style={{ fontSize: "var(--fs-sm)", color: "var(--cs-muted)", overflowWrap: "anywhere" }}>{row.email}</div> : null}
+          {row.phone ? <div style={{ fontSize: "var(--fs-sm)", color: "var(--cs-muted)" }}>{row.phone}</div> : null}
         </div>
       ))}
+      </div>
+      ) : null}
 
       {shown ? (
         <div role="status" className="cs-note" style={{ margin: 0 }}>
-          Зачувајте ја лозинката и пренесете ја на организаторот — не се прикажува повторно.
+          Зачувајте ја лозинката и пренесете ја на организаторот, не се прикажува повторно.
           <br />
           Најава: {origin}/couple/login · Корисничко име: <strong>{shown.username}</strong> · Лозинка: <strong>{shown.password}</strong>
         </div>
       ) : null}
 
       {!readOnly && rows.length < MAX_ORGANIZERS ? (
-        <form onSubmit={add} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <h4 className="panel-t" style={{ margin: 0, fontSize: 15 }}>
+        <form onSubmit={add} className="set-fields">
+          <h4 className="panel-t is-wide" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
             Додади организатор
           </h4>
           <div>
@@ -209,11 +214,11 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
             </p>
           </div>
           {error ? (
-            <p role="alert" className="cs-error" style={{ margin: 0 }}>
+            <p role="alert" className="cs-error is-wide" style={{ margin: 0 }}>
               {error}
             </p>
           ) : null}
-          <div>
+          <div className="is-wide">
             <button type="submit" className="cs-btn cs-btn-primary" disabled={busy}>
               {busy ? "Се додава..." : "Додади организатор"}
             </button>
@@ -221,11 +226,15 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
         </form>
       ) : null}
 
+      </div>
+    </section>
       {me ? (
-        <form onSubmit={saveMine} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <h4 className="panel-t" style={{ margin: 0, fontSize: 15 }}>
-            Мои податоци
-          </h4>
+      <section className="cs-card set-row">
+        <div className="set-head">
+          <h3 className="panel-t">Мои податоци</h3>
+          <p className="set-note">Вашето име, контакт и улога.</p>
+        </div>
+        <form onSubmit={saveMine} className="set-body set-fields">
           <div>
             <label className="lab-s" htmlFor="my-full-name">
               Име и презиме
@@ -246,22 +255,23 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
           </div>
           {isWedding ? <PartySelect id="my-party" value={myParty} onChange={setMyParty} takenBy={rows.filter((r) => r.id !== me.id).map((r) => r.party)} /> : null}
           {myError ? (
-            <p role="alert" className="cs-error" style={{ margin: 0 }}>
+            <p role="alert" className="cs-error is-wide" style={{ margin: 0 }}>
               {myError}
             </p>
           ) : null}
           {myNotice ? (
-            <p role="status" className="cs-note" style={{ margin: 0 }}>
+            <p role="status" className="cs-note is-wide" style={{ margin: 0 }}>
               {myNotice}
             </p>
           ) : null}
-          <div>
+          <div className="is-wide">
             <button type="submit" className="cs-btn cs-btn-primary" disabled={myBusy}>
               {myBusy ? "Се зачувува..." : "Зачувај ги податоците"}
             </button>
           </div>
         </form>
+      </section>
       ) : null}
-    </section>
+    </>
   );
 }

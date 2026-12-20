@@ -89,8 +89,6 @@ export function RoomFloorPlanPage({
     isManager,
     isOwner,
     canEdit,
-    widthCm,
-    heightCm,
     initialWidthCm: room.width_cm,
     initialHeightCm: room.height_cm,
     fixedElements,
@@ -122,13 +120,12 @@ export function RoomFloorPlanPage({
 
   return (
     <div className="wrap">
-      <div className="actions">
-        <Link href="/venue/tables" className="btn btn-ghost">
-          <Icon name="left" size="sm" /> Назад кон простории
-        </Link>
-      </div>
+      <Link href="/venue/tables" className="back-link rp-back">
+        <Icon name="left" size="sm" /> <span className="wide-only">Простории</span>
+        <span className="phone-only">Назад кон простории</span>
+      </Link>
 
-      <section className="panel rp-panel">
+      <section className="panel rp-panel rp-clean">
         <div className="panel-h">
           <div className="rp-head-room">
             <select
@@ -161,6 +158,11 @@ export function RoomFloorPlanPage({
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           {identity.notes}
           {sizeLock.block}
+          {canEdit && isUnlocked ? null : (
+            <p className="muted phone-only">
+              Големина на просторијата: {widthCm / 100}м × {heightCm / 100}м
+            </p>
+          )}
           {presets.renderBlock(isUnlocked, refresh)}
           {elements.palette}
           {elements.error}

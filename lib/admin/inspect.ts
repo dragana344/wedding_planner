@@ -96,7 +96,7 @@ export async function getInspectVenue(venueId: string): Promise<InspectVenue | n
   return {
     id: row.id,
     name: row.name,
-    planName: row.plans?.name ?? "—",
+    planName: row.plans?.name ?? "-",
     createdAt: row.created_at,
     blockedAt: row.blocked_at,
     blockedReason: row.blocked_reason,

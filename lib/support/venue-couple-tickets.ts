@@ -75,7 +75,7 @@ function toTicket(row: VenueCoupleTicketDb): VenueCoupleTicket {
   return {
     id: row.id,
     eventId: row.event_id,
-    coupleNames: event?.couple_names ?? "—",
+    coupleNames: event?.couple_names ?? "-",
     eventDate: event?.event_date ?? "",
     name: row.name,
     problem: row.problem,

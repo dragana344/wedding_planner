@@ -41,10 +41,8 @@
   align-items: center;
   gap: 12px;
   margin: 0 0 4px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .cs-page .cs-eyebrow::after {
@@ -56,9 +54,8 @@
 }
 .cs-page .cs-title {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(26px, 3.2vw, 38px);
-  font-weight: 400;
+  font-size: var(--fs-page);
+  font-weight: 700;
   line-height: 1.15;
   color: var(--cs-ink);
 }
@@ -72,7 +69,7 @@
   border-radius: 10px;
   background: #fff;
   box-shadow: 0 1px 3px rgba(46, 38, 23, 0.06);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
 }
 
@@ -89,7 +86,7 @@
   box-shadow: 0 1px 2px rgba(46, 38, 23, 0.05);
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
@@ -162,7 +159,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
 }
@@ -198,7 +195,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
 }
@@ -223,12 +220,12 @@
   border-radius: 12px;
   background: #fdf6e4;
   color: #7a5a17;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .cs-page .cs-error {
   margin: 0 0 12px;
   color: #a8433a;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .cs-page .cs-proposals {
   margin-bottom: 14px;
@@ -240,7 +237,7 @@
   padding: 4px 10px;
   border: 1px solid var(--cs-line);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .cs-page .cs-groupbar {
   display: flex;
@@ -252,7 +249,7 @@
   border: 1px dashed var(--cs-gold);
   border-radius: 12px;
   background: var(--cs-gold-tint);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .cs-page .cs-groupbar span {
   margin-right: auto;
@@ -302,7 +299,7 @@
   border: 1px solid #f1e8d4;
   border-radius: 999px;
   background: #fff;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-legend-dot {
   width: 11px;
@@ -327,7 +324,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .cs-page .cs-zoom .cs-zoom-val {
@@ -365,7 +362,7 @@
   background: none;
   color: var(--cs-muted);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
 }
@@ -383,7 +380,7 @@
   border: 1px dashed var(--cs-line);
   border-radius: 12px;
   color: var(--cs-muted);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   text-align: center;
 }
 
@@ -411,7 +408,7 @@
   border: 1px solid var(--cs-line);
   border-radius: 10px;
   background: #fff;
-  font-size: 13.5px;
+  font-size: var(--fs-field);
 }
 .cs-page .cs-guest-list {
   max-height: 230px;
@@ -446,7 +443,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   text-align: left;
   cursor: grab;
@@ -466,7 +463,7 @@
 }
 .cs-page .cs-guest-count {
   color: #a8822f;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 .cs-page .cs-guest.is-seated .cs-guest-count {
@@ -475,7 +472,7 @@
 .cs-page .cs-guest-empty {
   padding: 8px 4px;
   color: var(--cs-muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-hint {
   display: flex;
@@ -485,7 +482,7 @@
   border-radius: 10px;
   background: #fbf3e2;
   color: #6b5a35;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   line-height: 1.4;
 }
 .cs-page .cs-hint-ic {
@@ -514,9 +511,8 @@
 }
 .cs-page .cs-seats-title {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 24px;
-  font-weight: 400;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
   color: var(--cs-ink);
 }
 .cs-page .cs-seats-count {
@@ -524,7 +520,7 @@
   border-radius: 999px;
   background: #ebe4f7;
   color: #4b3a78;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .cs-page .cs-seats-status {
@@ -533,17 +529,17 @@
   gap: 5px;
   margin-left: auto;
   color: #3f7a52;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 .cs-page .cs-seats-warn {
   margin: 0 0 6px;
   color: #8a5a10;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-seats-error {
   margin: 8px 0 0;
   color: #a8433a;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-seat-list {
   margin: 0;
@@ -559,7 +555,7 @@
   padding: 2px 4px;
   border-bottom: 1px solid #f5efe1;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-seat.is-droppable:hover {
   background: var(--cs-gold-tint);
@@ -580,7 +576,7 @@
   flex: none;
   width: 72px;
   color: #6b6450;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-seat-dash {
   color: #b9ad94;
@@ -591,7 +587,7 @@
   padding: 3px 4px;
   border-radius: 6px;
   color: var(--cs-ink);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .cs-page input.cs-seat-name:focus {
@@ -641,7 +637,7 @@
   border-radius: 7px;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-align: left;
   cursor: pointer;
 }
@@ -662,7 +658,7 @@
   gap: 10px;
   padding: 7px 0;
   border-bottom: 1px solid #f5efe1;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .cs-page .cs-facts dt {
   color: var(--cs-muted);
@@ -675,7 +671,7 @@
   display: block;
   margin-bottom: 6px;
   color: var(--cs-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .cs-page .cs-label-row {
   display: flex;
@@ -689,7 +685,7 @@
   border: 1px solid var(--cs-line);
   border-radius: 10px;
   background: #fff;
-  font-size: 13.5px;
+  font-size: var(--fs-field);
 }
 .cs-page .cs-details-actions {
   display: flex;
@@ -721,7 +717,7 @@
     flex-basis: 100%;
   }
   .cs-page .cs-title {
-    font-size: 26px;
+    font-size: var(--fs-page);
   }
   .cs-page .cs-btn-send {
     flex: 1 1 100%;
@@ -829,11 +825,11 @@
 }
 .cs-page .cs-sheet-hint {
   margin: 0 0 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .cs-page .cs-sheet input {
-  font-size: 16px;
+  font-size: var(--fs-field);
 }
 
 /* Phone "Гости" view: each guest, their seats and table; tap to pick a table. */
@@ -845,7 +841,7 @@
   align-items: center;
   gap: 8px;
   margin: 10px 2px 6px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--cs-ink);
 }
 .cs-page .cs-glist-filter input {
@@ -891,11 +887,11 @@
   min-width: 0;
 }
 .cs-page .cs-glist-name {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
 }
 .cs-page .cs-glist-where {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--cs-muted);
 }
 .cs-page .cs-glist-count,
@@ -905,7 +901,7 @@
   border-radius: 99px;
   background: #eef6ef;
   color: #2f6b3c;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
 }

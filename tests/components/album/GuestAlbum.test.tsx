@@ -311,7 +311,7 @@ describe("videos (0151)", () => {
   });
 
   it("a video limit is a calm notice: the other videos wait, the photos still go, and retry sends the waiting ones", async () => {
-    const LIMIT = "Прикачивте многу видеа — обидете се повторно за неколку минути.";
+    const LIMIT = "Прикачивте многу видеа - обидете се повторно за неколку минути.";
     let limited = true;
     const base = okFetch();
     const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
@@ -385,7 +385,7 @@ describe("the first upload start of a page goes alone (it is what gives a new de
     const base = okFetch();
     const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url, init) => {
       // No cookie yet: counted on the hall's shared address, which is used up.
-      if (url.endsWith("/photos") && asked++ === 0) return Response.json({ error: "Прикачивте многу фотографии — обидете се повторно за неколку минути." }, { status: 429 });
+      if (url.endsWith("/photos") && asked++ === 0) return Response.json({ error: "Прикачивте многу фотографии - обидете се повторно за неколку минути." }, { status: 429 });
       return base(url, init);
     });
     global.fetch = fetchMock as unknown as typeof fetch;
@@ -397,7 +397,7 @@ describe("the first upload start of a page goes alone (it is what gives a new de
     expect(screen.queryByText(/Прикачивте многу/)).not.toBeInTheDocument();
   });
 
-  it("opening the page only reads the list — nothing is uploaded or started", async () => {
+  it("opening the page only reads the list - nothing is uploaded or started", async () => {
     const fetchMock = okFetch();
     global.fetch = fetchMock as unknown as typeof fetch;
     render(<GuestAlbum token={TOKEN} />);

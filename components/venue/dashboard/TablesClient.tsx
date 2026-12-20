@@ -120,41 +120,24 @@ export function TablesClient({
   return (
     <div className="wrap">
       {canEdit ? (
-        <>
-          <Suspense fallback={null}>
-            <AutoOpenAddRoom onOpen={() => setShowAdd(true)} />
-          </Suspense>
-          <div className="actions">
-            <button className="btn btn-gold" type="button" onClick={() => setShowAdd(true)}>
-              <Icon name="plus" />
-              ДОДАДИ ПРОСТОРИЈА
-            </button>
-          </div>
-        </>
+        <Suspense fallback={null}>
+          <AutoOpenAddRoom onOpen={() => setShowAdd(true)} />
+        </Suspense>
       ) : (
         <ManagerNote className="ev-hint">Простории, маси и планови менува само менаџер.</ManagerNote>
       )}
 
-      <section className="tiles tiles-compact" aria-label="Преглед" style={{ gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>
-        <div className="tile">
-          <span className="badge"><Icon name="pin" size="lg" /></span>
-          <div>
-            <div className="num">{rooms.length}</div>
-            <div className="lab">Простории<span>сали и тераси</span></div>
-          </div>
-        </div>
-        <div className="tile">
-          <span className="badge"><Icon name="seats" size="lg" /></span>
-          <div>
-            <div className="num">{totalSeats}</div>
-            <div className="lab">Вкупно места<span>во сите простории</span></div>
-          </div>
-        </div>
-      </section>
-
       <section className="panel">
         <div className="panel-h">
-          <h2 className="panel-t">Простории и инвентар на маси</h2>
+          <h2 className="panel-t">
+            Простории <span className="panel-n">{rooms.length}, вкупно {totalSeats} места</span>
+          </h2>
+          {canEdit ? (
+            <button className="btn btn-gold" type="button" onClick={() => setShowAdd(true)}>
+              <Icon name="plus" size="sm" />
+              Додади просторија
+            </button>
+          ) : null}
         </div>
         {rooms.length === 0 ? (
           <div className="empty">
@@ -165,7 +148,7 @@ export function TablesClient({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
               gap: 14,
               padding: 16,
             }}

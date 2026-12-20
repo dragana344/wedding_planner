@@ -7,7 +7,7 @@
   border: 1px solid #eaddbf;
   background: #fffdf8;
   color: #8a6d1f;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   vertical-align: middle;
@@ -62,7 +62,7 @@
   border: 1px solid #eaddbf;
   background: #f6f1e4;
   color: #5f5438;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -80,7 +80,7 @@
 }
 .vp .cg-groupbar-t {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -130,5 +130,5 @@
   flex: 1 1 100%;
   margin: 0;
   color: var(--bad);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }

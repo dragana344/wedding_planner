@@ -4,7 +4,7 @@ import { ALBUM_LIMIT_MESSAGES, ALBUM_RATE_LIMITS, albumUploadLimits, checkAlbumU
 import type { RateLimitStore } from "@/lib/security/rate-limit";
 
 // Decision 1a: album uploads are counted per DEVICE (the album_device cookie),
-// not per IP — a hall full of guests shares the venue's one address. A request
+// not per IP - a hall full of guests shares the venue's one address. A request
 // without a valid cookie is counted on its IP; a high per-IP ceiling and the
 // per-event cap stay behind it, because a script can mint cookies.
 
@@ -25,7 +25,7 @@ const who = (over: Partial<Parameters<typeof albumUploadLimits>[1]> = {}) => ({
 });
 
 describe("the numbers (agreed with the client)", () => {
-  it("videos: 30 per device, 150 per IP, 300 per event — each per hour", () => {
+  it("videos: 30 per device, 150 per IP, 300 per event - each per hour", () => {
     expect(ALBUM_RATE_LIMITS.videoUpload).toMatchObject({ limit: 30, windowSeconds: 3600 });
     expect(ALBUM_RATE_LIMITS.videoUploadPerIp).toMatchObject({ limit: 150, windowSeconds: 3600 });
     expect(ALBUM_RATE_LIMITS.videoUploadPerEvent).toMatchObject({ limit: 300, windowSeconds: 3600 });
@@ -34,7 +34,7 @@ describe("the numbers (agreed with the client)", () => {
     expect(ALBUM_RATE_LIMITS.videoUpload.limit).toBeLessThan(ALBUM_RATE_LIMITS.videoUploadPerIp.limit);
   });
 
-  it("photos: 120 per device, 3000 per IP, 3000 per event — each per hour", () => {
+  it("photos: 120 per device, 3000 per IP, 3000 per event - each per hour", () => {
     expect(ALBUM_RATE_LIMITS.upload).toMatchObject({ limit: 120, windowSeconds: 3600 });
     expect(ALBUM_RATE_LIMITS.uploadPerIp).toMatchObject({ limit: 3000, windowSeconds: 3600 });
     expect(ALBUM_RATE_LIMITS.uploadPerEvent).toMatchObject({ limit: 3000, windowSeconds: 3600 });
@@ -86,14 +86,14 @@ describe("checkAlbumUploadLimits", () => {
     return statuses;
   };
 
-  it("lets a device start 30 videos an hour, then answers 429 with the calm message — while others on the same IP carry on", async () => {
+  it("lets a device start 30 videos an hour, then answers 429 with the calm message - while others on the same IP carry on", async () => {
     const store = memoryStore();
     const first = await starts("video", 31, {}, store);
     expect(first.slice(0, 30).every((s) => s === null)).toBe(true);
     expect(first[30]).toBe(429);
 
     const refused = (await checkAlbumUploadLimits("video", who(), store))!;
-    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." });
+    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа - обидете се повторно за неколку минути." });
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
 
     // Same hall Wi-Fi, another phone: not affected.
@@ -143,7 +143,7 @@ describe("checkAlbumUploadLimits", () => {
     expect(allowed).toBe(150);
     const refused = (await checkAlbumUploadLimits("video", who({ device: device("minted-next") }), store))!;
     expect(refused.status).toBe(429);
-    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." });
+    expect(await refused.json()).toEqual({ error: "Прикачивте многу видеа - обидете се повторно за неколку минути." });
     // A guest elsewhere (mobile data) still uploads: the event's cap was not used up by that one address.
     expect(await checkAlbumUploadLimits("video", who({ device: device("guest-on-4g"), ip: "198.51.100.9" }), store)).toBeNull();
   });
@@ -164,7 +164,7 @@ describe("checkAlbumUploadLimits", () => {
     const statuses = await starts("photo", 121, {}, store);
     expect(statuses.slice(0, 120).every((s) => s === null)).toBe(true);
     expect(statuses[120]).toBe(429);
-    expect(ALBUM_LIMIT_MESSAGES.photo).toBe("Прикачивте многу фотографии — обидете се повторно за неколку минути.");
+    expect(ALBUM_LIMIT_MESSAGES.photo).toBe("Прикачивте многу фотографии - обидете се повторно за неколку минути.");
     expect(await (await checkAlbumUploadLimits("photo", who(), store))!.json()).toEqual({ error: ALBUM_LIMIT_MESSAGES.photo });
   });
 

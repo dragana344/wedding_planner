@@ -103,7 +103,7 @@ describe("buildXlsx", () => {
 });
 
 describe("guest rows", () => {
-  it("has table, seat, status, side, menu and manual yes/no — and never the invite token", () => {
+  it("has table, seat, status, side, menu and manual yes/no - and never the invite token", () => {
     const row = guestRows([base, { ...base, id: "g2", full_name: "Марко", added_manually: false, rsvp_status: "declined", side: "groom" }], { g1: [{ table: "Маса 4", seat: 2 }] }, menus);
     const col = (name: string) => GUEST_XLSX_HEADER.indexOf(name);
     expect(row[0][col("Име и презиме")]).toBe("Ана Петровска");

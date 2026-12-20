@@ -276,7 +276,7 @@ export function ReservationWizard({
     const el = canvasWrapRef.current;
     if (!el || !room) return;
     // The whole room in view: fit the width, and the height the window allows.
-    const maxH = Math.max(220, Math.min(window.innerHeight * (window.innerWidth <= 900 ? 0.5 : 0.48), 520));
+    const maxH = Math.max(220, Math.min(window.innerHeight * (window.innerWidth <= 700 ? 0.5 : 0.48), 520));
     setZoom(Math.min(fitZoom(room.width_cm, PX_PER_CM, el.clientWidth - 10, 0.15), fitZoom(room.height_cm, PX_PER_CM, maxH, 0.15)));
   }, [step, tableView, room]);
   useEffect(() => {
@@ -459,7 +459,7 @@ export function ReservationWizard({
               {tableEls.length ? (
                 showHours ? (
                   <div className="rw-hours">
-                    <p className="rw-hint">Пополнетост низ денот — допрете час за да го изберете.</p>
+                    <p className="rw-hint">Пополнетост низ денот - допрете час за да го изберете.</p>
                     <HourOccupancySlider
                       hours={hourly}
                       activeHour={Number(startTime.slice(0, 2))}
@@ -677,7 +677,7 @@ export function ReservationWizard({
               {selected.length ? (
                 <>
                   <b>{selected.map((t) => t.label).join(", ")}</b> · {countOf(selectedSeats, "место", "места")} за {partySize}
-                  {selectedSeats > 0 && selectedSeats < partySize ? <span className="rw-warn"> — премалку места</span> : null}
+                  {selectedSeats > 0 && selectedSeats < partySize ? <span className="rw-warn"> - премалку места</span> : null}
                 </>
               ) : (
                 "Допрете слободна маса"

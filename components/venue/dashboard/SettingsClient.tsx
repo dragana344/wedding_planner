@@ -307,30 +307,29 @@ export function SettingsClient() {
   }
 
   return (
-    <div className="wrap">
+    <div className="wrap set-grid">
       {/* A read-only venue sees its settings but can't change them (contents: the panels keep .wrap's layout). */}
       <fieldset disabled={readOnly} style={{ display: "contents" }}>
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Име на локалот</h2>
+          <p className="set-note">Се прикажува во панелот и на поканите.</p>
         </div>
-        <form onSubmit={handleSaveVenueName} className="ev-form" style={{ padding: "16px 20px" }}>
-          <div className="ev-field ev-field-wide">
-            <label className="lab-s" htmlFor="settings-venue-name">
-              Име
-            </label>
-            <input
-              id="settings-venue-name"
-              className="fld"
-              value={venueName}
-              onChange={(e) => setVenueName(e.target.value)}
-              required
-            />
-          </div>
-          {venueNameStatus ? <p className="muted" style={{ margin: 0 }}>{venueNameStatus}</p> : null}
+        <form onSubmit={handleSaveVenueName} className="set-body set-line">
+          <label className="lab-s" htmlFor="settings-venue-name">
+            Име
+          </label>
+          <input
+            id="settings-venue-name"
+            className="fld"
+            value={venueName}
+            onChange={(e) => setVenueName(e.target.value)}
+            required
+          />
           <button type="submit" className="btn btn-gold" disabled={isSavingVenueName}>
             {isSavingVenueName ? "Се зачувува..." : "Зачувај"}
           </button>
+          {venueNameStatus ? <p className="muted" style={{ margin: 0 }}>{venueNameStatus}</p> : null}
         </form>
       </section>
 
@@ -338,8 +337,9 @@ export function SettingsClient() {
         <section className="panel">
           <div className="panel-h">
             <h2 className="panel-t">Профил на локалот</h2>
+            <p className="set-note">Адресата, телефонот, е-поштата и веб-адресата ги гледа парот на последниот екран „Благодарност“. Празно поле не се прикажува.</p>
           </div>
-          <div style={{ padding: 20 }}>
+          <div className="set-body">
             <VenueProfileForm managerToken={managerToken} address={data.profile.address} phone={data.profile.phone} contactEmail={data.profile.contactEmail ?? null} website={data.profile.website ?? null} logoUrl={data.profile.logoUrl} />
           </div>
         </section>
@@ -349,8 +349,9 @@ export function SettingsClient() {
         <section className="panel">
           <div className="panel-h">
             <h2 className="panel-t">Брендирање</h2>
+            <p className="set-note">Вашето лого и вашата боја во вашиот панел, во панелот на младенците и на поканата и албумот што ги гледаат гостите.</p>
           </div>
-          <div style={{ padding: 20 }}>
+          <div className="set-body">
             <BrandColorForm managerToken={managerToken} color={data.branding.color} enabled={data.branding.enabled} />
           </div>
         </section>
@@ -359,51 +360,49 @@ export function SettingsClient() {
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Е-пошта</h2>
+          <p className="set-note">Со неа се најавувате. Промената важи откако ќе ја потврдите од инбоксот.</p>
         </div>
-        <form onSubmit={handleSaveEmail} className="ev-form" style={{ padding: "16px 20px" }}>
-          <div className="ev-field ev-field-wide">
-            <label className="lab-s" htmlFor="settings-email">
-              Е-пошта
-            </label>
-            <input
-              id="settings-email"
-              className="fld"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-          {emailStatus ? <p className="muted" style={{ margin: 0 }}>{emailStatus}</p> : null}
+        <form onSubmit={handleSaveEmail} className="set-body set-line">
+          <label className="lab-s" htmlFor="settings-email">
+            Е-пошта
+          </label>
+          <input
+            id="settings-email"
+            className="fld"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
           <button type="submit" className="btn btn-gold" disabled={isSavingEmail}>
             {isSavingEmail ? "Се зачувува..." : "Зачувај"}
           </button>
+          {emailStatus ? <p className="muted" style={{ margin: 0 }}>{emailStatus}</p> : null}
         </form>
       </section>
 
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Лозинка</h2>
+          <p className="set-note">За најава на сопственикот.</p>
         </div>
-        <form onSubmit={handleSavePassword} className="ev-form" style={{ padding: "16px 20px" }}>
-          <div className="ev-field ev-field-wide">
-            <label className="lab-s" htmlFor="settings-password">
-              Нова лозинка
-            </label>
-            <input
-              id="settings-password"
-              className="fld"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={MIN_PASSWORD_LENGTH}
-              required
-            />
-          </div>
-          {passwordStatus ? <p className="muted" style={{ margin: 0 }}>{passwordStatus}</p> : null}
+        <form onSubmit={handleSavePassword} className="set-body set-line">
+          <label className="lab-s" htmlFor="settings-password">
+            Нова лозинка
+          </label>
+          <input
+            id="settings-password"
+            className="fld"
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            minLength={MIN_PASSWORD_LENGTH}
+            required
+          />
           <button type="submit" className="btn btn-gold" disabled={isSavingPassword}>
             {isSavingPassword ? "Се зачувува..." : "Зачувај"}
           </button>
+          {passwordStatus ? <p className="muted" style={{ margin: 0 }}>{passwordStatus}</p> : null}
         </form>
       </section>
 
@@ -412,8 +411,9 @@ export function SettingsClient() {
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Распоред на седење</h2>
+          <p className="set-note">Важи за сите настани со полн капацитет, освен ако настанот има свое поставување.</p>
         </div>
-        <div className="ev-form" style={{ padding: "16px 20px" }}>
+        <div className="ev-form set-body">
           <label className="ev-check">
             <input
               type="checkbox"
@@ -424,9 +424,7 @@ export function SettingsClient() {
             Паровите можат сами да го уредуваат својот распоред на седење
           </label>
           <p className="ev-hint" style={{ margin: 0 }}>
-            Кога е исклучено, парот гледа само преглед на тековниот распоред и порака да контактира со локалот — важи
-            за сите настани со полн капацитет, освен ако конкретен настан има свое поставување во уредувањето на
-            настанот.
+            Кога е исклучено, парот гледа само преглед на тековниот распоред и порака да контактира со локалот.
           </p>
           {selfEditStatus ? <p className="muted" style={{ margin: 0 }}>{selfEditStatus}</p> : null}
         </div>
@@ -435,59 +433,52 @@ export function SettingsClient() {
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Одговори на гостите</h2>
+          <p className="set-note">По рокот поканата не прима нови одговори, а парот сè уште може сам да внесува. Важи за сите настани, освен ако настанот има свој датум.</p>
         </div>
-        <form onSubmit={handleSaveDeadline} className="ev-form" style={{ padding: "16px 20px" }}>
-          <div className="ev-field">
-            <label className="lab-s" htmlFor="settings-rsvp-deadline">
-              Рок за одговор на гостите (дена пред настанот)
-            </label>
-            <input
-              id="settings-rsvp-deadline"
-              className="fld"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={RSVP_DEADLINE_DAYS_MAX}
-              value={deadlineDays}
-              onChange={(e) => setDeadlineDays(e.target.value)}
-              required
-            />
-          </div>
-          <p className="ev-hint" style={{ margin: 0 }}>
-            По рокот поканата не прима нови одговори, а парот сè уште може сам да внесува одговори. Важи за сите
-            настани, освен ако конкретен настан има свој датум во уредувањето на настанот.
-          </p>
-          {deadlineStatus ? <p className="muted" style={{ margin: 0 }}>{deadlineStatus}</p> : null}
+        <form onSubmit={handleSaveDeadline} className="set-body set-line">
+          <label className="lab-s" htmlFor="settings-rsvp-deadline">
+            Рок за одговор на гостите (дена пред настанот)
+          </label>
+          <input
+            id="settings-rsvp-deadline"
+            className="fld"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={RSVP_DEADLINE_DAYS_MAX}
+            value={deadlineDays}
+            onChange={(e) => setDeadlineDays(e.target.value)}
+            required
+          />
           <button type="submit" className="btn btn-gold" disabled={isSavingDeadline}>
             {isSavingDeadline ? "Се зачувува..." : "Зачувај"}
           </button>
+          {deadlineStatus ? <p className="muted" style={{ margin: 0 }}>{deadlineStatus}</p> : null}
         </form>
       </section>
 
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">Лозинка за заклучување на распоредот</h2>
+          <p className="set-note">Се бара за отклучување на ѕидови, столбови и врати во уредувачот на распоред.</p>
         </div>
-        <form onSubmit={handleSaveLayoutLockPassword} className="ev-form" style={{ padding: "16px 20px" }}>
-          <div className="ev-field ev-field-wide">
-            <label className="lab-s" htmlFor="settings-layout-password">
-              Нов код за заклучување на распоредот
-            </label>
-            <input
-              id="settings-layout-password"
-              className="fld"
-              type="password"
-              value={newLayoutPassword}
-              onChange={(e) => setNewLayoutPassword(e.target.value)}
-              minLength={4}
-              required
-            />
-          </div>
-          <p className="ev-hint">Оваа лозинка се бара за отклучување на ѕидови, столбови и врати во уредувачот на распоред.</p>
-          {layoutPasswordStatus ? <p className="muted" style={{ margin: 0 }}>{layoutPasswordStatus}</p> : null}
+        <form onSubmit={handleSaveLayoutLockPassword} className="set-body set-line">
+          <label className="lab-s" htmlFor="settings-layout-password">
+            Нов код за заклучување на распоредот
+          </label>
+          <input
+            id="settings-layout-password"
+            className="fld"
+            type="password"
+            value={newLayoutPassword}
+            onChange={(e) => setNewLayoutPassword(e.target.value)}
+            minLength={4}
+            required
+          />
           <button type="submit" className="btn btn-gold" disabled={isSavingLayoutPassword}>
             {isSavingLayoutPassword ? "Се зачувува..." : "Зачувај"}
           </button>
+          {layoutPasswordStatus ? <p className="muted" style={{ margin: 0 }}>{layoutPasswordStatus}</p> : null}
         </form>
       </section>
 
@@ -496,8 +487,10 @@ export function SettingsClient() {
       <section className="panel" id="podatoci">
         <div className="panel-h">
           <h2 className="panel-t">Податоци и приватност</h2>
+          <p className="set-note">Преземање на податоците и бришење на сметката.</p>
         </div>
-        <div className="ev-form" style={{ padding: "16px 20px" }}>
+        <div className="set-body set-stack">
+        <div className="ev-form">
           <p className="ev-hint" style={{ margin: 0 }}>
             Преземете ги податоците на вашиот локал: настани, парови и резервации. Личните податоци на гостите и содржината од планирањето на младенците (белешки, буџет, чеклиста, програма, покана) ги чуваат младенците и не се во овој извоз.
           </p>
@@ -506,7 +499,7 @@ export function SettingsClient() {
             {isExporting ? "Се подготвува..." : "Преземи ги податоците"}
           </button>
         </div>
-        <form onSubmit={handleDeleteAccount} className="ev-form" style={{ padding: "0 20px 16px" }}>
+        <form onSubmit={handleDeleteAccount} className="ev-form">
           <p className="ev-hint" style={{ margin: 0 }}>
             Бришењето на сметката трајно ги брише локалот, сите настани, гости, резервации, фотографии и најавите на
             вработените. Ова не може да се врати.
@@ -523,7 +516,7 @@ export function SettingsClient() {
               autoComplete="off"
             />
           </div>
-          {deleteStatus ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteStatus}</p> : null}
+          {deleteStatus ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{deleteStatus}</p> : null}
           <button
             type="submit"
             className="btn btn-ghost"
@@ -533,10 +526,15 @@ export function SettingsClient() {
             <Icon name="trash" size="sm" /> {isDeletingAccount ? "Се брише..." : "Избриши ја сметката"}
           </button>
         </form>
+        </div>
       </section>
 
       <section className="panel">
-        <div style={{ padding: "16px 20px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <div className="panel-h">
+          <h2 className="panel-t">Одјава</h2>
+          <p className="set-note">„Одјави се од сите уреди“ ги прекинува најавите на другите компјутери и телефони (најдоцна за еден час).</p>
+        </div>
+        <div className="set-body set-btns">
           <button
             type="button"
             onClick={() => handleSignOut("local")}
@@ -554,9 +552,6 @@ export function SettingsClient() {
           >
             Одјави се од сите уреди
           </button>
-          <p className="ev-hint" style={{ margin: 0, flexBasis: "100%" }}>
-            „Одјави се од сите уреди“ ги прекинува најавите на другите компјутери и телефони (најдоцна за еден час).
-          </p>
         </div>
       </section>
     </div>

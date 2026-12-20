@@ -78,13 +78,13 @@ export default async function EventsPage({
               {events.map((e) => (
                 <tr key={e.id} className={e.date < today ? "row-past" : undefined}>
                   <td data-label="Датум">{formatMkDate(e.date)}</td>
-                  <td data-label="Време">{e.startTime ? e.startTime.slice(0, 5) : "—"}</td>
+                  <td data-label="Време">{e.startTime ? e.startTime.slice(0, 5) : "-"}</td>
                   <td data-label="Локал">{e.venueName}</td>
                   <td data-label="Пар" className="tc-main">
                     <Link href={`/admin/events/${e.id}`}>{e.coupleNames}</Link>
                   </td>
                   <td data-label="Статус">{STATUSES.find((s) => s.value === e.status)?.label ?? e.status}</td>
-                  <td data-label="Гости (проценка)">{e.guestEstimate ?? "—"}</td>
+                  <td data-label="Гости (проценка)">{e.guestEstimate ?? "-"}</td>
                 </tr>
               ))}
             </tbody>

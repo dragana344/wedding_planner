@@ -44,7 +44,7 @@ export function NotificationSeenButton({ action }: { action: SeenAction }) {
       <button type="button" className="btn btn-gold" onClick={handleSeen} disabled={busy}>
         Видено
       </button>
-      {newer ? <span role="status">Има нови промени — освежете.</span> : null}
+      {newer ? <span role="status">Има нови промени - освежете.</span> : null}
       {error ? <span role="alert">{error}</span> : null}
     </span>
   );

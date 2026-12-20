@@ -18,7 +18,7 @@ vi.mock("next/navigation", () => ({
 import LoginPage from "@/app/login/page";
 
 // LoginPage navigates to /venue with a hard `window.location.href` assignment
-// rather than router.push (see the comment in app/login/page.tsx for why) —
+// rather than router.push (see the comment in app/login/page.tsx for why) -
 // jsdom's window.location can't be reassigned directly, so it's replaced
 // with a stand-in that records the assignment.
 let locationHref = "";

@@ -24,6 +24,9 @@ import "./venue-ui.css";
 import "./mobile-venue.css";
 import "./mobile-venue-dash.css";
 import "./mobile-venue-res.css";
+import "@/app/tablet.css";
+import "@/app/phone.css";
+import "@/app/panel-top.css";
 
 // Private area: keep out of search engines (COMP-004).
 export const metadata: Metadata = { robots: { index: false, follow: false } };

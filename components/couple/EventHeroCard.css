@@ -30,15 +30,14 @@
 .event-hero__label {
   margin: 0;
   color: var(--hero-gold-label);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   letter-spacing: 3px;
-  text-transform: uppercase;
 }
 
 .event-hero__names {
   margin: 6px 0 0;
   font-weight: 400;
-  font-size: 54px;
+  font-size: var(--fs-hero);
   line-height: 1.05;
   color: var(--hero-ink);
 }
@@ -51,7 +50,7 @@
 .event-hero__date {
   margin: 6px 0 0;
   color: var(--hero-muted);
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 
 .countdown {
@@ -66,7 +65,7 @@
 }
 
 .countdown__num {
-  font-size: 54px;
+  font-size: var(--fs-hero);
   line-height: 1;
   color: var(--hero-ink-soft);
   font-variant-numeric: tabular-nums;
@@ -74,7 +73,7 @@
 
 .countdown__label {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   letter-spacing: 1.5px;
   color: var(--hero-gold-unit);
 }
@@ -87,7 +86,7 @@
 
 .countdown__message {
   font-style: italic;
-  font-size: 24px;
+  font-size: var(--fs-2xl);
   color: var(--hero-ink-soft);
 }
 
@@ -105,7 +104,7 @@
   flex-wrap: wrap;
   gap: 8px 22px;
   color: var(--hero-muted);
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 
 .event-hero__details li {
@@ -152,7 +151,7 @@
 }
 
 .saved-tick {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--hero-gold-label);
   opacity: 0;
   transition: opacity 0.3s;
@@ -163,7 +162,7 @@
 }
 
 .event-hero__error {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--bad, #b3261e);
 }
 
@@ -172,7 +171,7 @@
     padding: 22px 20px;
   }
   .event-hero__names {
-    font-size: 40px;
+    font-size: var(--fs-4xl);
   }
   .event-hero__top {
     flex-direction: column;
@@ -183,7 +182,7 @@
     justify-content: space-between;
   }
   .countdown__num {
-    font-size: 32px;
+    font-size: var(--fs-4xl);
   }
 }
 

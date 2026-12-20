@@ -47,7 +47,7 @@ export function VendorPartnersSection({ vendors }: { vendors: VendorPartner[] })
               <h2 className="vps-title">
                 Вистинските луѓе за <em>посебните моменти.</em>
               </h2>
-              <p className="vps-lead">Од музика до декорации — пронајдете ги услугите што ќе го направат вашиот настан незаборавен.</p>
+              <p className="vps-lead">Од музика до декорации - пронајдете ги услугите што ќе го направат вашиот настан незаборавен.</p>
               <button type="button" className="btn btn-red vps-cta" aria-expanded={open !== null} onClick={() => openDirectory("")}>
                 Разгледај ги сите услуги
                 <ArrowRightIcon className="vps-cta-arrow" />

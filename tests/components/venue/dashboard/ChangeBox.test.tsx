@@ -49,14 +49,14 @@ describe("ChangeBox", () => {
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
     await waitFor(() => expect(onSeen).toHaveBeenCalled());
     expect(spy).toHaveBeenCalledWith("e1", "guest_count", "2026-10-31T09:00:00.654321+00:00", "tok");
-    expect(screen.queryByText("Има нови промени — освежете.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Има нови промени - освежете.")).not.toBeInTheDocument();
   });
 
   it("tells the viewer when newer changes arrived meanwhile", async () => {
     vi.spyOn(changesClient, "markChangesSeenViaApi").mockResolvedValue({ newer: true });
     const onSeen = renderBox();
     fireEvent.click(screen.getByRole("button", { name: "Видено" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени — освежете.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Има нови промени - освежете.");
     expect(onSeen).toHaveBeenCalled();
   });
 

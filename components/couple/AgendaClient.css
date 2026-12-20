@@ -10,7 +10,7 @@
 }
 .agenda-time {
   min-width: 60px;
-  font-size: 22px;
+  font-size: var(--fs-2xl);
   color: #2e2617;
   font-variant-numeric: tabular-nums;
   padding-top: 2px;
@@ -30,7 +30,7 @@
   margin: 0;
   font-weight: 700;
   color: #2e2617;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 .agenda-location {
   display: flex;
@@ -38,7 +38,7 @@
   gap: 5px;
   margin: 3px 0 0;
   color: #a8822f;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .agenda-location svg {
   flex-shrink: 0;
@@ -51,14 +51,14 @@
 /* The restaurant's place, filled in automatically. */
 .agenda-place-auto {
   margin: -4px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: #a8822f;
   overflow-wrap: anywhere;
 }
 .agenda-notes {
   margin: 2px 0 0;
   color: #8a7d64;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .agenda-actions {
   display: flex;
@@ -70,7 +70,7 @@
   border: 0;
   cursor: pointer;
   color: #b5a888;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   padding: 2px;
 }
 .agenda-icon-btn:disabled {
@@ -82,7 +82,7 @@
   border: 0;
   padding: 0;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: #8a6a22;
 }
@@ -94,7 +94,7 @@
 }
 .agenda-empty {
   color: #8a7d64;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   text-align: center;
 }
 .agenda-edit-row {
@@ -111,7 +111,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   /* Time + dot + title on one line; the controls get their own line under it. */
   .agenda-row {
     flex-wrap: wrap;
@@ -119,7 +119,7 @@
   }
   .agenda-time {
     min-width: 52px;
-    font-size: 20px;
+    font-size: var(--fs-xl);
   }
   .agenda-content {
     flex: 1 1 0;
@@ -144,7 +144,7 @@
 
 .agenda-hint {
   color: #6b604b;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   margin: 4px 0 0;
 }
 .agenda-photo {
@@ -167,7 +167,7 @@
   border: 1px solid #e3d4b0;
   border-radius: 999px;
   color: #6b5320;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   vertical-align: middle;
 }

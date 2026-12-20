@@ -81,17 +81,14 @@ export function MenusClient({
     setCustomMenus(nextCustom);
   }
 
-  const vegetarianCount = items.filter((item) => item.is_vegetarian).length;
   const editingTemplate =
     templates.find((t) => t.id === editingTemplateId) ?? null;
   const visibleItems = filterDishes(items, courseFilter);
+  const vegetarianCount = items.filter((item) => item.is_vegetarian).length;
 
   return (
-    <div className="wrap">
-      <section
-        className="tiles tiles-compact"
-        style={{ gridTemplateColumns: "repeat(3, minmax(0,1fr))" }}
-      >
+    <div className="wrap mp-page">
+      <section className="tiles tiles-compact phone-only">
         <div className="tile">
           <span className="badge mp-badge">
             <Icon name="book" size="lg" />
@@ -120,24 +117,23 @@ export function MenusClient({
           </div>
         </div>
       </section>
-
       <section className="panel">
         <div className="panel-h mp-head">
-          <h2 className="panel-t">Мени / Пакети</h2>
+          <h2 className="panel-t phone-only">Мени / Пакети</h2>
           <div className="seg">
             <button
               type="button"
               aria-pressed={tab === "dishes"}
               onClick={() => setTab("dishes")}
             >
-              Јадења
+              Јадења <span className="seg-n">{items.length}</span>
             </button>
             <button
               type="button"
               aria-pressed={tab === "packages"}
               onClick={() => setTab("packages")}
             >
-              Пакети
+              Пакети <span className="seg-n">{templates.length}</span>
             </button>
           </div>
           {!canEdit ? null : tab === "packages" ? (
@@ -220,7 +216,7 @@ export function MenusClient({
                         {groups.map(([course, dishes]) => (
                           <div key={course}>
                             <p className="mp-lab mp-pk-course">
-                              {COURSE_META[course].label.toUpperCase()}
+                              {COURSE_META[course].label}
                             </p>
                             {dishes.map((item) => (
                               <p key={item.id} className="mp-pk-dish">
@@ -308,7 +304,7 @@ export function MenusClient({
                 <div key={course}>
                   <div className="mp-course-head">
                     <p className="mp-lab">
-                      {COURSE_META[course].label.toUpperCase()}
+                      {COURSE_META[course].label}
                     </p>
                     <span className="line" />
                     <span className="count">{dishes.length}</span>

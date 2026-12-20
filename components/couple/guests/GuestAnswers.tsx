@@ -35,7 +35,7 @@ function answerSummary(guest: Guest, menus: Menu[]): string {
   return parts.join(" · ");
 }
 
-const rowStyle: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: 14 };
+const rowStyle: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" };
 
 /** "Поканети лица": how many people the couple invited with this guest (empty = not set). */
 export function InvitedEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
@@ -75,7 +75,7 @@ export function InvitedEditor({ guest, onSaved }: { guest: Guest; onSaved: (gues
             max={100}
             inputMode="numeric"
             aria-label="Поканети лица"
-            placeholder="—"
+            placeholder="-"
             className="fld"
             style={{ width: 80 }}
             value={value}
@@ -89,7 +89,7 @@ export function InvitedEditor({ guest, onSaved }: { guest: Guest; onSaved: (gues
         </span>
       </label>
       {error ? (
-        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}
@@ -144,7 +144,7 @@ export function AttendanceEditor({ guest, onSaved, personalLinks = true }: { gue
   }
 
   if (!personalLinks) {
-    return <p style={{ margin: "14px 0 0", fontSize: 13, color: "var(--muted)" }}>{ATTENDANCE_NEEDS_LINKS_NOTE}</p>;
+    return <p style={{ margin: "14px 0 0", fontSize: "var(--fs-sm)", color: "var(--muted)" }}>{ATTENDANCE_NEEDS_LINKS_NOTE}</p>;
   }
 
   return (
@@ -160,7 +160,7 @@ export function AttendanceEditor({ guest, onSaved, personalLinks = true }: { gue
         </select>
       </label>
       {error ? (
-        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}
@@ -198,7 +198,7 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
   const splitNow = menus.reduce((sum, m) => sum + Math.max(0, Math.floor(Number(menuInputs[m.id]) || 0)), 0) + noMeal;
   const fixHint =
     status === "confirmed" && sizeNow !== guest.party_size && ((chooseMenu && splitNow !== sizeNow) || (Number(children) || 0) > sizeNow)
-      ? "Бројот на лица се промени — поправете ги децата и менијата погоре."
+      ? "Бројот на лица се промени - поправете ги децата и менијата погоре."
       : null;
 
   if (!open) {
@@ -284,7 +284,7 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
 
   return (
     <form onSubmit={save} style={{ marginTop: 14, display: "grid", gap: 10 }} aria-label="Внеси одговор">
-      <h3 style={{ fontSize: 14, margin: "4px 0 0" }}>Внеси одговор</h3>
+      <h3 style={{ fontSize: "var(--fs-md)", margin: "4px 0 0" }}>Внеси одговор</h3>
       <div className="seg gold" role="group" aria-label="Одговор">
         {ANSWERS.map((a) => (
           <button key={a.value} type="button" aria-pressed={status === a.value} onClick={() => setStatus(a.value)}>
@@ -345,19 +345,19 @@ export function CoupleAnswerForm({ guest, menus, onSaved }: { guest: Guest; menu
         </>
       ) : null}
       {fixHint ? (
-        <p role="status" style={{ margin: 0, fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="status" style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {fixHint}
         </p>
       ) : null}
       <input className="fld" aria-label="Коментар" placeholder="Коментар (по желба)" maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
       {error ? (
-        <p role="alert" style={{ margin: 0, fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}
       {fresh ? (
-        <p role="status" className="change-box" style={{ margin: 0, fontSize: 13.5 }}>
-          Сега е запишано: <b>{answerSummary(fresh, menus)}</b>. Вашиот одговор остана во формата — проверете го и зачувајте повторно.
+        <p role="status" className="change-box" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
+          Сега е запишано: <b>{answerSummary(fresh, menus)}</b>. Вашиот одговор остана во формата - проверете го и зачувајте повторно.
         </p>
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
@@ -393,24 +393,24 @@ export function AnswerHistory({ guestId, menus }: { guestId: string; menus: Menu
 
   return (
     <div>
-      <h3 style={{ fontSize: 14, margin: "18px 0 8px" }}>Историја на одговори</h3>
+      <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>Историја на одговори</h3>
       {items === null ? (
         <button type="button" className="btn btn-ghost" disabled={loading} onClick={() => void load()}>
           {loading ? "Се вчитува…" : "Прикажи"}
         </button>
       ) : items.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13.5, color: "var(--muted)" }}>Сè уште нема одговори.</p>
+        <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Сè уште нема одговори.</p>
       ) : (
         <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
           {items.map((h) => {
             const changes = describeChanges(h.before, h.after, menus);
             return (
-              <li key={h.id} style={{ fontSize: 13.5 }}>
+              <li key={h.id} style={{ fontSize: "var(--fs-md)" }}>
                 <span style={{ color: "var(--muted)" }}>
                   {formatVenueDateTime(h.createdAt, { time: true })} · {SOURCE_LABELS[h.source]}
                 </span>
                 <br />
-                {h.linked ? "Само поврзано — бројките не се сменети" : changes.length > 0 ? changes.join(" · ") : "Без промена"}
+                {h.linked ? "Само поврзано - бројките не се сменети" : changes.length > 0 ? changes.join(" · ") : "Без промена"}
                 {h.comment ? <span style={{ color: "var(--muted)" }}>{` · „${h.comment}“`}</span> : null}
               </li>
             );
@@ -418,7 +418,7 @@ export function AnswerHistory({ guestId, menus }: { guestId: string; menus: Menu
         </ul>
       )}
       {error ? (
-        <p role="alert" style={{ margin: "6px 0 0", fontSize: 13.5, color: "var(--bad)" }}>
+        <p role="alert" style={{ margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--bad)" }}>
           {error}
         </p>
       ) : null}

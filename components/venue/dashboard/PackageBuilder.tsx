@@ -158,7 +158,7 @@ export function PackageBuilder({
         <div style={{ display: "flex", alignItems: "flex-start", gap: 8, flex: "none" }}>
           {template && allowDelete ? (
             confirmingDelete ? (
-              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, flexWrap: "wrap" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--fs-md)", flexWrap: "wrap" }}>
                 {/* 0181: a package events use is archived, not deleted — they keep it. */}
                 {eventsUsing && eventsUsing.upcoming + eventsUsing.past > 0 ? (
                   <span role="alert" style={{ color: "var(--bad)" }}>
@@ -196,13 +196,13 @@ export function PackageBuilder({
           </button>
         </div>
       </div>
-      {deleteError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteError}</p> : null}
+      {deleteError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{deleteError}</p> : null}
 
       <div className="mp-edgrid">
         <div className="mp-pool">
           <div style={{ padding: "14px 14px 0" }}>
             <p className="mp-lab" style={{ marginBottom: 10 }}>
-              ЈАДЕЊА · ВЛЕЧИ ИЛИ ДОДАЈ
+              Јадења: влечете или додадете
             </p>
             <div className="mp-chips">
               <button type="button" className="mp-chip" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
@@ -240,8 +240,8 @@ export function PackageBuilder({
                     </div>
                   )}
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <p style={{ margin: 0, fontSize: 14, color: "var(--ink)" }}>{item.name}</p>
-                    <p style={{ margin: 0, fontSize: 12, color: "var(--muted-2, var(--muted))" }}>
+                    <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--ink)" }}>{item.name}</p>
+                    <p style={{ margin: 0, fontSize: "var(--fs-xs)", color: "var(--muted-2, var(--muted))" }}>
                       {COURSE_META[item.course].label}
                       {item.price !== null ? ` · ${formatPrice(item.price)}` : ""}
                       <DietTags item={item} />
@@ -277,11 +277,11 @@ export function PackageBuilder({
               <span />
             </div>
             {previewGroups.length === 0 ? (
-              <p style={{ margin: "22px 0", fontSize: 13, color: "var(--muted-2, var(--muted))" }}>Додајте или довлечете јадења тука</p>
+              <p style={{ margin: "22px 0", fontSize: "var(--fs-sm)", color: "var(--muted-2, var(--muted))" }}>Додајте или довлечете јадења тука</p>
             ) : (
               previewGroups.map(([course, dishes]) => (
                 <div key={course}>
-                  <p className="mp-lab mp-pk-course">{COURSE_META[course].label.toUpperCase()}</p>
+                  <p className="mp-lab mp-pk-course">{COURSE_META[course].label}</p>
                   {dishes.map((item) => (
                     <div key={item.id} className="mp-drop-dish" data-testid={`pkg-selected-${item.id}`}>
                       <span className="mp-pk-dish">{item.name}</span>
@@ -298,12 +298,12 @@ export function PackageBuilder({
                 </div>
               ))
             )}
-            <div style={{ borderTop: "1px solid var(--line)", marginTop: 16, paddingTop: 12, fontSize: 12, color: "var(--muted)" }}>
+            <div style={{ borderTop: "1px solid var(--line)", marginTop: 16, paddingTop: 12, fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
               {countOf(selectedIds.size, "јадење", "јадења")} · {veg} вегетаријански
               <br />
               <span style={{ color: "var(--gold-text, var(--gold))" }}>≈ {formatPrice(total)} по гостин</span>
             </div>
-            {saveError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{saveError}</p> : null}
+            {saveError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{saveError}</p> : null}
             <button type="button" className="btn btn-gold" style={{ width: "100%", marginTop: 14 }} onClick={handleSave} disabled={isSaving}>
               {isSaving ? "Се зачувува..." : customMode ? "Зачувај мени" : "Зачувај пакет"}
             </button>

@@ -124,10 +124,10 @@ export function KitchenTablesPdf({ data }: { data: KitchenSheetData }) {
   const allergies = allergyPlaces(view);
   const sub = [data.date, data.start, data.halls.join(", ")].filter(Boolean).join(" · ");
   return (
-    <Document title={`Лист за кујна по маса — ${data.title}`} language="mk">
+    <Document title={`Лист за кујна по маса - ${data.title}`} language="mk">
       <Page size="A4" style={s.page} wrap>
         <View>
-          <Text style={s.title}>{`Лист за кујна по маса — ${data.title}`}</Text>
+          <Text style={s.title}>{`Лист за кујна по маса - ${data.title}`}</Text>
           <Text style={s.sub}>{sub}</Text>
         </View>
 
@@ -161,7 +161,7 @@ export function KitchenTablesPdf({ data }: { data: KitchenSheetData }) {
             </View>
             {data.changes.length > 0 ? (
               <View style={s.note}>
-                <Text style={{ fontWeight: 600 }}>Промени по испратените бројки — проверете со парот</Text>
+                <Text style={{ fontWeight: 600 }}>Промени по испратените бројки - проверете со парот</Text>
                 {data.changes.map((c) => (
                   <Text key={c.id}>{`• ${c.text}`}</Text>
                 ))}
@@ -201,7 +201,7 @@ export function KitchenTablesPdf({ data }: { data: KitchenSheetData }) {
             {view.totals.noMeal > 0 ? <Text>{`${view.totals.noMeal}× ${NO_MEAL_LABEL}`}</Text> : null}
             {view.totals.noChoice > 0 ? <Text>{noChoiceText(view.totals.noChoice)}</Text> : null}
             {view.totals.mixedGroups.map((g) => (
-              <Text key={`g${g.group}`}>{`Мешана група ${g.group} — ${mixedGroupText(g)}`}</Text>
+              <Text key={`g${g.group}`}>{`Мешана група ${g.group} - ${mixedGroupText(g)}`}</Text>
             ))}
             {view.tables.map((t) => (
               <View style={s.table} key={`${t.roomId}-${t.elementId}`} wrap={t.seats.length > PDF_WRAP_SEATS}>

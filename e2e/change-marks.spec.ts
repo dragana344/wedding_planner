@@ -88,5 +88,5 @@ test("change marks both ways, Видено, and the automatic menu send", async 
   await elevateAsOwner(page, account);
   await page.getByRole("searchbox", { name: "Пребарај настан" }).fill(couple.coupleNames);
   await page.getByRole("button", { name: `Отвори ${couple.coupleNames}` }).click();
-  await expect(page.getByText("Испратено автоматски — непотполно")).toBeVisible();
+  await expect(page.getByText("Испратено автоматски - непотполно")).toBeVisible();
 });

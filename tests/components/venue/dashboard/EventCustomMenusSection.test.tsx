@@ -174,7 +174,7 @@ describe("MenusClient copy", () => {
         initialCustomMenus={menus}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Пакети" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Пакети/ }));
     expect(screen.queryByText("Мени Рано (Борис)")).not.toBeInTheDocument();
     fireEvent.click(
       screen.getAllByRole("button", { name: "Направи стандарден пакет" })[0],

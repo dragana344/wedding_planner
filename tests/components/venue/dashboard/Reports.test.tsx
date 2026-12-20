@@ -139,7 +139,7 @@ describe("ReportsClient (B9)", () => {
       </ManagerElevationContext.Provider>
     );
     await waitFor(() => expect(screen.getByText("Серверска грешка.")).toBeInTheDocument());
-    // The previously loaded report and its filter form stay visible —
+    // The previously loaded report and its filter form stay visible -
     // the error doesn't blank the whole page out.
     expect(screen.getByRole("table", { name: "По месец" })).toBeInTheDocument();
     expect(screen.getByLabelText("Од")).toBeInTheDocument();

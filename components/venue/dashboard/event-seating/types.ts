@@ -78,4 +78,4 @@ export type SeatingLook = "venue" | "couple";
 
 /** Pill style shared by the venue look's tool row. */
 export const PALETTE_BUTTON_CLASS =
-  "rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark hover:text-gold-dark disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-neutral-200 disabled:hover:text-neutral-700";
+  "btn btn-ghost btn-s";

@@ -5,7 +5,7 @@ import { ManagerElevationContext, ManagerElevationProvider } from "@/components/
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
-describe("SettingsClient — owner-only gate", () => {
+describe("SettingsClient - owner-only gate", () => {
   it("shows an owner-only message instead of the settings content when not elevated as owner", () => {
     render(
       <ManagerElevationProvider>
@@ -17,7 +17,7 @@ describe("SettingsClient — owner-only gate", () => {
   });
 });
 
-describe("SettingsClient — guests' answer deadline (0180)", () => {
+describe("SettingsClient - guests' answer deadline (0180)", () => {
   const owner = {
     managerName: "Сопственик",
     isOwner: true,

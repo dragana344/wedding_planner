@@ -40,14 +40,14 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
       setMessage(
         result.data.emailSent
           ? `Линкот за нова лозинка е испратен на ${currentEmail}.`
-          : "Е-поштата со линк не беше испратена — можеби испраќањето е-пошта сè уште не е поставено."
+          : "Е-поштата со линк не беше испратена - можеби испраќањето е-пошта сè уште не е поставено."
       );
   }
 
   return (
     <div style={{ display: "grid", gap: 10, padding: "0 20px 16px" }}>
       <p style={{ margin: 0 }}>
-        Е-пошта за најава: <b>{currentEmail || "—"}</b>
+        Е-пошта за најава: <b>{currentEmail || "-"}</b>
       </p>
       <form
         className="adm-inline-form"

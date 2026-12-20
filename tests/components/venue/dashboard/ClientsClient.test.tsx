@@ -55,7 +55,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("ClientsClient — finished events", () => {
+describe("ClientsClient - finished events", () => {
   it("lists active clients first and moves past or completed events into a Завршени section below", async () => {
     renderClients();
     const finished = await screen.findByRole("region", { name: "Завршени настани" });
@@ -121,7 +121,7 @@ describe("ClientsClient — finished events", () => {
   });
 });
 
-describe("ClientsClient — paging", () => {
+describe("ClientsClient - paging", () => {
   it("shows 10 clients, then 10 more per click until none are left, and starts over on a new filter", async () => {
     const many = Array.from({ length: 25 }, (_, i) =>
       ev({ id: `a${i}`, couple_names: `Клиент ${String(i + 1).padStart(2, "0")}`, event_date: `2027-08-${String(i + 1).padStart(2, "0")}` }),

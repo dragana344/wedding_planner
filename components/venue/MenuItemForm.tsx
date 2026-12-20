@@ -155,7 +155,7 @@ export function MenuItemForm({
         photoPreviewUrl={photoPreviewUrl}
       />
 
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
       <button type="submit" className="btn btn-gold" disabled={isSubmitting}>
         {isSubmitting ? "Се додава..." : "Додади јадење"}
       </button>

@@ -65,7 +65,7 @@ const FEATURES = [
 const POINTS = [
   {
     title: "Сите резервации на едно место",
-    desc: "Преглед на сите настани, нивниот статус и достапните термини — без тетратки, пораки и расфрлани евиденции.",
+    desc: "Преглед на сите настани, нивниот статус и достапните термини - без тетратки, пораки и расфрлани евиденции.",
     tint: "var(--red-soft)",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" strokeWidth={2} strokeLinecap="round">
@@ -100,7 +100,7 @@ const POINTS = [
   },
   {
     title: "Подобра координација со организаторите",
-    desc: "Сите важни детали за настанот на едно место — од списокот на гости и потврдите за присуство до распоредот и избраното мени.",
+    desc: "Сите важни детали за настанот на едно место - од списокот на гости и потврдите за присуство до распоредот и избраното мени.",
     tint: "#fff3e8",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="var(--orange)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -389,12 +389,11 @@ export default async function Home() {
       <section id="kadesi" className="band" aria-label="КАДЕСИ накратко">
         <div className="wrap">
           <div className="section-head">
-            <p className="eyebrow">Повеќе од обична платформа</p>
             <h2>КАДЕСИ, накратко</h2>
           </div>
           <Image
             src="/marketing/kadesi-flower.png"
-            alt="К-А-Д-Е-С-И: Контрола, Автоматизација, Дигитализација, Ефикасност, Синхронизација, Интегрираност — истите шест зборови, околу знакот на платформата."
+            alt="К-А-Д-Е-С-И: Контрола, Автоматизација, Дигитализација, Ефикасност, Синхронизација, Интегрираност - истите шест зборови, околу знакот на платформата."
             width={1392}
             height={1130}
             className="flower-photo"
@@ -420,9 +419,8 @@ export default async function Home() {
       <section id="platform" className="band band-tint">
         <div className="wrap">
           <div className="section-head">
-            <p className="eyebrow">За платформата</p>
             <h2>Што добива вашиот ресторан со „Каде си?“</h2>
-            <p>Дигитална работна алатка за организација, координација и контрола на настаните — достапна 24/7.</p>
+            <p>Дигитална работна алатка за организација, координација и контрола на настаните - достапна 24/7.</p>
           </div>
           <div className="platform-grid">
             <div>
@@ -456,7 +454,6 @@ export default async function Home() {
       <section id="how" className="band">
         <div className="wrap">
           <div className="section-head">
-            <p className="eyebrow">Процес</p>
             <h2>Како работи</h2>
             <p>Од демо до првиот настан за едно попладне.</p>
           </div>
@@ -481,7 +478,6 @@ export default async function Home() {
         <section id="pricing" className="band band-tint">
           <div className="wrap">
             <div className="section-head">
-              <p className="eyebrow">Пакети за ресторани</p>
               <h2>Планови</h2>
               <p>Пакетите подолу се наменети за ресторани и сали за настани. Контактирајте нè ако не сте сигурни кој пакет одговара на вашиот локал.</p>
             </div>
@@ -515,7 +511,6 @@ export default async function Home() {
       <section id="faq" className="band">
         <div className="wrap">
           <div className="section-head">
-            <p className="eyebrow">Прашања</p>
             <h2>Често поставувани прашања</h2>
           </div>
           <div className="faq">
@@ -532,7 +527,6 @@ export default async function Home() {
       <section id="contact" className="band band-tint">
         <div className="wrap contact-grid">
           <div className="contact-side">
-            <p className="eyebrow">Да започнеме</p>
             <h2>Контакт</h2>
             <p className="contact-lead">Имате прашање за плановите или сакате демо за вашиот локал? Пишете ни и ќе ви одговориме во рок од еден работен ден.</p>
             <p className="contact-direct">

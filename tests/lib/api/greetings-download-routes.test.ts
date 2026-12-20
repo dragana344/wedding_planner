@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-// C1/C2: the greeting video downloads — auth, 404, headers and the ZIP's
+// C1/C2: the greeting video downloads - auth, 404, headers and the ZIP's
 // parts. The data layer is mocked; couple-authz.test.ts covers isolation.
 
 vi.mock("@/lib/supabase/service-role", () => ({

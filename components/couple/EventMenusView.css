@@ -48,7 +48,7 @@
   color: #8a6a1f;
   border-radius: 999px;
   padding: 5px 14px;
-  font-size: 11px;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -60,7 +60,7 @@
 .cm-title {
   position: relative;
   margin: 12px 0 0;
-  font-size: 32px;
+  font-size: var(--fs-4xl);
   font-weight: 400;
   color: #2e2617;
   line-height: 1.15;
@@ -75,7 +75,7 @@
   border: 1px solid #eaddbf;
   border-radius: 999px;
   padding: 4px 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: #6b6450;
 }
 
@@ -128,13 +128,70 @@
 }
 .cm-dish-name {
   margin: 0;
-  font-size: 15.5px;
+  font-size: var(--fs-lg);
   font-weight: 700;
   color: #2e2617;
 }
 .cm-dish-course {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-style: italic;
   color: #8a7d64;
+}
+
+/* The fine gold line inside the card, like on a printed menu. */
+.cm-card {
+  padding: 12px;
+}
+.cm-frame {
+  position: relative;
+  height: 100%;
+  padding: 26px 28px 24px;
+  border: 1px solid #c9a24a;
+  border-radius: 6px;
+}
+.cm-badge {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.cm-title {
+  margin-top: 14px;
+  font-size: var(--fs-4xl);
+}
+.cm-guests {
+  font-size: var(--fs-md);
+}
+.cm-divider {
+  margin: 20px auto 14px;
+  max-width: 320px;
+}
+.cm-divider i {
+  width: 8px;
+  height: 8px;
+}
+.cm-dish-row {
+  padding: 9px 2px;
+}
+.cm-dish-name {
+  font-size: var(--fs-2xl);
+  font-weight: 400;
+  line-height: 1.2;
+}
+.cm-dish-course {
+  font-size: var(--fs-md);
+  color: #756a54;
+}
+.cm-course + .cm-course {
+  max-width: 320px;
+  margin: 10px auto 0;
+  padding-top: 10px;
+}
+@media (max-width: 560px) {
+  .cm-frame {
+    padding: 22px 14px 18px;
+  }
+  .cm-title {
+    font-size: var(--fs-4xl);
+  }
 }

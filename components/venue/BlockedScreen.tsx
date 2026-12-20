@@ -28,7 +28,7 @@ export function BlockedScreen({
   return (
     <div className="vp" style={{ minHeight: "100vh", display: "grid", placeItems: "center", alignContent: "center", gap: 16, padding: 24 }}>
       <section className="panel" style={{ maxWidth: 520, padding: 32, textAlign: "center" }}>
-        <b style={{ fontSize: 18 }}>Пристапот е привремено оневозможен.</b>
+        <b style={{ fontSize: "var(--fs-xl)" }}>Пристапот е привремено оневозможен.</b>
         <p className="muted" style={{ marginTop: 8 }}>
           За повеќе информации контактирајте нè преку страницата за контакт.
         </p>

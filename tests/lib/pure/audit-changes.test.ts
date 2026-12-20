@@ -16,7 +16,7 @@ describe("diffSnapshots", () => {
     ]);
   });
 
-  it("never keeps names or contact values — only that they changed", () => {
+  it("never keeps names or contact values - only that they changed", () => {
     const changes = diffSnapshots(
       { couple_names: "Ана & Марко", contact: "ana@x.mk\u0000\u0000070111", event_type_label: "Прослава на Ана" },
       { couple_names: "Ана & Петар", contact: "ana@y.mk\u0000\u0000070111", event_type_label: "Друго" },
@@ -59,7 +59,7 @@ describe("formatAuditChanges", () => {
         { field: "seating_self_edit_enabled", before: null, after: false },
       ]),
     ).toBe(
-      "Почеток: 18:00 → 19:30 · Статус: Потврден → Откажан · Вид: Свадба → Роденден · Платено вкупно: — → 120.000 ден · Маси: 1, 2 → 3 · Статус: Резервирано → Присутни гости · Парот го уредува седењето: по локалот → Исклучено",
+      "Почеток: 18:00 → 19:30 · Статус: Потврден → Откажан · Вид: Свадба → Роденден · Платено вкупно: - → 120.000 ден · Маси: 1, 2 → 3 · Статус: Резервирано → Присутни гости · Парот го уредува седењето: по локалот → Исклучено",
     );
   });
 

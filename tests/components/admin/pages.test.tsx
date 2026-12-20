@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 vi.mock("@/lib/admin/guard", () => ({ requireAdmin: vi.fn(async () => ({ adminUserId: "a", requestId: null })) }));
 // PlansPage renders CreatePlanForm (client component), which calls
-// useRouter() for the post-create redirect — needs a mount, same as
+// useRouter() for the post-create redirect - needs a mount, same as
 // AdminLogin.test.tsx's mock.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/admin/queries", () => ({
@@ -53,7 +53,7 @@ describe("admin pages", () => {
 
   it("places each popup's arrow right next to its own title, not at the far end of the row", async () => {
     render(await OverviewPage({ searchParams: Promise.resolve({}) }));
-    const heading = screen.getByText("Регистрации по недела (последни 4)");
+    const heading = screen.getByText("Нови локали по недела");
     const group = heading.parentElement!;
     expect(group.querySelector("h2")).toBe(heading);
     expect(group.querySelector("button[aria-label^='Избери период']")).toBeTruthy();
@@ -62,18 +62,19 @@ describe("admin pages", () => {
   // Group E decisions 1 and 4: the billing reminders, with the way to the venue's restriction control.
   it("overview lists overdue and soon-expiring venues, linking to each venue's restriction control", async () => {
     render(await OverviewPage({ searchParams: Promise.resolve({}) }));
-    const overdue = screen.getByRole("region", { name: "Задоцнето" });
+    const overdue = within(screen.getByRole("region", { name: "Плаќања" })).getByRole("row", { name: /Сала Доцни/ });
+    expect(overdue).toHaveTextContent("Задоцнето");
     expect(overdue).toHaveTextContent("05.01.2028");
     expect(overdue).toHaveTextContent("Предупредување");
     expect(screen.getByRole("link", { name: "Сала Доцни" })).toHaveAttribute("href", "/admin/venues/v2");
     expect(screen.getByRole("link", { name: "Ограничи" })).toHaveAttribute("href", "/admin/venues/v2#ogranicuvanje");
-    expect(screen.getByRole("region", { name: "Наскоро истекува" })).toHaveTextContent("Ниту едно плаќање не истекува во следните 7 дена.");
+    expect(screen.queryByText("Наскоро истекува")).not.toBeInTheDocument();
   });
 
   it("venues list links to detail and shows billing, the level and the storage", async () => {
     render(await VenuesPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: "Сала Езеро" })).toHaveAttribute("href", "/admin/venues/v1");
-    expect(screen.getByText("Нема евидентирано плаќање")).toBeInTheDocument();
+    expect(screen.getByText("Нема уплата")).toBeInTheDocument();
     expect(screen.getByText("Само за читање")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Простор" })).toBeInTheDocument();
     expect(screen.getByText("1,5 GB")).toBeInTheDocument();

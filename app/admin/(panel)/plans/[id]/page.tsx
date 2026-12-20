@@ -17,7 +17,7 @@ export default async function PlanDetailPage({ params }: { params: Promise<{ id:
   if (!plan) notFound();
   return (
     <div className="wrap">
-      <BackButton label="Назад кон нивоа" />
+      <BackButton label="Нивоа" />
       <PlanAdminPanels plan={plan} />
     </div>
   );

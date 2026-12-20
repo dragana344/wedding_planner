@@ -25,7 +25,7 @@ export function SupportTicketList({
 
   if (tickets.length === 0) return <p className="s1-empty">Нема испратени барања.</p>;
   return (
-    <table className="s1-tbl">
+    <table className="s1-tbl sup-tbl">
       <thead>
         <tr>
           <th>Датум</th>
@@ -51,7 +51,7 @@ export function SupportTicketList({
                 <td style={{ textAlign: "right" }}>
                   <button
                     type="button"
-                    className="btn btn-ghost"
+                    className="btn btn-ghost btn-s"
                     aria-expanded={open}
                     aria-label={`${open ? "Затвори" : "Отвори"} разговор: ${t.problem}`}
                     onClick={() => setOpenId(open ? null : t.id)}

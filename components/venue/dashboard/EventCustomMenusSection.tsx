@@ -95,7 +95,7 @@ export function EventCustomMenusSection({
           {groups.map(([course, dishes]) => (
             <div key={course}>
               <p className="mp-lab mp-pk-course">
-                {COURSE_META[course].label.toUpperCase()}
+                {COURSE_META[course].label}
               </p>
               {dishes.map((item) => (
                 <p key={item.id} className="mp-pk-dish">
@@ -195,12 +195,12 @@ export function EventCustomMenusSection({
         Сопствени менија за настани
       </h3>
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5 }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)" }}>
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" style={{ fontSize: 13.5 }}>
+        <p role="status" style={{ fontSize: "var(--fs-md)" }}>
           {notice}
         </p>
       ) : null}

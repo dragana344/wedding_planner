@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { adminClient, createEventWithCouple, createEventWithMenus, elevateAsOwner, loginCouple, createVenueAndSignIn, uniqueId } from "./helpers";
+import { adminClient, createEventWithCouple, createEventWithMenus, elevateAsOwner, loginCouple, createVenueAndSignIn, uniqueId, openGuestRow } from "./helpers";
 
 // Two packages on an event → a guest answers with 1 + 1 → the couple declines
 // a second guest and sends the numbers → the venue sees them and presses Видено.
@@ -74,6 +74,7 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
 
   // The couple declines guest 2 and sends the numbers.
   await anonPage.goto("/couple/guests");
+  await openGuestRow(anonPage, guest2);
   await anonPage.getByRole("combobox", { name: `Статус за ${guest2}` }).selectOption("declined");
   await expect(anonPage.getByRole("combobox", { name: `Статус за ${guest2}` })).toHaveValue("declined");
   await anonPage.getByRole("button", { name: "Испрати бројки до салата" }).click();
@@ -90,13 +91,13 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
   await expect(row.getByText("Нови бројки", { exact: true })).toBeVisible();
   await row.click();
   const section = page.locator("fieldset", { has: page.getByText("Бројки за мени", { exact: true }) });
-  await expect(section.getByText(`${menuA} — 1`)).toBeVisible();
-  await expect(section.getByText(`${menuB} — 1`)).toBeVisible();
-  await expect(section.getByText("Вкупно оброци — 2")).toBeVisible();
+  await expect(section.getByText(`${menuA} - 1`)).toBeVisible();
+  await expect(section.getByText(`${menuB} - 1`)).toBeVisible();
+  await expect(section.getByText("Вкупно оброци - 2")).toBeVisible();
   await expect(section.getByText("Нови бројки од парот")).toBeVisible();
   await section.getByRole("button", { name: "Видено" }).click();
   await expect(section.getByText("Нови бројки од парот")).toHaveCount(0);
-  await expect(section.getByText(`${menuA} — 1`)).toBeVisible();
+  await expect(section.getByText(`${menuA} - 1`)).toBeVisible();
 
   // Back on the list the marker is gone too.
   await page.keyboard.press("Escape");
@@ -135,7 +136,7 @@ test("custom menu built while creating the event", async ({ page, anonPage }) =>
 
   // Мени/Пакети lists it under the event custom menus, not as a standard package.
   await page.goto("/venue/menus");
-  await page.getByRole("button", { name: "Пакети", exact: true }).click();
+  await page.getByRole("button", { name: /^Пакети/ }).click();
   await expect(page.getByText(menuName).first()).toBeVisible();
 
   // The couple sees it on their view-only Мени page.

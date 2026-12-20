@@ -147,7 +147,7 @@ export function useRoomTableTypes({
     ));
   }
 
-  const error = deleteTableTypeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{deleteTableTypeError}</p> : null;
+  const error = deleteTableTypeError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{deleteTableTypeError}</p> : null;
 
   const editModal = editingTableTypeId ? (
     <Modal

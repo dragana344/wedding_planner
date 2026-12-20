@@ -126,10 +126,7 @@ export function VenueProfileForm({
           </button>
         </div>
       ) : null}
-      {logoStatus ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{logoStatus}</p> : null}
-      <p className="ev-hint" style={{ margin: 0 }}>
-        Адресата, телефонот, е-поштата и веб-адресата ги гледа парот на последниот екран „Благодарност“. Празно поле не се прикажува.
-      </p>
+      {logoStatus ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{logoStatus}</p> : null}
       <button className="btn btn-gold" type="submit" disabled={saving}>
         {saving ? "Се зачувува..." : "Зачувај профил"}
       </button>

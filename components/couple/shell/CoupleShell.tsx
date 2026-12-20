@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -9,7 +9,7 @@ import { LogoutButton } from "@/components/couple/LogoutButton";
 import { LockedContent } from "@/components/entitlements/LockedBanner";
 import type { FeatureKey } from "@/lib/entitlements/features";
 import { useDrawer } from "@/components/venue/shell/useDrawer";
-import { BottomTabBar } from "@/components/shared/BottomTabBar";
+import { TopAlert, TopMenuButton } from "@/components/shared/PanelTop";
 import { buildCoupleNavItems, matchCoupleNavItem, COUPLE_NAV_GROUP_LABELS, COUPLE_SUPPORT_HREF, type CoupleNavDots } from "./nav";
 import { useHash } from "@/components/couple/steps/useHash";
 import { formatMkDate } from "@/lib/date";
@@ -18,6 +18,8 @@ import type { BrandVars } from "@/lib/venue/brand-palette";
 import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 import { CoupleAccessBanner, CoupleVenueReadOnlyBanner } from "./CoupleAccessBanner";
 import type { CoupleAccessPhase } from "@/lib/couple/access";
+
+const ALERTS_HREF = "/couple/notifications";
 
 export function CoupleShell({
   coupleNames,
@@ -58,21 +60,17 @@ export function CoupleShell({
   const page = matchCoupleNavItem(pathname, navItems);
   // Поддршка is the card under the nav, not a row in it.
   const sideItems = navItems.filter((i) => i.href !== COUPLE_SUPPORT_HREF);
+  const groups = [
+    { key: "top", label: "Настанот", items: sideItems.filter((i) => !i.group) },
+    { key: "steps", label: COUPLE_NAV_GROUP_LABELS.steps, items: sideItems.filter((i) => i.group === "steps") },
+    { key: "other", label: COUPLE_NAV_GROUP_LABELS.other, items: sideItems.filter((i) => i.group === "other") },
+  ];
   // The page's own title (h1) is in the page; the bar says whose event it is.
   // Почетна opens with the names in large type, so there the bar names the section.
   const heading = pathname === "/couple" ? { title: "Почетна", subtitle: "Преглед на вашиот настан" } : { title: coupleNames, subtitle: "Вашиот настан" };
   const isLocked = (feature?: FeatureKey) => Boolean(feature && lockedFeatures.includes(feature));
-  const tabHrefs = [
-    { href: "/couple", label: "Почетна" },
-    { href: "/couple/guests", label: "Гости" },
-    ...(rooms[0] ? [{ href: `/couple/seating/${rooms[0].id}`, label: "Распоред" }] : []),
-    { href: "/couple/budget", label: "Буџет" },
-  ];
-  const tabs = tabHrefs.flatMap(({ href, label }) => {
-    const item = navItems.find((i) => i.href === href);
-    return item ? [{ href, label, icon: item.icon, active: page?.href === href, dot: item.dot }] : [];
-  });
-  const moreDot = navItems.some((i) => i.dot && !tabs.some((t) => t.href === i.href));
+  const alerts = navItems.find((i) => i.href === ALERTS_HREF);
+  const moreDot = navItems.some((i) => i.dot && i.href !== ALERTS_HREF);
 
   return (
     <div
@@ -98,17 +96,17 @@ export function CoupleShell({
           <BrandMark logoUrl={brand?.logoUrl} />
           <div>
             <div className="brand-name">{coupleNames}</div>
-            <div className="brand-sub">ВАШИОТ НАСТАН</div>
+            <div className="brand-sub">Вашиот настан</div>
           </div>
         </div>
 
         <nav className="nav" aria-label="Главна навигација">
-          {sideItems.map((item, index) => {
-            const showGroupLabel = item.group && item.group !== sideItems[index - 1]?.group;
-            return (
-              <Fragment key={item.href}>
-                {showGroupLabel ? <div className="nav-sec">{COUPLE_NAV_GROUP_LABELS[item.group!]}</div> : null}
+          {groups.map(({ key, label, items }) => (
+            <div key={key} className={`nav-g nav-g-${key}`}>
+              <div className={key === "top" ? "nav-gt" : "nav-sec"}>{label}</div>
+              {items.map((item) => (
                 <Link
+                  key={item.href}
                   href={item.href}
                   className={[
                     item.href === active?.href ? "on" : "",
@@ -144,9 +142,20 @@ export function CoupleShell({
                     </>
                   ) : null}
                 </Link>
-              </Fragment>
-            );
-          })}
+              ))}
+              {/* In the sidebar Поддршка is the card under the links. */}
+              {key === "other" ? (
+                <Link
+                  href={COUPLE_SUPPORT_HREF}
+                  className={`nav-support${active?.href === COUPLE_SUPPORT_HREF ? " on" : ""}`}
+                  aria-current={active?.href === COUPLE_SUPPORT_HREF ? "page" : undefined}
+                >
+                  <Icon name="life" />
+                  <span>Поддршка</span>
+                </Link>
+              ) : null}
+            </div>
+          ))}
         </nav>
         <Link
           href={COUPLE_SUPPORT_HREF}
@@ -159,21 +168,30 @@ export function CoupleShell({
             <span>Пријавете проблем или прашање →</span>
           </span>
         </Link>
-        <Link href="/privacy" target="_blank" style={{ display: "block", padding: "12px 20px", fontSize: 12.5, color: "var(--side-text)" }}>
+        <Link href="/privacy" target="_blank" className="side-privacy" style={{ display: "block", padding: "12px 20px", fontSize: "var(--fs-sm)", color: "var(--side-text)" }}>
           Политика за приватност
         </Link>
+        {/* Up to 900px (app/panel-top.css): there the top bar has no room for it. */}
+        <div className="side-out">
+          <LogoutButton />
+        </div>
       </aside>
 
       {drawerOpen && <div className="scrim" onClick={closeDrawer} aria-hidden />}
 
       <div className="main">
         <header className="top">
-          <div className="title-wrap">
-            <div>
-              <p className="page-title couple-top-name">{heading.title}</p>
-              <p className="page-sub">{heading.subtitle}</p>
+          <div className="top-lead">
+            <TopMenuButton open={drawerOpen} dot={moreDot} onClick={toggleDrawer} buttonRef={buttonRef} />
+            <div className="title-wrap">
+              <div>
+                <p className="page-title couple-top-name">{heading.title}</p>
+                <p className="page-sub">{heading.subtitle}</p>
+                <p className="top-date">{formatMkDate(eventDate)}</p>
+              </div>
             </div>
           </div>
+          <TopAlert href={ALERTS_HREF} icon="bell" label="Известувања" dot={alerts?.dot} />
 
           <div className="meta">
             <div className="meta-item meta-clock">
@@ -199,15 +217,6 @@ export function CoupleShell({
           {isLocked(page?.feature) ? <LockedContent audience="couple">{children}</LockedContent> : children}
         </ReadOnlyProvider>
       </div>
-
-      <BottomTabBar
-        items={tabs}
-        moreOpen={drawerOpen}
-        moreActive={!tabs.some((t) => t.active)}
-        moreDot={moreDot}
-        onMore={toggleDrawer}
-        moreRef={buttonRef}
-      />
     </div>
   );
 }

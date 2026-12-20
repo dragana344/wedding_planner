@@ -428,7 +428,7 @@ describe("RsvpForm 0180: deadline, invitation states, a moved date, a new menu",
     expect(screen.queryByRole("button", { name: "Промени го одговорот" })).not.toBeInTheDocument();
   });
 
-  it("after the event a thank-you; a cancelled event says so — neither has a form", () => {
+  it("after the event a thank-you; a cancelled event says so - neither has a form", () => {
     const { unmount } = render(<RsvpForm slug="abc123" accentColor="#C9992F" phase="after" invitee={yes} guestToken={token} />);
     expect(screen.getByText("Ви благодариме што бевте дел од нашиот ден!")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -442,12 +442,12 @@ describe("RsvpForm 0180: deadline, invitation states, a moved date, a new menu",
     mockFetch();
     const onSaved = vi.fn();
     render(<RsvpForm slug="abc123" accentColor="#C9992F" invitee={yes} guestToken={token} postponedTo="2027-09-04" reconfirm onSaved={onSaved} />);
-    expect(screen.getByText("Датумот е променет на 04.09.2027 — потврдете дали доаѓате")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Потврдувам — доаѓам" }));
+    expect(screen.getByText("Датумот е променет на 04.09.2027 - потврдете дали доаѓате")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Потврдувам - доаѓам" }));
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect(sentBody()).toMatchObject({ guest_token: token, status: "confirmed", party_size: 2 });
     expect(await screen.findByText(/Го забележавме вашето доаѓање/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Потврдувам — доаѓам" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Потврдувам - доаѓам" })).not.toBeInTheDocument();
     expect(onSaved).toHaveBeenCalledWith("confirmed");
   });
 

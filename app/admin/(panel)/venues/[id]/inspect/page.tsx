@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import Link from "next/link";
+import { Icon } from "@/components/venue/shell/Icon";
 import { notFound } from "next/navigation";
 import {
   getInspectOverview,
@@ -73,7 +74,9 @@ export default async function InspectVenuePage({
   return (
     <div className="wrap">
       <p style={{ margin: 0 }}>
-        <Link href={`/admin/venues/${venue.id}`}>‹ Назад кон локалот</Link>
+        <Link href={`/admin/venues/${venue.id}`} className="back-link">
+          <Icon name="left" size="sm" /> Назад кон локалот
+        </Link>
       </p>
       <InspectHeader venue={venue} />
       <InspectTabs venueId={venue.id} active={section} />

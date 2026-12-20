@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 // vi.mock's factory is hoisted above every top-level statement in this file
 // (including plain `const` declarations), so the mocked fns must themselves
-// be created inside vi.hoisted — referencing an ordinary top-level const
+// be created inside vi.hoisted - referencing an ordinary top-level const
 // from the factory throws "Cannot access '...' before initialization".
 const { makeDefaultPlan, updatePlan, setPlanFeatures, deletePlan } = vi.hoisted(() => ({
   makeDefaultPlan: vi.fn(async () => ({ ok: true as const, data: null })),
@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("PlanAdminPanels — make-default confirmation (review finding)", () => {
+describe("PlanAdminPanels - make-default confirmation (review finding)", () => {
   it("warns and requires typing the plan name when a switch feature is locked, then calls makeDefaultPlan", async () => {
     render(<PlanAdminPanels plan={planWith(["seating"])} />);
     expect(

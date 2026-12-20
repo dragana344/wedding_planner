@@ -58,8 +58,8 @@ export type AlbumUploadKind = "photo" | "video";
 
 /** What a guest reads when a budget is used up: a calm "later", never an error (the page shows it as a notice). */
 export const ALBUM_LIMIT_MESSAGES: Record<AlbumUploadKind, string> = {
-  photo: "Прикачивте многу фотографии — обидете се повторно за неколку минути.",
-  video: "Прикачивте многу видеа — обидете се повторно за неколку минути.",
+  photo: "Прикачивте многу фотографии - обидете се повторно за неколку минути.",
+  video: "Прикачивте многу видеа - обидете се повторно за неколку минути.",
 };
 
 type AlbumUploader = { token: string; eventId: string; device: AlbumDevice; ip: string };

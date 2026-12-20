@@ -133,7 +133,7 @@ function SecretRow({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
       <span className="lab-s">{label}:</span>
-      <code style={{ fontSize: 15, userSelect: "all" }}>{value}</code>
+      <code style={{ fontSize: "var(--fs-md)", userSelect: "all" }}>{value}</code>
       <button type="button" className="btn btn-ghost" onClick={() => void copy()}>
         {copied ? "Копирано" : "Копирај"}
       </button>

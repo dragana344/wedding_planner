@@ -62,7 +62,7 @@ export function EventWizardPreview({
         <div className="ev-wiz-preview-ic">
           <Icon name={meta?.icon ?? "sparkles"} />
         </div>
-        <p className="ev-wiz-preview-eyebrow">{typeName ? typeName.toUpperCase() : "НОВ НАСТАН"}</p>
+        <p className="ev-wiz-preview-eyebrow">{typeName ? typeName : "Нов настан"}</p>
         <p className={`ev-wiz-preview-name${state.name ? "" : " empty"}`}>{state.name || "Име на настанот"}</p>
         <div className="ev-wiz-preview-div">
           <span className="ev-wiz-preview-div-line" />

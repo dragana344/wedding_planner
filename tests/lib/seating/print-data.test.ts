@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { couplePrintData, venuePrintData } from "@/lib/seating/print-data";
 
-// S3 task 9: data behind the printed plan and the per-table QR cards — the
+// S3 task 9: data behind the printed plan and the per-table QR cards - the
 // venue prints the confirmed layout, the couple their own draft.
 
 const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -101,7 +101,7 @@ describe("print data", () => {
       { event_id: eventId, menu_template_id: posno.id },
     ]));
 
-    // Table A: a party of 4, split 3 classic / 1 posno — mixed, worth flagging.
+    // Table A: a party of 4, split 3 classic / 1 posno - mixed, worth flagging.
     const partyA = await must(admin.from("event_guests").insert({ event_id: eventId, full_name: "Семејство А", party_size: 4, rsvp_status: "confirmed" }).select("id").single());
     await must(admin.from("event_guest_menu_counts").insert([
       { guest_id: partyA.id, menu_template_id: classic.id, count: 3 },
@@ -109,11 +109,11 @@ describe("print data", () => {
     ]));
     await must(admin.from("event_seat_assignments").insert({ event_id: eventId, room_id: roomId, layout_element_id: tableA.id, seat_number: 1, guest_id: partyA.id }));
 
-    // Table B: a party entirely on one menu — not worth flagging.
+    // Table B: a party entirely on one menu - not worth flagging.
     const partyB = await must(admin.from("event_guests").insert({ event_id: eventId, full_name: "Семејство Б", party_size: 2, rsvp_status: "confirmed" }).select("id").single());
     await must(admin.from("event_guest_menu_counts").insert({ guest_id: partyB.id, menu_template_id: classic.id, count: 2 }));
     await must(admin.from("event_seat_assignments").insert({ event_id: eventId, room_id: roomId, layout_element_id: tableB.id, seat_number: 1, guest_id: partyB.id }));
-    // 0181: a declined guest still seated there keeps their posno choice, but eats nothing — no note.
+    // 0181: a declined guest still seated there keeps their posno choice, but eats nothing - no note.
     const declined = await must(admin.from("event_guests").insert({ event_id: eventId, full_name: "Одбиен", party_size: 1, rsvp_status: "declined" }).select("id").single());
     await must(admin.from("event_guest_menu_counts").insert({ guest_id: declined.id, menu_template_id: posno.id, count: 1 }));
     await must(admin.from("event_seat_assignments").insert({ event_id: eventId, room_id: roomId, layout_element_id: tableB.id, seat_number: 2, guest_id: declined.id }));
@@ -128,7 +128,7 @@ describe("print data", () => {
     const data = await venuePrintData(admin, eventId, "https://kadesum.mk");
     const json = JSON.stringify(data);
     for (const name of ["Семејство А", "Семејство Б", "Одбиен", "Семејство"]) expect(json).not.toContain(name);
-    // Control: the check can fail — the names are in the database.
+    // Control: the check can fail - the names are in the database.
     const { data: guests } = await admin.from("event_guests").select("full_name").eq("event_id", eventId);
     expect(guests!.some((g) => JSON.stringify({ g }).includes("Семејство"))).toBe(true);
   });

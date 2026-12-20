@@ -54,7 +54,7 @@ function SeenButton({ section, upTo }: { section: string; upTo: string }) {
       <button type="button" className="btn btn-gold" onClick={() => void handleSeen()} disabled={busy}>
         Видено
       </button>
-      {newer ? <span role="status">Има нови промени — освежете.</span> : null}
+      {newer ? <span role="status">Има нови промени - освежете.</span> : null}
       {error ? <span role="alert">{error}</span> : null}
     </span>
   );
@@ -146,7 +146,6 @@ export function CoupleNotificationsList({
                   </span>
                   {n.unseen && n.kind === "venue_change" ? (
                     <span className="notif-unseen">
-                      <span className="notif-badge">Не е видено</span>
                       {n.section ? <SeenButton section={n.section} upTo={newestUnseen.get(n.section) ?? n.at} /> : null}
                     </span>
                   ) : null}

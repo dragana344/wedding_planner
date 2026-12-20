@@ -30,7 +30,7 @@ export function BackButton({ label }: { label: string }) {
     router.back();
   }
   return (
-    <button type="button" className="btn btn-ghost" style={{ alignSelf: "flex-start" }} onClick={goBack}>
+    <button type="button" className="back-link" onClick={goBack}>
       <Icon name="left" size="sm" />
       {label}
     </button>

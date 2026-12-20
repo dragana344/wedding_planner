@@ -94,7 +94,7 @@ export function keepsakeFixture(overrides: Partial<KeepsakeData> = {}): Keepsake
       { title: "Резервирај фотограф", dueDate: "2027-02-01", done: true, subtasks: [{ title: "Спореди три понуди", done: true }] },
       { title: "Нарачај торта", dueDate: null, done: false, subtasks: [] },
     ],
-    notes: [{ title: "Песни за првиот танц", content: "Perfect — Ed Sheeran\nили „Ти си мојата љубов“", updatedAt: "2027-05-20T09:00:00Z" }],
+    notes: [{ title: "Песни за првиот танц", content: "Perfect - Ed Sheeran\nили „Ти си мојата љубов“", updatedAt: "2027-05-20T09:00:00Z" }],
     ...overrides,
   };
 }

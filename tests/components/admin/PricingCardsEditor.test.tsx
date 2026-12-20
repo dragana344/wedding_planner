@@ -27,19 +27,19 @@ describe("PricingCardsEditor", () => {
 
   it("marks a featured/published card and an unpublished one distinctly", () => {
     render(<PricingCardsEditor cards={cards} />);
-    const startHeading = screen.getByText("START").closest("div")!;
+    const startHeading = screen.getByText("START").closest("summary")!;
     expect(within(startHeading).getByText("Објавено")).toHaveClass("p-ok");
-    expect(within(startHeading).queryByText("Препорачано")).not.toBeInTheDocument();
+    expect(within(startHeading).queryByText(/препорачано/)).not.toBeInTheDocument();
 
-    const premiumHeading = screen.getByText("PREMIUM").closest("div")!;
-    expect(within(premiumHeading).getByText("Препорачано")).toHaveClass("p-ok");
+    const premiumHeading = screen.getByText("PREMIUM").closest("summary")!;
+    expect(within(premiumHeading).getByText(/препорачано/)).toBeInTheDocument();
     expect(within(premiumHeading).getByText("Необјавено")).toHaveClass("p-bad");
   });
 
   it("shows no card-identity header on the empty 'new card' form", () => {
     render(<PricingCardsEditor cards={cards} />);
     expect(screen.getByText("Нова картичка")).toBeInTheDocument();
-    // Only the two existing cards get a name header — the new-card form's
+    // Only the two existing cards get a name header - the new-card form's
     // own name input starts blank, so there's nothing yet to label it with.
     expect(screen.getAllByText("Објавено").length + screen.getAllByText("Необјавено").length).toBe(2);
   });

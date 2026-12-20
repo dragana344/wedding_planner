@@ -23,7 +23,7 @@ export function CoupleAccessBanner({
   if (phase === "memories") {
     return (
       <div role="status" className="access-banner">
-        <b>{isWedding ? "Свадбата помина." : "Настанот помина."}</b> Пристапот е само за преглед до {date} — потоа податоците се бришат.{" "}
+        <b>{isWedding ? "Свадбата помина." : "Настанот помина."}</b> Пристапот е само за преглед до {date} - потоа податоците се бришат.{" "}
         <Link href={COUPLE_DOWNLOADS_HREF}>Преземете сè што сакате да зачувате.</Link>
       </div>
     );

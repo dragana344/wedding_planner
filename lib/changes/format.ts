@@ -13,7 +13,7 @@ const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? 
 function date(v: unknown): string {
   const s = str(v);
   const m = s ? /^(\d{4})-(\d{2})-(\d{2})/.exec(s) : null;
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : "—";
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : "-";
 }
 
 function time(v: unknown): string | null {
@@ -30,12 +30,12 @@ function dateTime(v: unknown): string {
 }
 
 function money(v: unknown): string {
-  return typeof v === "number" ? formatDen(v) : typeof v === "string" && v !== "" && !isNaN(Number(v)) ? formatDen(Number(v)) : "—";
+  return typeof v === "number" ? formatDen(v) : typeof v === "string" && v !== "" && !isNaN(Number(v)) ? formatDen(Number(v)) : "-";
 }
 
 function dishes(v: unknown): string {
   const d = obj(v).dishes;
-  return Array.isArray(d) && d.length > 0 ? d.join(", ") : "—";
+  return Array.isArray(d) && d.length > 0 ? d.join(", ") : "-";
 }
 
 function describeContact(c: EventChange): string {
@@ -44,7 +44,7 @@ function describeContact(c: EventChange): string {
   const fields: [string, string][] = [["email", "Е-пошта"], ["email_2", "Втора е-пошта"], ["phone", "Телефон"]];
   const parts = fields
     .filter(([k]) => (str(before[k]) ?? "") !== (str(after[k]) ?? ""))
-    .map(([k, label]) => `${label}: ${str(before[k]) ?? "—"} → ${str(after[k]) ?? "—"}`);
+    .map(([k, label]) => `${label}: ${str(before[k]) ?? "-"} → ${str(after[k]) ?? "-"}`);
   return parts.length > 0 ? parts.join("; ") : "Контакт е променет";
 }
 
@@ -79,7 +79,7 @@ export function describeChange(change: EventChange, opts: { redactPrivate: boole
     case "date_time":
       return `${dateTime(change.oldValue)} → ${dateTime(change.newValue)}`;
     case "guest_count": {
-      const count = (v: unknown) => (typeof obj(v).count === "number" ? String(obj(v).count) : "—");
+      const count = (v: unknown) => (typeof obj(v).count === "number" ? String(obj(v).count) : "-");
       return `${count(change.oldValue)} → ${count(change.newValue)}`;
     }
     case "rooms": {
@@ -89,7 +89,7 @@ export function describeChange(change: EventChange, opts: { redactPrivate: boole
       return added ? "Додадена сала" : "Отстранета сала";
     }
     case "menus": {
-      if (change.field === "renamed") return `Ново име: ${str(obj(change.oldValue).name) ?? "—"} → ${str(obj(change.newValue).name) ?? "—"}`;
+      if (change.field === "renamed") return `Ново име: ${str(obj(change.oldValue).name) ?? "-"} → ${str(obj(change.newValue).name) ?? "-"}`;
       if (change.field === "dishes") return `Јадења: ${dishes(change.oldValue)} → ${dishes(change.newValue)}`;
       const added = change.field === "added";
       const name = str(obj(added ? change.newValue : change.oldValue).name);

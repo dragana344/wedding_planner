@@ -10,13 +10,13 @@ import { internationalPhone, viberChatHref } from "@/lib/couple/invite-share";
 export function PhoneQuickContact({ phone, compact = false }: { phone: string | null; compact?: boolean }) {
   const intl = internationalPhone(phone);
   if (!intl) return null;
-  const style = compact ? { padding: "2px 8px", fontSize: 12.5 } : undefined;
+  const className = compact ? "tbl-link" : "btn btn-ghost";
   return (
-    <span style={{ display: "inline-flex", gap: 6 }}>
-      <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={style}>
+    <span className={compact ? "pqc pqc-s" : "pqc"}>
+      <a href={`https://wa.me/${intl}`} target="_blank" rel="noopener noreferrer" className={className}>
         WhatsApp
       </a>
-      <a href={viberChatHref(intl)} className="btn btn-ghost" style={style}>
+      <a href={viberChatHref(intl)} className={className}>
         Viber
       </a>
     </span>

@@ -69,11 +69,11 @@ export function VenueStorageView({ storage }: { storage: VenueStorage }) {
       {storage.topEvents.length === 0 ? (
         <p className="s1-empty">Ниеден настан сè уште нема датотеки.</p>
       ) : (
-        <>
-          <h3 className="lab-s" style={{ padding: "12px 20px 0", margin: 0 }}>
+        <details className="adm-fold">
+          <summary className="adm-fold-s">
             Настани со најмногу простор
             {storage.eventsWithFiles > storage.topEvents.length ? ` (${storage.topEvents.length} од ${storage.eventsWithFiles})` : ""}
-          </h3>
+          </summary>
           <table className="s1-tbl s1-cards">
             <thead>
               <tr>
@@ -96,7 +96,7 @@ export function VenueStorageView({ storage }: { storage: VenueStorage }) {
               ))}
             </tbody>
           </table>
-        </>
+        </details>
       )}
     </section>
   );

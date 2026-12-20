@@ -41,12 +41,10 @@ describe("GreetingsClient", () => {
     expect(within(screen.getByTestId("greeting-g6")).queryByRole("link", { name: "Преземи" })).not.toBeInTheDocument();
   });
 
-  it("explains the page, who can see the greetings, and quotes the team", () => {
+  it("explains the page, and who can see the greetings", () => {
     render(<GreetingsClient initialGreetings={[greeting("g7")]} />);
     expect(screen.getByText(/Секоја можете да ја преземете поединечно, или сите одеднаш како ZIP/)).toBeInTheDocument();
     expect(screen.getByText(/ги гледаат само организаторите/)).toBeInTheDocument();
-    expect(screen.getByText(/Најубавите моменти не се само оние што ги живееме/)).toBeInTheDocument();
-    expect(screen.getByText("— Тимот на КАДЕ СИ?")).toBeInTheDocument();
   });
 
   it("offers the ZIP of the video greetings with a count and size, pinned to the page's moment", () => {

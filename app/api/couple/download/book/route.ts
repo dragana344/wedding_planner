@@ -13,7 +13,7 @@ export const GET = withCoupleEvent(
   async ({ eventId }) => {
     const data = await loadKeepsake(eventId);
     const pdf = await renderWeddingBook(data);
-    const name = `${bookTitle(data)} — ${safeFileName(data.coupleNames, "свадба")}.pdf`;
+    const name = `${bookTitle(data)} - ${safeFileName(data.coupleNames, "свадба")}.pdf`;
     return new Response(new Uint8Array(pdf), {
       headers: {
         "content-type": "application/pdf",

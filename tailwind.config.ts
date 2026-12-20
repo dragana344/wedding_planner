@@ -17,6 +17,15 @@ const config: Config = {
           dark: "#8A6A22",
         },
       },
+      // The scale of app/globals.css.
+      fontSize: {
+        xs: ["var(--fs-xs)", "1.35"],
+        sm: ["var(--fs-md)", "1.45"],
+        base: ["var(--fs-lg)", "1.5"],
+        lg: ["var(--fs-xl)", "1.5"],
+        xl: ["var(--fs-xl)", "1.4"],
+        "2xl": ["var(--fs-2xl)", "1.35"],
+      },
       fontFamily: {
         display: ["var(--font-sans)"],
       },

@@ -28,7 +28,7 @@ describe("seatFlags", () => {
     );
     expect(flags).toEqual([
       { guestId: "g2", fullName: "Ана", kind: "over", extra: 3, text: "3 места повеќе на Главна маса, маса 5" },
-      { guestId: "g1", fullName: "Марко", kind: "declined", extra: 2, text: "Одбил — ослободете ги местата на маса 5" },
+      { guestId: "g1", fullName: "Марко", kind: "declined", extra: 2, text: "Одбил - ослободете ги местата на маса 5" },
     ]);
   });
 

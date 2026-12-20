@@ -11,7 +11,7 @@ import { OnboardingTour } from "./OnboardingTour";
 import { LockedContent } from "@/components/entitlements/LockedBanner";
 import type { FeatureKey } from "@/lib/entitlements/features";
 import { useDrawer } from "./useDrawer";
-import { BottomTabBar } from "@/components/shared/BottomTabBar";
+import { TopAlert, TopMenuButton } from "@/components/shared/PanelTop";
 import { BrandMark } from "@/components/venue/shell/BrandMark";
 import type { BrandVars } from "@/lib/venue/brand-palette";
 import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
@@ -30,14 +30,8 @@ const MK_MONTHS = [
 ];
 const MK_DAYS = ["Недела", "Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота"];
 
-const TAB_ITEMS = [
-  { href: "/venue", label: "Табла", icon: "home" },
-  TABLE_RESERVATIONS_ENABLED
-    ? { href: "/venue/reservations", label: "Резервации", icon: "book" }
-    : { href: "/venue/tables", label: "Маси", icon: "tables" },
-  { href: "/venue/calendar", label: "Календар", icon: "cal" },
-  { href: "/venue/events", label: "Настани", icon: "cal-dot" },
-];
+
+const ALERTS_HREF = "/venue/notifications";
 
 /**
  * Live clock for the top bar. Rendered only after mount — the server and client
@@ -93,9 +87,9 @@ export function PanelShell({
   const now = useNow();
   const active = matchNavItem(pathname);
   const isLocked = (feature?: FeatureKey) => Boolean(feature && lockedFeatures.includes(feature));
-  const tabs = TAB_ITEMS.map((t) => ({ ...t, active: active.href === t.href, badge: badges?.[t.href], dot: dots?.[t.href] }));
-  const inTabs = (href: string) => TAB_ITEMS.some((t) => t.href === href);
-  const moreDot = [...Object.entries(badges ?? {}), ...Object.entries(dots ?? {})].some(([href, v]) => !inTabs(href) && Boolean(v));
+  const moreDot = [...Object.entries(badges ?? {}), ...Object.entries(dots ?? {})].some(([href, v]) => href !== ALERTS_HREF && Boolean(v));
+  const newHref = TABLE_RESERVATIONS_ENABLED ? "/venue/reservations" : "/venue/events/new";
+  const newLabel = TABLE_RESERVATIONS_ENABLED ? "Нова резервација" : "Нов настан";
 
   return (
     <div className={`vp vp-venue app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
@@ -117,17 +111,17 @@ export function PanelShell({
           <BrandMark logoUrl={brand?.logoUrl} />
           <div>
             <div className="brand-name">{venueName}</div>
-            <div className="brand-sub">ПАНЕЛ ЗА УПРАВУВАЊЕ</div>
+            <div className="brand-sub">Панел за управување</div>
           </div>
         </div>
 
         <VenueNav activeHref={active.href} isLocked={isLocked} badges={badges} dots={dots} />
 
         {restriction?.level === "read_only" ? null : (
-          <Link className="quick" href={TABLE_RESERVATIONS_ENABLED ? "/venue/reservations" : "/venue/events/new"}>
+          <Link className="quick" href={newHref}>
             <b>
               <Icon name="bolt" />
-              <span>{TABLE_RESERVATIONS_ENABLED ? "НОВА РЕЗЕРВАЦИЈА" : "НОВ НАСТАН"}</span>
+              <span>{newLabel}</span>
             </b>
             <span>
               {TABLE_RESERVATIONS_ENABLED ? "Резервирај маса / термин" : "Свадба, роденден, прослава"}
@@ -137,7 +131,7 @@ export function PanelShell({
         )}
 
         <div className="devs">
-          <b>ОНЛАЈН ПРИСТАП – 24/7</b>
+          <b>Онлајн пристап</b>
           <p>
             Управувајте со вашиот локал од каде било и во било кое време. Сите податоци се
             синхронизираат во реално време.
@@ -163,12 +157,21 @@ export function PanelShell({
 
       <div className="main">
         <header className="top">
-          <div className="title-wrap">
-            <div>
-              <h1 className="page-title">{active.title}</h1>
-              <p className="page-sub">{active.subtitle}</p>
+          <div className="top-lead">
+            <TopMenuButton open={drawerOpen} dot={moreDot} onClick={toggleDrawer} buttonRef={buttonRef} />
+            <div className="title-wrap">
+              <div>
+                <h1 className="page-title">{active.title}</h1>
+                <p className="page-sub">{active.subtitle}</p>
+              </div>
             </div>
           </div>
+          {restriction?.level === "read_only" || pathname === newHref ? null : (
+            <Link className="top-new" href={newHref}>
+              {newLabel}
+            </Link>
+          )}
+          <TopAlert href={ALERTS_HREF} icon="bell" label="Известувања" count={badges?.[ALERTS_HREF]} dot={dots?.[ALERTS_HREF]} />
 
           <div className="meta">
             <div className="meta-item meta-clock">
@@ -178,7 +181,7 @@ export function PanelShell({
                 <div className="meta-val">
                   {now
                     ? `${String(now.getDate()).padStart(2, "0")} ${MK_MONTHS[now.getMonth()]} ${now.getFullYear()}`
-                    : "—"}
+                    : "-"}
                 </div>
                 <div className="meta-lab">{now ? MK_DAYS[now.getDay()] : ""}</div>
               </div>
@@ -188,7 +191,7 @@ export function PanelShell({
               <div className="meta-val">
                 {now
                   ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
-                  : "—"}
+                  : "-"}
               </div>
             </div>
             <div className="meta-item">
@@ -205,15 +208,6 @@ export function PanelShell({
           {isLocked(active.feature) ? <LockedContent audience="venue">{children}</LockedContent> : children}
         </ReadOnlyProvider>
       </div>
-
-      <BottomTabBar
-        items={tabs}
-        moreOpen={drawerOpen}
-        moreActive={!inTabs(active.href)}
-        moreDot={moreDot}
-        onMore={toggleDrawer}
-        moreRef={buttonRef}
-      />
 
       <Suspense fallback={null}>
         <OnboardingTour />

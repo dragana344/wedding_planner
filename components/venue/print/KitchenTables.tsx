@@ -90,7 +90,7 @@ export function KitchenTablesBody({ view, showAllergies = true }: { view: Kitche
         {totals.noMeal > 0 ? <li>{`${totals.noMeal}× ${NO_MEAL_LABEL}`}</li> : null}
         {totals.noChoice > 0 ? <li>{noChoiceText(totals.noChoice)}</li> : null}
         {totals.mixedGroups.map((g) => (
-          <li key={`g${g.group}`}>{`Мешана група ${g.group} — ${mixedGroupText(g)}`}</li>
+          <li key={`g${g.group}`}>{`Мешана група ${g.group} - ${mixedGroupText(g)}`}</li>
         ))}
       </ul>
       {allergies}
@@ -98,7 +98,7 @@ export function KitchenTablesBody({ view, showAllergies = true }: { view: Kitche
         <section className="kitchen-table-block" key={`${t.roomId}-${t.elementId}`} aria-label={t.title}>
           <h3>
             {t.title}
-            <span className="kitchen-table-count">{` · ${t.seatCount} ${t.seatCount === 1 ? "место" : "места"}`}</span>
+            <span className="kitchen-table-count">{` ${t.seatCount} ${t.seatCount === 1 ? "место" : "места"}`}</span>
           </h3>
           {t.seatCount > 0 ? <p className="kitchen-table-summary">{seatsSummary(t)}</p> : null}
           {t.seats.length > 0 ? (

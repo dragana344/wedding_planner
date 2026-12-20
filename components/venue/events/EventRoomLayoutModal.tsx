@@ -252,7 +252,7 @@ export function EventRoomLayoutModal({
               </button>
             </div>
           </div>
-          {pickError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 14, margin: 0 }}>{pickError}</p> : null}
+          {pickError ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{pickError}</p> : null}
           <div className="rl-body">
             {slideElements ? (
               <WizardRoomLayoutEditor
@@ -308,7 +308,7 @@ export function EventRoomLayoutModal({
             </label>
             <input id="wizard-preset-name" className="fld" value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="пр. Стандарден" />
           </div>
-          {saveError ? <p role="alert" style={{ color: "var(--bad)", fontSize: 14, margin: 0 }}>{saveError}</p> : null}
+          {saveError ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{saveError}</p> : null}
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <button type="button" className="btn btn-ghost" onClick={finishWithoutSaving} disabled={saveBusy}>
               Продолжи без зачувување

@@ -40,7 +40,7 @@ export function AgendaPlaceFields({
         </label>
         <select id={`${idPrefix}-where`} aria-label="Каде (опционално)" className="fld" value={mode} onChange={(e) => choose(e.target.value as PlaceMode)}>
           <option value="none">Без место</option>
-          <option value="venue">Во ресторанот — {venue.name}</option>
+          <option value="venue">Во ресторанот - {venue.name}</option>
           <option value="custom">Друго место</option>
         </select>
       </div>
@@ -79,7 +79,7 @@ export function AgendaPlaceFields({
               <input id={`${idPrefix}-map`} aria-label="Линк до мапа (Google Maps)" className="fld" placeholder="https://maps.app.goo.gl/..." value={value.mapUrl} onChange={(e) => onChange({ ...value, mapUrl: e.target.value })} maxLength={2000} />
               <MapLinkHelp />
             </div>
-            <p className="agenda-hint">Линкот мора да почнува со https:// — без тоа не се зачувува.</p>
+            <p className="agenda-hint">Линкот мора да почнува со https:// - без тоа не се зачувува.</p>
             {mapWarning ? (
               <p className="st-warn" role="status">
                 {mapWarning}

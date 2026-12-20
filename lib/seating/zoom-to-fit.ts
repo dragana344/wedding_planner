@@ -11,5 +11,6 @@
 export function fitZoom(roomWidthCm: number, pxPerCm: number, availablePx: number, minZoom = 0.5): number {
   const roomWidthPx = roomWidthCm * pxPerCm;
   if (availablePx <= 0 || roomWidthPx <= availablePx) return 1;
-  return Math.max(minZoom, +(availablePx / roomWidthPx).toFixed(2));
+  // Rounded down: rounding up would make the plan a few pixels wider than its frame.
+  return Math.max(minZoom, Math.floor((availablePx / roomWidthPx) * 100) / 100);
 }

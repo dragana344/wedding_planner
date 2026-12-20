@@ -23,7 +23,7 @@ describe("describeChange", () => {
 
   it("guest count", () => {
     expect(describeChange(ch("guest_count", "guest_count", { count: 120 }, { count: 150 }), show)).toBe("120 → 150");
-    expect(describeChange(ch("guest_count", "guest_count", { count: null }, { count: 150 }), show)).toBe("— → 150");
+    expect(describeChange(ch("guest_count", "guest_count", { count: null }, { count: 150 }), show)).toBe("- → 150");
   });
 
   it("rooms", () => {

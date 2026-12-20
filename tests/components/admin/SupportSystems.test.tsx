@@ -75,13 +75,13 @@ describe("Пораки и барања (inbox)", () => {
     expect(within(rows[0]).getByText("Пар")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Ана и Петар · Сала Езеро")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Чека одговор")).toBeInTheDocument();
-    expect(within(rows[0]).getByRole("link", { name: "Отвори" })).toHaveAttribute("href", "/admin/messages/ticket/k1");
+    expect(within(rows[0]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin/messages/ticket/k1"]);
     // 0206: where the ticket is.
     expect(within(rows[0]).getByText("препратено")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Јавна форма")).toBeInTheDocument();
     expect(within(rows[1]).queryByText(/кај локалот|препратено|до админ/)).not.toBeInTheDocument();
     expect(within(rows[1]).getByText("Решено")).toBeInTheDocument();
-    expect(within(rows[1]).getByRole("link", { name: "Отвори" })).toHaveAttribute("href", "/admin/messages/contact/c1");
+    expect(within(rows[1]).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/admin/messages/contact/c1"]);
   });
 
   it("an admin replies in a ticket's thread and can move its status", async () => {
@@ -156,7 +156,7 @@ describe("Интерни задачи (admin tasks)", () => {
     expect(tabs.map((l) => l.textContent)).toEqual(["Сите", "Доделени на мене", "Испратени од мене"]);
     expect(screen.getByRole("link", { name: "Сите" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Испратени од мене" })).toHaveAttribute("href", "/admin/support?view=sent");
-    expect(screen.getByRole("link", { name: "Отвори" })).toHaveAttribute("href", "/admin/support/t1");
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toContain("/admin/support/t1");
 
     fireEvent.click(screen.getByRole("button", { name: "Нова задача" }));
     const options = within(screen.getByLabelText("Испрати до")).getAllByRole("option").map((o) => o.textContent);
@@ -252,6 +252,7 @@ describe("admin sidebar badges", () => {
         <p>content</p>
       </AdminShell>
     );
-    expect(screen.getByRole("link", { name: "Пораки и барања" })).toBeInTheDocument();
+    // In the menu and as the top bar's shortcut, both without a number.
+    expect(screen.getAllByRole("link", { name: "Пораки и барања" })).toHaveLength(2);
   });
 });

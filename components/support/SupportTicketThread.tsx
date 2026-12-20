@@ -93,7 +93,7 @@ export function SupportTicketThread({
     <div className="sp-ticket">
       {messages === null && !error ? <p className="muted">Се вчитува...</p> : <ThreadMessages entries={entries} empty="" />}
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
           {error}
         </p>
       ) : null}
@@ -103,7 +103,7 @@ export function SupportTicketThread({
           label="Ваш одговор"
           placeholder={
             ticket.status === "done"
-              ? "Барањето е решено — ако пишете, повторно ќе се отвори."
+              ? "Барањето е решено - ако пишете, повторно ќе се отвори."
               : requester === "couple"
                 ? "Напишете порака..."
                 : "Напишете порака до тимот..."

@@ -19,13 +19,13 @@ function open() {
 }
 
 describe("PackageBuilder delete", () => {
-  // 0181: a package events use is archived, not deleted — they keep it with the guests' choices.
+  // 0181: a package events use is archived, not deleted - they keep it with the guests' choices.
   it("says a package used by events stays on them, and still lets the venue take it off the list (plural)", async () => {
     lib.countEventsUsingTemplate.mockResolvedValue({ upcoming: 3, past: 2 });
     api.deleteMenuTemplateViaApi.mockResolvedValue("archived");
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Пакетот се користи во 5 настани — таму останува (со изборот на гостите), но нема да се нуди за нови настани.",
+      "Пакетот се користи во 5 настани - таму останува (со изборот на гостите), но нема да се нуди за нови настани.",
     );
     fireEvent.click(screen.getByRole("button", { name: /потврди бришење/i }));
     await waitFor(() => expect(api.deleteMenuTemplateViaApi).toHaveBeenCalledWith("p1", null));
@@ -35,7 +35,7 @@ describe("PackageBuilder delete", () => {
     lib.countEventsUsingTemplate.mockResolvedValue({ upcoming: 0, past: 1 });
     open();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Пакетот се користи во 1 настан — таму останува (со изборот на гостите), но нема да се нуди за нови настани.",
+      "Пакетот се користи во 1 настан - таму останува (со изборот на гостите), но нема да се нуди за нови настани.",
     );
   });
 

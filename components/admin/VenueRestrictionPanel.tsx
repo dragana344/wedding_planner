@@ -72,7 +72,7 @@ export function VenueRestrictionPanel({
       <p style={{ margin: "0 0 12px" }}>
         Сега: <b>{RESTRICTION_LABELS[level]}</b>
         {level !== "none" && restrictedAt ? <span className="muted"> од {formatVenueDatePadded(restrictedAt)}</span> : null}
-        {level !== "none" && reason ? <span className="muted"> — {reason}</span> : null}
+        {level !== "none" && reason ? <span className="muted"> - {reason}</span> : null}
       </p>
       <fieldset style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
         <legend className="lab-s">Ниво на ограничување</legend>

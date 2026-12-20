@@ -162,7 +162,7 @@ export function EventFinanceSection({
               </div>
             </div>
           </fieldset>
-          {financeError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 10px" }}>{financeError}</p> : null}
+          {financeError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 10px" }}>{financeError}</p> : null}
           {!canEdit || readOnly ? null : (
             <button type="submit" className="btn btn-ghost" disabled={isSavingFinance}>
               {isSavingFinance ? "Се зачувува..." : "Зачувај финансии"}

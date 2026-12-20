@@ -13,10 +13,10 @@ export const RESTRICTION_LABELS: Record<RestrictionLevel, string> = {
 };
 
 /** The warning banner when the admin gave no reason of their own. */
-export const DEFAULT_WARNING_MESSAGE = "Плаќањето доцни — контактирајте нè.";
+export const DEFAULT_WARNING_MESSAGE = "Плаќањето доцни - контактирајте нè.";
 
 /** Every venue change refused while the venue is read-only (API and banner). */
-export const VENUE_READ_ONLY_MESSAGE = "Сметката е само за читање — контактирајте нè.";
+export const VENUE_READ_ONLY_MESSAGE = "Сметката е само за читање - контактирајте нè.";
 
 /** Where the admin home's "Ограничи" links land on the admin venue page. */
 export const RESTRICTION_ANCHOR = "ogranicuvanje";

@@ -7,7 +7,7 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 
 const EYEBROW = "Панел за управување";
-const TAGLINE = "Управувајте со вашиот локал и настаните — сè на едно место.";
+const TAGLINE = "Управувајте со вашиот локал и настаните, сè на едно место.";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -41,11 +41,11 @@ export default function LoginPage() {
   }
 
   if (showForgotPassword) {
-    return <ForgotPasswordForm eyebrow={EYEBROW} tagline={TAGLINE} onBack={() => setShowForgotPassword(false)} />;
+    return <ForgotPasswordForm theme="landing" eyebrow={EYEBROW} tagline={TAGLINE} onBack={() => setShowForgotPassword(false)} />;
   }
 
   return (
-    <AuthScreen eyebrow={EYEBROW} tagline={TAGLINE} title="Најава">
+    <AuthScreen theme="landing" eyebrow={EYEBROW} tagline={TAGLINE} title="Најава">
       <form onSubmit={handleSubmit}>
         <div className="auth-field">
           <label className="lab-s" htmlFor="login-email">

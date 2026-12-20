@@ -39,20 +39,20 @@ export function StepBar({ n: fixedN, flow, agendaCount }: { n?: number; flow: St
       <div className="st-bar-btns">
         {prev ? (
           <Link href={prev.href} className="st-btn st-btn-back">
-            <span aria-hidden="true">←</span> ВРАТИ НАЗАД
+            <span aria-hidden="true">←</span> Назад
           </Link>
         ) : (
           <Link href="/couple" className="st-btn st-btn-back">
-            <span aria-hidden="true">←</span> ПОЧЕТНА
+            <span aria-hidden="true">←</span> Почетна
           </Link>
         )}
         {blocked ? (
           <button type="button" className="st-btn st-btn-next" disabled aria-disabled="true" aria-describedby="st-blocked">
-            ПОНАТАМУ <span aria-hidden="true">→</span>
+            Понатаму <span aria-hidden="true">→</span>
           </button>
         ) : (
           <Link href={next} className="st-btn st-btn-next">
-            ПОНАТАМУ <span aria-hidden="true">→</span>
+            Понатаму <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>

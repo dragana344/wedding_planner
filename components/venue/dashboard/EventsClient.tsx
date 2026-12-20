@@ -317,60 +317,52 @@ export function EventsClient({
 
   return (
     <div className="wrap evp" onPointerOver={preloadEventEditForm} onFocus={preloadEventEditForm}>
-      {venueReadOnly ? null : (
-        <div className="actions">
-          <Link className="btn btn-gold" href="/venue/events/new">
-            <Icon name="plus" />
-            ДОДАДИ НАСТАН
-          </Link>
-        </div>
-      )}
-
       <section className="tiles tiles-compact" aria-label="Преглед">
         <div className="tile evp-desk">
           <span className="badge"><Icon name="cal" size="lg" /></span>
           <div>
-            <div className="num">{counts ? counts.total : "—"}</div>
+            <div className="num">{counts ? counts.total : "-"}</div>
             <div className="lab">Вкупно настани<span>Во сите статуси</span></div>
           </div>
         </div>
         <div className="tile">
           <span className="badge"><Icon name="party" size="lg" /></span>
           <div>
-            <div className="num">{counts ? counts.upcoming_active : "—"}</div>
+            <div className="num">{counts ? counts.upcoming_active : "-"}</div>
             <div className="lab">Претстојни<span>идни настани</span></div>
           </div>
         </div>
         <div className="tile evp-desk">
           <span className="badge"><Icon name="check" size="lg" /></span>
           <div>
-            <div className="num">{counts ? counts.today_active : "—"}</div>
+            <div className="num">{counts ? counts.today_active : "-"}</div>
             <div className="lab">Денес<span>настани денес</span></div>
           </div>
         </div>
         <div className="tile">
           <span className="badge"><Icon name="clock" size="lg" /></span>
           <div>
-            <div className="num">{counts ? counts.month_active : "—"}</div>
+            <div className="num">{counts ? counts.month_active : "-"}</div>
             <div className="lab">Овој месец<span>до крајот на месецот</span></div>
           </div>
         </div>
         <div className="tile">
           <span className="badge"><Icon name="users" size="lg" /></span>
           <div>
-            <div className="num">{counts ? formatCount(counts.guests_active) : "—"}</div>
+            <div className="num">{counts ? formatCount(counts.guests_active) : "-"}</div>
             <div className="lab">Вкупно гости<span>во сите настани</span></div>
           </div>
         </div>
       </section>
 
-      <div className="bar ev-bar">
-        <div className="chips" role="group" aria-label="Филтри">
+      <div className="bar ev-bar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div className="chips" role="group" aria-label="Филтри" style={{ display: "flex", flexWrap: "wrap", gap: 6, flex: "1 1 auto", minWidth: 0 }}>
           {FILTERS.map((f) => (
             <button
               key={f.key}
               className="chip tf-chip"
               type="button"
+              style={{ flex: "none", whiteSpace: "nowrap", paddingInline: 12 }}
               aria-pressed={!trimmedQuery && filter === f.key}
               onClick={() => {
                 setQuery("");
@@ -381,15 +373,23 @@ export function EventsClient({
             </button>
           ))}
         </div>
-        <div className="search">
-          <Icon name="search" size="sm" />
-          <input
-            type="search"
-            placeholder="Име, телефон, датум или сала..."
-            aria-label="Пребарај настан"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div className="ev-bar-end">
+          <div className="search">
+            <Icon name="search" size="sm" />
+            <input
+              type="search"
+              placeholder="Барај настан..."
+              aria-label="Пребарај настан"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {venueReadOnly ? null : (
+            <Link className="btn btn-gold ev-add-btn" href="/venue/events/new">
+              <Icon name="plus" />
+              Додади настан
+            </Link>
+          )}
         </div>
       </div>
 
@@ -696,7 +696,7 @@ function EventSearchResults({
       {result && (result.limited || result.phoneSkipped) ? (
         <div className="foot">
           <div className="count">
-            {result.limited ? "Прикажани се првите 50 — внесете повеќе за попрецизно пребарување. " : ""}
+            {result.limited ? "Прикажани се првите 50 - внесете повеќе за попрецизно пребарување. " : ""}
             {result.phoneSkipped ? "Телефонот на парот се пребарува само со најава како менаџер." : ""}
           </div>
         </div>

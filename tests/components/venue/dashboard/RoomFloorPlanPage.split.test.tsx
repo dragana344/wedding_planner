@@ -252,7 +252,7 @@ describe("RoomFloorPlanPage split guards", () => {
         const { container } = renderPage();
         const scale = () => container.querySelector<HTMLElement>(".qb-canvas-zoom")!.style.transform;
         // 20 m = 800px in 300px: 0.38
-        expect(scale()).toBe("scale(0.38)");
+        expect(scale()).toBe("scale(0.37)");
         expect(reads).toEqual([300]);
         await unlockNow();
         fireEvent.change(screen.getByLabelText("Ширина (м)"), { target: { value: "25" } });

@@ -39,12 +39,12 @@ const BUBBLE_SPACE = 230;
 const BUBBLE_WIDTH = 260;
 
 /**
- * The step's link where it can be seen now: in the sidebar, or on a phone in
- * the bottom bar. The phone's full menu is off the screen until "Повеќе" is
- * tapped, so a link that is only there has nothing to point at.
+ * The step's link where it can be seen now: in the sidebar, or on phones
+ * and upright tablets the "Мени" button, because there the links are in the
+ * closed menu.
  */
 function visibleTarget(href: string): DOMRect | null {
-  for (const el of document.querySelectorAll(`[data-tour="${href}"], .tabbar a[href="${href}"]`)) {
+  for (const el of document.querySelectorAll(`[data-tour="${href}"], .top-menu`)) {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.top >= 0 && r.left >= 0 && r.top < window.innerHeight && r.left < window.innerWidth) return r;
   }

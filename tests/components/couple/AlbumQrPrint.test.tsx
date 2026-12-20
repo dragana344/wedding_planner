@@ -73,7 +73,7 @@ describe("AlbumQrPrint", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
     render(<AlbumQrPrint guestPath="/e/abc" options={{ format: "a6", count: 1, numbered: false }} />);
     expect(screen.queryByRole("button", { name: "Преземи PNG" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "ПРЕЗЕМИ / ПРИНТАЈ QR-КОД" }));
+    await userEvent.click(screen.getByRole("button", { name: "Преземи или печати" }));
     expect(screen.getByRole("button", { name: "Преземи PNG" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Преземи PDF" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Печати" }));

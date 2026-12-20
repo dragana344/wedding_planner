@@ -16,6 +16,9 @@ import "@/components/seating/couple-seating.css";
 // The couple's colour theme (re-points the --cs-* tokens at --ct-*).
 import "@/components/couple/theme/event-theme.css";
 import "@/app/couple/couple-look.css";
+import "@/app/tablet.css";
+import "@/app/phone.css";
+import "@/app/panel-top.css";
 
 // Private area: keep out of search engines (COMP-004).
 export const metadata: Metadata = { robots: { index: false, follow: false } };

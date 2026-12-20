@@ -39,7 +39,7 @@ const guest = createClient(url, anonKey, { auth: { persistSession: false } });
 const stamp = Date.now();
 const slug = `rl${stamp}`.slice(0, 20);
 const email = `restrict-${stamp}@test.local`;
-const READ_ONLY = "Сметката е само за читање — контактирајте нè.";
+const READ_ONLY = "Сметката е само за читање - контактирајте нè.";
 const COUPLE_READ_ONLY = "Локалот е привремено во режим само за читање.";
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 0]);
 

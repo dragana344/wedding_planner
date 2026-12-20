@@ -32,13 +32,13 @@ export default async function ThanksPage() {
       <div className="cs-page">
         <CoupleHeader title="Благодарност" subtitle="Ви благодариме" />
         <section className="st-thanks">
-          <h1>ВАШАТА ПРИКАЗНА – НАШЕ ЗАДОВОЛСТВО Е ДА БИДЕМЕ ДЕЛ ОД НЕА!</h1>
+          <h1>Вашата приказна, наше задоволство е да бидеме дел од неа!</h1>
           <p>Ви благодариме што ни дозволивте да бидеме дел од вашата приказна!</p>
           <p>Секој голем ден започнува со добра организација, а завршува со спомени и љубов што траат цел живот.</p>
           <p>
             <b>КАДЕ СИ?</b> – Ние се грижиме за деталите, вие уживајте во моментите!
           </p>
-          <p className="st-thanks-wish">ЧЕСТИТКИ!</p>
+          <p className="st-thanks-wish">Честитки!</p>
           {venue ? (
             <div className="st-thanks-venue">
               <b>{venue.name}</b>
@@ -61,7 +61,7 @@ export default async function ThanksPage() {
             </div>
           ) : null}
           <Link href={FIRST_STEP_HREF} className="st-btn st-btn-next">
-            ЗАПОЧНИ СО ЧЕКОР 1
+            Започни со чекор 1
           </Link>
         </section>
       </div>

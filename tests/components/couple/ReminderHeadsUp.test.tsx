@@ -31,7 +31,7 @@ describe("ReminderHeadsUp", () => {
 
   it("heads_up without email says so", () => {
     render(<ReminderHeadsUp notice={{ ...headsUp, emailEnabled: false }} />);
-    expect(screen.getByText(/Email сè уште не е вклучен — потсетникот ќе излезе штом се вклучи/)).toBeInTheDocument();
+    expect(screen.getByText(/Email сè уште не е вклучен - потсетникот ќе излезе штом се вклучи/)).toBeInTheDocument();
   });
 
   it("Остави како што е posts to confirm without a body, then refreshes", async () => {
@@ -80,7 +80,7 @@ describe("ReminderHeadsUp", () => {
     const fetchMock = vi.fn(() => json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
     render(<ReminderHeadsUp notice={held} />);
-    expect(screen.getByText("Потсетникот е на чекање — датумот на настанот е преблиску")).toBeInTheDocument();
+    expect(screen.getByText("Потсетникот е на чекање - датумот на настанот е преблиску")).toBeInTheDocument();
     expect(screen.getByText("Не се праќа сам. Изберете ново време или оставете го исклучен.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Остави како што е" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Исклучи праќање" })).toBeNull();
@@ -113,7 +113,7 @@ describe("ReminderHeadsUp", () => {
     expect(url).toBe("/api/couple/reminder/send-now");
     expect(init.method).toBe("POST");
     expect(init.body).toBeUndefined();
-    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот ќе се прати при следното праќање — најдоцна до утре.");
+    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот ќе се прати при следното праќање - најдоцна до утре.");
   });
 
   it("held: a failing Прати сега shows the error and does not refresh", async () => {
@@ -144,7 +144,7 @@ describe("ReminderHeadsUp", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("/api/couple/reminder/send-now");
     expect(init.method).toBe("POST");
-    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот ќе се прати при следното праќање — најдоцна до утре.");
+    expect(screen.getByRole("status")).toHaveTextContent("Потсетникот ќе се прати при следното праќање - најдоцна до утре.");
   });
 
   it("resend: Не праќај patches enabled:false with the current time", async () => {

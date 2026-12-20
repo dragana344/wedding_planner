@@ -1,117 +1,113 @@
-/* Printable guest list (couple-facing): cream & gold, the same palette as the
-   seating plan's print pages (components/seating/print/print.css). */
+/* Printable guest list (couple-facing): white paper with cream table heads, the
+   same palette as the seating plan's print pages (components/seating/print/print.css). */
 .gl-print-root {
-  --gl-cream: #f5efe4;
+  --gl-cream: #fbf6ea;
   --gl-gold: #b8913a;
-  --gl-ink: #5b4a3a;
-  background: #e9e4da;
+  --gl-ink: #2e2617;
+  background: #fff;
   padding: 24px 0 48px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: safe center;
+  overflow-x: auto;
   gap: 24px;
-  font-family: var(--s3-serif, "Cormorant Garamond", Georgia, serif);
-  color: var(--gl-ink);
-}
-.gl-print-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-  align-items: center;
-  max-width: 100%;
-  padding: 0 12px;
   font-family: system-ui, sans-serif;
-  font-size: 14px;
-}
-.gl-print-filter {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  align-items: center;
-}
-.gl-print-filter label {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.gl-print-filter select {
-  border: 1px solid var(--gl-gold);
-  background: #fff;
   color: var(--gl-ink);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font: inherit;
-  max-width: 60vw;
 }
-.gl-print-toolbar button,
-.gl-print-toolbar a {
-  border: 1px solid var(--gl-gold);
-  background: #fff;
-  color: var(--gl-ink);
-  border-radius: 999px;
-  padding: 6px 16px;
-  cursor: pointer;
-  text-decoration: none;
+.gl-print-filter .fld {
+  width: 240px;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .gl-print-filter,
+  .gl-print-filter .fld {
+    flex: 1 1 100%;
+    width: 100%;
+  }
 }
 .gl-print-page {
-  background: var(--gl-cream);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  background: #fff;
+  border: 1px solid #eaddbf;
+  border-radius: 12px;
   box-sizing: border-box;
-  width: 297mm;
-  min-height: 210mm;
-  padding: 14mm 16mm;
+  width: min(100% - 48px, 1029px);
+  padding: 28px 32px;
 }
 .gl-print-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--gl-gold);
-  padding-bottom: 6mm;
-  margin-bottom: 8mm;
+  gap: 12px 32px;
+  margin-bottom: 24px;
 }
 .gl-print-title {
-  font-size: 26px;
-  font-style: italic;
+  font-family: var(--s3-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 30px;
   font-weight: 500;
+  line-height: 1.15;
   margin: 0;
 }
 .gl-print-sub {
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  font-size: 13px;
+  color: #6b6450;
+}
+.gl-print-facts {
+  display: flex;
+  margin: 0;
+}
+.gl-print-facts > div {
+  padding: 0 18px;
+  border-left: 1px solid #eaddbf;
+}
+.gl-print-facts > div:last-child {
+  padding-right: 0;
+}
+.gl-print-facts dt {
+  font-size: 12px;
+  color: #6b6450;
+}
+.gl-print-facts dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
 }
 .gl-print-group {
   margin-bottom: 8mm;
 }
 .gl-print-group-title {
-  font-size: 18px;
-  font-style: italic;
-  margin: 0 0 3mm;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 8px;
   display: flex;
   justify-content: space-between;
 }
+.gl-print-group-title span:last-child {
+  font-weight: 500;
+  color: #6b6450;
+}
 .gl-print-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-family: system-ui, sans-serif;
+  border: 1px solid #eaddbf;
   font-size: 12.5px;
 }
 .gl-print-table th,
 .gl-print-table td {
-  border-bottom: 1px solid #d8cdb4;
-  padding: 4px 6px;
+  border: 1px solid #efe6d2;
+  padding: 6px 8px;
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 .gl-print-table th {
+  background: var(--gl-cream);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  font-size: 10.5px;
-  color: var(--gl-gold);
+  font-size: 12px;
+  color: #5b4a3a;
+}
+.gl-print-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5)) {
+  text-align: center;
 }
 .gl-print-table tr {
   break-inside: avoid;
@@ -121,13 +117,13 @@
 }
 .gl-print-group-name {
   display: block;
-  color: #7a7468;
-  font-size: 10.5px;
+  color: #6b6450;
+  font-size: 11.5px;
 }
 
 .gl-print-manual {
-  color: var(--gl-gold);
-  font-size: 10.5px;
+  color: #7a5c12;
+  font-size: 11.5px;
   white-space: nowrap;
 }
 
@@ -145,9 +141,11 @@
   .gl-print-sub {
     white-space: normal;
   }
-  .gl-print-table {
-    display: block;
+  .gl-print-group {
     overflow-x: auto;
+  }
+  .gl-print-table {
+    min-width: 820px;
   }
 }
 
@@ -170,12 +168,14 @@
     gap: 0;
     background: none;
   }
-  .gl-print-toolbar {
-    display: none;
-  }
   .gl-print-page {
-    box-shadow: none;
     width: auto;
-    min-height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .gl-print-table th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

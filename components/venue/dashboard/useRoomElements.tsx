@@ -443,7 +443,7 @@ export function useRoomElements({
     </div>
   ) : null;
 
-  const error = actionError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{actionError}</p> : null;
+  const error = actionError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{actionError}</p> : null;
 
   const addModal = showAddTableType ? (
     <Modal title="Додај" onClose={() => setShowAddTableType(false)} hideHeader>

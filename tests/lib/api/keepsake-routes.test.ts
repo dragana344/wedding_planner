@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { keepsakeFixture } from "../pure/keepsake-fixture";
 
-// Group A task 7: the keepsake download routes — auth, the read-only period,
+// Group A task 7: the keepsake download routes - auth, the read-only period,
 // parts and headers. The data layer is mocked; tests/supabase/keepsake_download
 // covers the real gathering.
 
@@ -54,7 +54,7 @@ describe("keepsake download routes", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/pdf");
     expect(res.headers.get("content-disposition")).toBe(
-      `attachment; filename="svadbena-kniga.pdf"; filename*=UTF-8''${encodeURIComponent("Свадбена книга — Ана & Марко.pdf")}`,
+      `attachment; filename="svadbena-kniga.pdf"; filename*=UTF-8''${encodeURIComponent("Свадбена книга - Ана & Марко.pdf")}`,
     );
     expect(Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
   }, 30_000);
@@ -63,7 +63,7 @@ describe("keepsake download routes", () => {
     const res = await media(request("/api/couple/download/media?part=2", { "x-couple-event-id": "e1", "x-couple-access-phase": "memories" }), { params: {} });
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/zip");
-    expect(res.headers.get("content-disposition")).toContain(`filename*=UTF-8''${encodeURIComponent("Фотографии и видеа — дел 2 од 2.zip")}`);
+    expect(res.headers.get("content-disposition")).toContain(`filename*=UTF-8''${encodeURIComponent("Фотографии и видеа - дел 2 од 2.zip")}`);
     const zip = Buffer.from(await res.arrayBuffer());
     expect(zip.includes(Buffer.from("Фотографии и видеа/001-x.jpg"))).toBe(true);
     expect(zip.includes(Buffer.from("Покана/Покана.jpg"))).toBe(false);

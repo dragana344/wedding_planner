@@ -20,12 +20,12 @@
 }
 .pp-bar h1 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 .pp-bar p {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: #5e554a;
 }
 .pp-actions {
@@ -41,7 +41,7 @@
   border: 1px solid #cdbd9c;
   border-radius: 8px;
   color: inherit;
-  font-size: 15px;
+  font-size: var(--fs-md);
   font-weight: 600;
   text-decoration: none;
 }

@@ -1,7 +1,7 @@
 import { listVendorPartners } from "@/lib/vendor-partners/partners";
 import { VENDOR_PARTNER_CATEGORIES, type VendorPartnerCategory } from "@/lib/vendor-partners/categories";
 import { PartnerDirectory } from "@/components/vendor-partners/PartnerDirectory";
-import { SparkleIcon } from "@/components/vendor-partners/art";
+import { CoupleHeader } from "@/components/couple/CoupleHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -14,21 +14,9 @@ export default async function CouplePartnersPage({ searchParams }: { searchParam
   const { category } = await searchParams;
   const initialCategory = isVendorPartnerCategory(category) ? category : "";
   return (
-    <div className="wrap">
-      <section className="panel pv-page">
-        <header className="pv-head">
-          <div>
-            <p className="pv-eyebrow">
-              <SparkleIcon className="pv-eyebrow-star" />
-              Откријте повеќе за вашиот настан
-            </p>
-            <h1 className="pv-title">Услуги за вашиот настан</h1>
-            <p className="pv-sub">Вистинските професионалци за вашиот посебен ден.</p>
-          </div>
-          <SparkleIcon outline className="pv-head-star" />
-        </header>
-        <PartnerDirectory partners={vendors} initialCategory={initialCategory} />
-      </section>
+    <div className="wrap cs-page">
+      <CoupleHeader title="Услуги" subtitle="Фотографи, музика, декорација и други соработници" />
+      <PartnerDirectory partners={vendors} initialCategory={initialCategory} />
     </div>
   );
 }

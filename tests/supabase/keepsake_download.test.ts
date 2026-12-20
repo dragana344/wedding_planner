@@ -167,7 +167,7 @@ describe("keepsake download", () => {
   it("zips the spreadsheets with a BOM", async () => {
     const res = await tablesRoute(request("/api/couple/download/tables"), { params: {} });
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-disposition")).toContain(`filename*=UTF-8''${encodeURIComponent("Табели — Ана & Марко.zip")}`);
+    expect(res.headers.get("content-disposition")).toContain(`filename*=UTF-8''${encodeURIComponent("Табели - Ана & Марко.zip")}`);
     const { file, names } = await zipNames(res);
     expect(names).toEqual(["Гости.csv", "Буџет.csv", "Распоред на маси.csv"]);
     const guests = zipEntry(file, "Гости.csv").toString("utf8");

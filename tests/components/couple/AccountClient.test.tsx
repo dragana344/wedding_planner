@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AccountClient } from "@/components/couple/AccountClient";
 
-// Group D 4b: the "Сметка" page — username and "Смени лозинка".
+// Group D 4b: the "Сметка" page - username and "Смени лозинка".
 
 function fill(current: string, next: string, repeat: string) {
   fireEvent.change(screen.getByLabelText("Тековна лозинка"), { target: { value: current } });
@@ -72,7 +72,7 @@ describe("AccountClient", () => {
 
   it("tells an organizer with their own login who they are, and changes their own password the same way", async () => {
     render(<AccountClient username="ana-petrova" access="full" organizerId="o1" fullName="Ана Петрова" />);
-    expect(screen.getByText("Организатор — Ана Петрова")).toBeInTheDocument();
+    expect(screen.getByText("Организатор: Ана Петрова")).toBeInTheDocument();
     fill("co-password-123", "co-new-password-1", "co-new-password-1");
     submit();
     expect(await screen.findByRole("status")).toHaveTextContent("Лозинката е сменета. Другите уреди се одјавени.");

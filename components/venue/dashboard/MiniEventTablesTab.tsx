@@ -206,7 +206,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
         <span><i style={{ background: "#DC2626" }} /> Резервирана</span>
         <span><i style={{ background: "#F59E0B" }} /> Избрана</span>
       </div>
-      {saveError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>{saveError}</p> : null}
+      {saveError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{saveError}</p> : null}
       {saveStatus ? <p className="muted" style={{ margin: "8px 0 0" }}>{saveStatus}</p> : null}
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
         <button type="button" className="btn btn-gold" onClick={handleSave} disabled={isSaving || readOnly}>

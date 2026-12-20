@@ -29,7 +29,7 @@ function row(id: string) {
   };
 }
 
-describe("getReport — every page", () => {
+describe("getReport - every page", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("reads past the first 1000 rows (and 5000) without losing any", async () => {

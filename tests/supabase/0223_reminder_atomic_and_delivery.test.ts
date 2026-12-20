@@ -278,7 +278,7 @@ describe("no 'Прати сега' on the event's day", () => {
     const today = todayIn(VENUE_TIME_ZONE);
     const id = await newEvent({ event_date: today });
     await addReminder(id, { status: "cancelled", date_change_note: "too_close" });
-    await expect(sendReminderNow(id)).rejects.toThrow("Настанот е веќе денес — потсетник повеќе нема смисла.");
+    await expect(sendReminderNow(id)).rejects.toThrow("Настанот е веќе денес - потсетник повеќе нема смисла.");
     expect(await reminderRow(id)).toMatchObject({ status: "cancelled", date_change_note: "too_close" });
     expect(await getReminderNotice(id)).toBeNull();
   });

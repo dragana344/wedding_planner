@@ -15,7 +15,7 @@ describe("CoupleAccessBanner", () => {
     render(<CoupleAccessBanner phase="memories" accessEnd="2027-12-05" cancelled={false} isWedding />);
     const banner = screen.getByRole("status");
     expect(banner.textContent).toBe(
-      "Свадбата помина. Пристапот е само за преглед до 05.12.2027 — потоа податоците се бришат. Преземете сè што сакате да зачувате.",
+      "Свадбата помина. Пристапот е само за преглед до 05.12.2027 - потоа податоците се бришат. Преземете сè што сакате да зачувате.",
     );
     expect(screen.getByRole("link", { name: "Преземете сè што сакате да зачувате." })).toHaveAttribute("href", COUPLE_DOWNLOADS_HREF);
   });

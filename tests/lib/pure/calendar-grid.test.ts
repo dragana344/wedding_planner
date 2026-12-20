@@ -3,7 +3,7 @@ import { buildMonthGrid, monthOf, shiftMonth, monthLabel, monthRange } from "@/l
 
 describe("buildMonthGrid", () => {
   it("pads with nulls so the grid starts on Monday, and lists every day of the month", () => {
-    // 2027-10-01 is a Friday — 4 leading blanks (Mon,Tue,Wed,Thu) before it.
+    // 2027-10-01 is a Friday - 4 leading blanks (Mon,Tue,Wed,Thu) before it.
     const grid = buildMonthGrid(2027, 9);
     expect(grid.slice(0, 4)).toEqual([{ date: null }, { date: null }, { date: null }, { date: null }]);
     expect(grid[4]).toEqual({ date: "2027-10-01" });

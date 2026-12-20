@@ -1451,7 +1451,7 @@ describe("remaining branches", () => {
     fireEvent.change(screen.getByLabelText(/Имиња на славениците/), { target: { value: "Нови" } });
     fireEvent.click(screen.getByRole("button", { name: /отвори седење/i }));
     const panel = document.querySelector(".seating-overlay-panel") as HTMLElement;
-    expect(within(panel).getByRole("heading")).toHaveTextContent("Голема сала — Ana & Marko");
+    expect(within(panel).getByRole("heading")).toHaveTextContent("Голема сала - Ana & Marko");
     fireEvent.click(within(panel).getByRole("button", { name: "Затвори" }));
     expect(document.querySelector(".seating-overlay-panel")).toBeNull();
     expect(screen.getByLabelText(/Имиња на славениците/)).toHaveValue("Нови");

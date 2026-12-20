@@ -90,7 +90,7 @@ describe("lib/couple/checklist", () => {
   });
 
   it("computeChecklistStats is a pure function over an already-fetched item list", () => {
-    // The Skopje day, as computeChecklistStats uses — not the UTC one, which is a day behind just after midnight.
+    // The Skopje day, as computeChecklistStats uses - not the UTC one, which is a day behind just after midnight.
     const today = todayIn();
     const items = [
       { id: "1", event_id: "e", title: "a", due_date: "2020-01-01", is_done: false, created_at: "2020-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z", subtasks: [] },

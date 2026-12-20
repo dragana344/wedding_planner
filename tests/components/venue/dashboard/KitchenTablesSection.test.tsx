@@ -40,7 +40,7 @@ describe("KitchenTablesSection", () => {
   it("shows the clear empty state when no seating exists, with the print link and the PDF button", async () => {
     vi.spyOn(client, "fetchKitchenTables").mockResolvedValue(empty);
     render(<KitchenTablesSection eventId="e1" />);
-    expect(await screen.findByText("Распоредот на маси сè уште не е направен — нема што да се прикаже")).toBeInTheDocument();
+    expect(await screen.findByText("Распоредот на маси сè уште не е направен - нема што да се прикаже")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Печати лист за кујна" })).toHaveAttribute("href", "/venue/events/e1/print/kitchen");
     expect(screen.getByRole("button", { name: "Преземи PDF по маса" })).toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe("KitchenTablesSection", () => {
     expect(screen.getByText(/Зафатени места:/)).toBeInTheDocument();
     const notes = screen.getAllByRole("status").map((n) => n.textContent ?? "");
     expect(notes.some((t) => t.includes("Распоредот не е потврден"))).toBe(false);
-    expect(notes.some((t) => t.includes("Месо — столчиња 1, испратено 4"))).toBe(true);
+    expect(notes.some((t) => t.includes("Месо - столчиња 1, испратено 4"))).toBe(true);
   });
 
   it("shows the seating-not-finished notice in the event window when the view carries it", async () => {

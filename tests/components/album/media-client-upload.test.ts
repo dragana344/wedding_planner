@@ -71,10 +71,10 @@ describe("where the file goes", () => {
 
 describe("refusals from our API carry their status (a 429 is a limit, shown as a calm notice)", () => {
   it("postJson throws the server's message with the HTTP status", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Прикачивте многу видеа — обидете се повторно за неколку минути." }, { status: 429 })));
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Прикачивте многу видеа - обидете се повторно за неколку минути." }, { status: 429 })));
     const err = await postJson("/api/x", {}).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(RequestError);
-    expect(err).toMatchObject({ status: 429, message: "Прикачивте многу видеа — обидете се повторно за неколку минути." });
+    expect(err).toMatchObject({ status: 429, message: "Прикачивте многу видеа - обидете се повторно за неколку минути." });
   });
 
   it("falls back to the caller's message when the answer has none", async () => {
@@ -84,7 +84,7 @@ describe("refusals from our API carry their status (a 429 is a limit, shown as a
 });
 
 describe("uploadErrorMessage: what the guest reads next to a failed file", () => {
-  it("uses the server's words, a known upload message, or the generic one — never a browser's raw error", () => {
+  it("uses the server's words, a known upload message, or the generic one - never a browser's raw error", () => {
     expect(uploadErrorMessage(new RequestError("Просторот за овој албум е полн.", 400))).toBe("Просторот за овој албум е полн.");
     expect(uploadErrorMessage(new Error(UPLOAD_EXPIRED))).toBe(UPLOAD_EXPIRED);
     expect(uploadErrorMessage(new TypeError("Failed to fetch"))).toBe(UPLOAD_CONNECTION_LOST);

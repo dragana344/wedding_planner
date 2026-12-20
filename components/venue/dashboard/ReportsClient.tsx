@@ -145,9 +145,6 @@ export function ReportsClient({
   return (
     <div className="wrap">
       <section className="panel">
-        <div className="panel-h">
-          <h2 className="panel-t">Извештаи</h2>
-        </div>
         <form onSubmit={handleFilterSubmit} className="s3-report-filter">
           <label className="lab-s">
             Од
@@ -175,7 +172,15 @@ export function ReportsClient({
         {reportError ? <p role="alert" style={{ margin: "0 20px 16px" }}>{reportError}</p> : null}
       </section>
 
-      <section className="tiles tiles-compact" aria-label="Вкупно" aria-busy={isLoading} style={isLoading ? { opacity: 0.55 } : undefined}>
+      <section
+        className="tiles tiles-compact"
+        aria-label="Вкупно"
+        aria-busy={isLoading}
+        style={{
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          ...(isLoading ? { opacity: 0.55 } : {}),
+        }}
+      >
         <div className="tile">
           <div>
             <div className="num">{totals.events}</div>
@@ -196,19 +201,19 @@ export function ReportsClient({
         </div>
         <div className="tile">
           <div>
-            <div className="num">{money(totals.contracted)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.contracted)}</div>
             <div className="lab">Договорено<span>вкупна цена, без откажани</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num">{money(totals.paid)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.paid)}</div>
             <div className="lab">Платено<span>со задржаните капари</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num">{money(totals.owed)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.owed)}</div>
             <div className="lab">Останува да се плати<span>договорено − платено</span></div>
           </div>
         </div>
@@ -230,7 +235,7 @@ export function ReportsClient({
           <p className="ev-hint" style={{ padding: 20 }}>Нема настани во избраниот период.</p>
         </section>
       ) : (
-        <div className="dash-grid">
+        <div className="dash-grid rp-cols">
           <section className="panel">
             <div className="panel-h">
               <h2 className="panel-t">По месец</h2>
@@ -282,8 +287,8 @@ export function ReportsClient({
                     <tr key={r.roomId}>
                       <td>{r.roomName}</td>
                       <td data-label="Настани">{r.events}</td>
-                      <td data-label="Места">{r.seatCapacity || "—"}</td>
-                      <td data-label="Пополнетост">{r.avgFill == null ? "—" : `${Math.round(r.avgFill * 100)}%`}</td>
+                      <td data-label="Места">{r.seatCapacity || "-"}</td>
+                      <td data-label="Пополнетост">{r.avgFill == null ? "-" : `${Math.round(r.avgFill * 100)}%`}</td>
                     </tr>
                   ))}
                 </tbody>

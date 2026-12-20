@@ -78,10 +78,10 @@ describe("KitchenTablesPdf text", () => {
     expect(t).toContain("Зафатени места: 2");
     expect(t).not.toContain("Заседнати");
     expect(t).toContain("2× Месо");
-    expect(t).toContain("ореви — 2 пријави");
+    expect(t).toContain("ореви - 2 пријави");
     expect(t).toContain("без распоредено место: 1");
     expect(t).toContain("колку покани ја пријавиле алергијата, не колку оброци");
-    expect(t.split("ореви — 2 пријави")).toHaveLength(2);
+    expect(t.split("ореви - 2 пријави")).toHaveLength(2);
     expect(t).toContain("без проценката (3 лица)");
     expect(t).not.toContain("не е потврден");
   });
@@ -102,7 +102,7 @@ describe("KitchenTablesPdf text", () => {
     expect(texts(render(data([seat(1)], { changes }))).join("\n")).not.toContain("Промени по испратените бројки");
     const latest = { sentAt: "2026-12-01T10:00:00Z", sentBy: "Невеста" } as unknown as KitchenSheetData["latest"];
     const t = texts(render(data([seat(1)], { latest, menus: [{ id: "m1", name: "Месо", count: 9, estimated: 0 }], changes }))).join("\n");
-    expect(t).toContain("Промени по испратените бројки — проверете со парот");
+    expect(t).toContain("Промени по испратените бројки - проверете со парот");
     expect(t).toContain("• 03.12.2026 14:05 · +2 Месо");
   });
 

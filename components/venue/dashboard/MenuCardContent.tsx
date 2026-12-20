@@ -58,7 +58,7 @@ export function MenuCardContent({
         ) : (
           allGroups.map(([course, dishes]) => (
             <div key={course}>
-              <p className="mp-lab mp-pk-course">{courseLabel(course).toUpperCase()}</p>
+              <p className="mp-lab mp-pk-course">{courseLabel(course)}</p>
               {dishes.map((item) => {
                 const photoUrl = getMenuItemPhotoUrl(item.photo_path);
                 return (

@@ -9,7 +9,6 @@ const LABELS = {
   mk: {
     home: "Каде си? почетна",
     back: "Кон почетна",
-    eyebrow: "Правни документи",
     updated: "Последна измена",
     version: "Верзија",
     contents: "Содржина",
@@ -22,7 +21,6 @@ const LABELS = {
   en: {
     home: "Каде си? home",
     back: "Back to home",
-    eyebrow: "Legal",
     updated: "Last updated",
     version: "Version",
     contents: "Contents",
@@ -66,7 +64,9 @@ function Block({ block }: { block: LegalBlock }) {
           {block.rows.map((row) => (
             <tr key={row.join("|")}>
               {row.map((cell, i) => (
-                <td key={i}>{cell}</td>
+                <td key={i} data-label={block.head[i]}>
+                  {cell}
+                </td>
               ))}
             </tr>
           ))}
@@ -109,7 +109,6 @@ export function LegalPage({ doc, alternateHref }: { doc: LegalDocument; alternat
 
       <header className="legal-head">
         <div className="wrap legal-wrap">
-          <p className="eyebrow">{t.eyebrow}</p>
           <h1>{doc.title}</h1>
           <p className="legal-meta">
             {t.updated}: {formatDate(doc.lastUpdated, doc.lang)} · {t.version} {doc.version}

@@ -84,7 +84,7 @@ describe("BudgetClient", () => {
     expect(amounts).toEqual([
       "Платено 1.000 ден од 5.000 денПреостанато 4.000 ден",
       "Платено 3.500 ден од 3.000 денПреплатено за 500 ден",
-      "Платено 0 ден од —",
+      "Платено 0 ден од -",
     ]);
   });
 
@@ -259,7 +259,7 @@ describe("BudgetClient", () => {
 });
 
 describe("BudgetClient payments (0201)", () => {
-  it("lists an item's payments — day, amount, who — behind its „Плаќања“ button", () => {
+  it("lists an item's payments - day, amount, who - behind its „Плаќања“ button", () => {
     render(<BudgetClient initialSummary={baseSummary} />);
     expandCategory("кетеринг");
     const toggle = screen.getByRole("button", { name: "Плаќања за Restaurant X" });

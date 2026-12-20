@@ -111,10 +111,10 @@ export function TermsAcceptance({ venueName, ownerName, embedded = false }: { ve
   if (embedded) {
     return (
       <div className="wrap">
-        <section className="panel" style={{ maxWidth: 560, padding: 24 }}>
-          <h1 className="panel-t" style={{ margin: "0 0 6px" }}>
+        <section className="panel terms-panel" style={{ maxWidth: 560, padding: 24 }}>
+          <h2 className="panel-t" style={{ margin: "0 0 6px" }}>
             Ажурирани услови за користење
-          </h1>
+          </h2>
           <p className="muted" style={{ margin: "0 0 14px" }}>
             Условите се променија од последниот пат кога ги прифативте. Сопственикот треба да ги прифати во име на {venueName}.
           </p>

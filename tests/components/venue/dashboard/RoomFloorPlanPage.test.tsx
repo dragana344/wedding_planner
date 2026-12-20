@@ -322,7 +322,7 @@ describe("RoomFloorPlanPage palette (B4)", () => {
   it("numbers guest tables only and names the couple's table", () => {
     renderPage([el("t1", { table_role: "couple", table_type_id: "tt2" }), el("t2", {}), el("t3", {})]);
     // A label long enough to wrap onto two lines inside the table (one
-    // <tspan> per line) is no longer one plain text node — rejoin the lines
+    // <tspan> per line) is no longer one plain text node - rejoin the lines
     // before comparing.
     function labelOf(testId: string): string {
       const text = screen.getByTestId(testId).closest("g")!.querySelector("text")!;
@@ -349,10 +349,10 @@ describe("RoomFloorPlanPage palette (B4)", () => {
     });
   });
 
-  describe("zoom-to-fit (Project C — the one canvas this had been missed on)", () => {
+  describe("zoom-to-fit (Project C - the one canvas this had been missed on)", () => {
     // jsdom always reports clientWidth 0, so the initial fit-to-width itself
     // (fitZoom's own arithmetic) is covered separately in
-    // tests/lib/pure/seating-zoom-to-fit.test.ts — this just confirms the
+    // tests/lib/pure/seating-zoom-to-fit.test.ts - this just confirms the
     // manual zoom controls are wired to the canvas's scale transform at all,
     // the same pattern ReservationsClient and the new-event wizard already use.
     function zoomScale(container: HTMLElement): string {
@@ -437,17 +437,17 @@ describe("RoomFloorPlanPage palette (B4)", () => {
       roomsLib.roomUsage.mockResolvedValue({ events: 2, reservations: 1 });
       renderPage();
       fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
-      expect(await screen.findByText(/има 2 закажани настани и 1 идна резервација — прво преместете ги/)).toBeInTheDocument();
+      expect(await screen.findByText(/има 2 закажани настани и 1 идна резервација - прво преместете ги/)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Да, избриши" })).not.toBeInTheDocument();
       expect(apiLib.deleteRoomViaApi).not.toHaveBeenCalled();
     });
 
     it("shows the server's refusal when the room got a booking meanwhile", async () => {
-      apiLib.deleteRoomViaApi.mockRejectedValue(new Error("Салата има закажани резервации — прво преместете ги."));
+      apiLib.deleteRoomViaApi.mockRejectedValue(new Error("Салата има закажани резервации - прво преместете ги."));
       renderPage();
       fireEvent.click(screen.getByRole("button", { name: "Избриши просторија" }));
       fireEvent.click(await screen.findByRole("button", { name: "Да, избриши" }));
-      expect(await screen.findByText("Салата има закажани резервации — прво преместете ги.")).toBeInTheDocument();
+      expect(await screen.findByText("Салата има закажани резервации - прво преместете ги.")).toBeInTheDocument();
       expect(router.push).not.toHaveBeenCalled();
     });
 

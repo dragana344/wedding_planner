@@ -39,10 +39,10 @@
   border-radius: 14px;
   background: #eef8f1;
   color: #1f5f33;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .vp .qb-new-btn {
     flex: 1;
     justify-content: center;
@@ -50,50 +50,15 @@
   .vp .qb-past-h {
     padding: 12px 16px;
   }
-  /* Day bar: "‹ Денес ›" + count on one line, room chips, full-width search. */
+  /* Day bar: the date box, then the hall and the search. */
   .vp .qb-day > .panel-h {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 14px 16px;
   }
-  .vp .qb-day > .panel-h > .panel-t {
-    grid-column: 1 / -1;
-    font-size: 13px;
-  }
-  .vp .qb-day > .panel-h > .qb-day-nav {
-    grid-column: 1;
-  }
-  .vp .qb-day > .panel-h > .qb-day-nav .btn {
-    min-height: 40px;
-    padding: 8px 14px;
-  }
-  .vp .qb-day > .panel-h > .qb-day-nav .sq {
-    width: 40px;
-    height: 40px;
-  }
-  .vp .qb-day > .panel-h > .count {
-    grid-column: 2;
-    grid-row: 2;
-    color: var(--muted);
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .vp .qb-day > .panel-h > .seg {
-    grid-column: 1 / -1;
-    flex-wrap: wrap;
-  }
-  .vp .qb-day > .panel-h > .seg button {
-    flex: 1 1 auto;
-    padding: 8px 12px;
-    white-space: nowrap;
-  }
   .vp .qb-wide-only {
     display: none;
-  }
-  .vp .qb-day > .panel-h > .fld {
-    grid-column: 1 / -1;
   }
 
   /* The list: one tappable line per reservation; contact + actions open under it. */
@@ -133,8 +98,8 @@
     background: var(--gold-tint);
   }
   .vp .qb-rp-time {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 19px;
+    font-weight: 600;
+    font-size: var(--fs-xl);
     font-variant-numeric: tabular-nums;
   }
   .vp .qb-rp-main {
@@ -144,13 +109,13 @@
     min-width: 0;
   }
   .vp .qb-rp-main b {
-    font-size: 15px;
+    font-size: var(--fs-md);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .vp .qb-rp-main span {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -158,7 +123,7 @@
   }
   .vp .qb-rp-head .pill {
     padding: 4px 10px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
   }
   .vp .qb-slot-row.is-open > .qb-rp-detail {
     display: flex !important;
@@ -174,7 +139,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
+    font-size: var(--fs-md);
   }
   .vp .qb-slot-row.is-open > .qb-row-actions {
     display: flex !important;
@@ -190,7 +155,7 @@
 }
 
 /* ===================== Календар ===================== */
-@media (max-width: 900px) {
+@media (max-width: 700px) {
   .vp .cal-page .cal-toolbar {
     display: flex;
     flex-direction: column;
@@ -206,44 +171,32 @@
     flex: 1 1 0;
     min-height: 42px;
   }
-  /* ‹ Вторник, 17 Ноември 2026 › on one line; month/year jumps step aside. */
-  .vp .cal-page .cal-nav {
+  .vp :is(.cal-toolbar, .qb-day > .panel-h) > .dnav {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: 8px;
-  }
-  .vp .cal-page .cal-nav .sq {
-    width: 44px;
-    height: 44px;
-  }
-  .vp .cal-page .cal-nav .cal-range {
-    text-align: center;
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 17px;
-    font-weight: 400;
-  }
-  .vp .cal-page .cal-nav .cal-jump,
-  .vp .cal-page .cal-nav .cal-today-wide {
-    display: none;
-  }
-  .vp .cal-page .cal-phone-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .vp .cal-page .cal-filter-toggle.is-active {
-    border-color: var(--gold);
-    background: var(--gold-tint);
-    color: var(--gold-text);
-  }
-  .vp .cal-page .cal-new-phone {
-    order: 2;
     width: 100%;
-    justify-content: center;
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
   }
-  .vp .cal-page .cal-filters.is-open {
-    order: 1;
+  .vp .dnav .dnav-l {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: var(--fs-md);
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+  .vp .dnav .dnav-t {
+    padding: 0 12px;
+  }
+  .vp .cal-page .cal-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cal-page .cal-toolbar > :is(.dnav, .seg, .cal-filters) {
+    grid-column: 1 / -1;
+  }
+  .vp .cal-page .cal-toolbar > .btn {
+    min-height: 44px;
+    justify-content: center;
   }
   .vp .cal-page .cal-filters {
     display: none;
@@ -283,10 +236,8 @@
   }
   .vp .cal-page .cal-list-h {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
     color: var(--gold-text);
   }
   .vp .cal-page .cal-list-h.is-today::after {
@@ -308,8 +259,8 @@
     text-decoration: none;
   }
   .vp .cal-page .cal-list-time {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: 18px;
+    font-weight: 600;
+    font-size: var(--fs-xl);
     font-variant-numeric: tabular-nums;
   }
   .vp .cal-page .cal-list-main {
@@ -319,13 +270,13 @@
     min-width: 0;
   }
   .vp .cal-page .cal-list-main b {
-    font-size: 15px;
+    font-size: var(--fs-md);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .vp .cal-page .cal-list-main span {
-    font-size: 12.5px;
+    font-size: var(--fs-sm);
     color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -333,7 +284,7 @@
   }
   .vp .cal-page .cal-list-row .pill {
     padding: 4px 10px;
-    font-size: 11.5px;
+    font-size: var(--fs-xs);
   }
   .vp .cal-page .cal-list-empty {
     margin: 0;
@@ -347,7 +298,7 @@
 
 /* 901–1340px: the side column stacks under the planner (panel.css) and the
    small month calendar stretched to the full width with huge cells. */
-@media (min-width: 901px) and (max-width: 1340px) {
+@media (min-width: 701px) and (max-width: 1340px) {
   .vp .cal-page .cal-side-mini {
     max-width: 360px;
   }

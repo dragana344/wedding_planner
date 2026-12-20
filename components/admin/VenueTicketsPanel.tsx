@@ -37,7 +37,7 @@ export function VenueTicketsView({ rows, total }: { rows: VenueTicketRow[]; tota
                   <Link href={`/admin/messages/ticket/${t.id}`}>{t.subject}</Link>
                 </td>
                 <td data-label="Од">
-                  {t.source === "venue" ? "Локалот" : `Пар: ${t.coupleNames ?? "—"}`}
+                  {t.source === "venue" ? "Локалот" : `Пар: ${t.coupleNames ?? "-"}`}
                   <div style={{ marginTop: 4 }}>
                     <RoutingChip routing={t.routing} />
                   </div>

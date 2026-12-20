@@ -18,7 +18,7 @@ export default async function ContactMessagePage({ params }: { params: Promise<{
   if (!message) notFound();
   return (
     <div className="wrap">
-      <BackButton label="Назад кон пораки" />
+      <BackButton label="Пораки" />
       <section className="panel">
         <div className="panel-h">
           <h2 className="panel-t">{message.kind === "demo" ? "Барање за демо" : "Порака од јавната форма"}</h2>
@@ -30,7 +30,7 @@ export default async function ContactMessagePage({ params }: { params: Promise<{
           </p>
           <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{message.message}</p>
           <p className="muted" style={{ margin: 0 }}>
-            Испраќачот нема профил во апликацијата — одговорете по е-пошта, па означете ја пораката.
+            Испраќачот нема профил во апликацијата. Одговорете по е-пошта, па означете ја пораката.
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <a className="btn btn-gold" href={`mailto:${encodeURIComponent(message.email)}`}>

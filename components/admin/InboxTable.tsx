@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { InboxRouting, InboxRow, InboxSource } from "@/lib/admin/queries";
-import { todayIn } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 
 export const INBOX_SOURCE_LABEL: Record<InboxSource, string> = { public: "Јавна форма", venue: "Локал", couple: "Пар" };
@@ -25,14 +25,13 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
           <th>Од</th>
           <th>Тема</th>
           <th>Статус</th>
-          <th />
         </tr>
       </thead>
       <tbody>
         {rows.map((r) => (
           <tr key={`${r.kind}-${r.id}`}>
             {/* Europe/Skopje calendar date, not the raw UTC date (REL-006). */}
-            <td data-label="Последно">{todayIn(undefined, new Date(r.lastActivityAt))}</td>
+            <td data-label="Последно">{formatVenueDatePadded(todayIn(undefined, new Date(r.lastActivityAt)))}</td>
             <td data-label="Извор">
               {INBOX_SOURCE_LABEL[r.source]}
               {r.routing ? (
@@ -46,7 +45,7 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
               {r.venueName ? <div className="muted">{r.coupleNames ? `${r.coupleNames} · ${r.venueName}` : r.venueName}</div> : null}
             </td>
             <td data-label="Тема" className="tc-main" style={{ maxWidth: 360 }}>
-              {r.subject}
+              <Link href={`/admin/messages/${r.kind}/${r.id}`}>{r.subject}</Link>
               {r.awaitingAdmin ? (
                 <span className="pill p-bad" style={{ marginLeft: 8 }}>
                   Чека одговор
@@ -55,11 +54,6 @@ export function InboxTable({ rows }: { rows: InboxRow[] }) {
             </td>
             <td data-label="Статус">
               <span className={`pill ${SUPPORT_STATUS_PILL[r.status]}`}>{SUPPORT_STATUS_LABEL[r.status]}</span>
-            </td>
-            <td>
-              <Link className="btn btn-ghost" href={`/admin/messages/${r.kind}/${r.id}`}>
-                Отвори
-              </Link>
             </td>
           </tr>
         ))}

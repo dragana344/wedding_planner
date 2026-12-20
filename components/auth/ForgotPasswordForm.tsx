@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { AuthScreen } from "@/components/auth/AuthScreen";
+import { AuthScreen, type AuthTheme } from "@/components/auth/AuthScreen";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 
 /** Shared by venue and admin login (both AuthScreen-based) — same reset
@@ -10,10 +10,12 @@ import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 export function ForgotPasswordForm({
   eyebrow,
   tagline,
+  theme,
   onBack,
 }: {
   eyebrow: string;
   tagline: string;
+  theme?: AuthTheme;
   onBack: () => void;
 }) {
   const [email, setEmail] = useState("");
@@ -44,7 +46,7 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <AuthScreen eyebrow={eyebrow} tagline={tagline} title="Ресетирај лозинка">
+    <AuthScreen theme={theme} eyebrow={eyebrow} tagline={tagline} title="Ресетирај лозинка">
       <form onSubmit={handleSubmit}>
         <div className="auth-field">
           <label className="lab-s" htmlFor="reset-email">

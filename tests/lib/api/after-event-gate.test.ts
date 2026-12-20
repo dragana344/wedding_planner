@@ -13,7 +13,7 @@ import { withCoupleEvent } from "@/lib/api/handler";
 // puts the phase on the request; withCoupleEvent refuses every write unless
 // the route opts in with `allowAfterEvent`.
 
-const READ_ONLY = "Настанот заврши — податоците се само за преглед и преземање.";
+const READ_ONLY = "Настанот заврши - податоците се само за преглед и преземање.";
 
 function req(method: string, phase?: string) {
   const headers: Record<string, string> = { "x-couple-event-id": "e1", "content-type": "application/json" };

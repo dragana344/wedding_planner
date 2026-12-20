@@ -61,7 +61,7 @@ export function HourOccupancySlider({
   return (
     <div className="hour-slider">
       <p className="hour-slider-readout" aria-hidden>
-        <b>{hourLabel(activeHour)}</b> · {active ? `${active.pct}% зафатено` : "—"}
+        <b>{hourLabel(activeHour)}</b> · {active ? `${active.pct}% зафатено` : "-"}
       </p>
       <div
         ref={trackRef}

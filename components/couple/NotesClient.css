@@ -38,7 +38,7 @@
 .nt .nt-top-count {
   flex: none;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--fs-md);
   color: var(--cs-ink);
   white-space: nowrap;
 }
@@ -69,16 +69,14 @@
 }
 .nt .nt-card-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .nt .nt-empty {
   margin: 0;
   padding: 18px 20px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 
@@ -140,21 +138,21 @@
 }
 .nt .nt-row-title {
   overflow: hidden;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 15.5px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
   color: var(--cs-ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .nt .nt-row-date {
   flex: none;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--cs-muted);
 }
 .nt .nt-row-preview {
   overflow: hidden;
   color: var(--cs-muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -212,7 +210,7 @@
 }
 .nt .nt-status {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--cs-muted);
 }
 .nt .nt-status.is-error {
@@ -232,7 +230,7 @@
   gap: 8px;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 700px) {
   /* One column: the editor card first, then the list, like Буџет and Чеклиста. */
   .nt .nt-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -273,7 +271,7 @@
 }
 .nt .nt-conflict-msg {
   margin: 0 0 8px;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .nt .nt-conflict-theirs {
   max-height: 180px;
@@ -286,11 +284,11 @@
 .nt .nt-conflict-title {
   margin: 0 0 4px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .nt .nt-conflict-text {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -312,7 +310,7 @@
 }
 .nt .nt-unsent-msg {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 /* An emptied note stays in the list until it is deleted. */
 .nt .nt-row-title.is-empty {

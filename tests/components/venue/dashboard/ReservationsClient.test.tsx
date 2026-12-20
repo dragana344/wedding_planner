@@ -44,7 +44,7 @@ function countsOf(list: Reservation[]) {
 }
 
 /** The floor plan always loads on mount, regardless of which part of the
- * merged page a test is exercising — this stubs a single table "t1". */
+ * merged page a test is exercising - this stubs a single table "t1". */
 function mockFloorPlan() {
   vi.spyOn(floorplan, "listFixedElements").mockResolvedValue([]);
   vi.spyOn(floorplan, "listRoomLayoutElements").mockResolvedValue([
@@ -107,7 +107,7 @@ describe("ReservationsClient", () => {
     expect(deleteSpy).not.toHaveBeenCalled();
     // Out of the live list (and its count), into "Откажани / завршени".
     await waitFor(() => expect(screen.queryByText("Ana Ivanova")).not.toBeInTheDocument());
-    expect(screen.getByText("0 резервации")).toBeInTheDocument();
+    expect(screen.getByText("Нема резервации")).toBeInTheDocument();
     const toggle = screen.getByRole("button", { name: "Откажани / завршени (1)" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
@@ -231,7 +231,7 @@ describe("ReservationsClient", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Откажани / завршени (1)" }));
     fireEvent.click(screen.getByRole("button", { name: "Врати" }));
     await waitFor(() => expect(statusSpy).toHaveBeenCalledWith("res1", "reserved", "test-token", null));
-    expect(await screen.findByText("1 резервација")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Нема резервации")).not.toBeInTheDocument());
     expect(screen.queryByRole("button", { name: /Откажани \/ завршени/ })).not.toBeInTheDocument();
   });
 
@@ -264,7 +264,7 @@ describe("ReservationsClient", () => {
       />
     );
     await screen.findByText("Ana Ivanova");
-    fireEvent.click(screen.getByRole("button", { name: "Прикажи резервации за: Garden" }));
+    fireEvent.change(screen.getByLabelText("Сала"), { target: { value: screen.getByRole<HTMLOptionElement>("option", { name: "Garden" }).value } });
     expect(screen.queryByText("Ana Ivanova")).not.toBeInTheDocument();
     expect(screen.getByText("Marko Markov")).toBeInTheDocument();
   });
@@ -308,14 +308,14 @@ describe("ReservationsClient on a phone", () => {
     vi.spyOn(reservations, "listReservationsForDate").mockResolvedValue([]);
     render(<ReservationsClient venueId="v1" initialCounts={countsOf([])} rooms={[room]} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Нова резервација" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Нова резервација/ }));
     expect(screen.getByRole("dialog", { name: "Нова резервација" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Затвори" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
 
-describe("ReservationsClient — search over every date (decision 7) and Skopje's today (decision 8)", () => {
+describe("ReservationsClient - search over every date (decision 7) and Skopje's today (decision 8)", () => {
   it("opens on Skopje's date, not the device's", async () => {
     mockFloorPlan();
     vi.useFakeTimers({ toFake: ["Date"] });

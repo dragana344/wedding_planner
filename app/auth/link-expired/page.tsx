@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ErrorScreen } from "@/components/ErrorScreen";
 
-export const metadata: Metadata = { title: "Линкот не важи — Каде си?", robots: { index: false } };
+export const metadata: Metadata = { title: "Линкот не важи - Каде си?", robots: { index: false } };
 
 export default function LinkExpiredPage() {
   return (

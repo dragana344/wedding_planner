@@ -91,7 +91,7 @@ export function VenueCoupleTickets({ unreadCount }: { unreadCount: number }) {
       ) : tickets.length === 0 ? (
         <p className="s1-empty">Нема пораки од парови.</p>
       ) : (
-        <table className="s1-tbl">
+        <table className="s1-tbl sup-tbl">
           <thead>
             <tr>
               <th>Последно</th>
@@ -131,7 +131,7 @@ export function VenueCoupleTickets({ unreadCount }: { unreadCount: number }) {
                     <td style={{ textAlign: "right" }}>
                       <button
                         type="button"
-                        className="btn btn-ghost"
+                        className="btn btn-ghost btn-s"
                         aria-expanded={open}
                         aria-label={`${open ? "Затвори" : "Отвори"} разговор: ${t.problem}`}
                         onClick={() => setOpenId(open ? null : t.id)}
@@ -227,13 +227,13 @@ function CoupleTicketThread({
   return (
     <div className="sp-ticket">
       {ticket.routing === "forwarded" ? (
-        <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
+        <p className="muted" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
           Препратено до администраторот{forwardedNote ? ` (${forwardedNote})` : ""}. Сè уште можете да го читате и да одговарате.
         </p>
       ) : null}
       {messages === null && !error ? <p className="muted">Се вчитува...</p> : <ThreadMessages entries={entries} empty="" />}
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
           {error}
         </p>
       ) : null}
@@ -253,7 +253,7 @@ function CoupleTicketThread({
               )}
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-s"
                 disabled={busy}
                 onClick={() => {
                   if (window.confirm(FORWARD_CONFIRM)) void change("/forward");

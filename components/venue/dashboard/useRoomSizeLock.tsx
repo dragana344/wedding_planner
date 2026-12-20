@@ -18,8 +18,6 @@ export function useRoomSizeLock({
   isManager,
   isOwner,
   canEdit,
-  widthCm,
-  heightCm,
   initialWidthCm,
   initialHeightCm,
   fixedElements,
@@ -31,8 +29,6 @@ export function useRoomSizeLock({
   isManager: boolean;
   isOwner: boolean;
   canEdit: boolean;
-  widthCm: number;
-  heightCm: number;
   initialWidthCm: number;
   initialHeightCm: number;
   fixedElements: FixedElement[];
@@ -161,14 +157,13 @@ export function useRoomSizeLock({
           </button>
         </form>
       )}
-      {passwordError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{passwordError}</p> : null}
-      {dimensionsError ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: 0 }}>{dimensionsError}</p> : null}
+      {passwordError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{passwordError}</p> : null}
+      {dimensionsError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{dimensionsError}</p> : null}
       {dimensionsSaved && !dimensionsError ? (
-        <p role="status" style={{ color: "var(--ok)", fontSize: 13.5, margin: 0 }}>
+        <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-md)", margin: 0 }}>
           Големината е зачувана.
         </p>
       ) : null}
-      {!canEdit || !isUnlocked ? <p className="muted">Големина на просторијата: {widthCm / 100}м × {heightCm / 100}м</p> : null}
     </>
   );
 

@@ -50,7 +50,7 @@ describe("EventRoomLayoutModal", () => {
 
     expect(await screen.findByText("Стандарден", { selector: ".rl-name" })).toBeInTheDocument();
     await waitFor(() => expect(presetsLib.getRoomPresetSnapshot).toHaveBeenCalledWith("p1", "r1"));
-    // Previewed, not yet resolved — the manager must confirm what they see.
+    // Previewed, not yet resolved - the manager must confirm what they see.
     const confirm = screen.getByRole("button", { name: "Користи го овој распоред" });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(onResolved).not.toHaveBeenCalled();

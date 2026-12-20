@@ -38,11 +38,20 @@ function weekdayName(iso: string) {
   return MK_DAYS[new Date(`${iso}T00:00:00`).getDay()];
 }
 
-/** "Платено / вкупно": everything paid so far (0187), or just the deposit while nothing more was recorded. */
-function formatFinance(event: EventDetail): string {
+/** Everything paid so far (0187), or just the deposit while nothing more was recorded, over the agreed price. */
+function Finance({ event }: { event: EventDetail }) {
   const paid = event.amount_paid ?? event.deposit_paid;
-  if (event.total_price === null && paid === null) return "—";
-  return `${formatDen(paid ?? 0)} / ${event.total_price !== null ? formatDen(event.total_price) : "?"}`;
+  if (event.total_price === null && paid === null) return <span className="muted">Без износ</span>;
+  return (
+    <>
+      <div className="cl-sum">
+        <span>Вкупно</span> {event.total_price !== null ? formatDen(event.total_price) : "?"}
+      </div>
+      <div className="cl-sum">
+        <span>Платено</span> {formatDen(paid ?? 0)}
+      </div>
+    </>
+  );
 }
 
 /** "Ана & Филип" → "АФ"; falls back to the first two letters of a single name. */
@@ -183,9 +192,9 @@ export function ClientsClient() {
     <div className="row head">
       <div>Клиент / Организатор</div>
       <div>Контакт</div>
-      <div>Настан &amp; датум</div>
+      <div>Настан и датум</div>
       <div>Финансии</div>
-      <div className="end">Статус</div>
+      <div>Статус</div>
     </div>
   );
 
@@ -200,7 +209,7 @@ export function ClientsClient() {
     const cells = (
       <>
         <div className="ev-name">
-          <div className="avatar-circle" style={{ background: finished ? "#a3a6ae" : type.color }}>
+          <div className="avatar-circle" style={{ background: finished ? "#6b6f78" : type.color }}>
             {getInitials(event.couple_names)}
           </div>
           <div style={{ minWidth: 0 }}>
@@ -213,30 +222,25 @@ export function ClientsClient() {
               <div className="ttl">{event.couple_names}</div>
             )}
             <div className="kind">
-              <Icon name={type.icon} size="sm" /> {type.label}
+              {type.label}
+              {event.guest_count_estimate != null ? `, ${countOf(event.guest_count_estimate, "гостин", "гости")}` : ""}
             </div>
-            {event.guest_count_estimate != null ? (
-              <div className="guests">
-                <Icon name="users" size="sm" />
-                {countOf(event.guest_count_estimate, "гостин", "гости")}
-              </div>
-            ) : null}
           </div>
         </div>
 
         <div className="lines">
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <div>
             {event.contact_phone ? (
               <>
                 <Icon name="phone" size="sm" />
                 {event.contact_phone}
-                <PhoneQuickContact phone={event.contact_phone} compact />
               </>
             ) : (
-              <span className="muted">Без телефон</span>
+              <span className="muted">{event.contact_email ? "Без телефон" : "Нема контакт"}</span>
             )}
           </div>
-          <div className="sub">{event.contact_email ?? "Без е-пошта"}</div>
+          {event.contact_email ? <div className="sub">{event.contact_email}</div> : null}
+          {event.contact_phone ? <PhoneQuickContact phone={event.contact_phone} compact /> : null}
         </div>
 
         <div className="lines">
@@ -246,20 +250,13 @@ export function ClientsClient() {
           </div>
           <div className="sub">
             {weekdayName(event.event_date)}
-            {timeRange ? ` · ${timeRange}` : ""}
-            {roomNames ? ` · ${roomNames}` : ""}
+            {timeRange ? `, ${timeRange}` : ""}
           </div>
+          <div className="sub">{roomNames || "Без сала"}</div>
         </div>
 
-        <div
-          style={{
-            fontFamily: "var(--data)",
-            fontSize: 13.5,
-            fontWeight: event.total_price !== null || event.deposit_paid !== null ? 700 : 400,
-            color: event.total_price !== null || event.deposit_paid !== null ? "var(--ink)" : "var(--faint)",
-          }}
-        >
-          {formatFinance(event)}
+        <div className="cl-fin">
+          <Finance event={event} />
         </div>
       </>
     );
@@ -271,7 +268,6 @@ export function ClientsClient() {
           className="row ev"
           key={event.id}
           onClick={() => setOpenEventId(event.id)}
-          style={{ textAlign: "left", cursor: "pointer", background: "none", border: 0 }}
         >
           {cells}
           <div className="do">
@@ -335,7 +331,7 @@ export function ClientsClient() {
           <span className="badge"><Icon name="heart" size="lg" /></span>
           <div>
             <div className="num">{typeCounts.wedding}</div>
-            <div className="lab">Свадби<span>{TYPE_META.wedding.label}</span></div>
+            <div className="lab">Свадби<span>настани</span></div>
           </div>
         </div>
         <div className="tile">
@@ -368,7 +364,7 @@ export function ClientsClient() {
         </div>
       </div>
 
-      <section className="panel ev-list">
+      <section className="panel ev-list cl-list">
         <div className="scroll">
           <div className="grid">
             {tableHead}
@@ -377,7 +373,7 @@ export function ClientsClient() {
             {activeVisible.length === 0 ? (
               <div className="empty">
                 <b>Нема активни клиенти</b>
-                {finishedVisible.length > 0 ? "Сите што одговараат на филтерот се завршени — погледнете подолу." : "Нема клиенти што одговараат на избраниот филтер."}
+                {finishedVisible.length > 0 ? "Сите што одговараат на филтерот се завршени - погледнете подолу." : "Нема клиенти што одговараат на избраниот филтер."}
               </div>
             ) : null}
           </div>
@@ -390,7 +386,7 @@ export function ClientsClient() {
       </section>
 
       {finishedVisible.length > 0 ? (
-        <section className="panel cl-done ev-list" aria-label="Завршени настани">
+        <section className="panel cl-done ev-list cl-list" aria-label="Завршени настани">
           <div className="panel-h">
             <button type="button" className="cl-done-toggle" aria-expanded={showFinished} onClick={() => setShowFinished((v) => !v)}>
               <Icon name="down" size="sm" className={showFinished ? "cl-caret open" : "cl-caret"} />

@@ -9,7 +9,7 @@ import * as menusLib from "@/lib/venue/menus";
 
 // The room-layout resolver (event-wizard, 0141) fetches a room's saved
 // presets/fixed elements/table types as soon as a full-capacity room is
-// selected — mocked empty here so it resolves instantly with "no presets",
+// selected - mocked empty here so it resolves instantly with "no presets",
 // letting a test drive the "+ Нов распоред" → "Готово" → "Продолжи без
 // зачувување" path generically via resolveRoomLayoutModalsIfAny below.
 vi.mock("@/lib/venue/room-presets", async (importOriginal) => ({
@@ -29,7 +29,7 @@ vi.mock("@/lib/venue/rooms", async (importOriginal) => ({
 }));
 
 /** Resolves every room-layout modal the wizard auto-opens (one per
- * full-capacity room picked), always via "create new, empty, don't save" —
+ * full-capacity room picked), always via "create new, empty, don't save" -
  * the specific layout content doesn't matter to these tests. */
 async function resolveRoomLayoutModalsIfAny() {
   while (screen.queryByRole("heading", { name: /^Распоред за/ })) {
@@ -46,7 +46,7 @@ function pad2(n: number): string {
 }
 
 /** The date step (0144) dropped the native input for a calendar-only
- * picker — clicks `day`, navigating to next month first if that day has
+ * picker - clicks `day`, navigating to next month first if that day has
  * already passed this month (past days are closed; see pickPastDate). */
 async function pickDateOnly(day: number): Promise<string> {
   const now = new Date();
@@ -70,7 +70,7 @@ async function fillTimes(start = "18:00", end = "02:00") {
   await userEvent.type(screen.getByLabelText(/крај/i), end);
 }
 
-/** The date plus both times — what the date step needs to move on. */
+/** The date plus both times - what the date step needs to move on. */
 async function pickDate(day: number): Promise<string> {
   const date = await pickDateOnly(day);
   await fillTimes();
@@ -228,7 +228,7 @@ describe("NewEventWizard", () => {
     });
 
     // Success screen must not appear until the API call actually resolves.
-    expect(screen.queryByText("НАСТАНОТ Е КРЕИРАН")).not.toBeInTheDocument();
+    expect(screen.queryByText("Настанот е креиран")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -259,7 +259,7 @@ describe("NewEventWizard", () => {
       null,
     );
     expect(onCreated).not.toHaveBeenCalled();
-    expect(await screen.findByText("НАСТАНОТ Е КРЕИРАН")).toBeInTheDocument();
+    expect(await screen.findByText("Настанот е креиран")).toBeInTheDocument();
     expect(screen.getByText("Ivana & Petar")).toBeInTheDocument();
     expect(screen.getByText("ivana-petar")).toBeInTheDocument();
     expect(screen.getByText("a-strong-password")).toBeInTheDocument();
@@ -308,7 +308,7 @@ describe("NewEventWizard", () => {
       { full_name: "Ана Петрова", email: "ana@example.com", party: "bride", username: "ana", password: "first-strong-pw" },
       { full_name: "Петар Петров", email: "petar@example.com", party: "groom", username: "petar", password: "second-strong-pw" },
     ]);
-    expect(await screen.findByText("НАСТАНОТ Е КРЕИРАН")).toBeInTheDocument();
+    expect(await screen.findByText("Настанот е креиран")).toBeInTheDocument();
     for (const text of ["ana", "first-strong-pw", "petar", "second-strong-pw"]) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
@@ -428,7 +428,7 @@ describe("NewEventWizard", () => {
       phone: "070 111 222",
     });
     // The preview names the custom type instead of "Друго".
-    expect(screen.getByText("ПРОСЛАВА ЗА 20 ГОДИНИ БРАК")).toBeInTheDocument();
+    expect(screen.getByText("Прослава за 20 години брак")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
@@ -457,7 +457,7 @@ describe("NewEventWizard", () => {
   it("blocks moving past step 0 without picking a type", async () => {
     renderWizard({ rooms: [], menuTemplates: [], onCreated: vi.fn() });
     expect(screen.queryByLabelText(/имиња на младенците|име на прославата/i)).not.toBeInTheDocument();
-    // No "next" button exists on step 0 — picking a type is the only way forward, confirmed by its absence.
+    // No "next" button exists on step 0 - picking a type is the only way forward, confirmed by its absence.
     expect(screen.queryByRole("button", { name: /понатаму/i })).not.toBeInTheDocument();
   });
 
@@ -582,7 +582,7 @@ describe("NewEventWizard", () => {
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // guests -> rooms
     await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
 
-    // Both menus can be on at once — selecting one doesn't clear the other.
+    // Both menus can be on at once - selecting one doesn't clear the other.
     await userEvent.click(screen.getByRole("button", { name: "Класично мени" }));
     await userEvent.click(screen.getByRole("button", { name: "Посно мени" }));
     expect(screen.getByRole("button", { name: "Класично мени" })).toHaveAttribute("aria-pressed", "true");
@@ -600,7 +600,7 @@ describe("NewEventWizard", () => {
 
     await waitFor(() => expect(createSpy).toHaveBeenCalled());
     expect(createSpy.mock.calls[0][0]).toMatchObject({ menu_template_ids: ["m1", "m2"] });
-    // wizard sends menu_template_ids only — no legacy scalar.
+    // wizard sends menu_template_ids only - no legacy scalar.
     expect(createSpy.mock.calls[0][0]).not.toHaveProperty("menu_template_id");
   });
 

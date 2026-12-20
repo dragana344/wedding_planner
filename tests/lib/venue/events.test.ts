@@ -315,8 +315,8 @@ describe("events data layer: listFullyBookedDatesByRoom (event-wizard date-step 
       seating_mode: "mini",
     });
 
-    // Both rooms booked the same day — grouped separately, by room.
-    // The mini-event's room/date never shows up — only full-capacity bookings do.
+    // Both rooms booked the same day - grouped separately, by room.
+    // The mini-event's room/date never shows up - only full-capacity bookings do.
     expect(await listFullyBookedDatesByRoom([roomA!.id, roomB!.id], "2099-12-01", "2099-12-31")).toEqual({
       [roomA!.id]: ["2099-12-10"],
       [roomB!.id]: ["2099-12-10"],
@@ -366,7 +366,7 @@ describe("events data layer: createEvent", () => {
     const { data: saved } = await admin.from("events").select("contact_email, contact_email_2, contact_phone").eq("id", event.id).single();
     expect(saved).toEqual({ contact_email: "ivana@example.mk", contact_email_2: null, contact_phone: "070 123 456" });
     // Security review fix: the couple's login is created atomically with the
-    // event, server-side — no separate client-side RPC call needed anymore.
+    // event, server-side - no separate client-side RPC call needed anymore.
     const { data: createdCredentials } = await admin.from("event_credentials").select("event_id").eq("event_id", event.id).maybeSingle();
     expect(createdCredentials).not.toBeNull();
 
@@ -391,7 +391,7 @@ describe("events data layer: createEvent", () => {
     expect(none).toEqual([]);
 
     // Security review fix: if credential creation fails (e.g. a username
-    // collision), the just-inserted event is rolled back too — the route
+    // collision), the just-inserted event is rolled back too - the route
     // used to rely on the browser making a second, separate RPC call and a
     // client-side compensating delete if that failed; now it's one atomic
     // server-side step.
@@ -417,7 +417,7 @@ describe("events data layer: createEvent", () => {
       }),
       // Any taken username (another couple's or a co-organizer's) comes back
       // as a unique violation, which createEvent turns into the Macedonian
-      // message staff can act on — and the whole event rolls back.
+      // message staff can act on - and the whole event rolls back.
     ).rejects.toThrow("Корисничкото име е веќе зафатено. Изберете друго.");
     const { data: orphaned } = await admin.from("events").select("id").eq("couple_names", "Collides On Username");
     expect(orphaned).toEqual([]);
@@ -550,7 +550,7 @@ describe("events data layer: createEvent", () => {
     };
 
     // Both windows started from the same [A, B] and never re-read between
-    // dispatch and commit — exactly the gap the old read-then-recompute
+    // dispatch and commit - exactly the gap the old read-then-recompute
     // approach raced on. Window 1 removes A; window 2 (unaware A is going)
     // adds C. Neither should be able to undo the other's effect.
     await Promise.all([
@@ -599,12 +599,12 @@ describe("events data layer: createEvent", () => {
     await admin.from("venues").delete().in("id", [venue!.id, other!.id]);
   });
 
-  it("rolls back the event row too when the rooms insert itself fails (final review finding: this specific step had no cleanup at all before — only the credentials step did)", async () => {
+  it("rolls back the event row too when the rooms insert itself fails (final review finding: this specific step had no cleanup at all before - only the credentials step did)", async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Create Event Atomic Rooms Venue" }).select().single();
-    const bogusRoomId = "00000000-0000-4000-8000-000000000000"; // not a real row — event_rooms.room_id has a FK to rooms(id)
+    const bogusRoomId = "00000000-0000-4000-8000-000000000000"; // not a real row - event_rooms.room_id has a FK to rooms(id)
 
     // Calls the RPC directly, bypassing createEvent's own JS-side room
-    // ownership check — the real-world case this covers is a room deleted
+    // ownership check - the real-world case this covers is a room deleted
     // in the gap between that check and the write, not a client sending a
     // bogus id (which the JS check already refuses).
     const { error } = await admin.rpc("create_event_full", {
@@ -636,7 +636,7 @@ describe("events data layer: createEvent", () => {
 });
 
 describe("events data layer: updateEvent atomicity (final review finding)", () => {
-  it("rolls back the event row's own changes too when the room diff fails — this had no transaction boundary at all before", async () => {
+  it("rolls back the event row's own changes too when the room diff fails - this had no transaction boundary at all before", async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Update Event Atomic Rooms Venue" }).select().single();
     const event = await createEvent({
       venue_id: venue!.id,
@@ -649,7 +649,7 @@ describe("events data layer: updateEvent atomicity (final review finding)", () =
     });
     const bogusRoomId = "00000000-0000-4000-8000-000000000001";
 
-    // Direct RPC call, bypassing updateEvent's own JS-side room check — same
+    // Direct RPC call, bypassing updateEvent's own JS-side room check - same
     // reasoning as the createEvent test above: covers a room removed in the
     // gap between that check and the write.
     const { error } = await admin.rpc("update_event_full", {
@@ -669,7 +669,7 @@ describe("events data layer: updateEvent atomicity (final review finding)", () =
     expect(error).not.toBeNull();
 
     // The event's own column change ("Changed Name") must not have stuck
-    // either — same function, same transaction as the failed room insert.
+    // either - same function, same transaction as the failed room insert.
     const { data: untouched } = await admin.from("events").select("couple_names").eq("id", event.id).single();
     expect(untouched!.couple_names).toBe("Original Name");
 
@@ -858,7 +858,7 @@ describe("events data layer: past-event write lock (security review fix; decisio
   it("refuses the full edit of an ended event, keeps its status, money and contact open, and createEvent can still insert one", async () => {
     const { data: venue } = await admin.from("venues").insert({ name: "Past Event Lock Venue" }).select().single();
 
-    // Deliberately backdated at creation — a legitimate, still-allowed flow
+    // Deliberately backdated at creation - a legitimate, still-allowed flow
     // (entering a historical booking for the record). Only *editing* an
     // existing event after the fact is locked once its date is in the past.
     const event = await createEvent({

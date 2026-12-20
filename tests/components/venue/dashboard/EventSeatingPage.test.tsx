@@ -231,7 +231,7 @@ describe("EventSeatingPage seat lists", () => {
     const base = Number(svg.getAttribute("width"));
     fireEvent.click(screen.getByRole("button", { name: "Зумирај" }));
     expect(Number(svg.getAttribute("width"))).toBeGreaterThan(base);
-    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    fireEvent.click(screen.getByTitle("Врати на 100%"));
     expect(Number(svg.getAttribute("width"))).toBe(base);
     fireEvent.click(screen.getByRole("button", { name: "Одзумирај" }));
     expect(Number(svg.getAttribute("width"))).toBeLessThan(base);

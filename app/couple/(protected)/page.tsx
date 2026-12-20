@@ -92,10 +92,6 @@ export default async function CoupleDashboardPage() {
   return (
     <main>
       <div className="cs-page home">
-        {notices.map((n) => (
-          <ChangeNotice key={n.section} {...n} />
-        ))}
-        {!readOnly ? <ReminderHeadsUpSlot eventId={eventId} /> : null}
         <EventHeroCard
           coupleNames={summary.couple_names}
           eventDate={summary.event_date}
@@ -122,6 +118,16 @@ export default async function CoupleDashboardPage() {
               : null
           }
         />
+
+        {!readOnly ? <ReminderHeadsUpSlot eventId={eventId} /> : null}
+        {notices.length > 0 ? (
+          <section className="cn-group" aria-label="Новости од салата">
+            <h2 className="cn-group-t">Новости од салата</h2>
+            {notices.map((n) => (
+              <ChangeNotice key={n.section} {...n} />
+            ))}
+          </section>
+        ) : null}
 
         {guestStats && guestStats.menuRechoose > 0 ? (
           <div
@@ -167,14 +173,6 @@ export default async function CoupleDashboardPage() {
               {home.doneCount} / {home.countedTotal}
             </span>
           </div>
-          <Link href="/couple/guests" className="hd-stat">
-            <Icon name="users" />
-            <span className="hd-stat-k">Потврдени гости</span>
-            <span className="hd-stat-v">
-              {confirmedPeople}
-              {summary.guest_count_estimate ? <small> од {summary.guest_count_estimate}</small> : null}
-            </span>
-          </Link>
           <Link href="/couple/album" className="hd-stat">
             <Icon name="photo" />
             <span className="hd-stat-k">Фотографии</span>
@@ -199,7 +197,7 @@ export default async function CoupleDashboardPage() {
 
         <div className="st-start">
           <Link href={start.href} className="st-btn st-btn-next">
-            {start.started ? "ПРОДОЛЖИ СО ОРГАНИЗАЦИЈАТА" : "ЗАПОЧНИ СО ОРГАНИЗИРАЊЕ НА НАСТАНОТ"}
+            {start.started ? "Продолжи со организацијата" : "Започни со организацијата"}
           </Link>
           <Link href={THANKS_HREF} className="st-start-link">
             Порака за благодарност →

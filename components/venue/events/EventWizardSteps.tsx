@@ -21,7 +21,7 @@ import { MIN_PASSWORD_LENGTH } from "@/lib/security/password";
 
 const SEATING_MODE_META: Record<SeatingMode, { label: string; description: string }> = {
   full: { label: "Цел простор", description: "Настанот го зафаќа целиот простор (свадба, голема прослава)." },
-  mini: { label: "Мини настан", description: "Настанот зафаќа само дел од капацитетот — просторот работи нормално покрај него." },
+  mini: { label: "Мини настан", description: "Настанот зафаќа само дел од капацитетот - просторот работи нормално покрај него." },
 };
 
 export type MenuTemplateWithItems = MenuTemplate & { items: MenuItem[] };
@@ -260,7 +260,7 @@ export function GuestsStep({ guestCount, onChange }: { guestCount: number; onCha
     <div>
       <div style={{ textAlign: "center", padding: "4px 0 10px" }}>
         <span className="ev-wiz-guest-num">~{guestCount}</span>
-        <span style={{ fontSize: 14.5, color: "var(--muted)", marginLeft: 8 }}>гости</span>
+        <span style={{ fontSize: "var(--fs-md)", color: "var(--muted)", marginLeft: 8 }}>гости</span>
       </div>
       <input
         type="range"
@@ -306,11 +306,11 @@ export function RoomsStep({
   return (
     <div>
       <p className="lab-s" style={{ marginBottom: 10 }}>
-        ПРОСТОРИИ
+        Простории
       </p>
       {singleRoom ? (
         <p className="ev-hint" style={{ marginBottom: 10 }}>
-          Мини настанот дели простор со други резервации — изберете само една сала.
+          Мини настанот дели простор со други резервации - изберете само една сала.
         </p>
       ) : null}
       {rooms.length === 0 ? (
@@ -336,7 +336,7 @@ export function RoomsStep({
       {seatingMode === "full" && selectedRoomIds.length > 0 ? (
         <div>
           <p className="lab-s" style={{ marginBottom: 10 }}>
-            РАСПОРЕД НА МАСИ
+            Распоред на маси
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {selectedRoomIds.map((roomId) => {
@@ -393,7 +393,7 @@ export function MenuStep({
   return (
     <div>
       <p className="ev-hint" style={{ marginBottom: 10 }}>
-        Можете да изберете повеќе менија — на пример класично и посно, за гости со различна исхрана.
+        Можете да изберете повеќе менија - на пример класично и посно, за гости со различна исхрана.
       </p>
       <div className="ev-wiz-opts">
         <button
@@ -546,7 +546,7 @@ export function PriceStep({
             </div>
           </>
         ) : (
-          <p style={{ margin: 0, fontSize: 12.5, color: "var(--muted)" }}>Внесете цена за да видите колку е платено.</p>
+          <p style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--muted)" }}>Внесете цена за да видите колку е платено.</p>
         )}
       </div>
     </div>
@@ -632,13 +632,13 @@ function OrganizerFields({
       <input
         id={`${prefix}-username`}
         className="fld"
-        style={{ fontFamily: "var(--data)" }}
+        style={{ fontVariantNumeric: "tabular-nums" }}
         value={value.username}
         onChange={(e) => onChange({ username: e.target.value, usernameTouched: true })}
         placeholder="пр. ivana-marko"
         autoComplete="off"
       />
-      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "5px 0 16px" }}>
+      <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "5px 0 16px" }}>
         {!value.usernameTouched && value.username ? "Предлог од името, може да се смени" : " "}
       </p>
       <label className="lab-s" htmlFor={`${prefix}-password`}>
@@ -648,7 +648,7 @@ function OrganizerFields({
         <input
           id={`${prefix}-password`}
           className="fld"
-          style={{ fontFamily: "var(--data)" }}
+          style={{ fontVariantNumeric: "tabular-nums" }}
           value={value.password}
           onChange={(e) => onChange({ password: e.target.value })}
           autoComplete="off"
@@ -657,7 +657,7 @@ function OrganizerFields({
           <Icon name="wand" size="sm" /> Генерирај
         </button>
       </div>
-      <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "6px 0 0" }}>
+      <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", margin: "6px 0 0" }}>
         {passwordLength >= MIN_PASSWORD_LENGTH ? (
           <span style={{ color: "var(--gold-text)" }}>
             <Icon name="check" size="sm" /> Доволно долга

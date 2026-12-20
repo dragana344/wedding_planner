@@ -56,9 +56,9 @@ export function ChangeBox({
           </div>
         );
       })}
-      {newer ? <p role="status" className="change-box-note">Има нови промени — освежете.</p> : null}
+      {newer ? <p role="status" className="change-box-note">Има нови промени - освежете.</p> : null}
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "6px 0 0" }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "6px 0 0" }}>
           {error}
         </p>
       ) : null}

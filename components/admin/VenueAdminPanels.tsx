@@ -72,7 +72,7 @@ export function VenueAdminPanels({
               {venue.staff.map((s) => (
                 <tr key={s.userId}>
                   <td data-label="Е-пошта (најава)" className="tc-main">{s.email}</td>
-                  <td data-label="Последна најава">{s.lastSignInAt?.slice(0, 10) ?? "—"}</td>
+                  <td data-label="Последна најава">{s.lastSignInAt?.slice(0, 10) ?? "-"}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {/* The password link is on the "Најава на локалот" panel,
@@ -101,12 +101,13 @@ export function VenueAdminPanels({
         <PlanSelect venueId={venue.id} planId={venue.planId} plans={plans} />
       </section>
 
-      <section className="panel">
-        <div className="panel-h">
+      <details className="panel adm-fold">
+        <summary className="panel-h">
           <h2 className="panel-t">Функции</h2>
-        </div>
+          <span className="muted">{overrides.length === 0 ? "Сè по нивото" : `Исклучоци: ${overrides.length}`}</span>
+        </summary>
         <FeatureOverridesEditor scope="venue" features={features} overrides={overrides} onSave={(v) => saveVenueOverride({ venueId: venue.id, ...v })} />
-      </section>
+      </details>
 
       <section className="panel">
         <div className="panel-h">
@@ -381,7 +382,7 @@ function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: strin
         ))}
       </select>
       {description ? (
-        <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }}>
+        <p className="muted" style={{ margin: "8px 0 0", fontSize: "var(--fs-md)" }}>
           {description}
         </p>
       ) : null}

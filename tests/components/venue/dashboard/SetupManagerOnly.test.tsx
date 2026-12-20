@@ -37,7 +37,7 @@ beforeEach(() => {
 describe("Распоред на маси", () => {
   it("a manager adds halls and restores an archived one", async () => {
     render(<TablesClient venueId="v1" initialRooms={[hall]} />);
-    expect(screen.getByRole("button", { name: /ДОДАДИ ПРОСТОРИЈА/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Додади просторија/ })).toBeInTheDocument();
     expect(await screen.findByText("Стара сала")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Врати" }));
     await waitFor(() => expect(roomsClient.restoreRoomViaApi).toHaveBeenCalledWith("old", "t1"));
@@ -46,7 +46,7 @@ describe("Распоред на маси", () => {
   it("staff see the halls and the archive, without add or Врати", async () => {
     elevation.token = null;
     render(<TablesClient venueId="v1" initialRooms={[hall]} />);
-    expect(screen.queryByRole("button", { name: /ДОДАДИ ПРОСТОРИЈА/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Додади просторија/ })).not.toBeInTheDocument();
     expect(screen.getByText(/менува само менаџер/)).toBeInTheDocument();
     expect(await screen.findByText("Стара сала")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Врати" })).not.toBeInTheDocument();
@@ -59,7 +59,7 @@ describe("Мени / Пакети", () => {
     render(<MenusClient venueId="v1" initialItems={[dish]} initialTemplates={[{ id: "p1", venue_id: "v1", name: "Свадбено", description: null, items: [dish] }]} />);
     expect(screen.queryByRole("button", { name: /Ново јадење/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Јадења, цени и пакети менува само менаџер/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Пакети" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Пакети/ }));
     expect(screen.queryByRole("button", { name: /Нов пакет/ })).not.toBeInTheDocument();
     expect(screen.queryByText("Креирај нов пакет")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Свадбено/ })).toBeDisabled();

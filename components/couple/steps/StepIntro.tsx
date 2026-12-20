@@ -19,9 +19,9 @@ export function StepIntro({ n: fixedN }: { n?: number }) {
   if (!text) return null;
   return (
     <section className="st-intro" aria-label={`Чекор ${n}`}>
-      <p className="st-intro-k">
-        ЧЕКОР {n} ОД {STEP_COUNT}
-      </p>
+      <b className="st-intro-k">
+        Чекор {n} од {STEP_COUNT}
+      </b>
       <p className="st-intro-t">{text}</p>
     </section>
   );

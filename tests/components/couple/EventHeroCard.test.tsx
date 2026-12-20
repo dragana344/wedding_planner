@@ -51,7 +51,7 @@ describe("EventHeroCard", () => {
     expect(screen.getByText("02")).toBeInTheDocument(); // days
     expect(screen.getByText("10")).toBeInTheDocument(); // hours
     expect(screen.getByText("30")).toBeInTheDocument(); // minutes
-    expect(screen.getByText("ДЕНА")).toBeInTheDocument();
+    expect(screen.getByText("дена")).toBeInTheDocument();
 
     vi.setSystemTime(new Date("2026-10-18T00:01:00.000Z"));
     await act(async () => {

@@ -4,6 +4,7 @@ import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
+import { DateNav } from "@/components/venue/dashboard/DateNav";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTime, formatTimeRange } from "@/lib/venue/event-display";
 import { countOf } from "@/lib/plural";
 import { ChangeMark } from "./ChangeMark";
@@ -82,7 +83,7 @@ function weekLabel(start: Date): string {
   const sameYear = start.getFullYear() === end.getFullYear();
   const sameMonth = sameYear && start.getMonth() === end.getMonth();
   const from = `${start.getDate()}${sameMonth ? "" : ` ${MK_MONTHS[start.getMonth()]}`}${sameYear ? "" : ` ${start.getFullYear()}`}`;
-  return `${from} – ${end.getDate()} ${MK_MONTHS[end.getMonth()]} ${end.getFullYear()}`;
+  return `${from} - ${end.getDate()} ${MK_MONTHS[end.getMonth()]} ${end.getFullYear()}`;
 }
 
 function buildMonthCells(year: number, month: number): (number | null)[] {
@@ -122,11 +123,11 @@ export function WeekCalendarClient({
   useEffect(() => {
     if (window.matchMedia?.("(max-width: 640px)").matches) setViewMode("day");
   }, []);
-  // Phones (≤900px): the day/week views become a list instead of an hour
+  // Phones (≤700px): the day/week views become a list instead of an hour
   // grid, filters fold behind "Филтри", and the side widgets step aside.
   const [isPhone, setIsPhone] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia?.("(max-width: 900px)");
+    const mq = window.matchMedia?.("(max-width: 700px)");
     if (!mq) return;
     const sync = () => setIsPhone(mq.matches);
     sync();
@@ -235,15 +236,6 @@ export function WeekCalendarClient({
     setAnchor(today);
     setMiniCalMonth(today);
   }
-  // Direct month/year jump — keeps the anchor's day-of-month where possible
-  // (clamped to the target month's last day) so switching years in Day/Week
-  // view doesn't silently reset which day is selected.
-  function jumpToMonthYear(year: number, month: number) {
-    const lastDay = new Date(year, month + 1, 0).getDate();
-    const next = new Date(year, month, Math.min(anchor.getDate(), lastDay));
-    setAnchor(next);
-    setMiniCalMonth(next);
-  }
   const yearOptions = useMemo(() => {
     const current = today.getFullYear();
     const options = new Set<number>();
@@ -298,8 +290,20 @@ export function WeekCalendarClient({
 
   return (
     <div className="wrap cal-page">
+      <section className="cal-stats">
+        <StatCard icon="cal-dot" label="Настани" sub={viewMode === "week" ? "во неделава" : viewMode === "day" ? "денес" : "во месецов"} value={visibleEvents.length} />
+        {Array.from(typeCounts.entries()).map(([type, count]) => (
+          <StatCard key={type} icon={TYPE_META[type].icon} label={TYPE_META[type].label} sub="настани" value={count} color={TYPE_META[type].color} />
+        ))}
+        <StatCard icon="occ" label="Просечна пополнетост" sub="по настан" value={avgOccupancy != null ? `${avgOccupancy}%` : "-"} />
+        <StatCard icon="ban" label="Откажани" sub={viewMode === "week" ? "во неделава" : viewMode === "day" ? "денес" : "во месецов"} value={cancelledCount} />
+      </section>
+
       <section className="panel">
         <div className="panel-h cal-toolbar">
+          {isPhone ? null : (
+            <DateNav label={rangeLabel} prevLabel="Претходно" nextLabel="Следно" onPrev={() => step(-1)} onNext={() => step(1)} onToday={jumpToToday} />
+          )}
           <div className="seg">
             {(["day", "week", "month"] as ViewMode[]).map((mode) => (
               <button
@@ -316,61 +320,38 @@ export function WeekCalendarClient({
               </button>
             ))}
           </div>
-          <div className="cal-nav">
-            <button className="sq" type="button" aria-label="Претходно" onClick={() => step(-1)}>
-              <Icon name="left" size="sm" />
-            </button>
-            <span className="cal-range">{rangeLabel}</span>
-            <button className="sq" type="button" aria-label="Следно" onClick={() => step(1)}>
-              <Icon name="right" size="sm" />
-            </button>
-            <button className="btn btn-ghost cal-today-wide" type="button" onClick={jumpToToday}>
-              Денес
-            </button>
-            <select
-              className="fld cal-jump"
-              aria-label="Оди на месец"
-              value={anchor.getMonth()}
-              onChange={(e) => jumpToMonthYear(anchor.getFullYear(), Number(e.target.value))}
-            >
-              {MK_MONTHS.map((name, i) => (
-                <option key={name} value={i}>{name}</option>
-              ))}
-            </select>
-            <select
-              className="fld cal-jump"
-              aria-label="Оди на година"
-              value={anchor.getFullYear()}
-              onChange={(e) => jumpToMonthYear(Number(e.target.value), anchor.getMonth())}
-            >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </div>
           {isPhone ? (
-            <div className="cal-phone-bar">
+            <>
+              <div className="cal-nav">
+                <button className="sq" type="button" aria-label="Претходно" onClick={() => step(-1)}>
+                  <Icon name="left" size="sm" />
+                </button>
+                <span className="cal-range">{rangeLabel}</span>
+                <button className="sq" type="button" aria-label="Следно" onClick={() => step(1)}>
+                  <Icon name="right" size="sm" />
+                </button>
+              </div>
               <button type="button" className="btn btn-ghost" onClick={jumpToToday}>
                 Денес
               </button>
-              <button
-                type="button"
-                className={`btn btn-ghost cal-filter-toggle${activeFilters ? " is-active" : ""}`}
-                aria-expanded={filtersOpen}
-                aria-controls="cal-filters"
-                onClick={() => setFiltersOpen((v) => !v)}
-              >
-                <Icon name="filter" size="sm" /> Филтри{activeFilters ? ` (${activeFilters})` : ""}
-              </button>
-            </div>
+            </>
           ) : null}
-          {isPhone && !venueReadOnly ? (
-            <Link className="btn btn-gold cal-new-phone" href="/venue/events/new">
+          <button
+            type="button"
+            className={`btn btn-ghost cal-filter-toggle${activeFilters ? " is-active" : ""}`}
+            aria-expanded={filtersOpen}
+            aria-controls="cal-filters"
+            onClick={() => setFiltersOpen((v) => !v)}
+          >
+            <Icon name="filter" size="sm" /> Филтри{activeFilters ? ` (${activeFilters})` : ""}
+          </button>
+          {venueReadOnly ? null : (
+            <Link className="btn btn-gold cal-new" href="/venue/events/new">
               <Icon name="plus" size="sm" /> Нов настан
             </Link>
-          ) : null}
+          )}
           <div id="cal-filters" className={`cal-filters${filtersOpen ? " is-open" : ""}`}>
-            <select className="fld" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}>
+            <select className="fld" aria-label="Сала" value={roomFilter} onChange={(e) => setRoomFilter(e.target.value)}>
               <option value="all">Сите сали</option>
               {rooms.map((r) => (
                 <option key={r.id} value={r.id}>{r.archived_at ? `${r.name} (архивирана)` : r.name}</option>
@@ -378,6 +359,7 @@ export function WeekCalendarClient({
             </select>
             <select
               className="fld"
+              aria-label="Тип на настан"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as "all" | EventType)}
             >
@@ -388,6 +370,7 @@ export function WeekCalendarClient({
             </select>
             <select
               className="fld"
+              aria-label="Статус"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as "all" | EventStatus)}
             >
@@ -396,11 +379,6 @@ export function WeekCalendarClient({
                 <option key={s} value={s}>{STATUS_META[s].label}</option>
               ))}
             </select>
-            {isPhone || venueReadOnly ? null : (
-              <Link className="btn btn-gold" href="/venue/events/new">
-                <Icon name="plus" size="sm" /> Нов настан
-              </Link>
-            )}
           </div>
         </div>
 
@@ -530,7 +508,7 @@ export function WeekCalendarClient({
                       <span>
                         {range ? <b>{range}</b> : null}
                         <span>
-                          {type.label} — {ev.couple_names} <ChangeMark sections={ev.unseenSections} />
+                          {type.label} - {ev.couple_names} <ChangeMark sections={ev.unseenSections} />
                           <br />
                           {d.getDate()} {MK_MONTHS[d.getMonth()]}
                         </span>
@@ -547,15 +525,6 @@ export function WeekCalendarClient({
             </div>
           </div>
         </div>
-      </section>
-
-      <section className="cal-stats">
-        <StatCard icon="cal-dot" label="Настани" sub={viewMode === "week" ? "во неделава" : viewMode === "day" ? "денес" : "во месецов"} value={visibleEvents.length} />
-        {Array.from(typeCounts.entries()).map(([type, count]) => (
-          <StatCard key={type} icon={TYPE_META[type].icon} label={TYPE_META[type].label} sub="настани" value={count} color={TYPE_META[type].color} />
-        ))}
-        <StatCard icon="occ" label="Просечна пополнетост" sub="по настан" value={avgOccupancy != null ? `${avgOccupancy}%` : "—"} />
-        <StatCard icon="ban" label="Откажани" sub={viewMode === "week" ? "во неделава" : viewMode === "day" ? "денес" : "во месецов"} value={cancelledCount} />
       </section>
     </div>
   );
@@ -629,7 +598,7 @@ function MonthGrid({
               {(continuedByDate.get(iso) ?? []).map((ev) => {
                 const color = eventRoomColor(ev.room_ids, roomIds);
                 return (
-                  <span key={`c${ev.id}`} className="cal-month-chip is-cont" title={`${eventTypeLabel(ev)} · продолжува до ${formatTime(ev.end_time)}`} style={{ color, borderLeft: `3px dashed ${color}` }}>
+                  <span key={`c${ev.id}`} className="cal-month-chip is-cont" title={`${eventTypeLabel(ev)} · продолжува до ${formatTime(ev.end_time)}`} style={{ borderLeft: `3px dashed ${color}` }}>
                     ↳ {ev.couple_names}
                   </span>
                 );
@@ -708,7 +677,7 @@ function DayList({
                 const status = STATUS_META[ev.status];
                 return (
                   <Link key={ev.id} href={`/venue/events?event=${ev.id}`} className="cal-list-row" style={{ borderLeftColor: color }}>
-                    <span className="cal-list-time">{formatTime(ev.start_time) ?? "—"}</span>
+                    <span className="cal-list-time">{formatTime(ev.start_time) ?? "-"}</span>
                     <span className="cal-list-main">
                       <b>
                         {ev.couple_names} <ChangeMark sections={ev.unseenSections} />

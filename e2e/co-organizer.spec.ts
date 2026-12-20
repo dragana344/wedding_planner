@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { adminClient, createEventWithCouple, createVenueAndSignIn, elevateAsOwner, loginCouple, setUpCouple, uniqueId } from "./helpers";
+import { adminClient, createEventWithCouple, createVenueAndSignIn, elevateAsOwner, loginCouple, setUpCouple, uniqueId, openGuestRow } from "./helpers";
 
 // ---------------------------------------------------------------------------
 // 0217: two equal organizers, each with their OWN login.
@@ -66,7 +66,7 @@ test("the wizard creates one organizer with an optional second: bride and groom 
     await expect(p.locator("#organizers")).toContainText("Младоженец");
     await expect(p.locator("#org-username")).toHaveCount(0);
   }
-  await expect(anonPage.getByText(`Организатор — ${groom.name} (Младоженец)`)).toBeVisible();
+  await expect(anonPage.getByText(`Организатор: ${groom.name} (Младоженец)`)).toBeVisible();
 });
 
 test("an event from before: the old shared login works until the venue retires it", async ({ page, anonPage }) => {
@@ -167,11 +167,13 @@ test("two organizers: own logins, equal rights over both sides, the shared login
   for (const p of [page, anonPage]) {
     await p.goto("/couple/guests");
     await expect(p.getByText("Гостин Невеста", { exact: true })).toBeVisible();
-    await expect(p.getByRole("button", { name: "Прати покана на Гостин Младоженец" })).toBeVisible();
-    await expect(p.getByRole("button", { name: "Прати покана на Гостин Невеста" })).toBeVisible();
+    for (const name of ["Гостин Младоженец", "Гостин Невеста"]) {
+      await openGuestRow(p, name);
+      await expect(p.getByRole("button", { name: `Прати покана на ${name}` })).toBeVisible();
+    }
   }
   await page.goto("/couple/account");
-  await expect(page.getByText(`Организатор — ${ana.name} (Невеста)`)).toBeVisible();
+  await expect(page.getByText(`Организатор: ${ana.name} (Невеста)`)).toBeVisible();
 
   // Audit: a change is recorded under the organizer's own name, not "Младенците".
   const changed = await page.evaluate(async () => {

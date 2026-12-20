@@ -141,15 +141,15 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
       ) : (
         organizers.map((o) => (
           <div key={o.id} style={{ margin: "0 0 12px" }}>
-            <p style={{ fontSize: 13.5, margin: "0 0 4px" }}>
+            <p style={{ fontSize: "var(--fs-md)", margin: "0 0 4px" }}>
               <b>{o.full_name}</b>
               {o.party ? ` (${PARTY_LABEL[o.party]})` : ""} · Корисничко име: {o.username}
             </p>
-            <p style={{ fontSize: 13, margin: "0 0 6px", color: "var(--muted)" }}>
-              {o.email ?? "—"} · {o.phone ?? "—"}
+            <p style={{ fontSize: "var(--fs-sm)", margin: "0 0 6px", color: "var(--muted)" }}>
+              {o.email ?? "-"} · {o.phone ?? "-"}
             </p>
             {shown?.id === o.id ? (
-              <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 6px" }}>
+              <p style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 6px" }}>
                 Нова лозинка (се прикажува само еднаш): {shown.password}
               </p>
             ) : null}
@@ -166,7 +166,7 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
       )}
       {shared ? (
         <div style={{ margin: "0 0 12px" }}>
-          <p style={{ fontSize: 13.5, margin: "0 0 6px" }}>
+          <p style={{ fontSize: "var(--fs-md)", margin: "0 0 6px" }}>
             Заедничка најава: <b>{shared.username}</b> ({shared.retired ? "исклучена" : "активна"})
           </p>
           {readOnly ? null : shared.retired ? (
@@ -185,7 +185,7 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
       ) : null}
       {organizers !== null && !readOnly && count < MAX_ORGANIZERS ? (
         <form onSubmit={add} style={{ display: "grid", gap: 8, margin: "0 0 12px" }}>
-          <b style={{ fontSize: 13.5 }}>Додади организатор</b>
+          <b style={{ fontSize: "var(--fs-md)" }}>Додади организатор</b>
           <label className="lab-s">
             Име и презиме
             <input className="fld" required maxLength={120} {...field("full_name")} />
@@ -229,11 +229,11 @@ export function EventOrganizersPanel({ eventId, managerToken, eventType }: { eve
         </form>
       ) : null}
       {created ? (
-        <p style={{ fontSize: 13.5, fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 8px" }}>
+        <p style={{ fontSize: "var(--fs-md)", fontWeight: 700, color: "var(--gold-lo)", margin: "0 0 8px" }}>
           Корисничко име: {created.username}. Лозинката се прикажува само еднаш: {created.password}
         </p>
       ) : null}
-      {error ? <p style={{ color: "var(--bad)", fontSize: 13.5, margin: "0 0 8px" }}>{error}</p> : null}
+      {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "0 0 8px" }}>{error}</p> : null}
     </fieldset>
   );
 }

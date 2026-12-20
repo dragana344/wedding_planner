@@ -174,7 +174,7 @@ export function TableSeatsPanel({
                 <li key={seatNumber} className={`cs-seat${filledRow ? "" : " is-free"}`}>
                   <Icon name="seats" size="sm" className="cs-seat-ic" />
                   <span className="cs-seat-no">Седиште {seatNumber}</span>
-                  <span className="cs-seat-dash">—</span>
+                  <span className="cs-seat-dash">-</span>
                   <span className="cs-seat-name">{row.text || "Слободно"}</span>
                 </li>
               );
@@ -208,7 +208,7 @@ export function TableSeatsPanel({
                   Седиште {seatNumber}
                 </label>
                 <span className="cs-seat-dash" aria-hidden>
-                  —
+                  -
                 </span>
                 <input
                   id={`seat-${table.elementId}-${seatNumber}`}
@@ -293,7 +293,7 @@ export function TableSeatsPanel({
             return (
               <li key={seatNumber} className="flex items-center gap-2 text-sm">
                 <span className="w-6 text-right font-medium text-neutral-400">{seatNumber}.</span>
-                <span className={row.text ? "text-neutral-900" : "text-neutral-300"}>{row.text || "—"}</span>
+                <span className={row.text ? "text-neutral-900" : "text-neutral-300"}>{row.text || "-"}</span>
               </li>
             );
           }

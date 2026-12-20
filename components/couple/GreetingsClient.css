@@ -10,13 +10,13 @@
 .cs-page .gr-intro-text {
   margin: 0 0 8px;
   color: var(--cs-ink, #2e2617);
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.5;
 }
 .cs-page .gr-intro-note {
   margin: 0 0 12px;
   color: var(--cs-muted, #756a54);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .cs-page .gr-quote {
   margin: 0;
@@ -24,9 +24,7 @@
   border-top: 1px solid var(--cs-line, #eaddbf);
   border-left: 3px solid var(--cs-gold, #c9a24a);
   color: var(--cs-gold-dark, #86671f);
-  font-family: Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-size: 15px;
+  font-size: var(--fs-md);
   line-height: 1.55;
 }
 .cs-page .gr-quote p {
@@ -34,9 +32,7 @@
 }
 .cs-page .gr-quote footer {
   font-style: normal;
-  font-size: 12.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
 }
 .cs-page .gr-zip {
   display: flex;
@@ -47,5 +43,5 @@
 }
 .cs-page .gr-zip-hint {
   color: var(--cs-muted, #756a54);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }

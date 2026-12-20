@@ -12,10 +12,10 @@ import { CopyShield } from "./CopyShield";
 // image. The data below is sample data.
 
 const QUICK = [
-  { icon: "plus", title: "КРЕИРАЈ НАСТАН", sub: "Нов настан за секунди", primary: true },
-  { icon: "cal-dot", title: "НАСТАНИ", sub: "Сите настани и прослави", primary: false },
-  { icon: "tables", title: "РАСПОРЕД НА МАСИ", sub: "План на сала", primary: false },
-  { icon: "menu", title: "МЕНИ / ПАКЕТИ", sub: "Менија и јадења", primary: false },
+  { icon: "plus", title: "Креирај настан", sub: "Нов настан за секунди", primary: true },
+  { icon: "cal-dot", title: "Настани", sub: "Сите настани и прослави", primary: false },
+  { icon: "tables", title: "Распоред на маси", sub: "План на сала", primary: false },
+  { icon: "menu", title: "Мени и пакети", sub: "Менија и јадења", primary: false },
 ];
 
 const TILES = [
@@ -59,7 +59,7 @@ export function DashboardPreview() {
             </svg>
             <div>
               <b>Ресторан Панорама</b>
-              <span>ПАНЕЛ ЗА УПРАВУВАЊЕ</span>
+              <span>Панел за управување</span>
             </div>
           </div>
           <div className="dp-nav">
@@ -73,7 +73,7 @@ export function DashboardPreview() {
           <div className="dp-quick">
             <b>
               <Icon name="bolt" />
-              НОВА РЕЗЕРВАЦИЈА
+              Нова резервација
             </b>
             <span>Резервирај маса / термин</span>
           </div>
@@ -82,7 +82,7 @@ export function DashboardPreview() {
         <div className="dp-main">
           <div className="dp-top">
             <div>
-              <b>КОНТРОЛНА ТАБЛА</b>
+              <b>Почетна</b>
               <span>Преглед на вашиот локал денес</span>
             </div>
             <div className="dp-meta">
@@ -117,7 +117,7 @@ export function DashboardPreview() {
 
             <div className="dp-day">
               <i />
-              ДЕНЕС — САБОТА, 13 ЈУНИ 2026
+              Сабота, 13 јуни 2026
             </div>
 
             <div className="dp-tiles">

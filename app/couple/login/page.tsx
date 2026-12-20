@@ -43,7 +43,7 @@ export default function CoupleLoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthScreen
       eyebrow="Вашиот настан"
-      tagline="Планирајте ги вашата агенда, гости, мени, буџет и распоред — сè на едно место."
+      tagline="Планирајте ги вашата агенда, гости, мени, буџет и распоред - сè на едно место."
       title="Најавете се на вашиот настан"
     >
       <form onSubmit={handleSubmit}>
@@ -80,7 +80,7 @@ export default function CoupleLoginPage({ searchParams }: { searchParams: Promis
         </button>
         {/* Group D 4a: there is no self-service reset — the venue issues a new password. */}
         <p className="auth-status" style={{ margin: "16px 0 0", textAlign: "center" }}>
-          Ја заборавивте лозинката? Јавете се во локалот — тие можат да ви дадат нова.
+          Ја заборавивте лозинката? Јавете се во локалот - тие можат да ви дадат нова.
         </p>
       </form>
     </AuthScreen>

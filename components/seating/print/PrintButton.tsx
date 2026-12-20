@@ -2,7 +2,7 @@
 
 export function PrintButton({ label = "Печати" }: { label?: string }) {
   return (
-    <button type="button" onClick={() => window.print()}>
+    <button type="button" className="btn btn-gold" onClick={() => window.print()}>
       {label}
     </button>
   );

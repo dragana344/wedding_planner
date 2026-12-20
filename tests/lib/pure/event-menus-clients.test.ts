@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // The browser helpers behind event menus: creating an event (with its custom
 // menu), the custom-menu calls, guests' menu usage and the Видено on menu
-// numbers. A 403 drops the manager login — except a locked plan feature,
+// numbers. A 403 drops the manager login - except a locked plan feature,
 // which is also a 403 but leaves the login valid.
 
 const rejected = vi.hoisted(() => vi.fn());
@@ -149,7 +149,7 @@ describe("menu usage and Видено", () => {
     respond(200, { ok: true });
     await markMenuNumbersSeenViaApi("e1", "s1", "tok");
     expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({ submission_id: "s1" });
-    respond(409, { error: "Парот испрати нови бројки — освежете." });
+    respond(409, { error: "Парот испрати нови бројки - освежете." });
     await expect(markMenuNumbersSeenViaApi("e1", "s1", "tok")).rejects.toBeInstanceOf(NewerMenuNumbersError);
     respond(403, {});
     await expect(markMenuNumbersSeenViaApi("e1", "s1", "tok")).rejects.toThrow("Не успеа означувањето како видено.");

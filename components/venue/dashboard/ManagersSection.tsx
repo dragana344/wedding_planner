@@ -91,14 +91,15 @@ export function ManagersSection() {
     <section className="panel">
       <div className="panel-h">
         <h2 className="panel-t">Менаџери</h2>
+        <p className="set-note">Секој менаџер се најавува со свое име и своја лозинка.</p>
       </div>
-      <div className="ev-form" style={{ padding: "16px 20px" }}>
+      <div className="ev-form set-body">
         {managers === null ? (
           loadError ? <p role="alert" style={{ color: "var(--bad)" }}>{loadError}</p> : <p className="muted">Се вчитува...</p>
         ) : (
-          <ul style={{ listStyle: "none", padding: 0, margin: "0 0 16px" }}>
+          <ul className="set-list">
             {managers.map((m) => (
-              <li key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
+              <li key={m.id}>
                 <span>{m.name}{m.isOwner ? " (сопственик)" : ""}</span>
                 {!m.isOwner && !readOnly ? (
                   <button type="button" className="btn btn-ghost" onClick={() => handleRemove(m.id, m.name)} disabled={removingId !== null}>
@@ -110,7 +111,7 @@ export function ManagersSection() {
           </ul>
         )}
         <AddPanel title="Нов менаџер" className="addp-inset">
-          <form onSubmit={handleAdd} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <form onSubmit={handleAdd} className="set-add">
             <input className="fld" placeholder="Име" value={name} onChange={(e) => setName(e.target.value)} required aria-label="Име на нов менаџер" />
             <input className="fld" type="password" placeholder="Лозинка" value={password} onChange={(e) => setPassword(e.target.value)} minLength={MIN_PASSWORD_LENGTH} required aria-label="Лозинка на нов менаџер" />
             <button type="submit" className="btn btn-gold" disabled={isSubmitting}>

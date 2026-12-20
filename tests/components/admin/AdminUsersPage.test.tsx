@@ -36,7 +36,7 @@ describe("admins page", () => {
     render(await AdminsPage());
     expect(m.requireAdmin).toHaveBeenCalledWith({ page: true });
     const self = screen.getByText("jas@team.mk").closest("tr")!;
-    expect(within(self).getByText("(вие)")).toBeInTheDocument();
+    expect(within(self).getByText("Вие")).toBeInTheDocument();
     expect(within(self).getByText("02.01.2026")).toBeInTheDocument();
     expect(within(self).queryByRole("button", { name: "Отстрани" })).not.toBeInTheDocument();
     const other = screen.getByText("drug@team.mk").closest("tr")!;
@@ -76,7 +76,7 @@ describe("admins page", () => {
     const button = screen.getByRole("button", { name: "Додади администратор" });
     fireEvent.change(screen.getByLabelText("Е-пошта"), { target: { value: "nov@team.mk" } });
     expect(button).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Повторете ја е-поштата за потврда"), { target: { value: "nov@team.mk" } });
+    fireEvent.change(screen.getByLabelText("Повторете ја е-поштата"), { target: { value: "nov@team.mk" } });
     expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(await screen.findByText("OneTime-Pass-1234")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("admins page", () => {
     m.addAdminUser.mockResolvedValue({ ok: false, error: "Оваа е-пошта е најава на локал. Администраторот мора да има посебна сметка." });
     render(await AdminsPage());
     fireEvent.change(screen.getByLabelText("Е-пошта"), { target: { value: "lokal@x.mk" } });
-    fireEvent.change(screen.getByLabelText("Повторете ја е-поштата за потврда"), { target: { value: "lokal@x.mk" } });
+    fireEvent.change(screen.getByLabelText("Повторете ја е-поштата"), { target: { value: "lokal@x.mk" } });
     fireEvent.click(screen.getByRole("button", { name: "Додади администратор" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("најава на локал");
   });

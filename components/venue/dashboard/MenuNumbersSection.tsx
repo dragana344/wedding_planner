@@ -133,23 +133,23 @@ export function MenuNumbersSection({
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {sentMenus(latest).map((m) => (
               <li key={m.id}>
-                {m.name} — {m.count}
+                {m.name} - {m.count}
                 {m.estimated > 0 ? ` (${estimateNote(m.estimated)})` : ""}
               </li>
             ))}
             {(latest.numbers.noMeal ?? 0) > 0 ? (
               <li>
-                {NO_MEAL_LABEL} — {latest.numbers.noMeal}
+                {NO_MEAL_LABEL} - {latest.numbers.noMeal}
               </li>
             ) : null}
           </ul>
           <p style={{ margin: "6px 0 0" }}>
-            <b>Вкупно оброци — {sentMeals(latest)}</b>
+            <b>Вкупно оброци - {sentMeals(latest)}</b>
             {latest.estimate ? ` (${estimateNote(latest.estimate.total)})` : ""}
           </p>
           {(latest.numbers.noMeal ?? 0) > 0 ? (
             <p style={{ margin: "2px 0 0" }}>
-              Вкупно лица — {sentHeadcount(latest)}
+              Вкупно лица - {sentHeadcount(latest)}
             </p>
           ) : null}
           {latest.allergySummary ? (
@@ -159,7 +159,7 @@ export function MenuNumbersSection({
           ) : null}
           {latest.source === "auto" ? (
             <p className="ev-hint">
-              Испратено автоматски — непотполно
+              Испратено автоматски - непотполно
               {latest.unanswered !== null ? ` · ${countOf(latest.unanswered, "гостин", "гости")} без одговор` : ""}
               {latest.estimate ? " · за нив е пресметана проценка" : ""}
             </p>
@@ -216,7 +216,7 @@ export function MenuNumbersSection({
         )
       ) : null}
       {error ? (
-        <p role="alert" style={{ color: "var(--bad)", fontSize: 13.5, margin: "8px 0 0" }}>
+        <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>
           {error}
         </p>
       ) : null}

@@ -23,10 +23,8 @@
 }
 .bg .bg-eyebrow {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .bg .bg-progress-row {
@@ -41,21 +39,22 @@
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
 }
 .bg .bg-score-num {
-  font-size: 44px;
+  font-size: var(--fs-4xl);
   line-height: 1.1;
   color: var(--cs-ink);
+  font-weight: 700;
 }
 .bg .bg-secondary-num {
-  font-size: 28px;
+  font-size: var(--fs-3xl);
   line-height: 1.1;
   color: var(--cs-gold-dark);
+  font-weight: 700;
 }
 .bg .bg-score-lab {
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .bg .bg-score-lab b {
@@ -103,20 +102,18 @@
 }
 .bg .bg-card-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-md);
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .bg .bg-muted {
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 .bg .bg-empty {
   margin: 0;
   padding: 18px 20px;
-  font-size: 14px;
+  font-size: var(--fs-md);
   color: var(--cs-muted);
 }
 
@@ -137,8 +134,8 @@
 }
 .bg .bg-item-name {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
   color: var(--cs-ink);
 }
 .bg .bg-row-track {
@@ -155,7 +152,7 @@
 }
 .bg .bg-item-amount {
   color: var(--cs-ink);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -166,7 +163,7 @@
   border: 1px solid var(--cs-line);
   border-radius: 999px;
   background: #fff;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--cs-gold-dark);
   white-space: nowrap;
@@ -196,8 +193,8 @@
   font: inherit;
 }
 .bg .bg-cat-name {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
   color: var(--cs-ink);
 }
 .bg .bg-caret {
@@ -243,7 +240,7 @@
   background: none;
   color: var(--cs-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .bg .bg-action .i {
@@ -273,7 +270,7 @@
   background: none;
   color: var(--cs-gold-dark);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -284,7 +281,7 @@
 /* "Платено X од Y" with what is left on its own line */
 .bg .bg-item-rest {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--cs-muted);
 }
 .bg .bg-item-actions {
@@ -306,15 +303,13 @@
 }
 .bg .bg-payments-title {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
   color: var(--cs-gold-dark);
 }
 .bg .bg-payments-empty {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--cs-muted);
 }
 .bg .bg-payment {
@@ -322,7 +317,7 @@
   grid-template-columns: 92px auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-ink);
 }
 .bg .bg-payment-day,
@@ -362,7 +357,7 @@
   border: 1px solid var(--cs-gold);
   border-radius: 10px;
   background: #fff;
-  font-size: 13.5px;
+  font-size: var(--fs-md);
   color: var(--cs-ink);
 }
 .bg .bg-conflict p {
@@ -430,7 +425,7 @@
   justify-self: start;
   height: 42px;
   padding: 0 32px;
-  font-size: 15px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 
@@ -448,14 +443,14 @@
 }
 .bg .bg-suggestion-name {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 15px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
   color: var(--cs-ink);
 }
 .bg .bg-suggestion-category {
   margin: 2px 0 0;
   color: var(--cs-muted);
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .bg .bg-suggestion-check {
   flex-shrink: 0;
@@ -478,7 +473,7 @@
   cursor: default;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 700px) {
   .bg .bg-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -501,7 +496,7 @@
     display: none;
   }
   .bg .bg-score-num {
-    font-size: 34px;
+    font-size: var(--fs-4xl);
     white-space: nowrap;
   }
   .bg .bg-score,
@@ -510,7 +505,7 @@
     row-gap: 0;
   }
   .bg .bg-secondary-num {
-    font-size: 22px;
+    font-size: var(--fs-2xl);
   }
   .bg .bg-secondary {
     padding-left: 14px;

@@ -45,7 +45,7 @@ function renderSection(props: Partial<React.ComponentProps<typeof MenuNumbersSec
 describe("MenuNumbersSection", () => {
   it("labels automatically sent numbers", () => {
     renderSection({ menuNumbers: { latest: submission({ source: "auto", unanswered: 12 }), previous: null } });
-    expect(screen.getByText(/Испратено автоматски — непотполно/)).toBeInTheDocument();
+    expect(screen.getByText(/Испратено автоматски - непотполно/)).toBeInTheDocument();
     expect(screen.getByText(/12 гости без одговор/)).toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe("MenuNumbersSection", () => {
       menuNumbers: { latest: submission({ numbers: { menus: [{ id: "m1", name: "Класично", count: 80 }], total: 80, noMeal: 4 } }), previous: null },
       menuChoicePending: 3,
     });
-    expect(screen.getByText("Деца без оброк — 4")).toBeInTheDocument();
+    expect(screen.getByText("Деца без оброк - 4")).toBeInTheDocument();
     expect(screen.getByText("3 гости уште треба да изберат мени.")).toBeInTheDocument();
   });
 
@@ -172,10 +172,10 @@ describe("MenuNumbersSection", () => {
         previous: null,
       },
     });
-    expect(screen.getByText(/Класично — 100/)).toHaveTextContent("Класично — 100 (од кои проценка: 20)");
-    expect(screen.getByText(/Вкупно оброци — 114/)).toBeInTheDocument();
+    expect(screen.getByText(/Класично - 100/)).toHaveTextContent("Класично - 100 (од кои проценка: 20)");
+    expect(screen.getByText(/Вкупно оброци - 114/)).toBeInTheDocument();
     expect(screen.getByText(/од кои проценка: 24/)).toBeInTheDocument();
-    expect(screen.getByText(/Вкупно лица — 118/)).toBeInTheDocument();
+    expect(screen.getByText(/Вкупно лица - 118/)).toBeInTheDocument();
     expect(screen.getByText(/9 гости без одговор, со проценка/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Лист за кујна" })).toHaveAttribute("href", "/venue/events/e1/print/kitchen");
   });

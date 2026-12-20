@@ -21,13 +21,13 @@ describe("VenueRestrictionBanner", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Платете ја фактурата за ноември.");
     unmount();
     render(<VenueRestrictionBanner level="warning" reason={null} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Плаќањето доцни — контактирајте нè.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Плаќањето доцни - контактирајте нè.");
     expect(screen.getByRole("link", { name: "Пишете ни" })).toHaveAttribute("href", "/venue/support");
   });
 
   it("read-only says changes are refused, with the reason under it", () => {
     render(<VenueRestrictionBanner level="read_only" reason="Неплатено од октомври" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Сметката е само за читање — контактирајте нè. Неплатено од октомври");
+    expect(screen.getByRole("alert")).toHaveTextContent("Сметката е само за читање - контактирајте нè. Неплатено од октомври");
   });
 });
 

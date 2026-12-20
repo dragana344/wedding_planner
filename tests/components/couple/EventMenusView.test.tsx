@@ -34,8 +34,8 @@ describe("EventMenusView", () => {
 
   it("badges the package menu and the custom menu differently", () => {
     render(<EventMenusView menus={menus} />);
-    expect(screen.getByText("ГЛАВНО МЕНИ")).toBeInTheDocument();
-    expect(screen.getByText("АЛТЕРНАТИВНО МЕНИ")).toBeInTheDocument();
+    expect(screen.getByText("Главно мени")).toBeInTheDocument();
+    expect(screen.getByText("Алтернативно мени")).toBeInTheDocument();
   });
 
   it('no menus: "Салата сè уште нема поставено мени."', () => {

@@ -28,8 +28,8 @@ describe("lib/couple/mini-event: getMiniEventTables (Project B §3)", () => {
       .insert({ room_id: room!.id, name: "Round-4", shape: "round", seats: 4, width_cm: 100, length_cm: 100, quantity: 10 })
       .select()
       .single();
-    // Inserted one at a time (not Promise.all) so created_at — what
-    // numberTables orders by — matches insertion order.
+    // Inserted one at a time (not Promise.all) so created_at - what
+    // numberTables orders by - matches insertion order.
     const tableIds: string[] = [];
     for (let i = 0; i < 3; i++) {
       const { data } = await admin
@@ -54,7 +54,7 @@ describe("lib/couple/mini-event: getMiniEventTables (Project B §3)", () => {
 
     expect(await getMiniEventTables(event!.id)).toEqual({ roomName: "Градина", tableLabels: [] });
 
-    // Assigned out of number order (table 3, then table 1) — the labels still come back sorted.
+    // Assigned out of number order (table 3, then table 1) - the labels still come back sorted.
     await admin.from("reservation_tables").insert([
       { reservation_id: reservation!.id, layout_element_id: t3 },
       { reservation_id: reservation!.id, layout_element_id: t1 },

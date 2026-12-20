@@ -45,11 +45,11 @@ function formatCount(n: number): string {
   return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 const QUICK_ACTIONS = [
-  { href: "/venue/events/new", icon: "plus", title: "КРЕИРАЈ НАСТАН", sub: "Нов настан за секунди", primary: true },
-  { href: "/venue/reservations", icon: "book", title: "РЕЗЕРВАЦИИ", sub: "Резервирај маса / термин", primary: true },
-  { href: "/venue/events", icon: "cal-dot", title: "НАСТАНИ", sub: "Сите настани и прослави", primary: false },
-  { href: "/venue/calendar", icon: "cal", title: "КАЛЕНДАР", sub: "Преглед по денови", primary: false },
-  { href: "/venue/notifications", icon: "mega", title: "ИЗВЕСТУВАЊА", sub: "Известувања и потсетници", primary: false },
+  { href: "/venue/events/new", icon: "plus", title: "Креирај настан", sub: "Нов настан за секунди", primary: true },
+  { href: "/venue/reservations", icon: "book", title: "Резервации", sub: "Резервирај маса / термин", primary: true },
+  { href: "/venue/events", icon: "cal-dot", title: "Настани", sub: "Сите настани и прослави", primary: false },
+  { href: "/venue/calendar", icon: "cal", title: "Календар", sub: "Преглед по денови", primary: false },
+  { href: "/venue/notifications", icon: "mega", title: "Известувања", sub: "Известувања и потсетници", primary: false },
 ];
 
 /** A panel with nothing to show yet, distinguishing "no data" from "not built". */
@@ -285,6 +285,55 @@ export function DashboardClient({
         ))}
       </section>
 
+      <section className="tiles tiles-compact" aria-label="Преглед за денес">
+        <div className="tile">
+          <span className="badge"><Icon name="cal-dot" size="lg" /></span>
+          <div>
+            <div className="num">{stats.todayCount}</div>
+            <div className="lab">Настани денес<span>без откажаните</span></div>
+          </div>
+        </div>
+        <div className="tile">
+          <span className="badge"><Icon name="users" size="lg" /></span>
+          <div>
+            <div className="num">{formatCount(stats.todayGuests)}</div>
+            <div className="lab">Гости денес<span>по проценка</span></div>
+          </div>
+        </div>
+        <div className="tile">
+          <span className="badge"><Icon name="occ" size="lg" /></span>
+          <div>
+            <div className="num" style={overCapacity ? { color: "var(--bad)" } : undefined}>
+              {occupancy != null ? `${occupancy}%` : "-"}
+            </div>
+            <div className="lab">
+              Пополнетост
+              <span>
+                {occupancy == null
+                  ? "нема дефинирани маси"
+                  : overCapacity
+                    ? `${countOf(stats.peakGuests, "гостин", "гости")} > ${countOf(stats.totalCapacity, "место", "места")}`
+                    : `${stats.peakGuests} од ${countOf(stats.totalCapacity, "место", "места")}`}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="tile">
+          <span className="badge"><Icon name="clock" size="lg" /></span>
+          <div>
+            <div className="num">{stats.inPreparation}</div>
+            <div className="lab">Во подготовка<span>потребна потврда</span></div>
+          </div>
+        </div>
+        <div className="tile">
+          <span className="badge"><Icon name="check" size="lg" /></span>
+          <div>
+            <div className="num">{stats.completedToday}</div>
+            <div className="lab">Завршени<span>денес</span></div>
+          </div>
+        </div>
+      </section>
+
       {rooms.length > 1 ? (
         <section className="s3-room-bar">
           <div className="seg s3-room-filter" role="group" aria-label="Сала">
@@ -324,55 +373,6 @@ export function DashboardClient({
         <span className="day-dot" />
         Денес, {formatDateLong(today)}
       </div>
-
-      <section className="tiles tiles-compact" aria-label="Преглед за денес">
-        <div className="tile">
-          <span className="badge"><Icon name="cal-dot" size="lg" /></span>
-          <div>
-            <div className="num">{stats.todayCount}</div>
-            <div className="lab">Настани денес<span>без откажаните</span></div>
-          </div>
-        </div>
-        <div className="tile">
-          <span className="badge"><Icon name="users" size="lg" /></span>
-          <div>
-            <div className="num">{formatCount(stats.todayGuests)}</div>
-            <div className="lab">Гости денес<span>по проценка</span></div>
-          </div>
-        </div>
-        <div className="tile">
-          <span className="badge"><Icon name="occ" size="lg" /></span>
-          <div>
-            <div className="num" style={overCapacity ? { color: "var(--bad)" } : undefined}>
-              {occupancy != null ? `${occupancy}%` : "—"}
-            </div>
-            <div className="lab">
-              Пополнетост
-              <span>
-                {occupancy == null
-                  ? "нема дефинирани маси"
-                  : overCapacity
-                    ? `${countOf(stats.peakGuests, "гостин", "гости")} > ${countOf(stats.totalCapacity, "место", "места")}`
-                    : `${stats.peakGuests} од ${countOf(stats.totalCapacity, "место", "места")}`}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="tile">
-          <span className="badge"><Icon name="clock" size="lg" /></span>
-          <div>
-            <div className="num">{stats.inPreparation}</div>
-            <div className="lab">Во подготовка<span>потребна потврда</span></div>
-          </div>
-        </div>
-        <div className="tile">
-          <span className="badge"><Icon name="check" size="lg" /></span>
-          <div>
-            <div className="num">{stats.completedToday}</div>
-            <div className="lab">Завршени<span>денес</span></div>
-          </div>
-        </div>
-      </section>
 
       <div className="dash-grid">
         {/* ---- today's reservations ---- */}

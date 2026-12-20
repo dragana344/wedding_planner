@@ -48,7 +48,7 @@ export default async function AdminTasksPage({ searchParams }: { searchParams: P
             <option value="in_progress">Во тек</option>
             <option value="done">Решени</option>
           </select>
-          <button className="btn btn-gold" type="submit">
+          <button className="btn btn-ghost" type="submit">
             Филтрирај
           </button>
         </form>
