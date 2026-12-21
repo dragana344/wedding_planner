@@ -137,6 +137,15 @@
 .vp.app.mini {
   grid-template-columns: 82px minmax(0, 1fr);
 }
+/* No rubber-band bounce in the panels: at the top or bottom of the page the
+ * browser (Mac trackpad, iPhone) used to pull the page past its edge, show
+ * white and move the sidebar, while the fixed .side-toggle stayed put and
+ * looked detached from it. Scoped with :has() so public pages keep the bounce
+ * after a client-side navigation. */
+html:has(.vp.app),
+html:has(.vp.app) body {
+  overscroll-behavior: none;
+}
 @media (min-width: 901px) {
   .vp.app {
     background: linear-gradient(to right, var(--side) 287px, var(--bg) 287px);
@@ -164,6 +173,8 @@
      device blocks pin to the bottom and clip the last nav items on short
      viewports, leaving Поставки/Поддршка unreachable. */
   overflow-y: auto;
+  /* At the rail's own end the scroll stops here instead of passing on to the page. */
+  overscroll-behavior: contain;
 }
 .vp .brand {
   display: flex;
@@ -173,6 +184,17 @@
      venue or couple name wraps instead of running under it. */
   padding: 22px 52px 24px 20px;
   border-bottom: 1px solid var(--side-line);
+}
+/* On short screens the rail scrolls; the logo row stays pinned at its top so
+ * it never slides away from the fixed .side-toggle that sits on it. Only
+ * where that button is shown (the drawer below 901px has none). */
+@media (min-width: 901px) {
+  .vp.app .side > .brand {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--side);
+  }
 }
 /* A venue's own logo in place of the diamond (branding, 0087): any aspect
    ratio, on a light chip so a dark or transparent logo reads on the sidebar. */
