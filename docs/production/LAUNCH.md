@@ -94,12 +94,12 @@ cd ~/Desktop/wedding_planner
 - [ ] Settings → General → Node.js **22.x**; Functions → Region **`dub1`** (веќе во `vercel.json`)
 - [ ] Settings → Git: repo поврзан; Production branch `main` (auto-deploy од `main` е исклучен во `vercel.json`, прод оди само преку `deploy.yml`)
 - [ ] Settings → **Domains** (истиот проект):
-  - `<domain>` (канонски) и `www.<domain>` → 308 redirect кон канонскиот
+  - `<domain>` (канонски) и `www.<domain>`; 308 redirect кон канонскиот прави апликацијата (`next.config.mjs`)
   - `admin.<domain>` — трет домен, **без** redirect, не нов проект
   - DNS: записите што ги покажува Vercel (apex `A`, `www` и `admin` `CNAME cname.vercel-dns.com`); на Cloudflare „DNS only“
 - [ ] Settings → **Environment Variables** — Production (целата табела во SETUP.md §3.3):
   - задолжителни: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive), `NEXT_PUBLIC_SITE_URL=https://<domain>`, `CRON_SECRET` (Sensitive, `openssl rand -hex 32`)
-  - мејл: `RESEND_API_KEY` (Sensitive), `EMAIL_FROM`, `CONTACT_NOTIFY_EMAIL`, `SUPPORT_EMAIL`, `SECURITY_CONTACT_EMAIL`
+  - мејл: `RESEND_API_KEY` (Sensitive), `EMAIL_FROM`, `CONTACT_NOTIFY_EMAIL`, `SUPPORT_EMAIL`; `SECURITY_CONTACT_EMAIL` само ако контактот за безбедност не е адресата за поддршка
   - Sentry: `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (Sensitive)
   - `IP_PSEUDONYM_SECRET` (Sensitive), `MAINTENANCE_BYPASS_TOKEN` (Sensitive)
   - **не** поставувај: `MAINTENANCE_MODE`, `MEDIA_RETENTION_ENABLED`, `MEDIA_RETENTION_DAYS` (стар, избриши ако постои)

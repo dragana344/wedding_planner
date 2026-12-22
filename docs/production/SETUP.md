@@ -122,7 +122,7 @@ Settings → **API Keys**. Supabase сега има два сета:
 
 ### 3.2 Домен
 
-- [ ] 🧑 Settings → Domains → додај `<tvojdomen>` и `www.<tvojdomen>`; едниот redirect кон другиот
+- [ ] 🧑 Settings → Domains → додај `<tvojdomen>` и `www.<tvojdomen>`; redirect кон доменот без `www` прави апликацијата
 - [ ] 🧑 Внеси ги DNS записите што ги дава Vercel (A / CNAME). TLS е автоматски
 - [ ] Врати се на чекор 1.4 и стави го вистинскиот Site URL
 
@@ -152,7 +152,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 | `CONTACT_NOTIFY_EMAIL` | тимски inbox за контакт формата | — | не | препорачано |
 | `SUPPORT_EMAIL` | адреса на страницата „Поддршка“ (инаку `CONTACT_NOTIFY_EMAIL`) и на почетната страница (инаку `support@kadesi.mk`) | — | не | по желба |
 | `CONTACT_PHONE` | телефон за копчињата Viber, WhatsApp и „Јави се“ на почетната страница, на пр. `070 123 456`; без него копчињата не се прикажуваат | — | не | препорачано |
-| `SECURITY_CONTACT_EMAIL` | за `/.well-known/security.txt` | — | не | препорачано |
+| `SECURITY_CONTACT_EMAIL` | за `/.well-known/security.txt` (инаку адресата за поддршка од правните страни) | — | не | по желба |
 | `MEDIA_RETENTION_ENABLED` | **не го сетирај** додека не одобриш (RETENTION.md); потоа `true` | — | не | не — исклучено = албумите не се бришат |
 | `NEXT_PUBLIC_SENTRY_DSN` | DSN (чекор 6) | истиот | не | по желба (празно = Sentry исклучен) |
 | `SENTRY_ORG`, `SENTRY_PROJECT` | slug-ови | исто | не | со Sentry |

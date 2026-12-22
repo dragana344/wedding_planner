@@ -24,7 +24,7 @@ Rules:
 | `EMAIL_FROM` | No | Sender for app emails, e.g. `КАДЕ СУМ? <no-reply@mail.<domain>>` | set | unset | unset | — | — |
 | `NEXT_PUBLIC_SITE_URL` | No | The public origin, e.g. `https://kadesum.mk`. Used for links the app emails to guests (invitations, reminders) and for links printed in QR codes. Unset: the request's own origin | set | unset | unset | — | — |
 | `CONTACT_NOTIFY_EMAIL` | No | Team inbox for contact-form messages | set | unset | unset | — | — |
-| `SECURITY_CONTACT_EMAIL` | No | Contact in `/.well-known/security.txt` (SEC-026) | set | unset | unset | — | — |
+| `SECURITY_CONTACT_EMAIL` | No | Contact in `/.well-known/security.txt` (SEC-026) when it is not the support address of the legal pages | optional | unset | unset | — | — |
 | `SUPPORT_EMAIL` | No | Address shown on the venue panel's Support page (ARCH-003); falls back to `CONTACT_NOTIFY_EMAIL` | set | unset | unset | — | — |
 | `CONTACT_PHONE` | No | Phone behind the Viber, WhatsApp and call buttons on the landing page; the buttons are hidden while it is unset | unset | unset | unset | — | — |
 | `ADMIN_MFA_REQUIRED` | No | `0` lets admins in without the authenticator code ([ADMIN.md](ADMIN.md)); anything else, or unset, requires it | unset | unset | unset | on-call | Only while TOTP is off in Supabase |

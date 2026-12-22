@@ -110,6 +110,18 @@ export const nextConfig = {
       bodySizeLimit: "4.5mb",
     },
   },
+  // The site has one address: a search engine would count www as a second
+  // site with the same pages (docs/production/DOMAIN.md).
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.kadesi.mk" }],
+        destination: "https://kadesi.mk/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
