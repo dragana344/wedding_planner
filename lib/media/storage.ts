@@ -56,12 +56,17 @@ export async function moveToAlbum(from: string, name: string, mime: string, from
   return name;
 }
 
+/** Supabase Storage refuses a request to sign more paths than this. */
+const MAX_SIGNED_PATHS = 1000;
+
 /** Links to view album files, by path; a file Storage could not sign is missing from the answer. */
 export async function signedViewUrls(paths: string[], seconds: number): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
   const inSupabase = paths.filter((p) => !isR2Path(p));
-  if (inSupabase.length > 0) {
-    const { data, error } = await createServiceRoleClient().storage.from(MEDIA_BUCKET).createSignedUrls(inSupabase, seconds);
+  for (let i = 0; i < inSupabase.length; i += MAX_SIGNED_PATHS) {
+    const { data, error } = await createServiceRoleClient()
+      .storage.from(MEDIA_BUCKET)
+      .createSignedUrls(inSupabase.slice(i, i + MAX_SIGNED_PATHS), seconds);
     if (error) throw error;
     for (const s of data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }

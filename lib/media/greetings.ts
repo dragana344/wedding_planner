@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { selectAllPages } from "@/lib/list-bound";
 import { QUOTA_FULL_ERROR, getStorageLimitBytes, isQuotaRefusal } from "@/lib/media/album";
 import { acceptVideo } from "@/lib/media/videos";
 import { removeObject, signedViewUrls } from "@/lib/media/storage";
@@ -91,16 +92,21 @@ async function refuseUsedUpload(eventId: string, pendingPath: string): Promise<v
 
 /** The couple's greetings, newest first, with signed video links valid for an hour. */
 export async function listGreetings(eventId: string, opts: { includeHidden?: boolean } = {}): Promise<Greeting[]> {
-  let query = createServiceRoleClient()
-    .from("event_greetings")
-    .select("id, guest_id, first_name, last_name, message, video_path, hidden_at, created_at")
-    .eq("event_id", eventId)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false });
-  if (!opts.includeHidden) query = query.is("hidden_at", null);
-  const { data, error } = await query;
-  if (error) throw error;
-  const rows = data ?? [];
+  const client = createServiceRoleClient();
+  // Read oldest first and turned around: a greeting that arrives between two
+  // pages lands at the end, instead of moving the rest one place down.
+  const rows = (
+    await selectAllPages((from, to) => {
+      const query = client
+        .from("event_greetings")
+        .select("id, guest_id, first_name, last_name, message, video_path, hidden_at, created_at")
+        .eq("event_id", eventId)
+        .order("created_at")
+        .order("id")
+        .range(from, to);
+      return opts.includeHidden ? query : query.is("hidden_at", null);
+    }, "event_greetings")
+  ).reverse();
 
   const videoPaths = rows.map((r) => r.video_path).filter((p): p is string => !!p);
   const urls = await signedViewUrls(videoPaths, SIGNED_VIEW_SECONDS);
