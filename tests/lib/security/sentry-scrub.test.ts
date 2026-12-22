@@ -28,4 +28,36 @@ describe("Sentry event scrubbing (OBS-001)", () => {
     expect(scrubbed.request).toEqual({ method: "POST", url: "https://app.example.mk/api/invite/:slug/rsvp" });
     expect((scrubbed.extra!.guest as { party_size: number }).party_size).toBe(2);
   });
+
+  it("hides the album's QR link and the invitation link wherever an address can sit", () => {
+    const event = {
+      type: undefined,
+      message: "Load failed: https://app.example.mk/e/Kx81_abcDEF3",
+      transaction: "/e/Kx81_abcDEF3",
+      request: { url: "https://app.example.mk/e/Kx81_abcDEF3?from=qr" },
+      // What Sentry's Next.js hook adds to every server error.
+      contexts: { nextjs: { request_path: "/api/e/Kx81_abcDEF3/photos", route_type: "route" } },
+      exception: {
+        values: [
+          {
+            type: "TypeError",
+            value: "Failed to fetch /invite/Xy12_abcDEF3?g=personal-token-9",
+            stacktrace: { frames: [{ filename: "https://app.example.mk/e/Kx81_abcDEF3", lineno: 1 }, { filename: "app:///_next/server/app/e/[token]/page.js", lineno: 7 }] },
+          },
+        ],
+      },
+      breadcrumbs: [
+        { category: "navigation", data: { from: "/e/Kx81_abcDEF3", to: "/e/Kx81_abcDEF3/mine" } },
+        { category: "console", message: "GET /e/Kx81_abcDEF3", data: { arguments: ["GET /e/Kx81_abcDEF3"] } },
+      ],
+    } as unknown as ErrorEvent;
+
+    const scrubbed = scrubEvent(event);
+
+    const raw = JSON.stringify(scrubbed);
+    for (const secret of ["Kx81_abcDEF3", "Xy12_abcDEF3", "personal-token-9"]) expect(raw).not.toContain(secret);
+    expect(scrubbed.contexts!.nextjs).toEqual({ request_path: "/api/e/:token/photos", route_type: "route" });
+    // The file name of a route's own code stays, so the stack still leads to the source.
+    expect(scrubbed.exception!.values![0].stacktrace!.frames![1]).toEqual({ filename: "app:///_next/server/app/e/[token]/page.js", lineno: 7 });
+  });
 });

@@ -105,6 +105,10 @@ describe("security helpers", () => {
     expect(routeLabel(new Request("http://x/api/invite/Xy12_abc/rsvp"))).toBe("/api/invite/:slug/rsvp");
     expect(routeLabel(new Request("http://x/api/couple/guests/5ba746ab-24cf-42ac-8ec6-83531a7100a0"))).toBe("/api/couple/guests/:id");
   });
+  it("never logs the album's QR link, which is its key", () => {
+    expect(routeLabel(new Request("http://x/api/e/Kx81_abcDEF3/photos"))).toBe("/api/e/:token/photos");
+    expect(routeLabel(new Request("http://x/api/e/Kx81_abcDEF3/mine/5ba746ab-24cf-42ac-8ec6-83531a7100a0"))).toBe("/api/e/:token/mine/:id");
+  });
   it("shows only intentional error messages to users", () => {
     expect(isUserFacingError(new Error("Invitation not found."))).toBe(true);
     expect(isUserFacingError(Object.assign(new Error("duplicate key"), { code: "23505" }))).toBe(false);

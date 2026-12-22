@@ -159,12 +159,14 @@ export function errorResponse(err: unknown, fallbackError: string, request?: Req
 }
 
 /**
- * The request path with ids and invitation slugs replaced, so logs never hold
- * a slug (it is the guest's credential) and group by route.
+ * The request path with ids, invitation slugs and album tokens replaced, so
+ * logs never hold a slug or a token (they are the guest's credential) and
+ * group by route.
  */
 export function routeLabel(request: Request): string {
   return new URL(request.url).pathname
     .replace(/\/invite\/[^/]+/, "/invite/:slug")
+    .replace(/\/e\/[^/]+/, "/e/:token")
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, ":id");
 }
 
