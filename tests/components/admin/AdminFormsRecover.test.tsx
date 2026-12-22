@@ -54,7 +54,7 @@ describe("a request without an answer", () => {
     fireEvent.change(screen.getByLabelText(/Наслов/), { target: { value: "Задача" } });
     fireEvent.click(screen.getByRole("button", { name: "Испрати задача" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(REQUEST_FAILED);
-    expect(screen.getByRole("button", { name: "Испрати задача" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Испрати задача" })).toBeEnabled());
     expect(screen.getByLabelText(/Наслов/)).toHaveValue("Задача");
   });
 
@@ -62,7 +62,7 @@ describe("a request without an answer", () => {
     render(<ActionButton label="Одјави" action={() => Promise.reject(new Error("x"))} />);
     fireEvent.click(screen.getByRole("button", { name: "Одјави" }));
     expect(await screen.findByText(REQUEST_FAILED)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Одјави" })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Одјави" })).toBeEnabled());
   });
 
   it("the event's own form", async () => {
@@ -70,7 +70,7 @@ describe("a request without an answer", () => {
     render(<EventAdminPanels event={event} overrides={[]} features={features} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Зачувај" })[0]);
     expect(await screen.findByText(REQUEST_FAILED)).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Зачувај" })[0]).toBeEnabled();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Зачувај" })[0]).toBeEnabled());
   });
 });
 
