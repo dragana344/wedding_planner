@@ -127,6 +127,18 @@ describe("RLS guard (SEC-007)", () => {
     expect(rows).toEqual([]);
   });
 
+  // 0243: Supabase's advisor warns about a function whose search_path the caller can change.
+  it("gives every function of ours a fixed search_path", async () => {
+    const { rows } = await db.query(
+      `select p.oid::regprocedure::text as name from pg_proc p
+       where p.pronamespace = 'public'::regnamespace
+         and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+         and not exists (select 1 from unnest(p.proconfig) as setting where setting like 'search_path=%')
+       order by 1`,
+    );
+    expect(rows.map((r) => r.name)).toEqual([]);
+  });
+
   // 0189: staff writes that only the audited routes may make.
   it("gives authenticated no delete on halls, floor plans, table types and menus, and no reservation updates", async () => {
     const { rows } = await db.query(
