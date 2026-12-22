@@ -25,11 +25,13 @@ export const LEGAL_LAST_UPDATED = "2026-12-22";
  *      without a name are stated; the notice on the answer form says the same as the policy.
  * 1.6: the guests' album photos and videos are stored in Cloudflare R2 in the EU; their backup copies described.
  * 1.7: that album storage is Cloudflare's Eastern Europe region, not guaranteed to be in the EU (1.6 said EU).
+ * 1.8: Resend is active, and it stores the mail in the United States (until 1.7 the texts said EU);
+ *      the privacy policy names who holds the team's inbox.
  * Stored on venues.terms_version when the owner accepts on first login (POST /api/venue/terms);
  * a new version shows the terms screen to every venue again (lib/venue/onboarding.ts).
  * A listed processor that goes from planned to active changes only the date above.
  */
-export const LEGAL_VERSION = "1.7";
+export const LEGAL_VERSION = "1.8";
 
 export const RETENTION_FACTS = {
   /** LIVE: daily cron /api/cron/retention → due_retention_event_ids() + erase_event_personal_data() per event (0170, 0178); admin can extend per event. */
@@ -82,7 +84,7 @@ export type ProcessorStatus = "live" | "planned" | "if-enabled";
 export const PROCESSORS = [
   { name: "Supabase", status: "live" },
   { name: "Vercel", status: "live" },
-  { name: "Resend", status: "planned" },
+  { name: "Resend", status: "live" },
   { name: "Sentry", status: "if-enabled" },
   { name: "Cloudflare R2", status: "live" },
   { name: "GitHub", status: "live" },

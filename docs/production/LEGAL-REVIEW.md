@@ -1,5 +1,11 @@
 # Legal review record (COMP-001, COMP-005)
 
+## Version 1.8 (2026-12-22): what changed
+
+Resend is live (the password link and the app's own mail arrive from kadesi.mk), so it moves from "Planned" to "Active". Until 1.7 the texts said its data is in the EU. Resend keeps account data, logs and message content in the United States, whatever region the mail is sent from ([regions](https://resend.com/docs/dashboard/domains/regions), [DPA](https://resend.com/legal/dpa), read 2026-12-22). The privacy policy (processors, transfers) and the DPA (sub-processors, transfers) now say so. Venues accept the terms again. **For the lawyer:** the mechanism for this transfer (R1-09). Resend's DPA includes the EU standard contractual clauses and states a certification under the EU-U.S. Data Privacy Framework.
+
+The policy also names who holds the team's inbox, as finding R1-07 asked: Google (Gmail), with ImprovMX forwarding `support@kadesi.mk` to it. **For the lawyer:** Google's data processing agreement covers Workspace, not a free Gmail account; ImprovMX offers a pre-signed one to countersign ([its page](https://improvmx.com/transparency/gdpr-compliance/), read 2026-12-22).
+
 ## Version 1.7 (2026-12-19): what changed
 
 1.6 said the album files are stored in the EU. The bucket `kade-si-media` has Cloudflare's location Eastern Europe (EEUR), which is best effort and not a guarantee of an EU country; only the EU jurisdiction is, and it cannot be set on an existing bucket. The privacy policy (processors, transfers, security) and the DPA (security, sub-processors, transfers) now say so. Backups are unchanged (EU jurisdiction bucket). Venues accept the terms again. **For the lawyer:** confirm that the safeguards in Cloudflare's DPA cover this storage.
@@ -14,7 +20,7 @@ A new `LEGAL_VERSION`, so every venue sees the terms screen once more. Nothing n
 
 - **The notice on the guest's answer form** says the same as the policy: the couple sees the answer; the venue gets numbers only (guests, portions per menu, allergies by table and seat, no names or phones) and can erase but not export. It used to say the venue sees and exports everything.
 - **Guests' email** (optional, entered by the couple) in the privacy `data` row and the DPA.
-- **What Resend sends**: also personal invitations, reminders, event notices and sign-in security alerts. Its status is still "planned" (`PROCESSORS` in `lib/legal/facts.ts`): change it when the account is live.
+- **What Resend sends**: also personal invitations, reminders, event notices and sign-in security alerts. Its status was "planned" then (`PROCESSORS` in `lib/legal/facts.ts`); active since 1.8.
 - **Browser storage**: `album-uploader-name`, `note-unsent:…`, `venue.staffName` and `kadesi.venue-manager` are listed next to `rsvp-remember:…`.
 
 ## Changed within 1.3 (2026-12-02, group E): please review
@@ -90,7 +96,7 @@ Owner / lawyer items from Review 1 are marked with their finding ID.
 - [ ] **R1-01** Every placeholder is filled with real values, identical in both languages (list below). No `[` … `/` … `]` left in `lib/legal/*`.
 - [x] **R1-02 Retention scheduled:** done in group A (0170, 0176): the retention sweep (`runRetentionPurge`, one erasure per call since 0178) runs daily via `/api/cron/retention`; the texts take 6 months / 30 days / 6 months from `lib/legal/facts.ts` and the parity test checks them against the SQL.
 - [ ] Controller/processor roles (point 1) confirmed by a lawyer.
-- [ ] **R1-08** Production confirmations, each with a date: Supabase Pro (7-day daily backups, leaked-password protection), R2 bucket + encrypted backup workflow live (**done**: nightly since 2026-12-19, R2 and GitHub are "Active" since 2026-12-22), Resend and Sentry status (when one goes live, change it in `PROCESSORS`, the texts and DATA-MAP §7). Sign each provider's DPA (Supabase, Vercel, Resend, Sentry, Cloudflare, GitHub).
+- [ ] **R1-08** Production confirmations, each with a date: Supabase Pro (7-day daily backups, leaked-password protection), R2 bucket + encrypted backup workflow live (**done**: nightly since 2026-12-19, R2 and GitHub are "Active" since 2026-12-22), Resend (**done**: "Active" since 2026-12-22) and Sentry status (when it goes live, change it in `PROCESSORS`, the texts and DATA-MAP §7). Sign each provider's DPA (Supabase, Vercel, Resend, Sentry, Cloudflare, GitHub).
 - [ ] **R1-09** Transfer mechanisms per provider (DPF / SCCs), whether EU SCCs suffice under the LPDP or AZLP clauses/approval are needed, whether North Macedonia treats the EU as adequate, and the GitHub runner location — lawyer.
 - [ ] **R1-24** DPO: appoint and name, or remove the sentence (and check whether the LPDP requires one / an AZLP notification).
 - [ ] **R1-29** Strip EXIF (incl. GPS) on invitation and showcase photo upload (engineering), then replace the "remove location data yourself" sentence in the privacy policy.
@@ -221,7 +227,7 @@ Revision **v1.1**, 29 Sep 2026. "Fixed" = changed in the texts (both languages, 
 | R1-04 | Fixed (to confirm by legal review): reviewer's model written into Privacy `roles`, Terms `data` and `clients-guests`, DPA `subject`/`venue`; says staff do not see couple-entered data but the venue can export/erase it | `lib/legal/privacy.ts`, `terms.ts`, `dpa.ts` |
 | R1-05 | Fixed (text): explicit consent wording + "prefer a neutral note"; Terms and DPA (Art. 9(2) / LPDP). UI hint on notes fields still open (known gaps) | privacy `sensitive`; terms `data`; dpa `data` |
 | R1-06 | Fixed: DPA published at /dpa and /en/dpa as MK/EN pairs; linked from Terms text, legal page footers and signup; signup wording changed to "…се согласувате со Условите за користење и Договорот за обработка на лични податоци и потврдувате дека ја прочитавте Политиката за приватност"; "sent on request" replaced by "signed version on request"; acceptance recorded (version + time, accepting user = the venue's signup staff row) | `lib/legal/dpa.ts`, `app/dpa`, `app/en/dpa`, `components/auth/SignupForm.tsx`, migration `0046_terms_acceptance.sql`, `lib/venue/provisioning.ts` `recordTermsAcceptance`, `app/api/venue/signup/route.ts`, `tests/supabase/terms_acceptance.test.ts` |
-| R1-07 | Fixed: GitHub (Actions backup runners) added as sub-processor (planned, location placeholder); team inbox provider named as recipient (placeholder) | `PROCESSORS`; privacy `processors`; dpa `subprocessors`; DATA-MAP §7 |
+| R1-07 | Fixed: GitHub (Actions backup runners) added as sub-processor (planned, location placeholder); team inbox provider named as recipient (a placeholder then, the real names since 1.8) | `PROCESSORS`; privacy `processors`; dpa `subprocessors`; DATA-MAP §7 |
 | R1-08 | Owner: production confirmations. Text already says R2 "(once enabled)" and "planned" | checklist |
 | R1-09 | Lawyer: transfer mechanisms. Text now also covers the backup job running outside the EU and says "the data is stored in the EU" instead of "all data" | checklist; privacy `transfers`, dpa `subprocessors` |
 | R1-10 | Fixed: 30-day (since group A / 0172: **15-day**) export window after the service ends for any reason, then deletion, written confirmation on request; backups expire within 35 days | dpa `deletion`, terms `termination`, privacy `retention`; `RETENTION_FACTS.exportWindowAfterEndDays` |

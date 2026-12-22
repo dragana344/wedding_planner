@@ -17,7 +17,7 @@ Provider: **Resend**, on a verified sending subdomain, e.g. `mail.<domain>`. Two
 
 ## One-time setup
 
-1. Resend → Domains → Add `mail.<domain>`, region EU.
+1. Resend → Domains → Add `mail.<domain>`, region EU. That is only where mail is sent from: Resend stores the data in the United States, as the privacy policy says.
 2. Add the DNS records Resend shows: SPF (TXT), DKIM (TXT/CNAME), and the MX/return-path record. Wait for *Verified*.
 3. DMARC on the apex: TXT `_dmarc.<domain>` = `v=DMARC1; p=none; rua=mailto:dmarc@<domain>; fo=1`. After 2–4 weeks of clean reports move to `p=quarantine`.
 4. Resend → API Keys → create **two** keys, both *Sending access* restricted to `mail.<domain>`:

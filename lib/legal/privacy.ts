@@ -443,8 +443,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Користиме следниве даватели на услуги (подобработувачи). Податоците се чуваат во Европската Унија, освен албумот на гостите и видео-честитките, кои се чуваат во Европа (регион Источна Европа на Cloudflare); ноќната задача за резервни копии се извршува на серверите на GitHub (види табела).",
-            "We use the following service providers (sub-processors). The data is stored in the European Union, except the guests' album and video greetings, which are stored in Europe (Cloudflare's Eastern Europe region); the nightly backup job runs on GitHub's servers (see the table).",
+            "Користиме следниве даватели на услуги (подобработувачи). Податоците се чуваат во Европската Унија, освен албумот на гостите и видео-честитките, кои се чуваат во Европа (регион Источна Европа на Cloudflare), и е-поштата што ја испраќаме, која Resend ја чува во САД; ноќната задача за резервни копии се извршува на серверите на GitHub (види табела).",
+            "We use the following service providers (sub-processors). The data is stored in the European Union, except the guests' album and video greetings, which are stored in Europe (Cloudflare's Eastern Europe region), and the email we send, which Resend stores in the United States; the nightly backup job runs on GitHub's servers (see the table).",
           ),
         },
         {
@@ -472,8 +472,8 @@ const privacyDocument: BiDocument = {
                 "Sending email (link to set or reset a password, notifications of contact-form messages and demo requests, personal invitations and reminders to guests, notices to the couple and the venue about the event, and security alerts about a changed sign-in password or email)",
               ),
               bi("Е-пошта на примачот и содржина на пораката", "Recipient email and message content"),
-              bi("ЕУ", "EU"),
-              bi("Планиран", "Planned"),
+              bi("САД", "United States"),
+              bi("Активен", "Active"),
             ],
             [
               bi("Sentry", "Sentry"),
@@ -513,8 +513,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            `Е-поштата за поставување и промена на лозинка ја испраќа Supabase. Известувањата за пораките од формуларот за контакт и барањата за демо стигнуваат и во е-поштенското сандаче на нашиот тим. Податоци можеме да дадеме и на надлежни органи кога тоа го бара закон.`,
-            `Emails to set or reset a password are sent by Supabase. Notifications of contact-form messages and demo requests also arrive in our team's email inbox. We may also disclose data to competent authorities when the law requires it.`,
+            `Е-поштата за поставување и промена на лозинка ја испраќа Supabase. Известувањата за пораките од формуларот за контакт и барањата за демо стигнуваат и во е-поштенското сандаче на нашиот тим, кај Google (Gmail). Таму стигнуваат и пораките до ${P.supportEmail}, што ги препраќа ImprovMX. Податоци можеме да дадеме и на надлежни органи кога тоа го бара закон.`,
+            `Emails to set or reset a password are sent by Supabase. Notifications of contact-form messages and demo requests also arrive in our team's email inbox, at Google (Gmail). Messages to ${P.supportEmail} arrive there too, forwarded by ImprovMX. We may also disclose data to competent authorities when the law requires it.`,
           ),
         },
       ],
@@ -526,8 +526,8 @@ const privacyDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Серверите и складиштето се во ЕУ, освен складиштето на албумот на гостите и видео-честитките: тоа е во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Давателите се компании со седиште во САД. Ако нивниот персонал пристапи до податоците од земја надвор од ЕУ, или ако албумот се чува или задачата за резервни копии се изврши надвор од ЕУ, преносот се заснова на заштитните мерки од нивните договори за обработка на податоци, како што се стандардните договорни клаузули. Барањата може да минуваат низ најблиската точка од глобалната мрежа на Vercel.",
-            "The servers and storage are in the EU, except the storage of the guests' album and video greetings: it is in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. The providers are companies headquartered in the United States. If their staff access data from a country outside the EU, or if the album is stored or the backup job runs outside the EU, the transfer relies on the safeguards in their data processing agreements, such as standard contractual clauses. Requests may pass through the nearest point of Vercel's global network.",
+            `Серверите и складиштето се во ЕУ, освен складиштето на албумот на гостите и видео-честитките: тоа е во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Е-поштата ја испраќа Resend, кој адресата на примачот и содржината на пораката ги чува во САД. Давателите се компании со седиште во САД. За е-поштата, и ако нивниот персонал пристапи до податоците од земја надвор од ЕУ, или ако албумот се чува или задачата за резервни копии се изврши надвор од ЕУ, преносот се заснова на заштитните мерки од нивните договори за обработка на податоци, како што се стандардните договорни клаузули. Сандачето на нашиот тим е кај Google, а пораките до ${P.supportEmail} ги препраќа ImprovMX; и тие може да ги обработуваат податоците надвор од ЕУ, според своите услови. Барањата може да минуваат низ најблиската точка од глобалната мрежа на Vercel.`,
+            `The servers and storage are in the EU, except the storage of the guests' album and video greetings: it is in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. Email is sent by Resend, which stores the recipient's address and the message content in the United States. The providers are companies headquartered in the United States. For email, and if their staff access data from a country outside the EU, or if the album is stored or the backup job runs outside the EU, the transfer relies on the safeguards in their data processing agreements, such as standard contractual clauses. Our team's inbox is at Google, and messages to ${P.supportEmail} are forwarded by ImprovMX; they too may process the data outside the EU, under their own terms. Requests may pass through the nearest point of Vercel's global network.`,
           ),
         },
       ],

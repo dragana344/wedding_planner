@@ -278,8 +278,8 @@ const dpaDocument: BiDocument = {
               bi("Resend", "Resend"),
               bi("Испраќање е-пошта", "Sending email"),
               bi("Е-пошта на примачот и содржина на пораката", "Recipient email and message content"),
-              bi("ЕУ", "EU"),
-              bi("Планиран", "Planned"),
+              bi("САД", "United States"),
+              bi("Активен", "Active"),
             ],
             [
               bi("Sentry", "Sentry"),
@@ -320,8 +320,8 @@ const dpaDocument: BiDocument = {
         {
           type: "p",
           text: bi(
-            "Пренос надвор од ЕУ: податоците се чуваат во ЕУ, освен албумот на гостите и видео-честитките: тие се во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Подобработувачите се компании со седиште во САД; кога нивниот персонал пристапува од земја надвор од ЕУ, кога албумот се чува надвор од ЕУ, или кога задачата за резервни копии се извршува надвор од ЕУ, се применуваат заштитните мерки од нивните договори за обработка (на пример стандардни договорни клаузули).",
-            "Transfers outside the EU: the data is stored in the EU, except the guests' album and video greetings: they are in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. The sub-processors are companies headquartered in the United States; when their staff access data from a country outside the EU, when the album is stored outside the EU, or when the backup job runs outside the EU, the safeguards in their data processing agreements apply (for example standard contractual clauses).",
+            "Пренос надвор од ЕУ: податоците се чуваат во ЕУ, со два исклучока. Албумот на гостите и видео-честитките се во регионот Источна Европа на Cloudflare, кој не гарантира дека местото е во земја од ЕУ. Е-поштата ја испраќа Resend, кој адресата на примачот и содржината на пораката ги чува во САД. Подобработувачите се компании со седиште во САД; за е-поштата, кога нивниот персонал пристапува од земја надвор од ЕУ, кога албумот се чува надвор од ЕУ, или кога задачата за резервни копии се извршува надвор од ЕУ, се применуваат заштитните мерки од нивните договори за обработка (на пример стандардни договорни клаузули).",
+            "Transfers outside the EU: the data is stored in the EU, with two exceptions. The guests' album and video greetings are in Cloudflare's Eastern Europe region, and Cloudflare does not guarantee that the place is in an EU country. Email is sent by Resend, which stores the recipient's address and the message content in the United States. The sub-processors are companies headquartered in the United States; for email, when their staff access data from a country outside the EU, when the album is stored outside the EU, or when the backup job runs outside the EU, the safeguards in their data processing agreements apply (for example standard contractual clauses).",
           ),
         },
       ],

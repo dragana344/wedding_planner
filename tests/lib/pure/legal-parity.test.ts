@@ -86,6 +86,35 @@ describe("privacy policy facts", () => {
     expect(PROCESSORS.find((p) => p.name === "GitHub")?.status).toBe("live");
   });
 
+  it("names Resend as active: the password link and the app's own mail arrive on the live site since 22 December 2026", () => {
+    expect(PROCESSORS.find((p) => p.name === "Resend")?.status).toBe("live");
+  });
+
+  // Resend keeps account data, logs and message content in the United States, whatever region the mail is sent from:
+  // https://resend.com/docs/dashboard/domains/regions (read 22 December 2026).
+  it.each([
+    { lang: "mk", country: "САД", saysEu: /се(?: чуваат)? во (?:Европската Унија|ЕУ)/, saysUs: /Resend[^.]*САД/ },
+    { lang: "en", country: "United States", saysEu: /(?:are|is stored) in the (?:European Union|EU)/, saysUs: /Resend[^.]*United States/ },
+  ] as const)("$lang: says the mail is stored in the United States, in both tables and wherever it says the data is in the EU", ({ lang, country, saysEu, saysUs }) => {
+    for (const table of [processorTable(privacy[lang], "processors"), processorTable(dpa[lang], "subprocessors")]) {
+      expect(table.rows.find((r) => r[0] === "Resend")![3]).toBe(country);
+    }
+    const paragraphs = [privacy[lang], dpa[lang]].flatMap((d) => d.sections.flatMap((s) => s.blocks.flatMap((b) => (b.type === "p" ? [b.text] : []))));
+    const euClaims = paragraphs.filter((text) => saysEu.test(text));
+    // The privacy policy's list of providers and its transfers section, and the DPA's transfers paragraph.
+    expect(euClaims).toHaveLength(3);
+    for (const text of euClaims) expect(text).toMatch(saysUs);
+  });
+
+  it("names who holds the team's inbox and who forwards the support address to it (review 1, R1-07)", () => {
+    for (const d of [privacy.mk, privacy.en]) {
+      for (const id of ["processors", "transfers"]) {
+        const text = sectionText(d.sections.find((s) => s.id === id)!);
+        for (const name of ["Google", "ImprovMX", PLACEHOLDERS.supportEmail]) expect({ id, text }).toMatchObject({ id, text: expect.stringContaining(name) });
+      }
+    }
+  });
+
   it("states every retention period in both languages", () => {
     const retention = (d: LegalDocument) => sectionText(d.sections.find((s) => s.id === "retention")!);
     for (const d of [privacy.mk, privacy.en]) {
