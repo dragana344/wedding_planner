@@ -6,3 +6,8 @@ tests
 supabase/.temp
 .next
 node_modules
+.claude
+CLAUDE.local.md
+claude-sessions
+/*.sql
+*.dump

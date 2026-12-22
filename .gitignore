@@ -56,3 +56,8 @@ productioncheck/
 # Local database dumps: the repository is public
 /*.sql
 *.dump
+
+# Private notes, sessions and tokens: the repository is public
+/.claude/
+/CLAUDE.local.md
+/claude-sessions/
