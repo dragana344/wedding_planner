@@ -17,7 +17,7 @@ cd ~/Desktop/wedding_planner
 
 - [ ] Кодот е на `main` (branch `launch-prep` споен со fast-forward) и CI на `main` е зелен
 - [ ] Локално, финалниот run е зелен: `npm run typecheck && npm run lint && npm run test:unit:coverage && npm run test:db:coverage && npm run build && npx playwright test`
-- [ ] **Одлука: Supabase Pro + Vercel Pro** (DECISIONS.md Open 1). Без Vercel Pro: забранета комерцијална употреба и cron-овите одат само еднаш дневно. Без Supabase Pro: нема daily backups, ни leaked password protection
+- [ ] **Vercel Pro**: засега Hobby (DECISIONS.md, 22.12.2026). Hobby е само за некомерцијална употреба и Vercel смее да го тргне сајтот без најава; предлогот е Pro најдоцна пред првиот вистински локал. Потсетниците не зависат од планот (SETUP.md §3.4). Supabase е на **Pro** (дневни бекапи, заштита од украдени лозинки)
 - [ ] **Backup пред првиот push:** Supabase → Database → Backups: провери дека има бекап од денес (Pro). Дополнително рачна копија од шемата и податоците:
   ```bash
   npx supabase link --project-ref vltzigldrqcvkxwylzbx
@@ -31,7 +31,7 @@ cd ~/Desktop/wedding_planner
 
 Од `DECISIONS.md` → „Open — owner decisions“. Не блокираат лансирање, освен каде пишува:
 
-- [ ] 1 — Supabase Pro + Vercel Pro (**блокира**)
+- [ ] 1 — Vercel Pro: кога се плаќа (предлог: најдоцна пред првиот вистински локал). Supabase е на Pro
 - [ ] 2 — Периоди за чување на лични податоци (12 / 24 месеци?) и албуми по пакет (15/30/40/60 дена). Додека не одобриш: `MEDIA_RETENTION_ENABLED` останува **неповставен**
 - [ ] 3 — Бришење на сметка: дали нешто останува (анонимизирани финансии)?
 - [ ] 4 — Staging Supabase проект (Preview да не гаѓа прод)
@@ -106,7 +106,7 @@ cd ~/Desktop/wedding_planner
 - [ ] GitHub → Environments → `production` (required reviewer = ти) со secrets/variables од `DEPLOY.md` (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VERCEL_TOKEN`, `SUPABASE_PROJECT_REF`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `PRODUCTION_URL`) + R2 secrets за `backup.yml`
 - [ ] Deploy: push на `main` → CI → `deploy.yml` (одобри го `production` job-от). Ако pipeline-от уште не е поставен: `vercel deploy --prod`
 - [ ] `curl -s https://<domain>/api/health` → `"ok":true` и release = последниот commit
-- [ ] Settings → **Cron Jobs**: `/api/cron/storage-cleanup` (`23 3 * * *`), `/api/cron/reminders` (`7 9 * * *`) и `/api/cron/retention` (`41 2 * * *`), сите еднаш дневно (Hobby план). Кликни „Run“ на секоја → Logs: 200, не 401
+- [ ] Settings → **Cron Jobs** покажува 16 задачи: `/api/cron/storage-cleanup` (`23 3 * * *`), `/api/cron/retention` (`41 2 * * *`) и 14 пати `/api/cron/reminders` (по една за секој час од 7 до 20 UTC). Кликни „Run“ на по една од секоја рута → Logs: 200, не 401
 
 ## 5. Прв админ
 

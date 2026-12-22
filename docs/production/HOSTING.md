@@ -6,8 +6,8 @@ Where production runs, who can change it, and who can see the data. No credentia
 
 | Layer | Provider | Account / project | Region | Plan |
 |---|---|---|---|---|
-| Web app (Next.js, API routes, middleware) | **Vercel** | Team *GoDevLab Production's projects* (`godevlab-productions-projects`), project **`wedding-planner`** | Functions: **`dub1`** (Dublin), set in `vercel.json` | **Pro required** (Hobby forbids commercial use, INFRA-007) — *pending approval* |
-| Database, Auth, Storage | **Supabase Cloud** | Organization *Wedding Planner*, project **`kade-sum`** (ref `vltzigldrqcvkxwylzbx`) | **`eu-west-1`** (Ireland) | **Pro required** (daily backups, raised upload limit, custom SMTP limits) — *pending approval* |
+| Web app (Next.js, API routes, middleware) | **Vercel** | Team *GoDevLab Production's projects* (`godevlab-productions-projects`), project **`wedding-planner`** | Functions: **`dub1`** (Dublin), set in `vercel.json` | **Hobby** for now; Pro is required for commercial use (INFRA-007), see [DECISIONS.md](DECISIONS.md), 2026-12-22 |
+| Database, Auth, Storage | **Supabase Cloud** | Organization *Wedding Planner*, project **`kade-sum`** (ref `vltzigldrqcvkxwylzbx`) | **`eu-west-1`** (Ireland) | **Pro** (daily backups, raised upload limit, leaked password protection) |
 | DNS / domain | *To be bought* (INFRA-002). Recommended: Cloudflare DNS | — | — | — |
 | Transactional email | **Resend** (INFRA-006), on a verified subdomain | live since 2026-12-22 | US for the stored data; the region set in Resend is only where mail is sent from | Free tier to start (100 emails a day, see [QUOTAS.md](QUOTAS.md)) |
 | Error tracking | **Sentry** (OBS-001), EU data region | *to create* | EU (`de.sentry.io`) | Developer/Team |
@@ -41,5 +41,5 @@ Keep member lists minimal and review them quarterly. Every person with Supabase 
 
 | Question | Answer |
 |---|---|
-| Supabase Pro approved, which region? | Region decided: **`eu-west-1`** (project already created there). **Pro: pending owner approval.** |
-| Vercel Pro approved? | **Pending owner approval.** Required before launch (commercial use). |
+| Supabase Pro approved, which region? | Region decided: **`eu-west-1`** (project already created there). On **Pro**. |
+| Vercel Pro approved? | Postponed by the owner on 2026-12-22, **Hobby for now**. Proposed: Pro at the latest before the first real venue. |

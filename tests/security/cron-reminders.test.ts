@@ -116,8 +116,17 @@ describe("reminders cron (A10)", () => {
     expect(Object.fromEntries(declared)).toEqual({ "/api/cron/reminders": 300, "/api/cron/retention": 300, "/api/cron/storage-cleanup": 300 });
   });
 
-  // Daily (09:07 UTC) while the project is on the Hobby plan; hourly on Pro.
-  it("is scheduled hourly or daily in vercel.json", () => {
-    expect(vercelConfig.crons).toContainEqual({ path: "/api/cron/reminders", schedule: expect.stringMatching(/^\d+ (\*|\d+) \* \* \*$/) });
+  // Vercel's Hobby plan refuses a deployment with a job that runs more than once a day.
+  it("no scheduled job runs more than once a day, and none is listed twice", () => {
+    const listed = vercelConfig.crons.map(({ path, schedule }) => `${path} ${schedule}`);
+    for (const job of listed) expect(job).toMatch(/^\S+ \d+ \d+ \* \* \*$/);
+    expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  // The couple picks the hour, so a reminder may not wait for the next day: one daily job for
+  // every hour from 7 to 20 UTC (08-21 in Skopje in winter, 09-22 in summer), none at night.
+  it("sends the reminders in every hour of the day", () => {
+    const hours = vercelConfig.crons.filter((c) => c.path === "/api/cron/reminders").map((c) => Number(c.schedule.split(" ")[1]));
+    expect(hours).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
   });
 });

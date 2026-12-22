@@ -40,7 +40,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 | Co-organizers | One extra login per side; sees every guest, sends only for their side (enforced server-side); managed by the couple's own login only; username space shared with couple logins | Two families send their own invitations | A12 (S2) |
 | Couple contacts at event creation | Email + phone required in the venue's forms and in `lib/venue/events`; **no DB constraint** | A NOT VALID check still fires on every update of old events and on erasure (0043 nulls them) | A21 (S2) |
 | Client-side validation | No zod in browser bundles of panel forms | zod 4's JIT probe (`new Function`) is a CSP `unsafe-eval` violation | A21 (S2) |
-| Reminders | One per event, default 15 days before at 10:00 Skopje, couple can move/switch off; daily cron (09:07 UTC = 10:07 Skopje in winter, 11:07 in summer, Hobby plan), so a reminder goes out at the first run at or after its time; claim per event + stamp per guest so nobody gets it twice; nothing sent (and nothing claimed) until email is configured | Idempotent under retries and overlapping cron runs | A10 (S2) |
+| Reminders | One per event, default 15 days before at 10:00 Skopje, couple can move/switch off; one daily cron job for every hour from 7 to 20 UTC (2026-12-22 below), so a reminder goes out at the first run at or after its time; claim per event + stamp per guest so nobody gets it twice; nothing sent (and nothing claimed) until email is configured | Idempotent under retries and overlapping cron runs | A10 (S2) |
 | Changed answers | Couple is emailed when a guest changes an earlier answer (not for a first answer); best effort | The list already marks the change; email is the nudge | A11 (S2) |
 | Public programme | The invitation shows agenda (time + title, never notes), locations and menu; map links only http(s), else a Maps search | Guests need them; couple-typed links are untrusted on a public page | A14 (S2) |
 | Premium templates | Basic: Romantic floral, Elegant gold (house style), Classic minimal; premium behind `invitation_all_templates`: Modern watercolor, Rustic, Royal green. One list: `premium` flag in `lib/couple/invitation-templates.ts`, checked by the database via `basic_invitation_templates()` (0063, tested equal) | Owner, 2026-09-30: three and three; 0049 had hard-coded two basic | A13 (S2) |
@@ -79,7 +79,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 
 ## Open — owner decisions
 
-1. **Plans**: approve Supabase Pro and Vercel Pro (HOSTING.md).
+1. **Vercel Pro**: when to move (2026-12-22 below). Supabase is on Pro.
 2. **Retention periods** (RETENTION.md): guest data 12 months after the event? contact messages 24 months? Then schedule the purge (exact SQL in RETENTION.md). The privacy policy must state the same numbers.
 3. **Account deletion**: keep anything (e.g. anonymised finance history)? Currently everything is deleted.
 4. **Staging**: create the staging Supabase project (ENVIRONMENTS.md) so previews and local dev stop sharing production.
@@ -169,3 +169,13 @@ Staff sign in with the owner's account, so `/reset-password` now works only from
 ## 2026-12-22: sign-in is the password alone, for admins too
 
 The owner found the code from the authenticator app tiring and dropped it, after hearing what it protected: with the admin password alone, someone can open and delete venues, change plans and add admins. This replaces the 2026-12-19 decision above; do not bring a second step back without asking the owner. Removed: `/admin/two-factor`, the check in `lib/admin/guard.ts`, `ADMIN_MFA_REQUIRED` and the code field on `/reset-password`. An app linked earlier stays in Supabase Auth, which then refuses a new password without its code, so saving a new password (from the emailed link, or an admin's first own password) removes it first (`lib/auth/authenticator-apps.ts`). The legal texts have not mentioned a code since version 1.2 (2026-10-06), so they stay as they are. SECURITY-REVIEW.md and the older specs still describe it.
+
+## 2026-12-22: Vercel stays on Hobby for now, and reminders no longer wait a day
+
+The owner postponed Vercel Pro. What that means until then:
+
+- **Terms.** Hobby is for personal, non-commercial use, and Vercel may remove a deployment without notice. Proposed, not decided yet: Pro at the latest before the first real venue. A removed site loses no data: the database and photos are in Supabase, the album files in R2, the code on GitHub.
+- **Cron jobs.** On Hobby a job may run once a day at most, at any minute of its hour, and a more frequent one fails the deployment. The couple picks the hour of the guests' reminder, so `/api/cron/reminders` now has 14 daily jobs, one for every hour from 7 to 20 UTC (8 to 21 in Skopje in winter, 9 to 22 in summer). During the day a reminder leaves within about two hours of the chosen time; a time at night leaves with the first run of the morning. Runs that overlap are safe: every event is claimed and every guest stamped (A10).
+- **Automatic menu numbers.** The same run sends them, so they now leave with the first run of the day, two hours earlier than before. Once the couple resolves the answers that held them back they leave with the next run, so the texts say "најдоцна следниот ден" instead of "следниот ден".
+
+Not chosen: Vercel Schedules (hourly on Hobby, but in beta and impossible to try before the launch deploy), a scheduler outside Vercel (one more secret to keep), another host (a large change right before the launch).

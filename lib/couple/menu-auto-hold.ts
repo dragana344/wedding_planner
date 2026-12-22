@@ -11,7 +11,7 @@ import { eventEmailRecipients } from "@/lib/couple/reminder-heads-up";
 export const AUTO_SEND_HELD_ACTION = "menu_auto_send_held";
 export const AUTO_SEND_HELD_TITLE = "Бројките за салата чекаат на вас";
 export const AUTO_SEND_HELD_DETAIL =
-  "Автоматското праќање е запрено додека има потврдени одговори во „Да се провери“. Решете ги во Гости, па бројките ќе се пратат сами следниот ден, или пратете ги веднаш.";
+  "Автоматското праќање е запрено додека има потврдени одговори во „Да се провери“. Решете ги во Гости, па бројките ќе се пратат сами, најдоцна следниот ден, или пратете ги веднаш.";
 
 // Longer than the 15-day window, so one hold is told once; a date moved later is told again.
 const TOLD_FOR_DAYS = 20;
@@ -43,7 +43,7 @@ export function autoSendHeldMessage({ coupleNames, waiting, link }: { coupleName
       `${waiting === 1 ? "1 потврден одговор чека" : `${waiting} потврдени одговори чекаат`} проверка, па бројките за салата сè уште не се испратени.`,
       "",
       `Решете ги тука: ${link}`,
-      "Потоа бројките ќе се пратат сами следниот ден, или можете да ги пратите веднаш.",
+      "Потоа бројките ќе се пратат сами, најдоцна следниот ден, или можете да ги пратите веднаш.",
     ].join("\n"),
   };
 }

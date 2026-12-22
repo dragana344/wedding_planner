@@ -208,5 +208,5 @@ git commit -m "chore: production hardening, legal pages, docs, e2e, master plan"
 - ✅ Нема „Наскоро“ страни видливи во навигацијата (Пораки скриени кај парот и салата; Известувања/Извештаи реални; тест за nav).
 - ✅ `typecheck`, `lint`, `test:unit`, `test:db`, `playwright` — зелено; `npm run build` OK; `npm audit` 0 high. Coverage floors се поставени на измерените вредности при лансирањето (DECISIONS.md „Coverage floors“) и одат само нагоре.
 - ✅ Миграциите 0001–0084 (сесиите не ги искористија 0085–0089) се применуваат од нула локално.
-- 🧑 Сопственикот ги завршил: `db push --include-all` на prod, домен (+ `admin.` поддомен), Resend, Supabase/Vercel Pro, правни податоци, admin сметка (`scripts/make-admin.mjs`) — по редослед во `docs/production/LAUNCH.md`.
+- 🧑 Сопственикот ги завршил: `db push --include-all` на prod, домен (+ `admin.` поддомен), Resend, Supabase Pro (Vercel засега е на Hobby, DECISIONS.md 22.12.2026), правни податоци, admin сметка (`scripts/make-admin.mjs`) — по редослед во `docs/production/LAUNCH.md`.
 - 🧑 Мобилен тест: покана, RSVP, „Каде седам?“, upload фото, честитка — на вистински телефон (LAUNCH.md §7). Автоматски покриено со Playwright на 390×844 (`e2e/mobile.spec.ts`, `guest-album.spec.ts`, `personal-invitation.spec.ts`), но вистинскиот телефон е задолжителен.

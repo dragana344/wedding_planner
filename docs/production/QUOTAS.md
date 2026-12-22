@@ -11,9 +11,10 @@ Fill in "Current" from each dashboard at launch and review monthly. Alert thresh
 | Supabase | Direct DB connections | per compute size (e.g. 60 on Micro) | | 80 % | Reports → Database | Use the pooler; raise compute |
 | Supabase | Auth emails / hour | as set in Auth → Rate limits (100) | | on errors | Auth logs | Raise limit; check Resend quota |
 | Supabase | Max upload size | 50 MB default (Pro: configurable) | | — | Storage settings | SEC-005 |
-| Vercel (Pro) | Function invocations / Active CPU | Pro included usage | | 75 % | Team → Usage → Spend Management | Spend limit + notification |
-| Vercel | Fast data transfer (bandwidth) | Pro included | | 75 % | Team → Usage | CDN caching |
-| Vercel | Cron jobs | Pro: hourly allowed | — | — | Project → Cron | Hobby plan (current): crons once a day only, so storage cleanup and reminders run daily (vercel.json, since 2026-10-05) |
+| Vercel (Hobby for now) | Function invocations / Active CPU | 1 000 000 invocations, 4 CPU-hours | | 75 % | Team → Usage | Stops until 30 days have passed; move to Pro |
+| Vercel | Fast data transfer (bandwidth) | 100 GB | | 75 % | Team → Usage | CDN caching; move to Pro |
+| Vercel | Image transformations | 5 000 | | 75 % | Team → Usage | Only the landing page and the invitation photo use it; move to Pro |
+| Vercel | Cron jobs | 100 per project, each at most once a day (Hobby) | 16 | — | Project → Settings → Cron Jobs | A job more often than daily fails the deployment, so the reminders are 14 daily jobs, one per hour (SETUP.md §3.4) |
 | Vercel | Function body size | 4.5 MB per request | — | — | fixed | Uploads over this must go direct to Storage (SEC-005) |
 | Resend | Emails / day and / month | Free: 100/day, 3 000/month | | 80 % | Resend → Usage | Upgrade plan |
 | Sentry | Errors / month | plan quota | | 80 % | Sentry → Stats; spike protection on | Raise quota / sample |

@@ -113,7 +113,7 @@ Settings → **API Keys**. Supabase сега има два сета:
 
 ### 3.1 Проект
 
-- [ ] 🧑 План **Pro**. Hobby не дозволува комерцијална употреба
+- [ ] 🧑 План **Pro** најдоцна пред првиот вистински локал: Hobby не дозволува комерцијална употреба. Засега Hobby (DECISIONS.md, 22.12.2026)
 - [ ] 🔌 `vercel link` во root на repo-то, или Import од GitHub во dashboard
 - [ ] 🧑 Settings → Git: Production branch = `main`
 - [ ] 🧑 Settings → Functions → **Region: `dub1` (Dublin)**, до Supabase (`eu-west-1`)
@@ -170,16 +170,17 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ### 3.4 Cron jobs (`vercel.json`)
 
-Се креираат автоматски при production deploy (Vercel Pro; на Hobby само еднаш дневно). Vercel ги повикува со `Authorization: Bearer $CRON_SECRET`, затоа `CRON_SECRET` мора да е поставен.
+Се креираат автоматски при production deploy. На Hobby една задача смее да оди најмногу еднаш дневно (почеста го запира deploy-от) и тргнува во која било минута од закажаниот час, затоа потсетниците се 14 дневни задачи на иста рута. На Pro доволна е една, `7 * * * *` (тогаш се менува и тестот `tests/security/cron-reminders.test.ts`). Vercel ги повикува со `Authorization: Bearer $CRON_SECRET`, затоа `CRON_SECRET` мора да е поставен.
 
 | Рута | Распоред (UTC) | Што прави |
 |---|---|---|
 | `/api/cron/storage-cleanup` | `23 3 * * *` (еднаш дневно, 03:23 UTC; Vercel Hobby дозволува само дневни cron-ови) | ги брише фајловите од cleanup queue, непотврдените upload-и постари од 24 h, и (само со `MEDIA_RETENTION_ENABLED=true`) албумите по истекот на пакетот, со известување 5 дена пред |
-| `/api/cron/reminders` | `7 9 * * *` (еднаш дневно, 09:07 UTC = 10:07 Скопје во зима, 11:07 во лето; Vercel Hobby). Потсетник со подоцнежен час од денот заминува следниот ден. | ги праќа потсетниците до гостите (default 15 дена пред, 10:00 Скопје); само ако Resend е конфигуриран и пакетот има `reminders` |
+| `/api/cron/reminders` | `7 7 * * *` до `7 20 * * *`, по една за секој час (од 8 до 21 часот во Скопје во зима, од 9 до 22 во лето). Преку ден потсетникот заминува најдоцна околу два часа по избраниот час; избран ноќен час заминува со првото утринско праќање. | ги праќа потсетниците до гостите (default 15 дена пред, 10:00 Скопје); само ако Resend е конфигуриран и пакетот има `reminders`. Истата рута ги праќа и бројките за салата што парот не ги пратил |
+| `/api/cron/retention` | `41 2 * * *` (еднаш дневно, 02:41 UTC) | ги брише податоците со истечен рок и локалите со закажано бришење, ги затвора поминатите настани (RETENTION.md) |
 
-- [ ] 🧑 По првиот production deploy: Settings → **Cron Jobs** ги покажува двете; „Run“ на едната → Logs без 401
+- [ ] 🧑 По првиот production deploy: Settings → **Cron Jobs** ги покажува сите 16; „Run“ на по една од секоја рута → Logs без 401
 
-Во базата (pg_cron, од миграциите) работат и: `purge-expired-couple-sessions` (дневно) и чистење на `rate_limits`. Retention sweep-от за лични податоци **не** е закажан (RETENTION.md §3, чека одлука).
+Во базата (pg_cron, од миграциите) работат и: `purge-expired-couple-sessions` (дневно) и чистење на `rate_limits`.
 
 ## 4. Email — Resend
 
@@ -266,7 +267,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ## 11. Отворени одлуки (одговори ми)
 
-- [ ] Supabase Pro + Vercel Pro: одобрено?
+- [ ] Vercel Pro: кога? (засега Hobby, DECISIONS.md 22.12.2026; Supabase е на Pro)
 - [ ] Email confirmation при регистрација на сала: да/не?
 - [ ] Колку долго се чуваат податоците за гостите по свадбата?
 - [ ] При бришење на сметка на сала, дали нешто останува (анонимизирани финансии)?

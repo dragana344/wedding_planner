@@ -22,7 +22,7 @@ vi.mock("@/lib/supabase/service-role", () => ({
   }),
 }));
 
-import { autoSendHeldMessage, notifyAutoSendHeld } from "@/lib/couple/menu-auto-hold";
+import { AUTO_SEND_HELD_DETAIL, autoSendHeldMessage, notifyAutoSendHeld } from "@/lib/couple/menu-auto-hold";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -37,6 +37,12 @@ describe("the email that the automatic numbers are waiting", () => {
     expect(message.subject).toContain("Ана и Марко");
     expect(message.text).toContain("2 потврдени одговори чекаат");
     expect(message.text).toContain("https://x.test/couple/guests");
+  });
+
+  // The job runs many times a day, so the numbers can leave within the hour: no promise of a whole day.
+  it("promises the numbers by the next day at the latest, in the email and on the page", () => {
+    const email = autoSendHeldMessage({ coupleNames: "Ана и Марко", waiting: 1, link: "https://x.test/couple/guests" }).text;
+    for (const text of [email, AUTO_SEND_HELD_DETAIL]) expect(text).toContain("бројките ќе се пратат сами, најдоцна следниот ден, или");
   });
 
   it("goes to every recipient once, and is marked only after one got through", async () => {

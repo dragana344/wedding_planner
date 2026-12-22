@@ -6,7 +6,8 @@ import { errorFields, log } from "@/lib/log";
 import { safeEqual } from "@/lib/security/safe-equal";
 import { resolveOrigin } from "@/lib/origin";
 
-// A10: Vercel Cron (vercel.json, daily) calls this with
+// A10: Vercel Cron (vercel.json: one daily job for every hour from 7 to 20 UTC,
+// because the Hobby plan allows no job more than once a day) calls this with
 // `Authorization: Bearer $CRON_SECRET` to send the guests' reminder emails.
 export const dynamic = "force-dynamic";
 /** The longest a function may run (seconds, Vercel Hobby). */
