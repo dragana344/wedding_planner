@@ -506,7 +506,7 @@ const privacyDocument: BiDocument = {
                 "Temporarily, while the job runs: a copy of the database and the photos before it is encrypted and uploaded to Cloudflare R2",
               ),
               bi("Ја определува GitHub", "Determined by GitHub"),
-              bi("Планиран", "Planned"),
+              bi("Активен", "Active"),
             ],
           ],
         },

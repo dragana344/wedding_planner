@@ -306,7 +306,7 @@ const dpaDocument: BiDocument = {
                 "Temporarily, while the job runs: a copy of the database and the photos before encryption",
               ),
               bi("Ја определува GitHub", "Determined by GitHub"),
-              bi("Планиран", "Planned"),
+              bi("Активен", "Active"),
             ],
           ],
         },

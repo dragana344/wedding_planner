@@ -47,7 +47,7 @@ describe.each(Object.entries(docs))("%s: MK and EN parity", (_name, doc) => {
 
   it("carries the version and date", () => {
     for (const d of [doc.mk, doc.en]) {
-      expect(d.lastUpdated).toBe("2026-12-19");
+      expect(d.lastUpdated).toBe("2026-12-22");
       expect(d.lastUpdated).toBe(LEGAL_LAST_UPDATED);
       expect(d.version).toBe(LEGAL_VERSION);
     }
@@ -69,16 +69,21 @@ describe("privacy policy facts", () => {
     }
   });
 
-  it("marks planned and optional processors as such", () => {
-    for (const [d, id] of [[privacy.en, "processors"], [dpa.en, "subprocessors"]] as const) {
-      const table = processorTable(d, id);
-      for (const p of PROCESSORS) {
-        const status = table.rows.find((r) => r[0] === p.name)![4];
-        if (p.status === "live") expect(status).toBe("Active");
-        if (p.status === "planned") expect(status).toBe("Planned");
-        if (p.status === "if-enabled") expect(status).toMatch(/only if enabled/);
+  it("gives each processor its status, the same in both languages and both documents", () => {
+    const words = {
+      mk: { live: "Активен", planned: "Планиран", "if-enabled": "Планиран, само ако е вклучен" },
+      en: { live: "Active", planned: "Planned", "if-enabled": "Planned, only if enabled" },
+    };
+    for (const lang of ["mk", "en"] as const) {
+      const expected = PROCESSORS.map((p) => [p.name, words[lang][p.status]]);
+      for (const table of [processorTable(privacy[lang], "processors"), processorTable(dpa[lang], "subprocessors")]) {
+        expect(table.rows.map((r) => [r[0], r[4]])).toEqual(expected);
       }
     }
+  });
+
+  it("names GitHub as active: the nightly backup runs there since 19 December 2026", () => {
+    expect(PROCESSORS.find((p) => p.name === "GitHub")?.status).toBe("live");
   });
 
   it("states every retention period in both languages", () => {

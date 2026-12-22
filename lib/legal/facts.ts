@@ -13,7 +13,7 @@
 
 import { MIN_PASSWORD_LENGTH } from "../security/password";
 
-export const LEGAL_LAST_UPDATED = "2026-12-19";
+export const LEGAL_LAST_UPDATED = "2026-12-22";
 /**
  * 1.1: revision after legal review 1 (docs/production/LEGAL-REVIEW.md).
  * 1.2: operated by GoDevLab Agency until the company is registered; open blanks removed.
@@ -27,6 +27,7 @@ export const LEGAL_LAST_UPDATED = "2026-12-19";
  * 1.7: that album storage is Cloudflare's Eastern Europe region, not guaranteed to be in the EU (1.6 said EU).
  * Stored on venues.terms_version when the owner accepts on first login (POST /api/venue/terms);
  * a new version shows the terms screen to every venue again (lib/venue/onboarding.ts).
+ * A listed processor that goes from planned to active changes only the date above.
  */
 export const LEGAL_VERSION = "1.7";
 
@@ -84,7 +85,7 @@ export const PROCESSORS = [
   { name: "Resend", status: "planned" },
   { name: "Sentry", status: "if-enabled" },
   { name: "Cloudflare R2", status: "live" },
-  { name: "GitHub", status: "planned" },
+  { name: "GitHub", status: "live" },
 ] as const satisfies readonly { name: string; status: ProcessorStatus }[];
 
 /**
