@@ -416,9 +416,10 @@
 
 /* The one page without a .cs-page frame (Услуги за настанот, on .wrap)
    gets the same 15px sides. Every other page's padding comes from its
-   .cs-page, so <main> itself must stay unpadded. */
+   .cs-page, so <main> itself must stay unpadded. Only the couple's panel:
+   Storybook has every panel's styles on one page. */
 @media (max-width: 900px) {
-  .vp .main > .wrap {
+  .vp:where(:not(.vp-venue, .vp-admin)) .main > .wrap {
     padding-left: 15px !important;
     padding-right: 15px !important;
   }

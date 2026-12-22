@@ -1,37 +1,19 @@
 // Opens every story of a built Storybook (storybook-static/) in Chrome and
 // fails if one does not render or throws. Run: npm run storybook:check
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright";
+import { serveFolder } from "./serve-folder.mjs";
 
 const ROOT = "storybook-static";
 const PORT = 6117;
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".json": "application/json",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-};
 
 if (!fs.existsSync(path.join(ROOT, "index.json"))) {
   console.error("Нема storybook-static/. Прво: npm run build-storybook");
   process.exit(1);
 }
 
-const server = http
-  .createServer((req, res) => {
-    const file = path.join(ROOT, decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname));
-    fs.readFile(file, (err, data) => {
-      if (err) return res.writeHead(404).end();
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" }).end(data);
-    });
-  })
-  .listen(PORT);
+const server = await serveFolder(ROOT, PORT);
 
 const index = JSON.parse(fs.readFileSync(path.join(ROOT, "index.json"), "utf8"));
 const stories = Object.values(index.entries).filter((entry) => entry.type === "story");

@@ -17,6 +17,11 @@ const meta: Meta<typeof CoupleShell> = {
   component: CoupleShell,
   args: { coupleNames: "Ана & Марко", eventDate: "2026-11-14", rooms: [{ id: "r1", name: "Голема сала" }] },
   parameters: { nextjs: { navigation: { pathname: "/couple/guests" } } },
+  render: (args) => (
+    <CoupleShell {...args}>
+      <div className="wrap cs-page">{args.children}</div>
+    </CoupleShell>
+  ),
 };
 export default meta;
 

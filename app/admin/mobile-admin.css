@@ -126,7 +126,7 @@
     flex-direction: column;
     align-items: stretch;
   }
-  .vp .bar > *,
+  .vp:where(.vp-admin) .bar > *,
   .vp .bar .fld {
     width: 100%;
     min-width: 0;

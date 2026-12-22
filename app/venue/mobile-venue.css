@@ -424,8 +424,10 @@
 .vp .nf-row {
   background: var(--surface);
 }
+/* .nf-filters is on the couple's page too: in Storybook, where every panel's
+   styles are on one page, these are only for the venue's. */
 @media (max-width: 700px) {
-  .vp .nf-filters,
+  .vp:where(.vp-venue) .nf-filters,
   .vp .nf-managers {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -433,11 +435,11 @@
     margin: 0 -14px;
     padding: 0 14px 2px;
   }
-  .vp .nf-filters::-webkit-scrollbar,
+  .vp:where(.vp-venue) .nf-filters::-webkit-scrollbar,
   .vp .nf-managers::-webkit-scrollbar {
     display: none;
   }
-  .vp .nf-filters > *,
+  .vp:where(.vp-venue) .nf-filters > *,
   .vp .nf-managers > * {
     flex: none;
     white-space: nowrap;
