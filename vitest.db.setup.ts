@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import fs from "fs";
+import { vi } from "vitest";
 
 // Written by scripts/write-test-env.mjs from `supabase status` (see
 // `npm run test:db`). Never .env.local: that file may point at Supabase Cloud.
@@ -25,3 +26,7 @@ if (
 
 // Route handlers log a JSON line per request; keep the DB suite's output readable.
 process.env.LOG_SILENT = "1";
+
+// Long sends (reminders to 1200 guests) keep to Resend's rate by waiting; here
+// Resend is a fake, so nothing waits. The pace itself: tests/lib/pure/reminder-run.test.ts.
+vi.mock("@/lib/pause", () => ({ pause: async () => {} }));

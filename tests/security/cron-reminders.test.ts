@@ -8,7 +8,7 @@ vi.mock("@/lib/couple/reminder-heads-up", () => headsUp);
 const autoSend = vi.hoisted(() => ({ runMenuAutoSend: vi.fn(async () => ({ sent: ["e1"], held: [] })) }));
 vi.mock("@/lib/couple/menu-auto-send", () => autoSend);
 
-import { GET } from "@/app/api/cron/reminders/route";
+import { GET, maxDuration } from "@/app/api/cron/reminders/route";
 import vercelConfig from "@/vercel.json";
 
 function req(auth?: string, extra: Record<string, string> = {}) {
@@ -35,7 +35,24 @@ describe("reminders cron (A10)", () => {
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, errors: 0, headsUps: 1 });
-    expect(reminders.runDueReminders).toHaveBeenCalledWith(expect.any(Date), "https://kadesum.mk");
+    expect(reminders.runDueReminders).toHaveBeenCalledWith(expect.any(Date), "https://kadesum.mk", expect.any(Number));
+  });
+
+  it("gives the reminders what is left of the function's time, with a minute to finish in, whatever ran before them", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-06-01T09:07:00Z") });
+    try {
+      process.env.CRON_SECRET = "s3cret";
+      headsUp.runReminderHeadsUps.mockImplementationOnce(async () => {
+        vi.setSystemTime(new Date("2027-06-01T09:08:30Z"));
+        return [];
+      });
+      await GET(req("Bearer s3cret"));
+      const stopAt = (reminders.runDueReminders.mock.lastCall as unknown as [Date, string, number])[2];
+      const cutOffAt = Date.parse("2027-06-01T09:07:00Z") + maxDuration * 1000;
+      expect(cutOffAt - stopAt).toBe(60_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("emails the couples' heads-ups before the reminders, and a failure there does not stop the reminders", async () => {
@@ -76,7 +93,7 @@ describe("reminders cron (A10)", () => {
         headers: { authorization: "Bearer s3cret", host: "app.example.mk", "x-forwarded-host": "evil.example", "x-forwarded-proto": "https" },
       }),
     );
-    expect(reminders.runDueReminders).toHaveBeenLastCalledWith(expect.any(Date), "https://app.example.mk");
+    expect(reminders.runDueReminders).toHaveBeenLastCalledWith(expect.any(Date), "https://app.example.mk", expect.any(Number));
   });
 
   it("runs the menu auto-send, and a failure there does not stop the guest reminders", async () => {
@@ -87,6 +104,16 @@ describe("reminders cron (A10)", () => {
     const res = await GET(req("Bearer s3cret"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ events: 1, sent: 3, failed: 1, errors: 0, headsUps: 1 });
+  });
+
+  it("every scheduled job asks for the whole five minutes a function may run", async () => {
+    const routes: Record<string, () => Promise<{ maxDuration?: number }>> = {
+      "/api/cron/reminders": () => import("@/app/api/cron/reminders/route"),
+      "/api/cron/retention": () => import("@/app/api/cron/retention/route"),
+      "/api/cron/storage-cleanup": () => import("@/app/api/cron/storage-cleanup/route"),
+    };
+    const declared = await Promise.all(vercelConfig.crons.map(async ({ path }) => [path, (await routes[path]()).maxDuration]));
+    expect(Object.fromEntries(declared)).toEqual({ "/api/cron/reminders": 300, "/api/cron/retention": 300, "/api/cron/storage-cleanup": 300 });
   });
 
   // Daily (09:07 UTC) while the project is on the Hobby plan; hourly on Pro.

@@ -9,12 +9,16 @@ import { resolveOrigin } from "@/lib/origin";
 // A10: Vercel Cron (vercel.json, daily) calls this with
 // `Authorization: Bearer $CRON_SECRET` to send the guests' reminder emails.
 export const dynamic = "force-dynamic";
+/** The longest a function may run (seconds, Vercel Hobby). */
+export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || !safeEqual(request.headers.get("authorization"), `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // The last minute is for finishing what is in flight and noting it, never for new emails.
+  const stopAt = Date.now() + (maxDuration - 60) * 1000;
   const origin = resolveOrigin((name) => request.headers.get(name), process.env.NEXT_PUBLIC_SITE_URL);
   // Independent of the guest emails: it needs no mail setup.
   try {
@@ -31,7 +35,7 @@ export async function GET(request: NextRequest) {
     log("error", "reminder_heads_up_failed", errorFields(err));
   }
   try {
-    const results = await runDueReminders(new Date(), origin);
+    const results = await runDueReminders(new Date(), origin, stopAt);
     const summary = {
       events: results.length,
       sent: results.reduce((n, r) => n + r.sent, 0),

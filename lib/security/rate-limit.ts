@@ -34,6 +34,8 @@ export const RATE_LIMITS = {
   invitationPhoto: { bucket: "invitation-photo", limit: 20, windowSeconds: 3600, failClosed: false },
   // A16 "Каде седам?": name lookups per IP per invitation.
   seatLookup: { bucket: "seat-lookup", limit: 600, windowSeconds: 3600, failClosed: false },
+  // Invitations by email, counted per email and event: the whole list of a very large wedding fits, endless resending does not.
+  invitationEmail: { bucket: "invitation-email", limit: 1000, windowSeconds: 86_400, failClosed: true },
   // Настани/Резервации search-as-you-type, per venue + IP (the box waits for a pause in typing).
   venueSearch: { bucket: "venue-search", limit: 120, windowSeconds: 60, failClosed: false },
 } satisfies Record<string, RateLimitRule>;
@@ -49,7 +51,8 @@ export const postgresRateLimitStore: RateLimitStore = async (key, windowSeconds)
   return data as number;
 };
 
-export type RateLimitResult = { ok: true } | { ok: false; status: 429 | 503 };
+export type RateLimitRefusal = { ok: false; status: 429 | 503 };
+export type RateLimitResult = { ok: true } | RateLimitRefusal;
 
 export async function checkRateLimit(
   rule: RateLimitRule,
@@ -81,7 +84,7 @@ export const RATE_LIMITED_MESSAGE = "Премногу обиди. Обидете
 export const LIMITER_UNAVAILABLE_MESSAGE = "Услугата моментално не е достапна. Обидете се повторно за малку.";
 
 /** The `{ error }` response for a refused request, in the routes' usual shape. */
-export function rateLimitedResponse(result: { ok: false; status: 429 | 503 }): NextResponse {
+export function rateLimitedResponse(result: RateLimitRefusal): NextResponse {
   return NextResponse.json(
     { error: result.status === 429 ? RATE_LIMITED_MESSAGE : LIMITER_UNAVAILABLE_MESSAGE },
     { status: result.status, headers: result.status === 429 ? { "Retry-After": "60" } : undefined },

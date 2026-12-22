@@ -1,7 +1,9 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { emailConfigured, sendEmail } from "@/lib/email";
-import { log } from "@/lib/log";
+import { emailConfigured } from "@/lib/email";
+import { sendEmailPatiently } from "@/lib/email-run";
+import { errorFields, log } from "@/lib/log";
+import { checkRateLimit, RATE_LIMITS, type RateLimitRefusal } from "@/lib/security/rate-limit";
 import { GUEST_COLUMNS, toGuest, type Guest, type InvitationChannel } from "@/lib/couple/guests";
 import { inviteMessage, personalInviteUrl } from "@/lib/couple/invite-share";
 
@@ -26,17 +28,35 @@ export async function markInvitationSent(
   return (data as unknown as Parameters<typeof toGuest>[0][]).map(toGuest);
 }
 
+export type InvitationEmailResult = {
+  sent: number;
+  /** Had the invitation already, by any channel, so they were left alone. */
+  already: number;
+  /** No email address. */
+  skipped: number;
+  failed: number;
+  /** The event may not send more for now: the guests after this point were not tried. */
+  limited?: RateLimitRefusal;
+};
+
 /**
- * A9: emails each listed guest their personal invitation link through Resend
- * and marks the ones that went out. Guests without an email are skipped (the
- * couple sends those by WhatsApp/Viber/SMS). `origin` is the site the link
+ * A9: emails each listed guest their personal invitation link through Resend.
+ * Guests without an email are skipped (the couple sends those by
+ * WhatsApp/Viber/SMS), and so are guests who already have the invitation,
+ * unless the couple asked to `resend` it. `origin` is the site the link
  * points at.
+ *
+ * Each guest is noted as soon as their email leaves, so a run that is cut off
+ * can simply be repeated: it goes on with the guests who are left. The one
+ * email that left without being noted carries the same `onceKey` and is not
+ * delivered again.
  */
 export async function sendInvitationEmails(
   eventId: string,
   guestIds: string[],
   origin: string,
-): Promise<{ sent: number; skipped: number; failed: number }> {
+  resend = false,
+): Promise<InvitationEmailResult> {
   if (!emailConfigured()) throw new Error("Праќањето email не е вклучено.");
   const client = createServiceRoleClient();
 
@@ -56,14 +76,26 @@ export async function sendInvitationEmails(
   if (eventError) throw eventError;
   const venueName = (event.venues as unknown as { name: string } | null)?.name ?? "";
 
-  const { data: guests, error } = await client.from("event_guests").select("id, full_name, email, invite_token").eq("event_id", eventId).in("id", guestIds);
+  const { data: guests, error } = await client
+    .from("event_guests")
+    .select("id, full_name, email, invite_token, invitation_sent_at")
+    .eq("event_id", eventId)
+    .in("id", guestIds);
   if (error) throw error;
 
-  let sent = 0;
-  let failed = 0;
-  const sentIds: string[] = [];
-  const withEmail = guests.filter((g) => g.email);
-  for (const guest of withEmail) {
+  const result: InvitationEmailResult = { sent: 0, already: 0, skipped: 0, failed: 0 };
+  for (const guest of guests) {
+    if (!guest.email) {
+      result.skipped++;
+      continue;
+    }
+    if (guest.invitation_sent_at !== null && !resend) {
+      result.already++;
+      continue;
+    }
+    const limit = await checkRateLimit(RATE_LIMITS.invitationEmail, eventId);
+    if (!limit.ok) return { ...result, limited: limit };
+
     const text = inviteMessage({
       guestName: guest.full_name,
       coupleNames: event.couple_names,
@@ -73,15 +105,27 @@ export async function sendInvitationEmails(
       link: personalInviteUrl(origin, invitation.public_slug, guest.invite_token),
     });
     try {
-      await sendEmail({ to: guest.email!, subject: `Покана: ${event.couple_names}`, text, replyTo: event.contact_email ?? undefined });
-      sent++;
-      sentIds.push(guest.id);
+      await sendEmailPatiently({
+        to: guest.email,
+        subject: `Покана: ${event.couple_names}`,
+        text,
+        replyTo: event.contact_email ?? undefined,
+        // Only for the first time: a second one the couple asked for has to arrive.
+        onceKey: guest.invitation_sent_at === null ? `invitation-${guest.id}` : undefined,
+      });
     } catch (err) {
-      failed++;
+      result.failed++;
       // No address or link in the log: the token is the guest's credential.
       log("error", "invitation_email_failed", { event_id: eventId, guest_id: guest.id, error: err instanceof Error ? err.message : String(err) });
+      continue;
+    }
+    result.sent++;
+    try {
+      await markInvitationSent(eventId, [guest.id], "email");
+    } catch (err) {
+      // The email is out, so it counts as sent; the next press finds the guest unmarked and is not delivered twice.
+      log("error", "invitation_mark_failed", { event_id: eventId, guest_id: guest.id, ...errorFields(err) });
     }
   }
-  await markInvitationSent(eventId, sentIds, "email");
-  return { sent, skipped: guests.length - withEmail.length, failed };
+  return result;
 }

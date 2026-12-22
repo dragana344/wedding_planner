@@ -20,9 +20,24 @@ export interface ShareContext {
   answersClosed?: boolean;
 }
 
+/** What came of the last sending, in the couple's words. */
+export type SendOutcome = { ok: boolean; text: string };
+
 export interface SendActions {
+  /** Shown where the couple pressed: in the open dialog, else on the page. */
+  outcome: SendOutcome | null;
   markSent: (guestIds: string[], channel: InvitationChannel) => Promise<void>;
-  emailInvites: (guestIds: string[]) => Promise<void>;
+  /** `resend`: also to guests who already have the invitation. */
+  emailInvites: (guestIds: string[], resend?: boolean) => Promise<void>;
+}
+
+export function SendOutcomeLine({ outcome }: { outcome: SendOutcome | null }) {
+  if (!outcome) return null;
+  return (
+    <p role={outcome.ok ? "status" : "alert"} style={{ color: outcome.ok ? "var(--ok)" : "var(--bad)", fontSize: "var(--fs-md)", margin: "10px 0 0", overflowWrap: "anywhere" }}>
+      {outcome.text}
+    </p>
+  );
 }
 
 /** The site origin, known only after mount (SSR has no window). */
@@ -49,10 +64,22 @@ function guestMessage(share: ShareContext, origin: string, guest: Guest): string
 
 const NO_INVITATION = "Прво направете покана во „Покана“, па испратете ја.";
 
+/** `emailInvites`, and whether it is still running: the button waits, so a second click does not start it again. */
+function useEmailInvites(actions: SendActions) {
+  const [emailing, setEmailing] = useState(false);
+  async function email(guestIds: string[], resend?: boolean) {
+    setEmailing(true);
+    await actions.emailInvites(guestIds, resend);
+    setEmailing(false);
+  }
+  return { emailing, email };
+}
+
 /** A9: send one guest their personal invitation by WhatsApp, Viber, SMS, email or a copied link. */
 export function GuestSendButtons({ guest, share, actions }: { guest: Guest; share: ShareContext | undefined; actions: SendActions }) {
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
+  const { emailing, email } = useEmailInvites(actions);
   if (!share?.slug) return <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>;
 
   const message = guestMessage(share, origin, guest);
@@ -80,7 +107,7 @@ export function GuestSendButtons({ guest, share, actions }: { guest: Guest; shar
         SMS
       </a>
       {guest.email && share.emailEnabled ? (
-        <button type="button" className="btn btn-ghost" onClick={() => void actions.emailInvites([guest.id])}>
+        <button type="button" className="btn btn-ghost" disabled={emailing} onClick={() => void email([guest.id], guest.invitation_sent_at !== null || undefined)}>
           Email
         </button>
       ) : mailto ? (
@@ -109,6 +136,7 @@ export function BulkSendDialog({
 }) {
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
+  const { emailing, email } = useEmailInvites(actions);
   const unsent = guests.filter((g) => g.invitation_sent_at === null);
   const withEmail = unsent.filter((g) => g.email);
 
@@ -151,6 +179,7 @@ export function BulkSendDialog({
           <p style={{ fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>
         ) : (
           <>
+            <SendOutcomeLine outcome={actions.outcome} />
             <p style={{ fontSize: "var(--fs-md)", margin: "12px 0" }}>{`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}</p>
             {unsent.length > 0 ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
@@ -158,7 +187,7 @@ export function BulkSendDialog({
                   {copied ? "Копирано ✓" : "Копирај ги сите линкови"}
                 </button>
                 {share.emailEnabled && withEmail.length > 0 ? (
-                  <button type="button" className="btn btn-ghost" onClick={() => void actions.emailInvites(withEmail.map((g) => g.id))}>
+                  <button type="button" className="btn btn-ghost" disabled={emailing} onClick={() => void email(withEmail.map((g) => g.id))}>
                     {`Прати email на сите со адреса (${withEmail.length})`}
                   </button>
                 ) : null}

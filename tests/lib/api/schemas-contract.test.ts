@@ -274,7 +274,7 @@ describe("@/lib/api/schemas public surface", () => {
         "guestGroupAttendanceBody": "schema json:bbbd171a91 probes:47e3b7f8fd",
         "guestImportBody": "schema json:c18ce60739 probes:5aca2dd14b",
         "guestUpdateBody": "schema json:8934ea79e2 probes:97be5cbd13",
-        "guestsEmailBody": "schema json:daf8c951f6 probes:0fca50a563",
+        "guestsEmailBody": "schema json:3c29d78123 probes:0fca50a563",
         "guestsSentBody": "schema json:f456157ec8 probes:533a2c28ef",
         "idParams": "schema json:d4a251fdf1 probes:9aa18401c0",
         "invitationBody": "schema json:fcb2be9dad probes:4ea015ce78",

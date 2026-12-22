@@ -14,6 +14,8 @@ import { safeEqual } from "@/lib/security/safe-equal";
 // decision 4), and emails the sign-in change alerts no page load has sent
 // yet (0237). They run independently: one failing does not skip the others.
 export const dynamic = "force-dynamic";
+/** The longest a function may run (seconds, Vercel Hobby). */
+export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;

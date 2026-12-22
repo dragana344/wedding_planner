@@ -7,6 +7,8 @@ import { safeEqual } from "@/lib/security/safe-equal";
 
 // Vercel Cron (vercel.json) calls this with `Authorization: Bearer $CRON_SECRET`.
 export const dynamic = "force-dynamic";
+/** The longest a function may run (seconds, Vercel Hobby). */
+export const maxDuration = 300;
 
 const QUEUE_BATCH = 500;
 const MAX_QUEUE_BATCHES = 20;

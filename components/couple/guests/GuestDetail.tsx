@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Guest, GuestSeat } from "@/lib/couple/guests";
 import { tableName } from "@/lib/seating/types";
 import { ATTENDANCE_LABELS, CHANNEL_LABELS, MANUAL_GUEST_BADGE, SIDE_LABELS, STATUS_LABELS, GROUP_LABEL } from "@/lib/couple/guest-labels";
-import { GuestSendButtons, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
+import { GuestSendButtons, SendOutcomeLine, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { isGuestDone } from "@/lib/couple/guest-menus";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
@@ -479,7 +479,10 @@ export function GuestDetail({
             {!sendingEnabled ? (
               <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
             ) : (
-              <GuestSendButtons guest={guest} share={share} actions={actions} />
+              <>
+                <GuestSendButtons guest={guest} share={share} actions={actions} />
+                <SendOutcomeLine outcome={actions.outcome} />
+              </>
             )}
           </>
         )}

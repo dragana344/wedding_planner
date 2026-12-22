@@ -1,6 +1,7 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { emailConfigured, sendEmail } from "@/lib/email";
+import { emailConfigured } from "@/lib/email";
+import { EMAIL_GROUP, emailPace, emailQuotaUsedUp, sendEmailPatiently } from "@/lib/email-run";
 import { errorFields, log } from "@/lib/log";
 import { personalInviteUrl, reminderMessage } from "@/lib/couple/invite-share";
 import { eventHasFeature } from "@/lib/entitlements/server";
@@ -295,34 +296,53 @@ export async function confirmReminder(eventId: string, now: Date = new Date()): 
  * out on a later run if the feature is switched on in time. One event's
  * failure is logged and marked (`error`) and the rest still go out; a claim it
  * leaves behind is taken over by a later run.
+ *
+ * `stopAt` (ms since the epoch): no email is started after it, so the run ends
+ * by itself before the function is cut off. Whoever was not reached by then, or
+ * when Resend's quota ran out, stays due and is reminded by the next run.
  */
-export async function runDueReminders(now: Date, origin: string): Promise<ReminderRun[]> {
+export async function runDueReminders(now: Date, origin: string, stopAt: number = Infinity): Promise<ReminderRun[]> {
   if (!emailConfigured()) return [];
   const client = createServiceRoleClient();
-  const { data: due, error } = await client.rpc("due_event_reminders", { p_now: now.toISOString() });
+  const { data, error } = await client.rpc("due_event_reminders", { p_now: now.toISOString() });
   if (error) throw error;
+  const due = data as { event_id: string }[];
 
+  const run: Run = { now, origin, turn: emailPace(), stopAt, stopped: null };
   const results: ReminderRun[] = [];
-  for (const { event_id: eventId } of due as { event_id: string }[]) {
+  let tried = 0;
+  for (const { event_id: eventId } of due) {
+    if (mustStop(run)) break;
+    tried++;
     try {
       if (!(await eventHasFeature(eventId, "reminders"))) continue;
       // The claim checks again that the reminder is still due (0238): the couple may have moved it meanwhile.
       const { data: claimed, error: claimError } = await client.rpc("claim_event_reminder", { p_event_id: eventId, p_now: now.toISOString() });
       if (claimError) throw claimError;
       if (!claimed) continue;
-      results.push({ eventId, ...(await sendEventReminder(eventId, now, origin)) });
+      results.push({ eventId, ...(await sendEventReminder(eventId, run)) });
     } catch (err) {
       log("error", "event_reminder_failed", { event_id: eventId, ...errorFields(err) });
       results.push({ eventId, sent: 0, failed: 0, error: true });
     }
   }
+  if (run.stopped) log("warn", "reminders_postponed", { reason: run.stopped, events_not_started: due.length - tried });
   return results;
+}
+
+/** What the events of one cron run share. `stopped`: why no further email may start. */
+type Run = { now: Date; origin: string; turn: (count: number) => Promise<void>; stopAt: number; stopped: "time" | "quota" | null };
+
+function mustStop(run: Run): boolean {
+  if (run.stopped === null && Date.now() >= run.stopAt) run.stopped = "time";
+  return run.stopped !== null;
 }
 
 /** One event's reminder in a cron run; `error`: it stopped before it could finish. */
 export type ReminderRun = { eventId: string; sent: number; failed: number; error?: true };
 
-async function sendEventReminder(eventId: string, now: Date, origin: string): Promise<{ sent: number; failed: number }> {
+async function sendEventReminder(eventId: string, run: Run): Promise<{ sent: number; failed: number }> {
+  const { now, origin } = run;
   const client = createServiceRoleClient();
   const content = await loadReminderContent(client, eventId);
   if (!content) throw new Error("Настанот не постои.");
@@ -349,9 +369,7 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
   );
   const guests = candidates.filter((g) => g.reminder_sent_at === null || (g.reminder_sent_for !== null && g.reminder_sent_for !== fingerprint));
 
-  let sent = 0;
-  let failed = 0;
-  for (const guest of guests) {
+  async function remind(guest: (typeof guests)[number]): Promise<boolean> {
     const text = reminderMessage({
       guestName: guest.full_name,
       coupleNames: event.couple_names,
@@ -363,26 +381,41 @@ async function sendEventReminder(eventId: string, now: Date, origin: string): Pr
       closed,
     });
     try {
-      await sendEmail({ to: guest.email!, subject: `Потсетник: ${event.couple_names}`, text, replyTo: event.contact_email ?? undefined });
-      await client
-        .from("event_guests")
-        .update({ reminder_sent_at: now.toISOString(), reminder_sent_for: fingerprint, reminder_failed_at: null })
-        .eq("id", guest.id);
-      sent++;
+      await sendEmailPatiently({ to: guest.email!, subject: `Потсетник: ${event.couple_names}`, text, replyTo: event.contact_email ?? undefined });
     } catch (err) {
-      failed++;
+      if (emailQuotaUsedUp(err)) run.stopped = "quota";
       log("error", "reminder_email_failed", { event_id: eventId, guest_id: guest.id, error: err instanceof Error ? err.message : String(err) });
       // reminder_sent_at/for stay: the guest keeps what they had and is retried.
       await client.from("event_guests").update({ reminder_failed_at: now.toISOString() }).eq("id", guest.id);
+      return false;
+    }
+    const { error } = await client
+      .from("event_guests")
+      .update({ reminder_sent_at: now.toISOString(), reminder_sent_for: fingerprint, reminder_failed_at: null })
+      .eq("id", guest.id);
+    if (error) log("error", "reminder_mark_failed", { event_id: eventId, guest_id: guest.id, ...errorFields(error) });
+    return true;
+  }
+
+  let sent = 0;
+  let failed = 0;
+  // In small groups, not all at once: Resend refuses more than 10 requests a second.
+  for (let i = 0; i < guests.length && !mustStop(run); i += EMAIL_GROUP) {
+    const group = guests.slice(i, i + EMAIL_GROUP);
+    await run.turn(group.length);
+    for (const reminded of await Promise.all(group.map(remind))) {
+      if (reminded) sent++;
+      else failed++;
     }
   }
 
-  // Guests whose email failed (provider outage, rate limit) are still due
-  // (no stamp, or a stale one), so putting the reminder back to "scheduled"
-  // makes the next run retry exactly those guests (with the details as they
-  // are by then). Once the event's day has come there is nothing left to
-  // remind anyone of, so it is closed either way.
-  const retry = failed > 0 && event.event_date > todayIn(VENUE_TIME_ZONE, now);
+  // Guests whose email failed (provider outage, rate limit), or who were not
+  // reached before the run had to stop, are still due (no stamp, or a stale
+  // one), so putting the reminder back to "scheduled" makes the next run retry
+  // exactly those guests (with the details as they are by then). Once the
+  // event's day has come there is nothing left to remind anyone of, so it is
+  // closed either way.
+  const retry = sent < guests.length && event.event_date > todayIn(VENUE_TIME_ZONE, now);
   const { data: row } = await client.from("event_reminders").select("sent_count").eq("event_id", eventId).single();
   const { error: doneError } = await client
     .from("event_reminders")

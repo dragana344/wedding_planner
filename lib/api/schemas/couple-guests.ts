@@ -64,8 +64,12 @@ export const guestsSentBody = z.object({
   channel: z.enum(INVITATION_CHANNELS),
 });
 
-/** A9: guests to email their invitation (one request stays well inside the function timeout). */
-export const guestsEmailBody = z.object({ guest_ids: z.array(uuid).min(1).max(200) });
+/**
+ * A9: guests to email their invitation (one request stays well inside the
+ * function timeout; the screen sends a longer list in parts). `resend`: also
+ * to guests who already have it.
+ */
+export const guestsEmailBody = z.object({ guest_ids: z.array(uuid).min(1).max(200), resend: z.boolean().optional() });
 
 /** A10: when the guests' reminder goes out (ISO time), or switched off. */
 export const reminderBody = z.object({

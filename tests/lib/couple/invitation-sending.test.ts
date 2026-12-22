@@ -85,7 +85,7 @@ describe("sendInvitationEmails (A9)", () => {
 
     const result = await sendInvitationEmails(eventId, [withEmail.id, without.id], "https://kadesum.mk");
 
-    expect(result).toEqual({ sent: 1, skipped: 1, failed: 0 });
+    expect(result).toEqual({ sent: 1, already: 0, skipped: 1, failed: 0 });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toEqual(["jana@example.mk"]);
     expect(sent[0].subject).toBe("Покана: Ана и Марко");
@@ -97,10 +97,20 @@ describe("sendInvitationEmails (A9)", () => {
     expect(Object.fromEntries(rows!.map((r) => [r.id, r.invitation_channel]))).toEqual({ [withEmail.id]: "email", [without.id]: null });
   });
 
+  it("pressed again, it goes only to guests without the invitation, unless asked to resend", async () => {
+    const sent = mockResend();
+    const guest = await addGuest(eventId, { full_name: "Горан Илиев", email: "goran@example.mk" });
+    await sendInvitationEmails(eventId, [guest.id], "https://kadesum.mk");
+    expect(await sendInvitationEmails(eventId, [guest.id], "https://kadesum.mk")).toEqual({ sent: 0, already: 1, skipped: 0, failed: 0 });
+    expect(sent).toHaveLength(1);
+    expect(await sendInvitationEmails(eventId, [guest.id], "https://kadesum.mk", true)).toEqual({ sent: 1, already: 0, skipped: 0, failed: 0 });
+    expect(sent).toHaveLength(2);
+  });
+
   it("counts a Resend failure and does not mark that guest sent", async () => {
     mockResend(500);
     const guest = await addGuest(eventId, { email: "fail@example.mk" });
-    expect(await sendInvitationEmails(eventId, [guest.id], "https://kadesum.mk")).toEqual({ sent: 0, skipped: 0, failed: 1 });
+    expect(await sendInvitationEmails(eventId, [guest.id], "https://kadesum.mk")).toEqual({ sent: 0, already: 0, skipped: 0, failed: 1 });
     const { data } = await admin.from("event_guests").select("invitation_sent_at").eq("id", guest.id).single();
     expect(data!.invitation_sent_at).toBeNull();
   });

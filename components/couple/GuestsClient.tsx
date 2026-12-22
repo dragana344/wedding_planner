@@ -23,7 +23,7 @@ import { isGuestDone, menusChangedText } from "@/lib/couple/guest-menus";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { GuestDetail } from "@/components/couple/guests/GuestDetail";
 import { GuestsSummary } from "@/components/couple/guests/GuestsSummary";
-import { BulkSendDialog, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
+import { BulkSendDialog, SendOutcomeLine, type SendActions, type SendOutcome, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { Icon } from "@/components/venue/shell/Icon";
 import { usePaged } from "@/components/venue/dashboard/ShowMore";
@@ -110,6 +110,9 @@ function importColumnsText(columns?: { recognised: string[]; ignored: string[] }
 }
 
 type SentFilter = "" | "sent" | "unsent";
+
+/** A long list of invitations goes out in parts, so no single request runs for minutes. */
+const EMAILS_PER_REQUEST = 50;
 
 const COLUMN_STYLE: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 };
 
@@ -227,6 +230,8 @@ export function GuestsClient({
   const [addStatus, setAddStatus] = useState<AddGuestStatus>("pending");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The add form's own error, next to its button; `error` is for everything else on the page. */
+  const [addError, setAddError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<RsvpStatus | "">("");
@@ -246,6 +251,7 @@ export function GuestsClient({
   const [openGuestId, setOpenGuestId] = useState<string | null>(null);
   const closeDetail = useCallback(() => setOpenGuestId(null), []);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [sendOutcome, setSendOutcome] = useState<SendOutcome | null>(null);
   const closeBulk = useCallback(() => setBulkOpen(false), []);
 
   async function reload() {
@@ -259,9 +265,21 @@ export function GuestsClient({
     setStats(data.stats);
   }
 
+  /** Opens a guest's details, or the bulk sending, without the last sending's message. */
+  function openDetail(guestId: string) {
+    setSendOutcome(null);
+    setOpenGuestId(guestId);
+  }
+
+  function openBulk() {
+    setSendOutcome(null);
+    setBulkOpen(true);
+  }
+
   const sendActions: SendActions = {
+    outcome: sendOutcome,
     async markSent(guestIds: string[], channel: InvitationChannel) {
-      setError(null);
+      setSendOutcome(null);
       try {
         const { guests: updated } = await jsonOrThrow(
           await fetch("/api/couple/guests/sent", {
@@ -274,31 +292,46 @@ export function GuestsClient({
         setGuests((prev) => prev.map((g) => byId.get(g.id) ?? g));
         await refreshStats();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Не успеа означувањето на поканите.");
+        setSendOutcome({ ok: false, text: err instanceof Error ? err.message : "Не успеа означувањето на поканите." });
       }
     },
-    async emailInvites(guestIds: string[]) {
-      setError(null);
-      setNotice(null);
-      try {
-        const result = await jsonOrThrow(
-          await fetch("/api/couple/guests/email", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ guest_ids: guestIds }),
-          }),
-        );
-        await reload();
-        setNotice(`Испратени email покани: ${result.sent}. Без email адреса: ${result.skipped}. Неуспешни: ${result.failed}.`);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Не успеа праќањето на поканите.");
+    async emailInvites(guestIds: string[], resend?: boolean) {
+      setSendOutcome(null);
+      const total = { sent: 0, already: 0, skipped: 0, failed: 0 };
+      let refused: string | null = null;
+      for (let i = 0; i < guestIds.length && refused === null; i += EMAILS_PER_REQUEST) {
+        try {
+          const part = await jsonOrThrow(
+            await fetch("/api/couple/guests/email", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ guest_ids: guestIds.slice(i, i + EMAILS_PER_REQUEST), ...(resend ? { resend } : {}) }),
+            }),
+          );
+          total.sent += part.sent;
+          total.already += part.already;
+          total.skipped += part.skipped;
+          total.failed += part.failed;
+        } catch (err) {
+          refused = err instanceof Error ? err.message : "Не успеа праќањето на поканите.";
+        }
       }
+      // Also after a refusal: some invitations may have left, and the list has to show which.
+      try {
+        await reload();
+      } catch (err) {
+        refused ??= err instanceof Error ? err.message : "Не успеа вчитувањето на гостите.";
+      }
+      const summary =
+        `Испратени email покани: ${total.sent}. Без email адреса: ${total.skipped}. Неуспешни: ${total.failed}.` +
+        (total.already > 0 ? ` Веќе испратени: ${total.already}.` : "");
+      setSendOutcome(refused === null ? { ok: true, text: summary } : { ok: false, text: refused });
     },
   };
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setAddError(null);
     // Two guests under one name cannot be told apart when they answer the
     // invitation or look up their table, so ask before adding the second.
     const typed = fullName.trim().toLowerCase().replace(/\s+/g, " ");
@@ -340,7 +373,7 @@ export function GuestsClient({
       setGroupName("");
       await refreshStats();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не успеа додавањето на гостинот.");
+      setAddError(err instanceof Error ? err.message : "Не успеа додавањето на гостинот.");
     } finally {
       setIsSubmitting(false);
     }
@@ -581,11 +614,11 @@ export function GuestsClient({
                 ) : null}
               </>
             )}
-            <button type="button" className="btn btn-ghost" onClick={() => setOpenGuestId(guest.id)} aria-label={`Детали за ${guest.full_name}`}>
+            <button type="button" className="btn btn-ghost" onClick={() => openDetail(guest.id)} aria-label={`Детали за ${guest.full_name}`}>
               {readOnly ? "Детали" : "Измени"}
             </button>
             {sendingEnabled && !readOnly ? (
-              <button type="button" className="btn btn-ghost" onClick={() => setOpenGuestId(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
+              <button type="button" className="btn btn-ghost" onClick={() => openDetail(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
                 Прати покана
               </button>
             ) : null}
@@ -737,9 +770,9 @@ export function GuestsClient({
               </select>
             </label>
             <input className="fld cg-span2" aria-label="Белешки (по желба)" placeholder="Белешки (по желба)" value={notes} onChange={(e) => setNotes(e.target.value)} />
-            {error ? (
+            {addError ? (
               <p role="alert" className="cg-span2" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
-                {error}
+                {addError}
               </p>
             ) : null}
             <button type="submit" disabled={isSubmitting} className="btn btn-gold cg-span2 cg-submit">
@@ -834,7 +867,7 @@ export function GuestsClient({
           {/* Also for replies no row shows (e.g. a deleted guest): the nav dot counts them, so they must be clearable. */}
           {newestReplyAt ? <ClearNewButton upTo={newestReplyAt} /> : null}
           {sendingEnabled && !readOnly ? (
-            <button type="button" className="btn btn-gold" onClick={() => setBulkOpen(true)}>
+            <button type="button" className="btn btn-gold" onClick={openBulk}>
               Масовно праќање
             </button>
           ) : null}
@@ -895,6 +928,12 @@ export function GuestsClient({
             ) : null}
           </div>
         ) : null}
+        {error ? (
+          <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0, overflowWrap: "anywhere" }}>
+            {error}
+          </p>
+        ) : null}
+        {openGuest || bulkOpen ? null : <SendOutcomeLine outcome={sendOutcome} />}
         {notice ? (
           <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-md)", margin: 0, overflowWrap: "anywhere" }}>
             {notice}

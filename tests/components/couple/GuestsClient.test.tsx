@@ -480,6 +480,27 @@ describe("GuestsClient CSV (A20)", () => {
   });
 });
 
+describe("GuestsClient when a change is refused", () => {
+  it("says why on the page, also while the add form is folded", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: "Не успеа. Обидете се повторно." }) });
+    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
+    expect(screen.getByRole("button", { name: "Нов гостин", expanded: false })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Увези CSV"), { target: { files: [new File(["Име и презиме\n"], "gosti.csv", { type: "text/csv" })] } });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не успеа. Обидете се повторно.");
+  });
+
+  it("keeps a refused new guest's reason in the form, next to the button", async () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: "Внесете име." }) });
+    render(<GuestsClient initialGuests={guests} initialStats={stats} eventType="birthday" />);
+    fireEvent.click(screen.getByRole("button", { name: "Нов гостин", expanded: false }));
+    fireEvent.change(screen.getByLabelText("Име и презиме"), { target: { value: "Марко С." } });
+    const submit = screen.getByRole("button", { name: /додади гостин/i });
+    fireEvent.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Внесете име.");
+    expect(submit.closest("form")).toContainElement(screen.getByRole("alert"));
+  });
+});
+
 describe("GuestsClient sending invitations (A9)", () => {
   const share = { slug: "abcDEF123", coupleNames: "Ана и Марко", eventDate: "2027-06-12", venueName: "Сала Лотос", eventType: "wedding", emailEnabled: true };
   const petar = makeGuest({ id: "g7", full_name: "Петар Петровски", phone: "070 123 456", invite_token: "tokPetarXXXXXXXXXXXXXXXX" });
@@ -570,6 +591,88 @@ describe("GuestsClient sending invitations (A9)", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Прати email на сите со адреса (1)" }));
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith("/api/couple/guests/email", expect.objectContaining({ body: JSON.stringify({ guest_ids: ["g8"] }) })));
+  });
+
+  it("asks for a second sending only from the guest who already has the invitation", async () => {
+    const sentBefore = { ...petar, email: "petar@example.mk", invitation_sent_at: "2027-01-01T10:00:00Z", invitation_channel: "whatsapp" as const };
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ seat: null, guests: [sentBefore], stats, sent: 1, already: 0, skipped: 0, failed: 0 }) });
+    render(<GuestsClient initialGuests={[sentBefore]} initialStats={stats} eventType="wedding" share={share} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Детали за Петар Петровски" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Email" }));
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledWith("/api/couple/guests/email", expect.objectContaining({ body: JSON.stringify({ guest_ids: ["g7"], resend: true }) })));
+  });
+
+  it("says in the guest's details why the email did not go out, and forgets it for the next guest", async () => {
+    const withEmail = { ...petar, email: "petar@example.mk" };
+    global.fetch = vi.fn(async (url: string) =>
+      url === "/api/couple/guests/email"
+        ? { ok: false, json: async () => ({ error: "Премногу обиди. Обидете се повторно подоцна." }) }
+        : { ok: true, json: async () => ({ seat: null, guests: [withEmail], stats }) },
+    ) as unknown as typeof fetch;
+    render(<GuestsClient initialGuests={[withEmail]} initialStats={stats} eventType="wedding" share={share} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Email" }));
+    const dialog = screen.getByRole("dialog", { name: "Петар Петровски" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Премногу обиди. Обидете се повторно подоцна.");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Затвори" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Премногу обиди. Обидете се повторно подоцна.");
+    fireEvent.click(screen.getByRole("button", { name: "Детали за Петар Петровски" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  describe("to a long list by email", () => {
+    const many = Array.from({ length: 120 }, (_, i) => makeGuest({ id: `m${i}`, full_name: `Гостин ${i}`, email: `m${i}@example.mk`, invite_token: `tok-m${i}` }));
+    const posted = () =>
+      (global.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url]) => url === "/api/couple/guests/email").map(([, init]) => (JSON.parse(init.body) as { guest_ids: string[] }).guest_ids);
+
+    /** The server: `answers[n]` for the n-th part; the list itself comes back without the guests already reached. */
+    function server(answers: (Record<string, unknown> | { error: string })[]) {
+      const left = answers.slice();
+      let reached = 0;
+      global.fetch = vi.fn(async (url: string) => {
+        if (url !== "/api/couple/guests/email") return { ok: true, json: async () => ({ guests: many.slice(reached), stats }) };
+        const answer = left.shift()!;
+        if ("error" in answer) return { ok: false, json: async () => answer };
+        reached += 50;
+        return { ok: true, json: async () => answer };
+      }) as unknown as typeof fetch;
+    }
+
+    function pressEmailAll() {
+      render(<GuestsClient initialGuests={many} initialStats={stats} eventType="wedding" share={share} />);
+      fireEvent.click(screen.getByRole("button", { name: "Масовно праќање" }));
+      const button = screen.getByRole("button", { name: "Прати email на сите со адреса (120)" });
+      fireEvent.click(button);
+      return button;
+    }
+
+    it("sends it in parts, so one long request cannot be cut off, and reports the total", async () => {
+      server([
+        { sent: 48, already: 1, skipped: 0, failed: 1 },
+        { sent: 50, already: 0, skipped: 0, failed: 0 },
+        { sent: 18, already: 0, skipped: 0, failed: 2 },
+      ]);
+      const button = pressEmailAll();
+      expect(button).toBeDisabled();
+
+      expect(await screen.findByText("Испратени email покани: 116. Без email адреса: 0. Неуспешни: 3. Веќе испратени: 1.")).toBeInTheDocument();
+      expect(posted().map((ids) => ids.length)).toEqual([50, 50, 20]);
+      expect(posted().flat()).toEqual(many.map((g) => g.id));
+    });
+
+    it("stops at a refusal, says why, and shows who is still left", async () => {
+      server([{ sent: 50, already: 0, skipped: 0, failed: 0 }, { error: "Премногу обиди. Обидете се повторно подоцна." }]);
+      pressEmailAll();
+
+      expect(await screen.findByText("Премногу обиди. Обидете се повторно подоцна.")).toBeInTheDocument();
+      expect(posted()).toHaveLength(2);
+      expect(await screen.findByRole("button", { name: "Прати email на сите со адреса (70)" })).toBeEnabled();
+      expect(screen.queryByText(/Испратени email покани/)).not.toBeInTheDocument();
+    });
   });
 });
 

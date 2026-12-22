@@ -42,7 +42,7 @@ vi.mock("@/lib/couple/guests", () => guests);
 
 const sending = vi.hoisted(() => ({
   markInvitationSent: vi.fn(async () => []),
-  sendInvitationEmails: vi.fn(async () => ({ sent: 1, skipped: 0, failed: 0 })),
+  sendInvitationEmails: vi.fn(async (): Promise<Record<string, unknown>> => ({ sent: 1, already: 0, skipped: 0, failed: 0 })),
 }));
 vi.mock("@/lib/couple/invitation-sending", () => sending);
 
@@ -323,17 +323,26 @@ describe("sending invitations (A9)", () => {
     spoofed.headers.set("host", "app.example.mk");
     spoofed.headers.set("x-forwarded-host", "evil.example");
     const res = await call(guestsEmailRoute.POST, spoofed);
-    expect(res).toEqual({ status: 200, body: { sent: 1, skipped: 0, failed: 0 } });
-    expect(sending.sendInvitationEmails).toHaveBeenLastCalledWith(EVENT, [ID], "https://app.example.mk");
+    expect(res).toEqual({ status: 200, body: { sent: 1, already: 0, skipped: 0, failed: 0 } });
+    expect(sending.sendInvitationEmails).toHaveBeenLastCalledWith(EVENT, [ID], "https://app.example.mk", undefined);
 
     process.env.NEXT_PUBLIC_SITE_URL = "https://kadesum.mk";
     try {
       await call(guestsEmailRoute.POST, req("POST", { guest_ids: [ID] }));
-      expect(sending.sendInvitationEmails).toHaveBeenLastCalledWith(EVENT, [ID], "https://kadesum.mk");
+      expect(sending.sendInvitationEmails).toHaveBeenLastCalledWith(EVENT, [ID], "https://kadesum.mk", undefined);
     } finally {
       delete process.env.NEXT_PUBLIC_SITE_URL;
     }
     expect((await call(guestsEmailRoute.POST, req("POST", { guest_ids: Array(201).fill(ID) }))).status).toBe(400);
+  });
+
+  it("sends a second time only when asked to, and refuses with 429 once the event is over its limit", async () => {
+    await call(guestsEmailRoute.POST, req("POST", { guest_ids: [ID], resend: true }));
+    expect(sending.sendInvitationEmails).toHaveBeenLastCalledWith(EVENT, [ID], expect.any(String), true);
+
+    sending.sendInvitationEmails.mockResolvedValueOnce({ sent: 12, already: 0, skipped: 0, failed: 0, limited: { ok: false, status: 429 } });
+    const refused = await call(guestsEmailRoute.POST, req("POST", { guest_ids: [ID] }));
+    expect(refused).toEqual({ status: 429, body: { error: "Премногу обиди. Обидете се повторно подоцна." } });
   });
 });
 
