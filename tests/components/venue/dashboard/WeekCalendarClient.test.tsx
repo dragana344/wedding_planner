@@ -215,6 +215,8 @@ describe("WeekCalendarClient - events past midnight on the next day (group C)", 
     const notes = container.querySelectorAll(".cal-cont");
     expect(notes).toHaveLength(1);
     expect(notes[0].textContent).toContain("Ана и Петар · продолжува до 03:00");
+    // The day column cuts the note short; pointing at it shows all of it.
+    expect(notes[0]).toHaveAttribute("title", expect.stringMatching(/^Ана и Петар · .+ · продолжува до 03:00$/));
     // Still one block, in the column it started in.
     expect(container.querySelectorAll(".cal-event")).toHaveLength(1);
   });

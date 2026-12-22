@@ -140,10 +140,6 @@
   .vp.vp-venue .qb-day > .panel-h > input.fld {
     flex: 1 1 160px;
   }
-  /* A long event name does not widen its day. */
-  .vp.vp-venue .cal-grid[style*="repeat(7"] {
-    grid-template-columns: 56px repeat(7, minmax(0, 1fr)) !important;
-  }
   /* Under the calendar: the small month and the event types side by side, then what is coming. */
   .vp.vp-venue .cal-side {
     display: grid;

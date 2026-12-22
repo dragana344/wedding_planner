@@ -734,7 +734,7 @@ function TimeGrid({
   const showNowLine = nowGridMinutes !== null && nowGridMinutes <= hourTo * 60;
 
   return (
-    <div className={`cal-grid${days.length === 1 ? " is-day" : ""}`} style={{ gridTemplateColumns: `56px repeat(${days.length}, 1fr)` }}>
+    <div className={`cal-grid${days.length === 1 ? " is-day" : ""}`} style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
       <div className="cal-grid-corner" />
       {days.map((d) => {
         const iso = localIsoDate(d);
@@ -747,7 +747,7 @@ function TimeGrid({
             ) : null}
             {/* The grid draws a night's tail in the column it started in; the next day only notes it. */}
             {(continuedByDate.get(iso) ?? []).map((ev) => (
-              <Link key={`c${ev.id}`} href={`/venue/events?event=${ev.id}`} className="cal-cont" title={eventTypeLabel(ev)}>
+              <Link key={`c${ev.id}`} href={`/venue/events?event=${ev.id}`} className="cal-cont" title={`${ev.couple_names} · ${eventTypeLabel(ev)} · продолжува до ${formatTime(ev.end_time)}`}>
                 ↳ {ev.couple_names} · продолжува до {formatTime(ev.end_time)}
               </Link>
             ))}
