@@ -66,8 +66,8 @@ cd ~/Desktop/wedding_planner
   npx supabase migration list --linked              # секоја Local има Remote, до 0084
   npx supabase db diff --linked --schema public     # празно = нема drift
   ```
-- [ ] Storage → bucket-и (ги креираат миграциите, не рачно): `menu-item-photos`, `event-showcase-photos`, `invitation-photos` (јавни); `event-media`, `event-media-uploads` (**приватни**). Ако `event-media*` е означен како public → стоп и јави ми.
-- [ ] Database → Advisors (Security + Performance): нема црвени ставки
+- [ ] Storage → bucket-и (ги креираат миграциите, не рачно): `menu-item-photos`, `event-showcase-photos`, `invitation-photos`, `vendor-partner-photos` (јавни); `event-media`, `event-media-uploads`, `admin-task-attachments` (**приватни**). Ако `event-media*` е означен како public → стоп и јави ми.
+- [ ] Database → Advisors (Security + Performance): нема црвени ставки. Во Security остануваат 19 жолти „Signed-In Users Can Execute SECURITY DEFINER Function“, тие се очекувани (`SECURITY-REVIEW.md`)
 - [ ] Table Editor → `plans`: 5 пакети (`Стандарден` default, START, PREMIUM, PREMIUM+, ULTRA). **Провери `photo_retention_days`** на секој пакет пред retention да се вклучи (§9)
 
 ## 3. Auth (Supabase → Authentication)

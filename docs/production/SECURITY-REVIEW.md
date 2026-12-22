@@ -120,7 +120,7 @@ Status: **Pass**, **Pass\*** (pass, with a Low/Info finding), **N/V** (not verif
 
 - **Production Supabase Auth settings.** These live in the dashboard (AUTH.md table): confirm email, secure password change, minimum length, leaked-password protection, TOTP enabled, redirect URL allow-list, SMTP. Run AUTH.md's checklists on staging and production and record the results there.
 - **Vercel's handling of `x-real-ip` / `x-forwarded-for` / `x-forwarded-host`** on the real deployment (SR-08 assumes Vercel overwrites them, as documented).
-- **An authenticated DAST scan (OWASP ZAP) and the Supabase Security Advisor** on a staging project. There is no staging project yet (DECISIONS open item 4).
+- **An authenticated DAST scan (OWASP ZAP)** on a staging project. There is no staging project yet (DECISIONS open item 4). The Supabase Security Advisor was read on the live project on 22 Dec 2026, see [below](#security-advisor-on-the-live-project-22-dec-2026).
 - **Sentry end to end** (SR-05 is from code reading; Sentry is off locally).
 - **Whether the hosted project in `.env.local` is production** (SR-16). It was deliberately not contacted.
 
@@ -158,6 +158,17 @@ The owner makes the final call on each disposition. SEC-025's acceptance criteri
 
 > **SR-02 update (0122):** `events.menu_template_id`, `event_custom_menu_items`, `event_menu_item_quantities` and the RPCs `set_event_menu_template` / `set_event_menu_custom` / `replace_menu_item_quantities` were removed; their same-venue triggers went with them. An event's menus are now `event_menu_templates` rows, guarded by the `event_menu_templates_same_venue` trigger (template from the event's venue; an event-only menu only on its own event).
 
-Still to do on staging/production (cannot be done from the repo): OWASP ZAP authenticated scan, Supabase Security Advisor, confirm the Auth dashboard settings in AUTH.md, Sentry end-to-end.
+Still to do on staging/production (cannot be done from the repo): OWASP ZAP authenticated scan, confirm the Auth dashboard settings in AUTH.md, Sentry end-to-end.
 
 > **Change marks (0125-0127, Oct 2026):** `event_changes`, `event_change_seen` and `event_couple_reminders` are service-role only (RLS on, no policies, no API-role grants); the recorder and couple RPCs are `security definer` with a pinned `search_path` and executable by `service_role` only. The couple RPCs set the transaction-local side (`app.change_side`) themselves, so a change is labelled by the path it came through, never by a client value. Venue staff without manager elevation receive the section of a contact or finance change but not its old/new values (server-side redaction); only a manager can press Видено on the venue side (`x-venue-manager-token`, 403 for staff), while any couple organizer can on the couple side. Erasure records no change rows and clears contact values and names from the log.
+
+## Security Advisor on the live project (22 Dec 2026)
+
+22 rows, all warnings, no errors.
+
+| Warning | Rows | Result |
+|---|---|---|
+| `function_search_path_mutable` | 1 (`entitlement_locked`) | **Fixed** in 0243; the row goes with the next deploy |
+| `public_bucket_allows_listing` | 1 (`vendor-partner-photos`) | **Fixed** in 0244: anyone could list the partner photos. The public URLs keep working. `storage_policies.test.ts` now reads the public buckets from the database, so a new one is tested too |
+| `authenticated_security_definer_function_executable` | 19 | **Expected**, the rows stay: signed-in staff call these functions, which run past RLS and check the venue themselves. `rls_isolation.test.ts` holds the full list and calls each one with another venue's ids. That turned up one gap, **fixed** in 0245: `venue_space_check` checked the venue and the halls but not the tables, so staff who knew the id of another venue's table could ask when it is taken |
+| `auth_leaked_password_protection` | 1 | A setting in the dashboard, Pro plan (AUTH.md) |

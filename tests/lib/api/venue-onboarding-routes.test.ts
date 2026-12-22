@@ -4,6 +4,7 @@
 // (own sign-in password) and POST /api/venue/terms (owner accepts the Terms).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
+import { AuthWeakPasswordError } from "@supabase/supabase-js";
 
 const auth = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -109,6 +110,14 @@ describe("POST /api/venue/first-login", () => {
       body: { error: "Новата лозинка мора да е различна од старата." },
     });
     expect(onboarding.clearMustChangePassword).not.toHaveBeenCalled();
+  });
+
+  it("says when the password is on a list of leaked ones", async () => {
+    auth.updateUser.mockResolvedValue({ error: new AuthWeakPasswordError("Password is known to be weak and easy to guess, please choose a different one.", 422, ["pwned"]) });
+    expect(await call(firstLogin, "/api/venue/first-login", { password: "моја-лозинка-1" })).toEqual({
+      status: 400,
+      body: { error: "Оваа лозинка е на листа со украдени лозинки. Изберете друга." },
+    });
   });
 });
 

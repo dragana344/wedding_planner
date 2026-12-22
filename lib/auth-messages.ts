@@ -6,6 +6,9 @@ export const GENERIC_ERROR = "Нешто тргна наопаку. Обидет
 
 const RATE_LIMITED = "Премногу обиди. Обидете се повторно за неколку минути.";
 
+/** Supabase's leaked password protection: long enough, but known from a leak. */
+const LEAKED_PASSWORD = "Оваа лозинка е на листа со украдени лозинки. Изберете друга.";
+
 const BY_CODE: Record<string, string> = {
   invalid_credentials: "Неточен email или лозинка.",
   email_not_confirmed: "Прво потврдете го email-от преку линкот што ви го испративме, па најавете се.",
@@ -31,8 +34,9 @@ const BY_MESSAGE: [RegExp, string][] = [
   [/auth session missing|session.*expired/i, BY_CODE.session_not_found],
 ];
 
-export function authErrorMessage(error: { code?: string; message?: string } | null | undefined): string {
+export function authErrorMessage(error: { code?: string; message?: string; reasons?: string[] } | null | undefined): string {
   if (!error) return GENERIC_ERROR;
+  if (error.code === "weak_password" && error.reasons?.includes("pwned")) return LEAKED_PASSWORD;
   if (error.code && BY_CODE[error.code]) return BY_CODE[error.code];
   const match = BY_MESSAGE.find(([pattern]) => pattern.test(error.message ?? ""));
   return match ? match[1] : GENERIC_ERROR;

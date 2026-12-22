@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { AuthWeakPasswordError } from "@supabase/supabase-js";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 
 describe("authErrorMessage (A18)", () => {
@@ -14,6 +15,13 @@ describe("authErrorMessage (A18)", () => {
     expect(authErrorMessage({ code: "same_password", message: "x" })).toBe("Новата лозинка мора да е различна од старата.");
     expect(authErrorMessage({ code: "over_request_rate_limit", message: "x" })).toBe("Премногу обиди. Обидете се повторно за неколку минути.");
     expect(authErrorMessage({ code: "session_not_found", message: "x" })).toBe("Линкот истекол. Побарајте нов линк за промена на лозинка.");
+  });
+
+  it("tells a leaked password from a short one", () => {
+    const leaked = new AuthWeakPasswordError("Password is known to be weak and easy to guess, please choose a different one.", 422, ["pwned"]);
+    expect(authErrorMessage(leaked)).toBe("Оваа лозинка е на листа со украдени лозинки. Изберете друга.");
+    const short = new AuthWeakPasswordError("Password should be at least 10 characters.", 422, ["length"]);
+    expect(authErrorMessage(short)).toBe("Лозинката е преслаба. Користете подолга лозинка со букви и бројки.");
   });
 
   it("falls back on the message for older errors without a code", () => {

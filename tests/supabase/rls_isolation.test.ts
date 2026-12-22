@@ -13,9 +13,12 @@
 //   - staff A cannot move one of its own rows into venue B,
 //   - staff A CAN read every own table and write a representative subset,
 //     so the denials above are not vacuous,
-//   - the anon role (no session) can do nothing at all.
+//   - the anon role (no session) can do nothing at all,
+//   - the SECURITY DEFINER functions staff may call, which run past RLS, tell
+//     it nothing about venue B and change nothing there.
 //
-// A table added to STAFF_TABLES without a case here fails the coverage test.
+// A table added to STAFF_TABLES, or a SECURITY DEFINER function granted to
+// `authenticated`, without a case here fails the coverage tests.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -49,6 +52,7 @@ interface VenueFixture {
   seatAssignmentId: string;
   reservationId: string;
   menuSubmissionId: string;
+  username: string;
 }
 
 let A: VenueFixture;
@@ -101,6 +105,8 @@ async function createVenueFixture(tag: "A" | "B"): Promise<VenueFixture> {
   });
   await one("event_rooms", { event_id: event.id, room_id: room.id });
   await one("event_menu_templates", { event_id: event.id, menu_template_id: template.id });
+  const username = `${RUN}-${tag.toLowerCase()}`;
+  await one("event_credentials", { event_id: event.id, username, password_hash: "never-signs-in" });
   const photo = await one<{ id: string }>("event_showcase_photos", {
     event_id: event.id,
     photo_path: `${RUN}/${tag}.jpg`,
@@ -180,6 +186,7 @@ async function createVenueFixture(tag: "A" | "B"): Promise<VenueFixture> {
     seatAssignmentId: seatAssignment.id,
     reservationId: reservation.id,
     menuSubmissionId: submission.id,
+    username,
   };
 }
 
@@ -387,6 +394,48 @@ const CASES: TableCase[] = [
   },
 ];
 
+/**
+ * The SECURITY DEFINER functions staff may call, by signature (an overload
+ * needs its own case). Supabase's advisor warns about the same ones
+ * (authenticated_security_definer_function_executable): they run past RLS, so
+ * each has to check the caller itself. These refuse another venue with 42501.
+ */
+const REFUSING: { signature: string; args: (f: VenueFixture) => Row }[] = [
+  { signature: "effective_features(uuid,uuid)", args: (f) => ({ p_venue_id: f.venueId, p_event_id: f.eventId }) },
+  { signature: "event_kitchen_allergies(uuid)", args: (f) => ({ p_event_id: f.eventId }) },
+  { signature: "event_kitchen_seats(uuid)", args: (f) => ({ p_event_id: f.eventId }) },
+  { signature: "event_layout_history_state(uuid,uuid)", args: (f) => ({ p_event_id: f.eventId, p_room_id: f.roomId }) },
+  { signature: "event_room_tables_for_staff(uuid,uuid)", args: (f) => ({ p_event_id: f.eventId, p_room_id: f.roomId }) },
+  { signature: "event_seat_guest_flags(uuid)", args: (f) => ({ p_event_id: f.eventId }) },
+  { signature: "event_seat_list(uuid,uuid)", args: (f) => ({ p_event_id: f.eventId, p_room_id: f.roomId }) },
+  { signature: "seats_affected_by_table_type(uuid,integer)", args: (f) => ({ p_table_type_id: f.tableTypeId, p_seats: null }) },
+  { signature: "venue_menu_choice_pending(uuid)", args: (f) => ({ p_venue_id: f.venueId }) },
+  {
+    signature: "venue_search_events(uuid,text[],text[],text,integer,integer,integer,date,integer)",
+    args: (f) => ({
+      p_venue_id: f.venueId, p_words: ["couple"], p_alts: ["couple"], p_digits: null,
+      p_day: null, p_month: null, p_year: null, p_today: "2027-01-01", p_limit: 10,
+    }),
+  },
+  {
+    signature: "venue_space_check(uuid,text,uuid[],date,time without time zone,time without time zone,uuid[],uuid,uuid)",
+    args: (f) => ({ p_venue_id: f.venueId, p_kind: "reservation", p_room_ids: [f.roomId], p_date: "2027-07-02", p_start: "19:00", p_end: null }),
+  },
+  { signature: "venue_unseen_change_sections(uuid)", args: (f) => ({ p_venue_id: f.venueId }) },
+];
+
+/** These answer false or null for another venue. */
+const SILENT = [
+  "discard_unbooked_reservation(uuid)",
+  "get_event_username(uuid)",
+  "is_venue_staff_for(uuid)",
+  "is_venue_writable_for(uuid)",
+  "reservation_tables_first_claim(uuid)",
+];
+
+/** These take no argument, so there is no other venue to ask about. */
+const ABOUT_THE_CALLER = ["my_venue_restriction()", "staff_mfa_satisfied()"];
+
 function matches(row: Row, key: Key): boolean {
   return Object.entries(key).every(([k, v]) => row[k] === v);
 }
@@ -505,6 +554,89 @@ describe("RLS isolation (TEST-003)", () => {
         if (c.table === "venues" && data) strayVenueIds.push(...(data as { id: string }[]).map((v) => v.id));
         expect(error?.code, `${c.table} anon insert`).toBe("42501");
       }
+    });
+  });
+
+  describe("SECURITY DEFINER functions staff may call", () => {
+    it("covers every one of them (and nothing else)", async () => {
+      const db = new Client({ connectionString: process.env.SUPABASE_DB_URL });
+      await db.connect();
+      try {
+        const { rows } = await db.query<{ signature: string }>(`
+          select p.oid::regprocedure::text as signature from pg_proc p
+          where p.pronamespace = 'public'::regnamespace and p.prosecdef
+            and has_function_privilege('authenticated', p.oid, 'EXECUTE')`);
+        expect([...REFUSING.map((c) => c.signature), ...SILENT, ...ABOUT_THE_CALLER].sort()).toEqual(rows.map((r) => r.signature).sort());
+      } finally {
+        await db.end();
+      }
+    });
+
+    it.each(REFUSING)("$signature answers for its own venue and refuses venue B", async ({ signature, args }) => {
+      const fn = signature.slice(0, signature.indexOf("("));
+      expect((await staffA.rpc(fn, args(A))).error, "own venue").toBeNull();
+      const { data, error } = await staffA.rpc(fn, args(B));
+      expect(error?.code, "venue B").toBe("42501");
+      expect(data).toBeNull();
+    });
+
+    it("naming its own venue or event next to venue B's event, hall or table gives nothing away", async () => {
+      expect((await staffA.rpc("effective_features", { p_venue_id: A.venueId, p_event_id: B.eventId })).error?.code).toBe("42501");
+
+      for (const fn of ["event_seat_list", "event_room_tables_for_staff"]) {
+        expect((await staffA.rpc(fn, { p_event_id: A.eventId, p_room_id: A.roomId })).data, fn).toHaveLength(1);
+        expect((await staffA.rpc(fn, { p_event_id: A.eventId, p_room_id: B.roomId })).data, fn).toEqual([]);
+      }
+
+      // Both venues have a reservation at that hour, each on its own table.
+      const spaceCheck = (roomId: string, tableId: string) =>
+        staffA.rpc("venue_space_check", {
+          p_venue_id: A.venueId, p_kind: "reservation", p_room_ids: [roomId], p_date: "2027-07-02", p_start: "19:00", p_end: null, p_table_ids: [tableId],
+        });
+      expect((await spaceCheck(A.roomId, A.roomLayoutElementId)).data).toBe("Масата 1 е зафатена во тоа време.");
+      expect((await spaceCheck(B.roomId, B.roomLayoutElementId)).error?.code).toBe("42501");
+      expect(await spaceCheck(A.roomId, B.roomLayoutElementId)).toMatchObject({ data: null, error: null });
+    });
+
+    it("is_venue_staff_for and is_venue_writable_for are true for its own venue only", async () => {
+      for (const fn of ["is_venue_staff_for", "is_venue_writable_for"]) {
+        expect((await staffA.rpc(fn, { target_venue_id: A.venueId })).data, fn).toBe(true);
+        expect((await staffA.rpc(fn, { target_venue_id: B.venueId })).data, fn).toBe(false);
+      }
+    });
+
+    it("get_event_username knows its own couples only", async () => {
+      expect((await staffA.rpc("get_event_username", { p_event_id: A.eventId })).data).toBe(A.username);
+      expect(await staffA.rpc("get_event_username", { p_event_id: B.eventId })).toMatchObject({ data: null, error: null });
+    });
+
+    it("a reservation just made can be claimed and discarded by its own venue only", async () => {
+      // The fixture's reservation holds a table, which both functions leave alone.
+      const justMade = async (f: VenueFixture) =>
+        (await one<{ id: string }>("reservations", {
+          venue_id: f.venueId, room_id: f.roomId, guest_name: `${RUN} just made`, phone: "070000001",
+          date: "2027-07-03", start_time: "19:00", party_size: 2,
+        })).id;
+      const own = await justMade(A);
+      const other = await justMade(B);
+      expect((await staffA.rpc("reservation_tables_first_claim", { p_reservation_id: own })).data).toBe(true);
+      expect((await staffA.rpc("reservation_tables_first_claim", { p_reservation_id: other })).data).toBe(false);
+
+      expect((await staffA.rpc("discard_unbooked_reservation", { p_reservation_id: other })).data).toBe(false);
+      expect(await adminRead("reservations", { id: other })).toHaveLength(1);
+      expect((await staffA.rpc("discard_unbooked_reservation", { p_reservation_id: own })).data).toBe(true);
+      expect(await adminRead("reservations", { id: own })).toEqual([]);
+    });
+
+    it("my_venue_restriction is about the caller's venue, and there is no second factor to satisfy", async () => {
+      const setB = (restriction: string) => admin.from("venues").update({ restriction }).eq("id", B.venueId);
+      expect((await setB("warning")).error).toBeNull();
+      try {
+        expect((await staffA.rpc("my_venue_restriction")).data).toBe("none");
+      } finally {
+        await setB("none");
+      }
+      expect((await staffA.rpc("staff_mfa_satisfied")).data).toBe(true);
     });
   });
 

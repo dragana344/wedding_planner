@@ -23,6 +23,8 @@ Set these in the production project (Supabase → Authentication). Local develop
 
 The app enforces the same password minimum in the forms (`minLength={10}` on password reset) and for couple passwords in the database (migration 0034).
 
+Leaked password protection refuses only a **new** password that is known from a leak, with its own message (`lib/auth-messages.ts`). Whoever already has one still signs in. Checked on 22 Dec 2026 against the local Auth server (v2.197.0) with the protection on.
+
 ## Venue accounts are created by the team
 
 There is no public signup. `/signup` is a "request a demo" form that lands in the admin inbox (Пораки, `kind = 'demo'`). After the demo, the platform owner opens the venue in the admin panel, Локали → Нов локал ([ADMIN.md](ADMIN.md) "Opening a venue"): it creates the Auth user (email already confirmed) and the venue, shows the generated passwords once and emails the owner a link to set their password. On the first sign-in the owner must pick their own password (`app_metadata.must_change_password`) and accept the Terms. "Confirm email" therefore only matters for email changes.

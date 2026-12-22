@@ -15,6 +15,8 @@ let userId: string;
 let venueA: string;
 let venueB: string;
 let staff: SupabaseClient;
+/** Read from the database, so a new public bucket is tested too. */
+let publicBuckets: string[] = [];
 
 const png = () => new Blob([Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: "image/png" });
 
@@ -31,10 +33,14 @@ beforeAll(async () => {
   staff = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
   const { error: signInError } = await staff.auth.signInWithPassword({ email, password });
   if (signInError) throw signInError;
+
+  const { data: buckets, error: bucketsError } = await admin.storage.listBuckets();
+  if (bucketsError) throw bucketsError;
+  publicBuckets = buckets.filter((b) => b.public).map((b) => b.id).sort();
 });
 
 afterAll(async () => {
-  for (const bucket of ["menu-item-photos", "event-showcase-photos", "invitation-photos"]) {
+  for (const bucket of publicBuckets) {
     for (const folder of [venueA, venueB]) {
       const { data } = await admin.storage.from(bucket).list(folder);
       if (data?.length) await admin.storage.from(bucket).remove(data.map((f) => `${folder}/${f.name}`));
@@ -83,13 +89,18 @@ describe("menu photo writes (SEC-019, 0237)", () => {
 
 describe("no anonymous listing (SEC-020)", () => {
   beforeAll(async () => {
-    await admin.storage.from("menu-item-photos").upload(`${venueA}/listed.png`, png(), { upsert: true });
-    await admin.storage.from("event-showcase-photos").upload(`${venueA}/listed.png`, png(), { upsert: true });
-    await admin.storage.from("invitation-photos").upload(`${venueA}/listed.png`, png(), { upsert: true });
+    for (const bucket of publicBuckets) {
+      const { error } = await admin.storage.from(bucket).upload(`${venueA}/listed.png`, png(), { upsert: true });
+      expect(error, bucket).toBeNull();
+    }
   });
 
-  it("returns nothing when anon lists any of the three buckets", async () => {
-    for (const bucket of ["menu-item-photos", "event-showcase-photos", "invitation-photos"]) {
+  it("knows every public bucket", () => {
+    expect(publicBuckets).toEqual(["event-showcase-photos", "invitation-photos", "menu-item-photos", "vendor-partner-photos"]);
+  });
+
+  it("returns nothing when anon lists a public bucket", async () => {
+    for (const bucket of publicBuckets) {
       const root = await anon.storage.from(bucket).list();
       const folder = await anon.storage.from(bucket).list(venueA);
       expect(root.data ?? [], bucket).toEqual([]);
@@ -98,7 +109,7 @@ describe("no anonymous listing (SEC-020)", () => {
   });
 
   it("still serves the public URL of a photo", async () => {
-    for (const bucket of ["menu-item-photos", "event-showcase-photos", "invitation-photos"]) {
+    for (const bucket of publicBuckets) {
       const { data } = anon.storage.from(bucket).getPublicUrl(`${venueA}/listed.png`);
       const res = await fetch(data.publicUrl);
       expect(res.status, bucket).toBe(200);

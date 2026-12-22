@@ -10,7 +10,7 @@
    - `alter table … enable row level security;`
    - grant exactly what the browser needs to `authenticated` (nothing for server-only tables; `service_role` gets access by default);
    - classify the table in `tests/supabase/rls_guard.test.ts` (the test fails until you do).
-   A new function must `set search_path = public, extensions, pg_temp` if it is `security definer`, and `grant execute` only to the roles that call it.
+   A new function must `set search_path = public, extensions, pg_temp` if it is `security definer`, and `grant execute` only to the roles that call it. One that staff call (`authenticated`) must check the venue of every id it takes, and needs a case in `tests/supabase/rls_isolation.test.ts` (the test fails until it has one).
 6. **Extensions live in the `extensions` schema** on Supabase Cloud. Call them schema-qualified (`extensions.crypt(…)`, `extensions.gen_salt(…)`).
 
 ## Expand / contract (safe rollbacks)
