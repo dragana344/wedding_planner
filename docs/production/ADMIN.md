@@ -8,7 +8,7 @@ There is one role, `platform_admin`, stored in `auth.users.app_metadata.role`. I
 
 - Is never venue staff. Migration `0047_admin_foundation.sql`'s `venue_staff_not_platform_admin` trigger refuses inserting a `venue_staff` row for a user whose `app_metadata.role` is `platform_admin`, and `scripts/make-admin.mjs` symmetrically refuses to grant the role to an existing venue-staff account. Use a separate email address.
 - Signs in with email, password and a code from an authenticator app (below).
-- An admin added from the panel ("Додади администратор") must pick their own password on the first sign-in (below).
+- Must pick their own password on the first sign-in (below).
 
 ### Creating an admin
 
@@ -18,9 +18,10 @@ Run this once per admin, from your own machine, against the production env file 
 node --env-file=<prod env> scripts/make-admin.mjs <email>
 ```
 
-- If the email doesn't exist yet, it creates the Auth user with `app_metadata.role = "platform_admin"` and emails a password-reset/set-password link (via `resetPasswordForEmail`; the link lands on `$NEXT_PUBLIC_SITE_URL/reset-password` when that variable is set, else on Supabase's Site URL).
-- If the email already exists (and isn't venue staff), it just sets `app_metadata.role = "platform_admin"` on the existing user.
-- Refuses (exit 1) if the email belongs to venue staff.
+- If the email doesn't exist yet, it creates the Auth user with `app_metadata.role = "platform_admin"`.
+- If the email already has an account (and isn't venue staff), it gives that account the role **and a new password in the same call**, which also ends its sessions. Whoever opened the account earlier can no longer get in.
+- Either way it prints a one-time password once, sets `must_change_password` (below) and emails a set-password link (via `resetPasswordForEmail`; the link lands on `$NEXT_PUBLIC_SITE_URL/reset-password` when that variable is set, else on Supabase's Site URL). When the email cannot be sent it says so; the one-time password is enough to sign in.
+- Refuses (exit 1) if the email belongs to venue staff, or to an account that is already an admin (nothing is changed).
 
 After running it, sign in at `https://admin.<domain>/login`.
 
@@ -51,7 +52,7 @@ Under the hood (`venueActionCore.create`, `lib/admin/venue-actions-core.ts`): th
 
 **Forgotten password:** asked for at `admin.<domain>`, the emailed link comes back to `admin.<domain>/reset-password` (`proxy.ts` serves that page and `/auth/confirm` on the admin host as they are). A link sent by another admin opens on the main site; after saving, the admin signs in at `admin.<domain>`. An account with an authenticator app enters its code before the new password.
 
-**First password (group E).** An admin added from **Администратори → Додади администратор** gets a one-time password (shown once to the admin who added them) and `app_metadata.must_change_password = true` — the same flag a newly opened venue's sign-in carries. While it is set, `requireAdmin` sends every admin page to `/admin/first-password` ("Поставете нова лозинка") and refuses every admin action and read; that page sets the admin's own password, clears the flag (`admin_first_password_set` in the audit log) and ends the account's other sessions. Admins created with `scripts/make-admin.mjs` set their password through the emailed link and carry no flag.
+**First password (group E).** An admin added from **Администратори → Додади администратор** or with `scripts/make-admin.mjs` gets a one-time password (shown once to whoever added them) and `app_metadata.must_change_password = true` — the same flag a newly opened venue's sign-in carries. While it is set, `requireAdmin` sends every admin page to `/admin/first-password` ("Поставете нова лозинка") and refuses every admin action and read; that page sets the admin's own password, clears the flag (`admin_first_password_set` in the audit log) and ends the account's other sessions.
 
 ## `admin.<domain>` setup
 
