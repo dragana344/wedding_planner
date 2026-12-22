@@ -14,6 +14,8 @@ merge to main ──► CI on main ──green──► deploy.yml
                                          2. deploy   (vercel build --prod + deploy --prebuilt --prod)
                                             - RELEASE_SHA=<commit> set on the deployment
                                             - smoke check: /api/health is ok
+                                            - opens the landing page twice: the build's copy
+                                              has the default prices, the visit makes the real one
 ```
 
 A failed migration stops the job before the app is deployed. Production auto-deploys from Vercel's Git integration are disabled for `main` (`vercel.json` → `git.deploymentEnabled.main: false`), so the only way to production is this workflow (or a documented manual rollback). `release-check.yml` runs hourly and fails if the live `/api/health` release is not a commit on `main` (CICD-005).

@@ -111,3 +111,11 @@ jobs:
             sleep 10
           done
           echo "Production health check failed after deploy"; exit 1
+      # The build has no database key, so its copy of the landing page has the
+      # default prices. Opening it once makes the real one, which the second
+      # visit then finds.
+      - name: Replace the build's copy of the landing page
+        run: |
+          curl -fsS -o /dev/null "${{ vars.PRODUCTION_URL }}/"
+          sleep 10
+          curl -fsS -o /dev/null "${{ vars.PRODUCTION_URL }}/"

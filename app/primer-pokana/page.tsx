@@ -3,11 +3,13 @@ import Link from "next/link";
 import { FullInvitation } from "@/components/invite/FullInvitation";
 import type { PublicInvitation } from "@/lib/couple/invitations";
 import { todayIn } from "@/lib/date";
+import { siteUrl } from "@/lib/site";
 import "./primer.css";
 
 export const metadata: Metadata = {
   title: "Пример покана | Каде си?",
   description: "Вака изгледа дигиталната покана што гостите ја добиваат на телефон.",
+  alternates: { canonical: siteUrl("/primer-pokana") },
 };
 
 // The date follows the year, so the sample never shows a wedding that has passed.

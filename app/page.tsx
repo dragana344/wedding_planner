@@ -10,14 +10,17 @@ import { DashboardPreview } from "@/components/marketing/DashboardPreview";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { VendorPartnersSection } from "@/components/marketing/VendorPartnersSection";
 import { contactLinks, SUPPORT_EMAIL } from "@/lib/marketing/contact";
+import { keepPageOnlyBriefly } from "@/lib/marketing/page-life";
 import { getPricingCards } from "@/lib/marketing/pricing";
 import { listVendorPartners } from "@/lib/vendor-partners/partners";
 import { errorFields, log } from "@/lib/log";
+import { siteUrl } from "@/lib/site";
 import "./landing.css";
 
 export const metadata: Metadata = {
   title: "Каде си? | Софтвер за свадбени сали и ресторани",
   description: "Настани, резервации, распоред на маси, менија и дигитални покани за вашата сала. Младенците сами ги внесуваат гостите.",
+  alternates: { canonical: siteUrl("/") },
 };
 
 const FEATURES = [
@@ -288,17 +291,20 @@ function Check() {
   );
 }
 
-// The price cards come from the database (admin → Ценовник), so this page is
-// rendered per request rather than at build time.
-export const dynamic = "force-dynamic";
+// Served from the cache, so an ad campaign does not reach the database. A change
+// in admin (Ценовник, Партнери) replaces the copy at once; the five minutes
+// cover a change made straight in the database.
+export const dynamic = "force-static";
+export const revalidate = 300;
 
 export default async function Home() {
   // Independent reads, made together. Neither may take the page down: prices
   // fall back on their own (getPricingCards), the partners to none.
   const [pricing, vendorPartners] = await Promise.all([
     getPricingCards(),
-    listVendorPartners({ timeoutMs: 2000 }).catch((err) => {
+    listVendorPartners({ timeoutMs: 2000 }).catch(async (err) => {
       log("error", "landing_partners_failed", errorFields(err));
+      await keepPageOnlyBriefly();
       return [];
     }),
   ]);

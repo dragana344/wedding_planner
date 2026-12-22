@@ -1,4 +1,5 @@
 import "server-only";
+import { keepPageOnlyBriefly } from "@/lib/marketing/page-life";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 // Price cards on the landing page. The admin edits them in Ценовник
@@ -77,6 +78,7 @@ export async function getPricingCards(): Promise<PricingCard[]> {
       featured: c.is_featured,
     }));
   } catch {
+    await keepPageOnlyBriefly();
     return DEFAULT_PRICING;
   }
 }
