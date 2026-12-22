@@ -171,4 +171,4 @@ Still to do on staging/production (cannot be done from the repo): OWASP ZAP auth
 | `function_search_path_mutable` | 1 (`entitlement_locked`) | **Fixed** in 0243; the row goes with the next deploy |
 | `public_bucket_allows_listing` | 1 (`vendor-partner-photos`) | **Fixed** in 0244: anyone could list the partner photos. The public URLs keep working. `storage_policies.test.ts` now reads the public buckets from the database, so a new one is tested too |
 | `authenticated_security_definer_function_executable` | 19 | **Expected**, the rows stay: signed-in staff call these functions, which run past RLS and check the venue themselves. `rls_isolation.test.ts` holds the full list and calls each one with another venue's ids. That turned up one gap, **fixed** in 0245: `venue_space_check` checked the venue and the halls but not the tables, so staff who knew the id of another venue's table could ask when it is taken |
-| `auth_leaked_password_protection` | 1 | A setting in the dashboard, Pro plan (AUTH.md) |
+| `auth_leaked_password_protection` | 1 | Switched on by the owner on 22 Dec 2026 (AUTH.md) |
