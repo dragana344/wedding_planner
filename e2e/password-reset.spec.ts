@@ -60,9 +60,9 @@ test("an admin resets the password on the admin host", async ({ page }) => {
     await page.goto(`${ADMIN_BASE}/auth/confirm?token_hash=${link.properties.hashed_token}&type=recovery`);
     await page.getByLabel("Нова лозинка").fill(`Novo-pw-${uniqueId()}`);
     await page.getByRole("button", { name: "Зачувај лозинка" }).click();
-    // Signed in, with the authenticator app still to set up.
-    await page.waitForURL((url) => url.host.startsWith("admin.") && url.pathname === "/admin/two-factor", { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Двостепена најава" })).toBeVisible();
+    // Signed in on the panel itself, with the new password alone.
+    await page.waitForURL((url) => url.host.startsWith("admin.") && url.pathname === "/admin", { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Преглед" })).toBeVisible();
   } finally {
     await db.auth.admin.deleteUser(created.user.id);
   }

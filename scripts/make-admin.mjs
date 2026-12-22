@@ -62,4 +62,4 @@ const site = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
 const { error: resetError } = await admin.auth.resetPasswordForEmail(email, site ? { redirectTo: `${site}/reset-password` } : undefined);
 console.log(resetError ? `The link to set a password could not be emailed: ${resetError.message}` : "A link to set a password was emailed.");
 console.log(`One-time password, shown only now: ${password}`);
-console.log("Next: sign in at admin.<domain>/login, set your own password and enable two-factor authentication.");
+console.log("Next: sign in at admin.<domain>/login and set your own password.");

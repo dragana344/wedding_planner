@@ -15,24 +15,10 @@ export type AdminContext = {
    * carries). requireAdmin refuses them everything else until then.
    */
   mustChangePassword?: boolean;
-  /** This session passed the second step (the code from the authenticator app). */
-  twoFactorPassed?: boolean;
-  /** The account already has an authenticator app; without one it is set up first. */
-  twoFactorEnrolled?: boolean;
 };
 
 /** Where an admin who still has to set their own password is sent. */
 export const ADMIN_FIRST_PASSWORD_PATH = "/admin/first-password";
-/** Where an admin sets up or enters the code from their authenticator app. */
-export const ADMIN_TWO_FACTOR_PATH = "/admin/two-factor";
-
-/**
- * Every admin needs the second step. ADMIN_MFA_REQUIRED=0 switches it off: the
- * way back in if TOTP is disabled for the whole Supabase project (docs/production/ADMIN.md).
- */
-export function adminTwoFactorRequired(): boolean {
-  return process.env.ADMIN_MFA_REQUIRED !== "0";
-}
 
 export class AdminAccessError extends Error {
   constructor() {
@@ -52,14 +38,10 @@ export async function checkAdmin(supabase: SupabaseClient): Promise<AdminContext
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
     if (data.user.app_metadata?.role !== "platform_admin") return null;
-    // The assurance level is a claim of this session's own token, checked by its signature.
-    const { data: claims } = await supabase.auth.getClaims();
     return {
       adminUserId: data.user.id,
       requestId: null,
       mustChangePassword: data.user.app_metadata?.must_change_password === true,
-      twoFactorPassed: claims?.claims.aal === "aal2",
-      twoFactorEnrolled: (data.user.factors ?? []).some((f) => f.status === "verified"),
     };
   } catch {
     return null;
@@ -80,13 +62,9 @@ export const checkAdminForRequest = cache(async (): Promise<AdminContext | null>
  * throwing, matching how the venue and couple panels gate their pages. An
  * admin who still has to set their own password is sent to (a page) or
  * refused (anything else) ADMIN_FIRST_PASSWORD_PATH's step, except by the
- * first-password page and action themselves (`allowFirstPassword`). After
- * that comes the second step, the code from the authenticator app: the same
- * rule, except for its own page (`allowWithoutTwoFactor`).
+ * first-password page and action themselves (`allowFirstPassword`).
  */
-export async function requireAdmin(
-  options: { page?: boolean; allowFirstPassword?: boolean; allowWithoutTwoFactor?: boolean } = {},
-): Promise<AdminContext> {
+export async function requireAdmin(options: { page?: boolean; allowFirstPassword?: boolean } = {}): Promise<AdminContext> {
   const ctx = await checkAdminForRequest();
   if (!ctx) {
     if (options.page) redirect("/admin/login");
@@ -94,11 +72,6 @@ export async function requireAdmin(
   }
   if (ctx.mustChangePassword && !options.allowFirstPassword) {
     if (options.page) redirect(ADMIN_FIRST_PASSWORD_PATH);
-    throw new AdminAccessError();
-  }
-  const settingFirstPassword = ctx.mustChangePassword && options.allowFirstPassword;
-  if (adminTwoFactorRequired() && !ctx.twoFactorPassed && !options.allowWithoutTwoFactor && !settingFirstPassword) {
-    if (options.page) redirect(ADMIN_TWO_FACTOR_PATH);
     throw new AdminAccessError();
   }
   return { ...ctx, requestId: (await headers()).get(REQUEST_ID_HEADER) };

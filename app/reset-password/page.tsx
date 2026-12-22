@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AuthScreen } from "@/components/auth/AuthScreen";
-import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
+import { GENERIC_ERROR } from "@/lib/auth-messages";
 import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_HINT } from "@/lib/security/password";
 import { isRecoverySession } from "@/lib/auth/recovery";
 import { adminUrlFrom } from "@/lib/admin/host";
@@ -19,18 +19,8 @@ import { resetPassword } from "./actions";
  */
 type Access = "checking" | "refused" | "allowed";
 
-/** The account's authenticator app, when it still has to confirm this session. */
-async function pendingFactorId(supabase: SupabaseClient): Promise<string | null> {
-  const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (level?.nextLevel !== "aal2" || level.currentLevel === "aal2") return null;
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  return factors?.totp[0]?.id ?? null;
-}
-
 export default function ResetPasswordPage() {
   const [access, setAccess] = useState<Access>("checking");
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -43,10 +33,7 @@ export default function ResetPasswordPage() {
       const { data: user } = await supabase.auth.getUser();
       const { data: claims } = await supabase.auth.getClaims();
       const allowed = user.user?.app_metadata?.must_change_password === true || isRecoverySession(claims?.claims);
-      const pending = allowed ? await pendingFactorId(supabase) : null;
-      if (cancelled) return;
-      setFactorId(pending);
-      setAccess(allowed ? "allowed" : "refused");
+      if (!cancelled) setAccess(allowed ? "allowed" : "refused");
     })().catch(() => {
       if (!cancelled) setAccess("refused");
     });
@@ -77,14 +64,6 @@ export default function ResetPasswordPage() {
 
   async function savePassword() {
     const supabase = createBrowserSupabaseClient();
-    if (factorId) {
-      const { error: codeError } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.replace(/\s/g, "") });
-      if (codeError) {
-        setError(authErrorMessage(codeError));
-        return;
-      }
-      setFactorId(null);
-    }
     // A venue the admin just opened ("Нов локал") whose owner followed the
     // emailed link instead of signing in with the generated password: save
     // through the first-login route, so the "set your own password" flag is
@@ -154,23 +133,6 @@ export default function ResetPasswordPage() {
         </>
       ) : (
         <form onSubmit={handleSubmit}>
-          {factorId ? (
-            <div className="auth-field">
-              <label className="lab-s" htmlFor="reset-2fa-code">
-                Код од апликацијата за автентикација
-              </label>
-              <input
-                id="reset-2fa-code"
-                className="fld"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={7}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                required
-              />
-            </div>
-          ) : null}
           <div className="auth-field">
             <label className="lab-s" htmlFor="reset-new-password">
               Нова лозинка

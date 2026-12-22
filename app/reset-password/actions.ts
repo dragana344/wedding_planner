@@ -5,6 +5,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { newPassword } from "@/lib/api/schemas";
 import { authErrorMessage, GENERIC_ERROR } from "@/lib/auth-messages";
 import { PASSWORD_LENGTH_ERROR } from "@/lib/security/password";
+import { removeAuthenticatorApps } from "@/lib/auth/authenticator-apps";
 import { isRecoverySession } from "@/lib/auth/recovery";
 import { getCurrentVenueId } from "@/lib/venue/current-venue";
 import { sendLoginAlertsAfterResponse } from "@/lib/venue/login-alerts";
@@ -27,6 +28,7 @@ export async function resetPassword(input: unknown): Promise<ResetPasswordResult
     const { data: claims } = await supabase.auth.getClaims();
     if (!isRecoverySession(claims?.claims)) return { ok: false, error: authErrorMessage({ code: "session_expired" }) };
 
+    await removeAuthenticatorApps(supabase);
     const { data, error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) return { ok: false, error: authErrorMessage(error) };
     // SEC-017: a password change ends the sessions on other devices.

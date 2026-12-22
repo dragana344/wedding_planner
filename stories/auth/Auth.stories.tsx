@@ -5,7 +5,6 @@ import CoupleLoginPage from "@/app/couple/login/page";
 import LinkExpiredPage from "@/app/auth/link-expired/page";
 import ResetPasswordPage from "@/app/reset-password/page";
 import { AdminLogin } from "@/components/admin/AdminLogin";
-import { AdminTwoFactor } from "@/components/admin/AdminTwoFactor";
 import { FirstLoginPassword } from "@/components/venue/onboarding/FirstLoginPassword";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
@@ -66,11 +65,6 @@ export const CoupleLoginClosed: Story = {
 export const AdminLoginStory: Story = {
   name: "Најава — админ (/admin/login)",
   render: () => <AdminLogin />,
-};
-
-export const AdminTwoFactorStory: Story = {
-  name: "Двостепена најава (/admin/two-factor)",
-  render: () => <AdminTwoFactor enrolled={true} />,
 };
 
 export const FirstPassword: Story = {

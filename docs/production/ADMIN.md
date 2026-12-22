@@ -1,13 +1,13 @@
 # Admin dashboard (platform operator)
 
-The admin dashboard (`app/admin/**`) is the platform operator's own panel — separate from venue staff (`app/venue`) and couples (`app/couple`). It lives on its own host, `admin.<domain>`, is gated by the `platform_admin` role (re-checked with the Auth server on every request; a second factor is planned, not enforced today — below), and can see and change platform-wide configuration (plans, venue/event overrides, blocking, maintenance mode) but never a venue's or couple's actual planning data.
+The admin dashboard (`app/admin/**`) is the platform operator's own panel — separate from venue staff (`app/venue`) and couples (`app/couple`). It lives on its own host, `admin.<domain>`, is gated by the `platform_admin` role (re-checked with the Auth server on every request), and can see and change platform-wide configuration (plans, venue/event overrides, blocking, maintenance mode) but never a venue's or couple's actual planning data.
 
 ## Who is the admin
 
 There is one role, `platform_admin`, stored in `auth.users.app_metadata.role`. It is not a database table row — no `admin_users` table exists — so granting or revoking it is a single Supabase Auth API call. An admin account:
 
 - Is never venue staff. Migration `0047_admin_foundation.sql`'s `venue_staff_not_platform_admin` trigger refuses inserting a `venue_staff` row for a user whose `app_metadata.role` is `platform_admin`, and `scripts/make-admin.mjs` symmetrically refuses to grant the role to an existing venue-staff account. Use a separate email address.
-- Signs in with email, password and a code from an authenticator app (below).
+- Signs in with email and password only: no code, by the owner's decision ([DECISIONS.md](DECISIONS.md), 2026-12-22).
 - Must pick their own password on the first sign-in (below).
 
 ### Creating an admin
@@ -40,17 +40,13 @@ Under the hood (`venueActionCore.create`, `lib/admin/venue-actions-core.ts`): th
 
 **Production Supabase must have public signups disabled:** Authentication → Sign In / Providers → **Allow new users to sign up: Off**. Leave the **Email provider enabled**: switching it off stops every email + password login, venue staff and admins included. Otherwise anyone with the public anon key could still create an Auth user directly against Supabase, bypassing the closed `/signup` page. Locally this is `enable_signup = false` under `[auth]` in `supabase/config.toml`; `[auth.email] enable_signup` must stay `true`.
 
-## Sign-in, first password and the second step
+## Sign-in and first password
 
-`lib/admin/guard.ts`'s `checkAdmin`/`requireAdmin` re-confirm `app_metadata.role === "platform_admin"` against the Auth server on every call — never trusted from a cached cookie. Every admin page, read and action also needs a session that passed the second step (`aal2`): the 6-digit code from an authenticator app. Without it a page goes to `/admin/two-factor` and everything else is refused.
+`lib/admin/guard.ts`'s `checkAdmin`/`requireAdmin` re-confirm `app_metadata.role === "platform_admin"` against the Auth server on every call — never trusted from a cached cookie.
 
 **Login flow** (`components/admin/AdminLogin.tsx`): `/admin/login` — email + password, then `/admin`. Someone already signed in is sent on from `/admin/login`.
 
-**Second step** (`/admin/two-factor`, `components/admin/AdminTwoFactor.tsx`): an admin without an authenticator app scans a QR code (or types the key) on the first sign-in, then enters the code; from then on every new sign-in asks for the code. Needs Supabase → Authentication → Multi-Factor → **TOTP: enabled** (the default).
-- *Lost phone:* Supabase → Authentication → Users → the admin → **MFA factors** → delete the factor (verify who is asking first). The next sign-in sets up a new app.
-- *TOTP switched off for the whole project:* nobody can finish the second step. Switch it back on, or set `ADMIN_MFA_REQUIRED=0` in Vercel and redeploy until it is.
-
-**Forgotten password:** asked for at `admin.<domain>`, the emailed link comes back to `admin.<domain>/reset-password` (`proxy.ts` serves that page and `/auth/confirm` on the admin host as they are). A link sent by another admin opens on the main site; after saving, the admin signs in at `admin.<domain>`. An account with an authenticator app enters its code before the new password.
+**Forgotten password:** asked for at `admin.<domain>`, the emailed link comes back to `admin.<domain>/reset-password` (`proxy.ts` serves that page and `/auth/confirm` on the admin host as they are). A link sent by another admin opens on the main site; after saving, the admin signs in at `admin.<domain>`. An authenticator app the account linked while the panel still asked for a code is removed when the new password is saved (`lib/auth/authenticator-apps.ts`): Supabase Auth would otherwise refuse the password.
 
 **First password (group E).** An admin added from **Администратори → Додади администратор** or with `scripts/make-admin.mjs` gets a one-time password (shown once to whoever added them) and `app_metadata.must_change_password = true` — the same flag a newly opened venue's sign-in carries. While it is set, `requireAdmin` sends every admin page to `/admin/first-password` ("Поставете нова лозинка") and refuses every admin action and read; that page sets the admin's own password, clears the flag (`admin_first_password_set` in the audit log) and ends the account's other sessions.
 
@@ -66,7 +62,7 @@ Setup steps (see `SETUP.md`'s "Админ поддомен" step and `DOMAIN.md`
 2. **DNS**: a `CNAME admin → cname.vercel-dns.com` record (or whatever Vercel's domain screen shows for it) — the apex/`www` CNAME does not cover a third subdomain automatically.
 3. **Supabase** → Authentication → URL Configuration → **Redirect URLs**: add `https://admin.<domain>/**`, alongside the existing venue-staff redirect URLs (`AUTH.md`). Locally this is `http://admin.localhost:<port>/**` — E2E covers this against `http://admin.localhost:${E2E_PORT}`, and `*.localhost` resolves to loopback without any `/etc/hosts` entry.
 
-The admin panel uses the same `NEXT_PUBLIC_SUPABASE_URL`/keys as the rest of the app. Its only variable of its own is the optional `ADMIN_MFA_REQUIRED` (above).
+The admin panel uses the same `NEXT_PUBLIC_SUPABASE_URL`/keys as the rest of the app and has no variable of its own.
 
 **Host-routing trust assumption.** `proxy.ts` identifies the admin host from `x-forwarded-host` (falling back to `host`) rather than `host` alone — needed so the routing decision survives Next's own internal re-dispatch of a rewritten request (see the comment in `proxy.ts`). That means it trusts `x-forwarded-host` outright. Safe on Vercel, which sets/overwrites that header itself at the edge before the app ever sees it. **Not** safe for a bare `next start` exposed directly to the internet with nothing in front of it: a request to the *main* host carrying its own `x-forwarded-host: admin.<domain>` header would be routed to the admin pages' internals. This is a routing quirk, not an authentication bypass — `requireAdmin()` (the `platform_admin` role, re-checked against the Auth server) still gates every admin page and Server Action regardless of how the request got routed there — but it does mean this app must always sit behind a proxy that controls `x-forwarded-host` (Vercel; or, self-hosted, a reverse proxy configured to strip/overwrite client-supplied forwarding headers before they reach `next start`).
 
@@ -78,7 +74,7 @@ The admin dashboard is platform operations, not a backdoor into couples' or gues
    (`event_custom_menu_items` and `event_menu_item_quantities` were on this list until they were removed in migration 0122.)
 2. **By what's actually exposed**: `lib/admin/queries.ts` reads venues, events (date/status/couple name — not guest data), plans/entitlements, `audit_log`, `platform_settings`, and `contact_submissions` — never a couple's guest list, budget, checklist, notes, agenda, locations, custom menu, invitation content, or login credentials.
 
-What the admin **can** do: rename a venue, change its plan, add per-venue or per-event feature overrides (with a free-text note — see below), block/unblock a venue, reset a staff member's password or remove their MFA or sign them out, unlock a couple's login lockout (this also clears the lockout of the event's co-organizer logins, migration 0084) or regenerate their password (the password itself, never seen or read back — see `EventAdminPanels.tsx`'s `CoupleAccessPanel`), read/triage contact-form submissions, flip maintenance mode, and read the audit log.
+What the admin **can** do: rename a venue, change its plan, add per-venue or per-event feature overrides (with a free-text note — see below), block/unblock a venue, reset a staff member's password or sign them out, unlock a couple's login lockout (this also clears the lockout of the event's co-organizer logins, migration 0084) or regenerate their password (the password itself, never seen or read back — see `EventAdminPanels.tsx`'s `CoupleAccessPanel`), read/triage contact-form submissions, flip maintenance mode, and read the audit log.
 
 ## Admin tools on a venue and the admins page (group E)
 
@@ -86,7 +82,7 @@ What the admin **can** do: rename a venue, change its plan, add per-venue or per
 - **Простор** panel on the venue page (`lib/admin/storage.ts`): album photos/videos, greeting videos and invitation photos, bytes and counts, plus the events using the most; and, on their own lines, the venue's own files — logo, event showcase photos, menu item photos and unconfirmed uploads still in `pending/` folders (0208, `admin_venue_storage_extra`). The venue list (Локали) shows each venue's total in a **Простор** column (one call per page, `admin_venues_storage_totals`; "—" if it can't be read).
 - **Најава на локалот** panel (`lib/admin/venue-login-core.ts`): change the venue's sign-in email (service-role admin API, confirmed at once; refused when another account uses the address or when the venue has several logins; afterwards the login is signed out everywhere — `admin_sign_out_user`, within an hour for an already-issued token — and the confirm box says so), and send the set-password link — the panel says whether the email actually went out. This is the only sign-in password reset on the venue page.
 - **Барања за поддршка** panel: the venue's own and its couples' tickets, linking to the inbox thread.
-- **Администратори** (`/admin/admins`, `lib/admin/admin-users-core.ts`): lists the admins; adding one (email typed twice) creates the Auth user with the role — or gives the role to an existing account that has none and is not a venue login — and shows a one-time password once, plus the set-password email attempt. The new admin must set their own password at the first sign-in (`/admin/first-password`, see "Sign-in, first password and 2FA"). Removing one clears the role and ends their sessions; nobody can remove themselves or the last admin. `scripts/make-admin.mjs` still works for the very first admin.
+- **Администратори** (`/admin/admins`, `lib/admin/admin-users-core.ts`): lists the admins; adding one (email typed twice) creates the Auth user with the role — or gives the role to an existing account that has none and is not a venue login — and shows a one-time password once, plus the set-password email attempt. The new admin must set their own password at the first sign-in (`/admin/first-password`, see "Sign-in and first password"). Removing one clears the role and ends their sessions; nobody can remove themselves or the last admin. `scripts/make-admin.mjs` still works for the very first admin.
 
 ## Plans and entitlements
 
@@ -155,7 +151,7 @@ Every `admin_*` action currently recorded (from `lib/admin/*-actions-core.ts`):
 | `admin_venue_plan_changed` | Venues — change plan |
 | `admin_venue_override_saved` | Venues — feature override |
 | `admin_staff_password_reset_sent` | Venues — staff support |
-| `admin_staff_mfa_removed` | Venues — staff support |
+| `admin_staff_mfa_removed` | Venues — staff support (only in rows from before 2026-10-06) |
 | `admin_staff_signed_out` | Venues — staff support |
 | `admin_venue_restriction_changed` | Venues — restriction level (details `{from, to, reason_length}`; before 0205: `admin_venue_blocked` / `admin_venue_unblocked`) |
 | `admin_venue_billing_updated` | Venues — billing period / paid-until date (details `{period_from, period_to, paid_until_from, paid_until_to}`) |

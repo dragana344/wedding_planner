@@ -25,8 +25,8 @@ export const Admins: Story = {
       <AdminUsersClient
         currentAdminId="a1"
         admins={[
-          { id: "a1", email: "filip@kadesi.mk", fullName: "Филип Мицевски", role: "owner", createdAt: "2026-01-10T10:00:00Z", lastSignInAt: "2026-12-19T22:00:00Z", mfaEnabled: true },
-          { id: "a2", email: "support@kadesi.mk", fullName: "Поддршка", role: "admin", createdAt: "2026-04-02T10:00:00Z", lastSignInAt: "2026-12-18T14:30:00Z", mfaEnabled: true },
+          { id: "a1", email: "filip@kadesi.mk", fullName: "Филип Мицевски", role: "owner", createdAt: "2026-01-10T10:00:00Z", lastSignInAt: "2026-12-19T22:00:00Z" },
+          { id: "a2", email: "support@kadesi.mk", fullName: "Поддршка", role: "admin", createdAt: "2026-04-02T10:00:00Z", lastSignInAt: "2026-12-18T14:30:00Z" },
         ] as unknown as Parameters<typeof AdminUsersClient>[0]["admins"]}
       />
     </div>

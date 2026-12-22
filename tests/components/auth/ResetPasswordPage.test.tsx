@@ -7,7 +7,7 @@ const { auth, setAdminFirstPassword, resetPassword } = vi.hoisted(() => ({
     getClaims: vi.fn(),
     updateUser: vi.fn(),
     signOut: vi.fn(async () => ({ error: null })),
-    mfa: { getAuthenticatorAssuranceLevel: vi.fn(), listFactors: vi.fn(), challengeAndVerify: vi.fn() },
+    mfa: { getAuthenticatorAssuranceLevel: vi.fn(), listFactors: vi.fn() },
   },
   setAdminFirstPassword: vi.fn(),
   resetPassword: vi.fn(),
@@ -46,7 +46,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   openAt("example.mk");
   auth.getClaims.mockResolvedValue(fromLink());
-  auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal1" } });
 });
 
 async function save(password: string) {
@@ -115,19 +114,18 @@ describe("/reset-password", () => {
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
-  it("asks an account with an authenticator app for its code first", async () => {
+  // The code is gone (DECISIONS.md, 2026-12-22); the server removes the app (./actions.ts).
+  it("asks an account with an authenticator app from before only for the new password", async () => {
+    openAt("admin.example.mk");
     auth.getUser.mockResolvedValue({ data: { user: { app_metadata: { role: "platform_admin" } } } });
     auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: "aal1", nextLevel: "aal2" } });
     auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: "f1" }] } });
-    auth.mfa.challengeAndVerify.mockResolvedValueOnce({ error: { code: "mfa_verification_failed" } }).mockResolvedValue({ error: null });
     resetPassword.mockResolvedValue({ ok: true, admin: true });
     render(<ResetPasswordPage />);
-    fireEvent.change(await screen.findByLabelText("Код од апликацијата за автентикација"), { target: { value: "123 456" } });
+    expect(await screen.findByLabelText("Нова лозинка")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Код/)).toBeNull();
     await save("моја-нова-лозинка");
-    expect(await screen.findByText(/Погрешен код/)).toBeInTheDocument();
-    expect(resetPassword).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Зачувај лозинка" }));
-    await waitFor(() => expect(locationHref).toBe("https://admin.example.mk/"));
-    expect(auth.mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: "f1", code: "123456" });
+    await waitFor(() => expect(locationHref).toBe("/admin"));
+    expect(resetPassword).toHaveBeenCalledWith({ password: "моја-нова-лозинка" });
   });
 });

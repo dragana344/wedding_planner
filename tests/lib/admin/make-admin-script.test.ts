@@ -92,6 +92,7 @@ describe("make-admin.mjs", () => {
     expect(code, output).toBe(0);
     expect(opens(printedPassword(output))).toBe(true);
     expect(accounts[0].app_metadata).toEqual({ role: "platform_admin", must_change_password: true });
+    expect(output).toContain("Next: sign in at admin.<domain>/login and set your own password.\n");
   });
 
   it("still leaves the operator a way in when the password link cannot be emailed", async () => {

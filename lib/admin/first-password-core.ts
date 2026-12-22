@@ -4,6 +4,7 @@ import type { AdminContext } from "@/lib/admin/guard";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { newPassword } from "@/lib/api/schemas";
 import { authErrorMessage } from "@/lib/auth-messages";
+import { removeAuthenticatorApps } from "@/lib/auth/authenticator-apps";
 import { clearMustChangePassword } from "@/lib/venue/onboarding";
 
 // An admin added from the panel (lib/admin/admin-users-core.ts) signs in with
@@ -21,6 +22,7 @@ export const adminFirstPasswordCore = {
   async set(i: z.infer<typeof adminFirstPasswordSchema>, ctx: AdminContext) {
     if (!ctx.mustChangePassword) throw new Error(ALREADY_SET_ERROR);
     const supabase = await createServerSupabaseClient();
+    await removeAuthenticatorApps(supabase);
     const { error } = await supabase.auth.updateUser({ password: i.password });
     if (error) throw new Error(authErrorMessage(error));
     await clearMustChangePassword(ctx.adminUserId);

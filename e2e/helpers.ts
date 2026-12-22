@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from "crypto";
+import { randomBytes } from "crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { LEGAL_VERSION } from "../lib/legal/facts";
@@ -277,19 +277,6 @@ export async function setUpCouple(page: Page): Promise<CoupleAccount> {
 const ADMIN_PORT = Number(process.env.E2E_PORT ?? 3200);
 export const ADMIN_BASE = `http://admin.localhost:${ADMIN_PORT}`;
 
-/** The current 6-digit code for an authenticator secret (RFC 6238: SHA-1, 30 s). */
-export function totp(secret: string, atMs = Date.now()): string {
-  const bits = [...secret.replace(/=+$/, "").toUpperCase()]
-    .map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0"))
-    .join("");
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(atMs / 30_000)));
-  const hash = createHmac("sha1", key).update(counter).digest();
-  const offset = hash[19] & 15;
-  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
-
 export type AdminAccount = { email: string; password: string; userId: string };
 
 /**
@@ -323,11 +310,6 @@ export async function createAdminAndSignIn(page: Page): Promise<AdminAccount> {
     await page.getByLabel("Е-пошта").fill(email);
     await page.getByLabel("Лозинка").fill(password);
     await page.getByRole("button", { name: "Најави се" }).click();
-    // The first sign-in sets up the authenticator app (T0.4).
-    await page.waitForURL((url) => url.pathname === "/admin/two-factor", { timeout: 30_000 });
-    const secret = (await page.locator("code").innerText()).trim();
-    await page.getByLabel("Код", { exact: true }).fill(totp(secret));
-    await page.getByRole("button", { name: "Потврди" }).click();
     await page.waitForURL((url) => url.pathname === "/admin", { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Преглед" })).toBeVisible();
 

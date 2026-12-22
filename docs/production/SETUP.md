@@ -93,7 +93,6 @@ Settings → **API Keys**. Supabase сега има два сета:
 - [ ] **Allow new users to sign up: Off** (задолжително). Јавната регистрација е затворена, локалите ги отвора тимот (админ панел → Локали → Нов локал, ADMIN.md)
 - [ ] **Minimum password length**: 10+; **Leaked password protection**: ON (Pro)
 - [ ] **Rate limits**: провери ги default вредностите за sign-up, reset и OTP
-- [ ] **Multi-Factor → TOTP**: enabled (задолжително за админ, опционално за персонал на сала)
 
 ### 1.5 Backups
 
@@ -132,9 +131,9 @@ Settings → **API Keys**. Supabase сега има два сета:
 
 - [ ] 🧑 Settings → Domains → додај `admin.<tvojdomen>` (истиот проект; **не** ново `vercel link`)
 - [ ] 🧑 Внеси го DNS записот што го дава Vercel за `admin` (обично `CNAME admin → cname.vercel-dns.com`) — доменот и `www` од 3.2 не го покриваат ова поддоменско име автоматски
-- [ ] Врати се на чекор 1.4 и додади `https://admin.<tvojdomen>/**` во Redirect URLs (потребно за TOTP recovery/reset-link флоу на админ сметките)
+- [ ] Врати се на чекор 1.4 и додади `https://admin.<tvojdomen>/**` во Redirect URLs (потребно за линкот за нова лозинка на админ сметките)
 - [ ] ✅ Тест: `https://admin.<tvojdomen>/login` враќа login екран (не 404); `https://<tvojdomen>/admin` враќа 404 (главниот домен никогаш не го служи админ панелот)
-- [ ] Прво создај го првиот админ: `node --env-file=<prod env> scripts/make-admin.mjs <твојот мејл>` (детали и mandatory TOTP во `docs/production/ADMIN.md`)
+- [ ] Прво создај го првиот админ: `node --env-file=<prod env> scripts/make-admin.mjs <твојот мејл>` (детали во `docs/production/ADMIN.md`)
 
 ### 3.3 Environment variables
 
@@ -272,7 +271,6 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 - [ ] Колку долго се чуваат податоците за гостите по свадбата?
 - [ ] При бришење на сметка на сала, дали нешто останува (анонимизирани финансии)?
 - [ ] Периодите за бришење на албумите (15/30/40/60 дена по пакет) и дали да се вклучи `MEDIA_RETENTION_ENABLED`
-- [ ] MFA задолжително за персонал на сала: сега / подоцна?
 
 (Next.js 16, RSVP промена преку линк и одјава при нова лозинка се веќе решени — DECISIONS.md.)
 
