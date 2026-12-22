@@ -90,6 +90,24 @@ describe("privacy policy facts", () => {
     expect(PROCESSORS.find((p) => p.name === "Resend")?.status).toBe("live");
   });
 
+  it("names Sentry as active, and no text says 'if enabled': it is on from the deploy that publishes these texts", () => {
+    expect(PROCESSORS.find((p) => p.name === "Sentry")?.status).toBe("live");
+    for (const d of [privacy, terms, dpa].flatMap((doc) => [doc.mk, doc.en])) {
+      expect(fullText(d)).not.toMatch(/ако е вклучен|if enabled/i);
+    }
+  });
+
+  // Sentry works out the country from the address a report came from, also when it is told not to store that address.
+  // Seen in the three test errors of 22 December 2026 (docs/production/DECISIONS.md).
+  it.each([
+    { lang: "mk", country: "земјата на посетителот" },
+    { lang: "en", country: "the visitor's country" },
+  ] as const)("$lang: says that Sentry learns the visitor's country, in both tables", ({ lang, country }) => {
+    for (const table of [processorTable(privacy[lang], "processors"), processorTable(dpa[lang], "subprocessors")]) {
+      expect(table.rows.find((r) => r[0] === "Sentry")![2]).toContain(country);
+    }
+  });
+
   // Resend keeps account data, logs and message content in the United States, whatever region the mail is sent from:
   // https://resend.com/docs/dashboard/domains/regions (read 22 December 2026).
   it.each([

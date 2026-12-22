@@ -17,7 +17,7 @@ Fill in "Current" from each dashboard at launch and review monthly. Alert thresh
 | Vercel | Cron jobs | 100 per project, each at most once a day (Hobby) | 16 | — | Project → Settings → Cron Jobs | A job more often than daily fails the deployment, so the reminders are 14 daily jobs, one per hour (SETUP.md §3.4) |
 | Vercel | Function body size | 4.5 MB per request | — | — | fixed | Uploads over this must go direct to Storage (SEC-005) |
 | Resend | Emails / day and / month | Free: 100/day, 3 000/month | | 80 % | Resend → Usage | Upgrade plan |
-| Sentry | Errors / month | plan quota | | 80 % | Sentry → Stats; spike protection on | Raise quota / sample |
+| Sentry | Errors / month | 5 000 (free Developer plan, one user) | | 80 % | Sentry → Stats; spike protection on | Raise quota / sample |
 | Upstash | — | not used (rate limits live in Postgres) | — | — | — | — |
 | Cloudflare R2 | Storage | 10 GB free, then per GB | | 80 % | R2 → Overview | Lifecycle rule (35 days) |
 | Domain | Registration expiry | yearly | | 30 days before | Registrar auto-renew on | Renew |

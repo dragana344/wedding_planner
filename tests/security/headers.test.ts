@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { nextConfig, contentSecurityPolicy, noindexPaths } from "@/next.config.mjs";
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
@@ -57,5 +58,28 @@ describe("CSP allows only the configured third parties", () => {
   it("adds nothing beyond self and Supabase when no Sentry DSN is configured", () => {
     const connect = contentSecurityPolicy.split("; ").find((d) => d.startsWith("connect-src"))!;
     expect(connect).not.toMatch(/sentry/);
+  });
+});
+
+describe("the build with error reporting on (OBS-001)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  // Version 11 of the SDK moved its build half to another entry point; our
+  // config then skipped it in silence, so errors came without a release and
+  // with unreadable stacks.
+  it("is handed to Sentry, which names the release and uploads the source maps", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/1");
+    vi.stubEnv("RELEASE_SHA", "abc1234");
+    vi.stubEnv("TURBOPACK", "auto"); // as `next build` sets it
+    vi.resetModules();
+    const { default: config } = await import("@/next.config.mjs");
+    const built = await config(PHASE_PRODUCTION_BUILD);
+    expect(built.env).toMatchObject({ _sentryRelease: "abc1234" });
+    expect(built.compiler?.runAfterProductionCompile).toBeTypeOf("function");
+    // Ours is still in there.
+    expect(built.env).toHaveProperty("R2_MEDIA_ORIGIN");
   });
 });

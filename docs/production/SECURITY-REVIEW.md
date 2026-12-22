@@ -121,7 +121,7 @@ Status: **Pass**, **Pass\*** (pass, with a Low/Info finding), **N/V** (not verif
 - **Production Supabase Auth settings.** These live in the dashboard (AUTH.md table): confirm email, secure password change, minimum length, leaked-password protection, TOTP enabled, redirect URL allow-list, SMTP. Run AUTH.md's checklists on staging and production and record the results there.
 - **Vercel's handling of `x-real-ip` / `x-forwarded-for` / `x-forwarded-host`** on the real deployment (SR-08 assumes Vercel overwrites them, as documented).
 - **An authenticated DAST scan (OWASP ZAP)** on a staging project. There is no staging project yet (DECISIONS open item 4). The Supabase Security Advisor was read on the live project on 22 Dec 2026, see [below](#security-advisor-on-the-live-project-22-dec-2026).
-- **Sentry end to end** (SR-05 is from code reading; Sentry is off locally).
+- ~~**Sentry end to end**~~: done on 22 Dec 2026 with made-up errors, first to a stand-in and then to the real project. It found more than SR-05; what and how it was fixed is in [DECISIONS.md](DECISIONS.md).
 - **Whether the hosted project in `.env.local` is production** (SR-16). It was deliberately not contacted.
 
 ## Disposition
@@ -158,7 +158,7 @@ The owner makes the final call on each disposition. SEC-025's acceptance criteri
 
 > **SR-02 update (0122):** `events.menu_template_id`, `event_custom_menu_items`, `event_menu_item_quantities` and the RPCs `set_event_menu_template` / `set_event_menu_custom` / `replace_menu_item_quantities` were removed; their same-venue triggers went with them. An event's menus are now `event_menu_templates` rows, guarded by the `event_menu_templates_same_venue` trigger (template from the event's venue; an event-only menu only on its own event).
 
-Still to do on staging/production (cannot be done from the repo): OWASP ZAP authenticated scan, confirm the Auth dashboard settings in AUTH.md, Sentry end-to-end.
+Still to do on staging/production (cannot be done from the repo): OWASP ZAP authenticated scan, confirm the Auth dashboard settings in AUTH.md.
 
 > **Change marks (0125-0127, Oct 2026):** `event_changes`, `event_change_seen` and `event_couple_reminders` are service-role only (RLS on, no policies, no API-role grants); the recorder and couple RPCs are `security definer` with a pinned `search_path` and executable by `service_role` only. The couple RPCs set the transaction-local side (`app.change_side`) themselves, so a change is labelled by the path it came through, never by a client value. Venue staff without manager elevation receive the section of a contact or finance change but not its old/new values (server-side redaction); only a manager can press Видено on the venue side (`x-venue-manager-token`, 403 for staff), while any couple organizer can on the couple side. Erasure records no change rows and clears contact values and names from the log.
 

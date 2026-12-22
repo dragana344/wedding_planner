@@ -19,7 +19,7 @@
 4. Point your `.env.local` at staging too, so local development never touches production data.
 5. Auth → URL configuration on staging: Site URL = a preview URL, redirect `https://*-godevlab-productions-projects.vercel.app/**`.
 
-Until then, Preview deployments and local dev share the production database. That is acceptable only while there are no real users.
+Until then local dev shares the production database. That is acceptable only while there are no real users. Preview deployments no longer do: their variables were removed on 2026-12-22, so a preview build stops with the missing variable's name.
 
 ## Production personal data stays in production (DATA-010)
 

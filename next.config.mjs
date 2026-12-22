@@ -140,19 +140,16 @@ function config(phase) {
   return nextConfig;
 }
 
-// OBS-001: with a DSN, Sentry wraps the build to upload source maps (deleted
-// from the output afterwards, so they are never served). Without one, the
-// build is untouched.
-const withSentryConfig = process.env.NEXT_PUBLIC_SENTRY_DSN
-  ? (await import("@sentry/nextjs")).default.withSentryConfig
-  : null;
-
-export default withSentryConfig
-  ? withSentryConfig(config, {
+// OBS-001: with a DSN, Sentry wraps the build to name the release and upload
+// source maps (deleted from the output afterwards, so they are never served).
+// Without one, the build is untouched.
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? (await import("@sentry/nextjs/config")).withSentryConfig(config, {
       org: process.env.SENTRY_ORG,
       project: process.env.SENTRY_PROJECT,
       authToken: process.env.SENTRY_AUTH_TOKEN,
-      release: { name: process.env.RELEASE_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA },
+      // "||": outside Vercel's own builds the second one is there but empty.
+      release: { name: process.env.RELEASE_SHA || process.env.VERCEL_GIT_COMMIT_SHA || undefined },
       sourcemaps: { deleteSourcemapsAfterUpload: true },
       silent: !process.env.CI,
     })

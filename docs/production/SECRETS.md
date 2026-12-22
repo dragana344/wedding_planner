@@ -15,11 +15,11 @@ Rules:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No (public by design; RLS is the gate) | Browser + server | prod publishable key | staging | local/dev | Supabase org owner | See *Supabase keys* |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Yes — bypasses RLS** | Server only (`lib/supabase/service-role.ts`, guarded by `server-only`) | prod secret key, **Sensitive** | staging secret key | local/dev | Supabase org owner | See *Supabase keys* |
 | `CRON_SECRET` | **Yes** | Authenticates Vercel Cron calls to `/api/cron/*` (storage cleanup, DATA-011) | random 32+ chars, Sensitive | unset (cron not run on previews) | unset | Vercel team owner | Generate a new value, update Vercel, redeploy |
-| `RELEASE_SHA` | No | `/api/health` release id, set by `deploy.yml` on each production deploy | set per deploy | — | unset | — | — |
+| `RELEASE_SHA` | No | `/api/health` release id and, during the build, the name of Sentry's release; set by `deploy.yml` on each production deploy | set per deploy | — | unset | — | — |
 | `VERCEL_GIT_COMMIT_SHA` | No | `/api/health` release id | set by Vercel | set by Vercel | unset (`dev`) | — | — |
-| `NEXT_PUBLIC_SENTRY_DSN` | No (DSN is public) | Error reporting (OBS-001): browser, server, proxy. Unset = Sentry off | prod DSN | same DSN (events tagged `preview`) | unset | Sentry org owner | Regenerate client key in Sentry |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | No | Build: source-map upload target | set | set | unset | Sentry org owner | — |
-| `SENTRY_AUTH_TOKEN` | **Yes** | Build: source-map upload (maps are deleted from the output after upload) | Sensitive | Sensitive | unset | Sentry org owner | Revoke + create org token |
+| `NEXT_PUBLIC_SENTRY_DSN` | No (DSN is public) | Error reporting (OBS-001): browser, server, proxy. Unset = Sentry off. **Not Sensitive**, like the three below: the production build runs on GitHub, and `vercel pull` cannot read Sensitive values | prod DSN | unset (or the same DSN, events tagged `preview`) | unset | Sentry org owner | Regenerate client key in Sentry |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | No | Build: source-map upload target | `kadesi-bq`, `kade-si` | unset | unset | Sentry org owner | — |
+| `SENTRY_AUTH_TOKEN` | **Yes** | Build: source-map upload (maps are deleted from the output after upload). An organization token, which can only do that (`org:ci`). Missing or refused: the build goes on (tried with 11.13.0), but the stack traces are unreadable | set, **not** Sensitive (see the DSN) | unset | unset | Sentry org owner | Revoke + create org token |
 | `RESEND_API_KEY` | **Yes** | Contact-form notifications via Resend HTTP API (OBS-005). The separate Supabase-SMTP key lives only in Supabase | Sensitive | unset | unset | Resend account owner | Create new key, update Vercel (and Supabase SMTP for its own key), delete old |
 | `EMAIL_FROM` | No | Sender for app emails, e.g. `КАДЕ СУМ? <no-reply@mail.<domain>>` | set | unset | unset | — | — |
 | `NEXT_PUBLIC_SITE_URL` | No | The public origin, e.g. `https://kadesum.mk`. Used for links the app emails to guests (invitations, reminders) and for links printed in QR codes. Unset: the request's own origin | set | unset | unset | — | — |

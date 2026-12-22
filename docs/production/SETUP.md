@@ -153,9 +153,11 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 | `CONTACT_PHONE` | телефон за копчињата Viber, WhatsApp и „Јави се“ на почетната страница, на пр. `070 123 456`; без него копчињата не се прикажуваат | — | не | препорачано |
 | `SECURITY_CONTACT_EMAIL` | за `/.well-known/security.txt` (инаку адресата за поддршка од правните страни) | — | не | по желба |
 | `MEDIA_RETENTION_ENABLED` | **не го сетирај** додека не одобриш (RETENTION.md); потоа `true` | — | не | не — исклучено = албумите не се бришат |
-| `NEXT_PUBLIC_SENTRY_DSN` | DSN (чекор 6) | истиот | не | по желба (празно = Sentry исклучен) |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | slug-ови | исто | не | со Sentry |
-| `SENTRY_AUTH_TOKEN` | org token (чекор 6) | исто | ✅ | со Sentry (source maps) |
+| `R2_MEDIA_ENDPOINT`, `R2_MEDIA_BUCKET` | адресата на R2 и `kade-si-media` (SECRETS.md) | — | **не** (build-от ги чита) | за албумот на гостите; без нив новите датотеки одат во Supabase |
+| `R2_MEDIA_ACCESS_KEY_ID`, `R2_MEDIA_SECRET_ACCESS_KEY` | token само за таа кофа | — | ✅ | со нив |
+| `NEXT_PUBLIC_SENTRY_DSN` | DSN (чекор 6) | — | **не** (build-от го чита) | да (празно = Sentry исклучен) |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | `kadesi-bq`, `kade-si` | — | **не** | со Sentry |
+| `SENTRY_AUTH_TOKEN` | org token (чекор 6) | — | **не**, иако е таен: build-от на GitHub не може да прочита Sensitive | со Sentry (читлив stack trace) |
 | `IP_PSEUDONYM_SECRET` | случајни 32+ бајти | посебна вредност | ✅ | препорачано (инаку се користи service key-от) |
 | `MAINTENANCE_MODE` | **не** (само за време на одржување: `1`) | — | не | не |
 | `MAINTENANCE_BYPASS_TOKEN` | случаен токен | — | ✅ | сетирај го однапред, за да можеш да влезеш за време на одржување |
@@ -215,11 +217,12 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ## 6. Sentry — error tracking
 
-- [ ] 🧑 https://sentry.io → нов проект **Next.js**, регион на податоци **EU** (`de.sentry.io`)
-- [ ] 📤 Прати ми: **DSN** (јавен е, оди во browser), org slug, project slug
-- [ ] 🧑 Settings → Auth Tokens → org token со `project:releases` + `org:read`
-- [ ] 🔒 `SENTRY_AUTH_TOKEN` → Vercel env (Production + Preview, Sensitive). Служи за source maps
-- [ ] 🧑 Alerts → кој прима мејл при нова грешка
+- [x] Организација KadeSi (`kadesi-bq`), регион на податоци **EU** (`de.sentry.io`), проект **`kade-si`** (Next.js). Направено на 22.12.2026; три пробни грешки стигнаа без лични податоци
+- [ ] 🧑 Alerts: правилото за мејл при важна грешка е вклучено само по себе. Провери дали мејлот за пробните грешки стигнал кај сметката во Sentry
+- [ ] 🧑 Settings на организацијата: прифати го договорот за обработка на податоци (Data Processing Addendum, обично под Legal & Compliance). Важи дури откако ќе се прифати
+- [ ] 🧑 Settings → Developer Settings → Organization Tokens → нов token. Се гледа само еднаш
+- [ ] 🔒 Vercel → Environment Variables, само **Production** и **без** Sensitive (Vercel го вика и Secret): `NEXT_PUBLIC_SENTRY_DSN` (Sentry → проектот → Settings → Client Keys), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`
+- [ ] ✅ По deploy: пробна грешка од живиот сајт стигнува со читлив stack trace и со commit-от како release
 
 ---
 
@@ -251,7 +254,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ## 9. Monitoring
 
-- [ ] 🧑 UptimeRobot или Better Stack (бесплатен план): монитор на `https://<tvojdomen>/api/health` (endpoint-от го правам јас, REL-001), интервал 5 мин
+- [ ] 🧑 Sentry (еден монитор е во бесплатниот план), UptimeRobot или Better Stack: монитор на `https://<tvojdomen>/api/health` (endpoint-от го правам јас, REL-001), интервал 5 мин
 - [ ] 📤 Кажи ми: **кој прима аларми** (мејл/телефон)
 
 ---

@@ -10,8 +10,8 @@ Where production runs, who can change it, and who can see the data. No credentia
 | Database, Auth, Storage | **Supabase Cloud** | Organization *Wedding Planner*, project **`kade-sum`** (ref `vltzigldrqcvkxwylzbx`) | **`eu-west-1`** (Ireland) | **Pro** (daily backups, raised upload limit, leaked password protection) |
 | DNS / domain | *To be bought* (INFRA-002). Recommended: Cloudflare DNS | — | — | — |
 | Transactional email | **Resend** (INFRA-006), on a verified subdomain | live since 2026-12-22 | US for the stored data; the region set in Resend is only where mail is sent from | Free tier to start (100 emails a day, see [QUOTAS.md](QUOTAS.md)) |
-| Error tracking | **Sentry** (OBS-001), EU data region | *to create* | EU (`de.sentry.io`) | Developer/Team |
-| Off-site backups | **Cloudflare R2** (DATA-001), EU-jurisdiction bucket | *to create* | EU | Pay as you go |
+| Error tracking | **Sentry** (OBS-001), EU data region | Organization *KadeSi* (`kadesi-bq`), project **`kade-si`** | EU (`de.sentry.io`) | Developer (free: 5 000 errors a month, one user) |
+| Off-site backups | **Cloudflare R2** (DATA-001), EU-jurisdiction bucket | `kade-si-backups`, nightly since 2026-12-19 | EU | Pay as you go |
 | Rate limiting store | **Postgres** (`rate_limits` table in the same Supabase project, migration 0037) — no extra provider | — | `eu-west-1` | — |
 
 Why these regions: users and their guests are in North Macedonia / the EU; keeping the function region equal to the database region makes every server-side query a same-region round trip (measured from a laptop in Skopje to `eu-west-1`: 120–370 ms per request; same-region: single-digit ms).
@@ -21,7 +21,7 @@ Why these regions: users and their guests are in North Macedonia / the EU; keepi
 | Environment | App | Database | Notes |
 |---|---|---|---|
 | Production | Vercel Production (branch `main`) | Supabase `kade-sum` | The only place real personal data lives |
-| Preview | Vercel Preview deployments | **Must be a separate staging Supabase project** (REL-002 / DATA-010) | Until staging exists, previews point at `kade-sum` — acceptable only before launch |
+| Preview | Vercel Preview deployments | **Must be a separate staging Supabase project** (REL-002 / DATA-010) | Until staging exists there are no previews: the variables pointed at `kade-sum`, were removed on 2026-12-22, and a preview build now stops with the missing name |
 | Local | `npm run dev` | A non-production project or local Docker Supabase | Never production keys (DATA-010) |
 | Tests | Vitest | Local Docker Supabase only (enforced by `vitest.setup.ts`) | |
 

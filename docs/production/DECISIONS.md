@@ -27,7 +27,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 | Multi-step writes | Six operations moved into transactional Postgres functions | Partial writes on failure | REL-005 |
 | Errors to users | Only messages our code throws on purpose; everything else → the route's fallback, original logged with request id | Postgres/PostgREST text leaked schema details | SEC-003 |
 | Logging | JSON lines, one per API request, request ids from the proxy; PII keys redacted | Queryable logs without personal data | OBS-002 |
-| Error tracking | Sentry, off until `NEXT_PUBLIC_SENTRY_DSN` is set; scrubbed events; no tunnel (Turbopack) — CSP allows the ingest host when enabled | | OBS-001 |
+| Error tracking | Sentry, off until `NEXT_PUBLIC_SENTRY_DSN` is set; scrubbed events, see 2026-12-22 below; no tunnel (Turbopack) — CSP allows the ingest host when enabled | | OBS-001 |
 | Account deletion | Full deletion (venue, its data, staff users, files) | Default until the owner decides otherwise (see open items) | DATA-005 |
 | Event erasure | Keeps the event row (date, type, status, finance) but no personal data | Calendar/reports stay intact | DATA-005 |
 | Bot protection | Not now; revisit if rate limits prove insufficient after launch | Spec makes it conditional; avoids a third-party widget and CSP change | SEC-013 |
@@ -82,10 +82,10 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 1. **Vercel Pro**: when to move (2026-12-22 below). Supabase is on Pro.
 2. **Retention periods** (RETENTION.md): guest data 12 months after the event? contact messages 24 months? Then schedule the purge (exact SQL in RETENTION.md). The privacy policy must state the same numbers.
 3. **Account deletion**: keep anything (e.g. anonymised finance history)? Currently everything is deleted.
-4. **Staging**: create the staging Supabase project (ENVIRONMENTS.md) so previews and local dev stop sharing production.
+4. **Staging**: create the staging Supabase project (ENVIRONMENTS.md) so local dev stops sharing production and previews can be built again (they have had no keys since 2026-12-22).
 5. ~~**MFA**~~: no, everyone signs in with the password alone (2026-12-22, below).
 6. **Legal**: fill company details in the privacy policy/terms/DPA placeholders; consider a human lawyer's check (LEGAL-REVIEW.md).
-7. **Domain, Resend, Sentry, R2, uptime monitor**: accounts to create (SETUP.md).
+7. **Uptime monitor**: to set up; proposed: the one in Sentry's free plan (MONITORING.md). Domain, Resend, Sentry and R2 are done.
 8. **On-call**: names and contacts in INCIDENTS.md.
 9. ~~**RSVP form language**~~: done (Session 2, A18), see "Language" above.
 10. **Accessibility fixes** (A11Y.md): unlabeled inputs, muted-colour contrast, `<html lang="en">` → `mk` — approve the markup/colour changes.
@@ -179,3 +179,16 @@ The owner postponed Vercel Pro. What that means until then:
 - **Automatic menu numbers.** The same run sends them, so they now leave with the first run of the day, two hours earlier than before. Once the couple resolves the answers that held them back they leave with the next run, so the texts say "најдоцна следниот ден" instead of "следниот ден".
 
 Not chosen: Vercel Schedules (hourly on Hobby, but in beta and impossible to try before the launch deploy), a scheduler outside Vercel (one more secret to keep), another host (a large change right before the launch).
+
+## 2026-12-22: Sentry is on, and what it may collect
+
+The project `kade-si` is in Sentry's EU region. Before the first real error, a copy of the site sent its reports to a stand-in, and they carried more than our texts promise. `@sentry/nextjs` 11 had changed under our settings:
+
+- **Everything was collected.** `sendDefaultPii: false` no longer exists, and version 11 collects whatever it is not told to leave out (`dataCollection`). Emails reached the reports through the addresses of database calls, and Sentry was told to store the visitor's IP address. Every kind is now off in `lib/sentry-scrub.ts`; a test fails if a new version adds one, and an option that disappears fails the type check.
+- **Names on buttons.** A click before an error is recorded with the button's label, and ours say who it is about ("Избриши Ана Петровска"). Only the kind of element is kept.
+- **A report on every visit.** Each visitor's browser contacted Sentry on opening a page. Now it does so only when something breaks.
+- **No release, no readable stacks.** `withSentryConfig` moved to `@sentry/nextjs/config`, and our build skipped it in silence. It now runs, and `deploy.yml` gives the build the commit.
+
+Still sent: the server's count of requests (only numbers), and the visitor's country, which Sentry works out itself; the privacy policy says so. To drop the country: Sentry → project → Settings → Security & Privacy → Advanced Data Scrubbing, `[Remove] [Anything] from [$user.geo.**]`.
+
+Checked with three made-up errors in the real project (page, click, server): no name, email, invitation address, cookie or IP address is stored. Not checked yet: readable stacks, which need `SENTRY_AUTH_TOKEN` in Vercel and a deploy.

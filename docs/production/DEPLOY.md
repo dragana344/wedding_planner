@@ -4,7 +4,7 @@
 
 ```
 PR ──► CI (lint, typecheck, unit, build, audit, secret scan, migrations-from-zero + DB tests)
-   └─► Vercel Preview deployment (Git integration; staging Supabase)
+   └─► Vercel Preview deployment (Git integration; staging Supabase, until it exists the build stops: no keys)
 
 merge to main ──► CI on main ──green──► deploy.yml
                                          1. migrate  (environment: production, needs approval)
@@ -12,7 +12,8 @@ merge to main ──► CI on main ──green──► deploy.yml
                                             - supabase db push
                                             - supabase db diff --linked is empty (no drift)
                                          2. deploy   (vercel build --prod + deploy --prebuilt --prod)
-                                            - RELEASE_SHA=<commit> set on the deployment
+                                            - RELEASE_SHA=<commit> set for the build (Sentry's release)
+                                              and on the deployment
                                             - smoke check: /api/health is ok
                                             - opens the landing page twice: the build's copy
                                               has the default prices, the visit makes the real one

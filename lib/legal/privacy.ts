@@ -479,11 +479,11 @@ const privacyDocument: BiDocument = {
               bi("Sentry", "Sentry"),
               bi("Следење на грешки во апликацијата", "Application error monitoring"),
               bi(
-                "Технички опис на грешката; поставено да не испраќа содржина на барања, колачиња, идентитет на корисникот ни линкови од покани",
-                "Technical description of the error; configured not to send request content, cookies, user identity or invitation links",
+                "Технички опис на грешката и земјата на посетителот; поставено да не чува IP-адреса и да не испраќа содржина на барања, колачиња, идентитет на корисникот ни линкови од покани",
+                "Technical description of the error and the visitor's country; configured not to store the IP address and not to send request content, cookies, user identity or invitation links",
               ),
               bi("ЕУ, Франкфурт (Германија)", "EU, Frankfurt (Germany)"),
-              bi("Планиран, само ако е вклучен", "Planned, only if enabled"),
+              bi("Активен", "Active"),
             ],
             [
               bi("Cloudflare R2", "Cloudflare R2"),

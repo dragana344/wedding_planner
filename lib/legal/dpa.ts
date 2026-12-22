@@ -226,8 +226,8 @@ const dpaDocument: BiDocument = {
               `Public photos (invitation, portfolio): listing of the storage is disabled; a photo opens only with its exact address. The album and video greetings are in private storage and open only through the server. Files are deleted at the latest ${R.deletedFileHours} hours after their record is deleted.`,
             ),
             bi(
-              "Извештаи за грешки (Sentry, ако е вклучен): поставени да не содржат содржина на барања, колачиња, идентитет на корисникот и линкови од покани.",
-              "Error reports (Sentry, if enabled): configured to exclude request content, cookies, user identity and invitation links.",
+              "Извештаи за грешки (Sentry): поставени да не содржат содржина на барања, колачиња, идентитет на корисникот, IP-адреса и линкови од покани.",
+              "Error reports (Sentry): configured to exclude request content, cookies, user identity, IP addresses and invitation links.",
             ),
             bi(
               `Резервни копии: дневни копии кај Supabase (${R.databaseBackupDays} дена) и ноќни копии во Cloudflare R2 во ЕУ (${R.offsiteBackupDays} дена), шифрирани пред да се прикачат. Фотографиите и видеата од албумот се копираат во посебно приватно складиште кај Cloudflare R2, кое ги шифрира при складирање.`,
@@ -284,9 +284,9 @@ const dpaDocument: BiDocument = {
             [
               bi("Sentry", "Sentry"),
               bi("Следење на грешки", "Error monitoring"),
-              bi("Технички опис на грешката, поставен да не содржи лични податоци", "Technical description of the error, configured to exclude personal data"),
+              bi("Технички опис на грешката, поставен да не содржи лични податоци, и земјата на посетителот", "Technical description of the error, configured to exclude personal data, and the visitor's country"),
               bi("ЕУ, Франкфурт", "EU, Frankfurt"),
-              bi("Планиран, само ако е вклучен", "Planned, only if enabled"),
+              bi("Активен", "Active"),
             ],
             [
               bi("Cloudflare R2", "Cloudflare R2"),

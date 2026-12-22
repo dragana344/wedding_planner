@@ -1,3 +1,4 @@
+import type * as Sentry from "@sentry/nextjs";
 import type { ErrorEvent } from "@sentry/nextjs";
 import { redact } from "@/lib/log";
 
@@ -10,6 +11,10 @@ import { redact } from "@/lib/log";
 // Not Next's own "[slug]" and "[token]": those are names of files in a stack.
 const SLUG = /\/invite\/(?!\[)[^/?#\s]+/g;
 const ALBUM_TOKEN = /\/e\/(?!\[)[^/?#\s]+/g;
+
+// A click is recorded as the pressed element with its label, title and name,
+// and ours say who it is about: button.cg-del[aria-label="Избриши Ана Петровска"].
+const ELEMENT_ATTRIBUTE = /="[\s\S]*?"\]/g;
 
 function scrubText(text: string): string {
   return text.replace(/\?[^\s#]*/g, "").replace(SLUG, "/invite/:slug").replace(ALBUM_TOKEN, "/e/:token");
@@ -32,7 +37,13 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (event.message) event.message = scrubText(event.message);
   if (event.exception) event.exception = scrubStrings(event.exception);
   if (event.breadcrumbs) {
-    event.breadcrumbs = event.breadcrumbs.map((b) => scrubStrings({ ...b, data: b.data ? (redact(b.data) as typeof b.data) : b.data }));
+    event.breadcrumbs = event.breadcrumbs.map((b) =>
+      scrubStrings({
+        ...b,
+        message: b.category?.startsWith("ui.") ? b.message?.replace(ELEMENT_ATTRIBUTE, "]") : b.message,
+        data: b.data ? (redact(b.data) as typeof b.data) : b.data,
+      }),
+    );
   }
   return event;
 }
@@ -41,7 +52,23 @@ export const sentryOptions = {
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   enabled: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV ?? process.env.NODE_ENV,
-  sendDefaultPii: false,
-  tracesSampleRate: 0,
+  // The SDK collects all of this unless told not to (since version 11), and
+  // userInfo also has Sentry store the IP address a report came from.
+  dataCollection: {
+    userInfo: false,
+    cookies: false,
+    httpHeaders: false,
+    httpBodies: [],
+    urlQueryParams: false,
+    graphQL: { document: false, variables: false },
+    genAI: { inputs: false, outputs: false },
+    mcp: { inputs: false, outputs: false },
+    databaseQueryData: false,
+    queues: false,
+    stackFrameVariables: false,
+  },
+  // No tracesSampleRate: even 0 starts the tracing, and each visitor's browser
+  // then reports to Sentry how much it left out.
   beforeSend: scrubEvent,
-};
+  // "satisfies" so that an option a new version drops fails the type check.
+} satisfies Parameters<typeof Sentry.init>[0];

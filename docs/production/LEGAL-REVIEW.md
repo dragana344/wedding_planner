@@ -6,6 +6,8 @@ Resend is live (the password link and the app's own mail arrive from kadesi.mk),
 
 The policy also names who holds the team's inbox, as finding R1-07 asked: Google (Gmail), with ImprovMX forwarding `support@kadesi.mk` to it. **For the lawyer:** Google's data processing agreement covers Workspace, not a free Gmail account; ImprovMX offers a pre-signed one to countersign ([its page](https://improvmx.com/transparency/gdpr-compliance/), read 2026-12-22).
 
+Sentry moves from "Planned" to "Active": its project exists, in the EU region. The privacy policy and the DPA now also say that it learns the visitor's country, which Sentry takes from the address a report came from even when it does not store that address. R1-21 asks for the project's own setting "Prevent storing of IP addresses" too; the app already tells Sentry not to store them.
+
 ## Version 1.7 (2026-12-19): what changed
 
 1.6 said the album files are stored in the EU. The bucket `kade-si-media` has Cloudflare's location Eastern Europe (EEUR), which is best effort and not a guarantee of an EU country; only the EU jurisdiction is, and it cannot be set on an existing bucket. The privacy policy (processors, transfers, security) and the DPA (security, sub-processors, transfers) now say so. Backups are unchanged (EU jurisdiction bucket). Venues accept the terms again. **For the lawyer:** confirm that the safeguards in Cloudflare's DPA cover this storage.

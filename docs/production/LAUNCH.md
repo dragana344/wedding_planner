@@ -36,7 +36,7 @@ cd ~/Desktop/wedding_planner
 - [ ] 3 — Бришење на сметка: дали нешто останува (анонимизирани финансии)?
 - [ ] 4 — Staging Supabase проект (Preview да не гаѓа прод)
 - [ ] 6 — Правни податоци за фирмата во privacy/terms/DPA (**блокира** јавно лансирање со вистински гости)
-- [ ] 7 — Сметки: домен, Resend, Sentry, R2, uptime
+- [ ] 7 — Uptime монитор, предлог: тој од бесплатниот план на Sentry (домен, Resend, Sentry и R2 се направени)
 - [ ] 8 — On-call: имиња и контакти во `INCIDENTS.md`
 - [ ] 10 — A11Y поправки (A11Y.md)
 - [ ] Бренд/домен (MASTER §4F): КАДЕ СУМ? / kadesum.mk или К@де си? / kadesi.mk
@@ -98,7 +98,8 @@ cd ~/Desktop/wedding_planner
 - [ ] Settings → **Environment Variables** — Production (целата табела во SETUP.md §3.3):
   - задолжителни: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Sensitive), `NEXT_PUBLIC_SITE_URL=https://<domain>`, `CRON_SECRET` (Sensitive, `openssl rand -hex 32`)
   - мејл: `RESEND_API_KEY` (Sensitive), `EMAIL_FROM`, `CONTACT_NOTIFY_EMAIL`, `SUPPORT_EMAIL`; `SECURITY_CONTACT_EMAIL` само ако контактот за безбедност не е адресата за поддршка
-  - Sentry: `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (Sensitive)
+  - албум: `R2_MEDIA_ENDPOINT`, `R2_MEDIA_BUCKET` (**не** Sensitive), `R2_MEDIA_ACCESS_KEY_ID`, `R2_MEDIA_SECRET_ACCESS_KEY` (Sensitive)
+  - Sentry: `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` (сите **не** Sensitive: build-от е на GitHub и не може да ги прочита)
   - `IP_PSEUDONYM_SECRET` (Sensitive), `MAINTENANCE_BYPASS_TOKEN` (Sensitive)
   - **не** поставувај: `MAINTENANCE_MODE`, `MEDIA_RETENTION_ENABLED`, `MEDIA_RETENTION_DAYS` (стар, избриши ако постои)
 - [ ] Preview env: staging вредности, или preview исклучен (никогаш прод клучеви во Preview)
@@ -140,8 +141,8 @@ cd ~/Desktop/wedding_planner
 
 ## 8. Мониторинг
 
-- [ ] Sentry: предизвикај грешка на preview/staging или провери дека Issues прима настани; Alerts → мејл до on-call (SETUP.md §6)
-- [ ] Uptime (UptimeRobot / Better Stack): keyword монитор `https://<domain>/api/health` содржи `"ok":true`, 1–5 мин, аларм по 2 пада; втор на `https://<domain>/` (MONITORING.md)
+- [ ] Sentry: пробна грешка од живиот сајт стигнува во Issues со читлив stack trace и release, и доаѓа мејл (SETUP.md §6). Од копија на сајтот проверено на 22.12.2026
+- [ ] Uptime (Sentry, UptimeRobot или Better Stack): keyword монитор `https://<domain>/api/health` содржи `"ok":true`, 1–5 мин, аларм по 2 пада; втор на `https://<domain>/` (MONITORING.md)
 - [ ] GitHub notifications за failed workflows вклучени (`backup.yml`, `release-check.yml`)
 - [ ] Првата ноќ: `backup.yml` успешен, архивата е во R2
 - [ ] Vercel/Supabase usage alerts (QUOTAS.md)

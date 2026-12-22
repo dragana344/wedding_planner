@@ -60,4 +60,21 @@ describe("Sentry event scrubbing (OBS-001)", () => {
     // The file name of a route's own code stays, so the stack still leads to the source.
     expect(scrubbed.exception!.values![0].stacktrace!.frames![1]).toEqual({ filename: "app:///_next/server/app/e/[token]/page.js", lineno: 7 });
   });
+
+  it("keeps the names on our buttons out of the record of clicks", () => {
+    const event = {
+      type: undefined,
+      breadcrumbs: [
+        { category: "ui.click", message: 'div.cg-row > button.btn.cg-del[aria-label="Избриши Ана Петровска"][type="button"]' },
+        { category: "ui.input", message: 'section[aria-label="Плаќања за "Бенд Ѕвезди""] > input.fld[name="a@b.mk"]' },
+        { category: "navigation", message: "stays", data: { from: "/couple", to: "/couple/guests" } },
+      ],
+    } as unknown as ErrorEvent;
+
+    expect(scrubEvent(event).breadcrumbs!.map((b) => b.message)).toEqual([
+      "div.cg-row > button.btn.cg-del[aria-label][type]",
+      "section[aria-label] > input.fld[name]",
+      "stays",
+    ]);
+  });
 });
