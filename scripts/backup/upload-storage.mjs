@@ -7,6 +7,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { threeTries } from "./three-tries.mjs";
 
 const dir = process.argv[2];
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,14 +34,16 @@ for (const bucket of Object.keys(index)) {
   for await (const file of files(bucketDir)) {
     const objectPath = path.relative(bucketDir, file).split(path.sep).join("/");
     const { type, cache } = index[bucket][objectPath] ?? {};
-    const { error } = await admin.storage.from(bucket).upload(objectPath, await readFile(file), {
-      upsert: true,
-      contentType: type,
-      // Stored as "max-age=3600"; the upload takes the number of seconds. The
-      // guests' photos are "no-cache": 0 keeps them out of the cache too.
-      cacheControl: /max-age=(\d+)/.exec(cache ?? "")?.[1] ?? "0",
-    });
-    if (error) throw new Error(`${bucket}/${objectPath}: ${error.message}`);
+    const body = await readFile(file);
+    await threeTries(`${bucket}/${objectPath}`, () =>
+      admin.storage.from(bucket).upload(objectPath, body, {
+        upsert: true,
+        contentType: type,
+        // Stored as "max-age=3600"; the upload takes the number of seconds. The
+        // guests' photos are "no-cache": 0 keeps them out of the cache too.
+        cacheControl: /max-age=(\d+)/.exec(cache ?? "")?.[1] ?? "0",
+      }),
+    );
     total += 1;
   }
 }

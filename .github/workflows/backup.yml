@@ -51,6 +51,9 @@ jobs:
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then echo "::error::Not set:$missing (AWS_* are the R2_* keys)"; exit 1; fi
+          # Long and in one piece, as openssl rand -base64 48 makes it: with
+          # anything else in its place no kept key opens the archives.
+          [[ "$BACKUP_ENCRYPTION_KEY" =~ ^[^[:space:]]{40,}$ ]] || { echo "::error::BACKUP_ENCRYPTION_KEY is not a key. How to make and enter one: docs/production/BACKUPS.md"; exit 1; }
       - name: Dump database (schema, roles, data)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

@@ -8,6 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { threeTries } from "./three-tries.mjs";
 
 const outDir = process.argv[2];
 const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -20,16 +21,14 @@ const admin = createClient(url, key, { auth: { persistSession: false } });
 // Every bucket the project has, so a new one is never forgotten. Left out:
 // unfinished album uploads, which the app itself deletes.
 const SKIPPED = new Set(["event-media-uploads"]);
-const { data: allBuckets, error: bucketsError } = await admin.storage.listBuckets();
-if (bucketsError) throw bucketsError;
+const allBuckets = await threeTries("The list of buckets", () => admin.storage.listBuckets());
 const buckets = allBuckets.map((b) => b.id).filter((id) => !SKIPPED.has(id));
 if (buckets.length === 0) throw new Error("No storage buckets found: wrong project or key?");
 
 async function listAll(bucket, prefix = "") {
   const out = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 1000, offset });
-    if (error) throw error;
+    const data = await threeTries(`The list of ${bucket}/${prefix}`, () => admin.storage.from(bucket).list(prefix, { limit: 1000, offset }));
     for (const entry of data) {
       const p = prefix ? `${prefix}/${entry.name}` : entry.name;
       if (entry.id === null) out.push(...(await listAll(bucket, p)));
@@ -47,8 +46,7 @@ for (const bucket of buckets) {
   const objects = await listAll(bucket);
   index[bucket] = Object.fromEntries(objects.map((o) => [o.path, { type: o.type, cache: o.cache }]));
   for (const { path: objectPath } of objects) {
-    const { data, error } = await admin.storage.from(bucket).download(objectPath);
-    if (error) throw new Error(`${bucket}/${objectPath}: ${error.message}`);
+    const data = await threeTries(`${bucket}/${objectPath}`, () => admin.storage.from(bucket).download(objectPath));
     const target = path.join(outDir, bucket, objectPath);
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, Buffer.from(await data.arrayBuffer()));

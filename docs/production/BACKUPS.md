@@ -21,10 +21,10 @@ Supabase's own backups do **not** contain Storage objects; the nightly archive i
 3. Add these **repository** secrets (GitHub → Settings → Secrets and variables → Actions, or `gh secret set <NAME>`):
    - `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` (the address above), `R2_BUCKET` (`kade-si-backups`).
    - `R2_MEDIA_BUCKET` (`kade-si-media`), `R2_MEDIA_READ_KEY_ID`, `R2_MEDIA_READ_SECRET` (the read-only token).
-   - `BACKUP_ENCRYPTION_KEY`: a long random passphrase (`openssl rand -base64 48`). **Store it in the owner's password manager too** — archives cannot be restored without it, and GitHub secrets cannot be read back.
+   - `BACKUP_ENCRYPTION_KEY`: a long random passphrase (`openssl rand -base64 48`). **Store it in the owner's password manager first**: archives cannot be restored without it, and GitHub secrets cannot be read back. Then run `gh secret set BACKUP_ENCRYPTION_KEY`, and only when it asks for the secret copy the key from the password manager and paste it.
 
    The database and Storage are read with `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`, which the deploy already uses.
-4. Run the workflow once by hand (Actions → Backup → Run workflow) and check the object in R2.
+4. Run the workflow once by hand (Actions → Backup → Run workflow), download that archive and open it with the key **from the password manager** (step 1 of the restore drill below). Do the same after every change of the key: only this shows that the kept key is the one in GitHub.
 
 The workflow does not use the `production` environment: its reviewer approval would hold every nightly run until somebody clicks (no run between 2026-11-19 and 2026-12-19 ever made a backup for that reason).
 
@@ -52,6 +52,8 @@ Album files in R2 are not touched by a database restore. If they are lost too, c
 
 `restore-database.sh` refuses a project that already has venues, and loads everything in one transaction. The migrations come first because a dump of the schema does not carry the trigger on `auth.users`, the storage policies and the scheduled jobs; `schema.sql` and `roles.sql` are kept for reference. Use the repository as it was at the backup's date if migrations were added since.
 
+It leaves out the tables of other schemas (Supabase's own) and tables without rows. When the database refuses something, nothing is restored; the terminal shows only the error's code and place, and the whole message, which can quote people's data, stays in `backup/restore-errors.txt`.
+
 Then point the app at the restored project (Vercel env), redeploy, and check `/api/health`.
 
 **After any restore, re-apply erasures made since the backup was taken**: every `event_personal_data_erased` and `venue_account_deleted` row in `audit_log` newer than the backup identifies an event or venue whose personal data must be erased again (`erase_event_personal_data`, `delete_venue_account`, see RETENTION.md). A restored backup must never bring erased people back.
@@ -60,12 +62,26 @@ Then point the app at the restored project (Vercel env), redeploy, and check `/a
 
 Once before launch, then every quarter:
 
-1. Create an isolated Supabase project `wedding-planner-restore-drill` (Free is enough). It is the **only** place a production backup may ever be restored (DATA-010).
-2. Restore the latest R2 archive into it with procedure B. Time each step.
-3. Check: row counts of `venues`, `events`, `event_guests`, `reservations` match production at backup time; a sample photo URL loads; the app started locally against it (`.env.local` pointing at the drill project, never committed) shows a venue dashboard.
-4. **Delete the drill project** and any local copy of the archive.
-5. Record the drill below.
+1. Download the newest archive: Cloudflare → R2 → `kade-si-backups` → `daily/` → the newest file → **...** → Download. Look into it before there is any project:
+
+   ```bash
+   node scripts/backup/restore-drill.mjs ~/Downloads/backup-<stamp>.tar.gz.enc
+   ```
+
+   It asks for `BACKUP_ENCRYPTION_KEY` (the owner's password manager) and says how many venues, events, guests, reservations and users it holds, and how large the largest file is. Compare the numbers with the live admin panel.
+2. Create an isolated Supabase project `wedding-planner-restore-drill` in eu-west-1. It is the **only** place a production backup may ever be restored (DATA-010). A Free project takes files up to 50 MB; with a larger one, create it in a paid organization and raise Storage → Settings → Global file size limit above that file.
+3. Run the drill, with the address from Connect → Session pooler in that project, as it is shown there (without the password):
+
+   ```bash
+   node scripts/backup/restore-drill.mjs ~/Downloads/backup-<stamp>.tar.gz.enc "<address>"
+   ```
+
+   It asks for the encryption key, the database password and the two API keys. Then it applies the migrations, runs `restore-database.sh`, compares the number of rows of every table with the archive, sends the files, brings them back and compares each one. It passes only when all of it is the same. Production and any project with other venues are refused. If it stops at the files, the same command goes on from there.
+4. The app opens on the restored data at `http://localhost:3457`, only on this computer and without e-mail; `.env.local` stays as it is. The terminal shows where a venue, a couple and an admin sign in; the accounts and passwords are those of the live site. Use a private window: an ordinary one can answer "This page isn't working", because it sends the cookies of every other project on localhost. See the data and a photo, then press Ctrl+C. The decrypted copies are deleted by the script.
+5. **Delete the drill project** and the downloaded archive. Never keep the project as staging.
+6. Record the drill below, with the times from the line "Passed".
 
 | Date | Archive | Time to restore | Result | Notes | By |
 |---|---|---|---|---|---|
 | 2026-12-19 | local test database (231 venues, 320 events, 77 files), not production | under 1 min | pass | All 67 tables identical after a reset and restore; all files identical after being deleted and restored. A drill with a production archive in an isolated project is still to do | Claude |
+| 2026-12-23 | `daily/backup-2026-12-23T2134Z.tar.gz.enc` (126 MB), production, into an isolated project | 6 min (migrations 143 s, database 20 s, files 172 s) | pass | All 72 tables have as many rows as in the archive; all 36 files came back the same. A couple signed in and saw their data; that is the app's own session, not Supabase Auth. **Not seen:** a password sign-in (venue or admin). The one try, as an admin, answered "wrong e-mail or password"; the app used the right project and key, and the cause was not found. Begin the next drill with that | Filip, with the script |
