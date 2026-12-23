@@ -82,7 +82,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 1. **Vercel Pro**: when to move (2026-12-22 below). Supabase is on Pro.
 2. **Retention periods** (RETENTION.md): guest data 12 months after the event? contact messages 24 months? Then schedule the purge (exact SQL in RETENTION.md). The privacy policy must state the same numbers.
 3. **Account deletion**: keep anything (e.g. anonymised finance history)? Currently everything is deleted.
-4. **Staging**: create the staging Supabase project (ENVIRONMENTS.md) so local dev stops sharing production and previews can be built again (they have had no keys since 2026-12-22).
+4. ~~**Staging**~~: `wedding-planner-staging` exists and local dev uses it (2026-12-23, ENVIRONMENTS.md). Previews still have no keys; what to do first is listed there.
 5. ~~**MFA**~~: no, everyone signs in with the password alone (2026-12-22, below).
 6. **Legal**: fill company details in the privacy policy/terms/DPA placeholders; consider a human lawyer's check (LEGAL-REVIEW.md).
 7. **Uptime monitor**: to set up; proposed: the one in Sentry's free plan (MONITORING.md). Domain, Resend, Sentry and R2 are done.

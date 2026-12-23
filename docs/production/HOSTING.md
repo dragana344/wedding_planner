@@ -21,8 +21,8 @@ Why these regions: users and their guests are in North Macedonia / the EU; keepi
 | Environment | App | Database | Notes |
 |---|---|---|---|
 | Production | Vercel Production (branch `main`) | Supabase `kade-sum` | The only place real personal data lives |
-| Preview | Vercel Preview deployments | **Must be a separate staging Supabase project** (REL-002 / DATA-010) | Until staging exists there are no previews: the variables pointed at `kade-sum`, were removed on 2026-12-22, and a preview build now stops with the missing name |
-| Local | `npm run dev` | A non-production project or local Docker Supabase | Never production keys (DATA-010) |
+| Preview | Vercel Preview deployments | Only `wedding-planner-staging`, never production (REL-002 / DATA-010) | No previews yet: the variables pointed at `kade-sum`, were removed on 2026-12-22, and a preview build stops with the missing name. What to do before staging's keys go in: [ENVIRONMENTS.md](ENVIRONMENTS.md) |
+| Local | `npm run dev` | `wedding-planner-staging` or local Docker Supabase | Never production keys (DATA-010) |
 | Tests | Vitest | Local Docker Supabase only (enforced by `vitest.setup.ts`) | |
 
 ## Access (roles, not people)

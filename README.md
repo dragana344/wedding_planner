@@ -41,9 +41,14 @@ npm run dev                 # http://localhost:3000
 
 The seed is synthetic (never production data): staff login `demo@example.com` / `demo-password-123`, couple login `demo-couple` / `demo-couple-123`.
 
-### Option B: a cloud project
+### Option B: the staging project
 
-Point `.env.local` at a **non-production** Supabase project, then `npm run dev`. Never put production keys in `.env.local` (see DATA-010).
+```bash
+node scripts/setup-staging.mjs "<address from Connect → Session pooler>"
+npm run dev
+```
+
+The script fills `wedding-planner-staging` with the migrations and the same seed, and writes `.env.local` ([ENVIRONMENTS.md](docs/production/ENVIRONMENTS.md#the-staging-project)). Never put production keys in `.env.local` (see DATA-010).
 
 ## Tests and checks
 
@@ -58,7 +63,7 @@ Tests refuse to run against any non-local Supabase URL: the DB suite creates and
 
 ## Database changes
 
-Add a new file in `supabase/migrations/` (next number, never edit one that has been applied to production), verify locally with `npx supabase db reset --local && npm run test:db`, then apply to the linked project with `npx supabase db push`. See [docs/production/DEPLOY.md](docs/production/DEPLOY.md).
+Add a new file in `supabase/migrations/` (next number, never edit one that has been applied to production), verify locally with `npx supabase db reset --local && npm run test:db`, then run `scripts/setup-staging.mjs` again for staging. Production gets it from the deploy: see [docs/production/DEPLOY.md](docs/production/DEPLOY.md).
 
 ## Deploying
 

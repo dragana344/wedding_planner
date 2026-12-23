@@ -44,7 +44,7 @@
 
 - [ ] 🧑 Организацијата *Wedding Planner* на план **Pro** (daily backups, поголеми upload лимити, custom SMTP, leaked password protection) — одлука ⚑ (DECISIONS.md, Open 1)
 - [ ] 🔒 **Database password**: во password manager. Ќе треба за `supabase link` и `db push`
-- [ ] По желба: посебен staging проект `wedding-planner-staging`, исто `eu-west-1` (ENVIRONMENTS.md)
+- [x] Посебен staging проект `wedding-planner-staging`, исто `eu-west-1`, во своја бесплатна организација: 23.12.2026 (ENVIRONMENTS.md)
 
 ### 1.2 API клучеви — кои да ги земеш
 
@@ -164,7 +164,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA` ги поставува Vercel, а `RELEASE_SHA` го поставува `deploy.yml`. **Не** го поставувај стариот `MEDIA_RETENTION_DAYS` (не се чита повеќе; ако постои, избриши го).
 
-\* **Preview никогаш не смее да покажува кон прод базата** (DATA-010). Или направи втор мал Supabase проект `wedding-planner-staging` (Free е доволен), или исклучи preview deployments додека не се направи.
+\* **Preview никогаш не смее да покажува кон прод базата** (DATA-010). Staging проектот постои, но за Preview сè уште нема внесени вредности: што треба прво да се среди е во `ENVIRONMENTS.md`.
 
 - [ ] 🧑 Внеси ги сите за Production; тајните означи ги како **Sensitive**
 - [ ] 🧑 Staging Supabase проект + Preview env vars (или preview исклучен)
@@ -219,9 +219,9 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 - [x] Организација KadeSi (`kadesi-bq`), регион на податоци **EU** (`de.sentry.io`), проект **`kade-si`** (Next.js). Направено на 22.12.2026; три пробни грешки стигнаа без лични податоци
 - [ ] 🧑 Alerts: правилото за мејл при важна грешка е вклучено само по себе. Провери дали мејлот за пробните грешки стигнал кај сметката во Sentry
-- [ ] 🧑 Settings на организацијата: прифати го договорот за обработка на податоци (Data Processing Addendum, обично под Legal & Compliance). Важи дури откако ќе се прифати
-- [ ] 🧑 Settings → Developer Settings → Organization Tokens → нов token. Се гледа само еднаш
-- [ ] 🔒 Vercel → Environment Variables, само **Production** и **без** Sensitive (Vercel го вика и Secret): `NEXT_PUBLIC_SENTRY_DSN` (Sentry → проектот → Settings → Client Keys), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`
+- [x] 🧑 Settings на организацијата → Legal & Compliance: прифати го договорот за обработка на податоци (Data Processing Addendum). Условите на Sentry не дозволуваат лични податоци без него. Прифатен на 22.12.2026; кога ќе се запише фирмата, таму оди нејзиниот назив
+- [x] 🧑 Settings → Developer Settings → Organization Tokens → нов token. Се гледа само еднаш. Направено на 22.12.2026
+- [x] 🔒 Vercel → Environment Variables, само **Production** и **без** Sensitive (Vercel го вика и Secret): `NEXT_PUBLIC_SENTRY_DSN` (Sentry → проектот → Settings → Client Keys), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`. Внесени на 22.12.2026, се потврдуваат со проверката по deploy
 - [ ] ✅ По deploy: пробна грешка од живиот сајт стигнува со читлив stack trace и со commit-от како release
 
 ---

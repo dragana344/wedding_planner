@@ -25,7 +25,7 @@ B2B2C платформа за настани (прво свадби) во Мак
 
 - Next.js 16.3 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind + `app/venue/panel.css`, Supabase (Postgres + RLS + Auth + Storage), Vercel (dub1), Resend (email, опционално), Sentry (опционално).
 - Node 22: `export PATH=/opt/homebrew/opt/node@22/bin:$PATH`.
-- **Dev = Supabase Cloud** (`.env.local`, проект kade-sum). **Локален Docker Supabase = само за тестови** (`.env.test.local`, `node scripts/write-test-env.mjs`). Тестовите никогаш не смеат да го гаѓаат Cloud. Без `supabase db reset` освен локално; избегнувај reset додека други сесии ја користат локалната база (користи `npx supabase migration up --local`).
+- **Dev = Supabase Cloud, проект `wedding-planner-staging`** (`.env.local`, го пишува `scripts/setup-staging.mjs`; никогаш прод `kade-sum`). **Локален Docker Supabase = само за тестови** (`.env.test.local`, `node scripts/write-test-env.mjs`). Тестовите никогаш не смеат да го гаѓаат Cloud. Без `supabase db reset` освен локално; избегнувај reset додека други сесии ја користат локалната база (користи `npx supabase migration up --local`).
 - **Claude не прави git commit/push.** По секоја завршена задача дај му на корисникот `git add … && git commit -m "…"` — **без Co-Authored-By**.
 - Не менувај `CLAUDE.md`. Тајни (клучеви, лозинки) никогаш во чат или git. Не правиш `db push` на prod, не додаваш тајни во Vercel — тоа го прави сопственикот.
 - Миграции: секоја сесија има **свој опсег на броеви** (дел 7) — никогаш не менувај постоечка миграција.

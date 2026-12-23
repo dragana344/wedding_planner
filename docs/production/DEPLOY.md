@@ -4,7 +4,7 @@
 
 ```
 PR ──► CI (lint, typecheck, unit, build, audit, secret scan, migrations-from-zero + DB tests)
-   └─► Vercel Preview deployment (Git integration; staging Supabase, until it exists the build stops: no keys)
+   └─► Vercel Preview deployment (Git integration; no keys for previews yet, so the build stops)
 
 merge to main ──► CI on main ──green──► deploy.yml
                                          1. migrate  (environment: production, needs approval)
@@ -82,4 +82,4 @@ See the restore procedure (DATA-002, [BACKUPS.md](BACKUPS.md)): Supabase daily b
 
 | Date | Environment | What | Time | Notes |
 |---|---|---|---|---|
-| — | staging | *to do once staging exists* | | |
+| — | staging | *to do once previews have the staging keys (ENVIRONMENTS.md)* | | |

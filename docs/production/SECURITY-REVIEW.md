@@ -120,9 +120,9 @@ Status: **Pass**, **Pass\*** (pass, with a Low/Info finding), **N/V** (not verif
 
 - **Production Supabase Auth settings.** These live in the dashboard (AUTH.md table): confirm email, secure password change, minimum length, leaked-password protection, TOTP enabled, redirect URL allow-list, SMTP. Run AUTH.md's checklists on staging and production and record the results there.
 - **Vercel's handling of `x-real-ip` / `x-forwarded-for` / `x-forwarded-host`** on the real deployment (SR-08 assumes Vercel overwrites them, as documented).
-- **An authenticated DAST scan (OWASP ZAP)** on a staging project. There is no staging project yet (DECISIONS open item 4). The Supabase Security Advisor was read on the live project on 22 Dec 2026, see [below](#security-advisor-on-the-live-project-22-dec-2026).
+- **An authenticated DAST scan (OWASP ZAP)** on a staging project. The staging project exists since 23 Dec 2026 ([ENVIRONMENTS.md](ENVIRONMENTS.md)), the scan is still to do. The Supabase Security Advisor was read on the live project on 22 Dec 2026, see [below](#security-advisor-on-the-live-project-22-dec-2026).
 - ~~**Sentry end to end**~~: done on 22 Dec 2026 with made-up errors, first to a stand-in and then to the real project. It found more than SR-05; what and how it was fixed is in [DECISIONS.md](DECISIONS.md).
-- **Whether the hosted project in `.env.local` is production** (SR-16). It was deliberately not contacted.
+- ~~**Whether the hosted project in `.env.local` is production** (SR-16)~~: it was, until 23 Dec 2026. Local dev now uses the staging project.
 
 ## Disposition
 
@@ -154,7 +154,7 @@ The owner makes the final call on each disposition. SEC-025's acceptance criteri
 | SR-13 | **Fixed** | Cron and maintenance-bypass secrets compared with `timingSafeEqual` | `lib/security/safe-equal.ts` |
 | SR-14 | Accepted | Scoped deletes of another event's row are no-ops (nothing deleted); returning 200 reveals nothing | — |
 | SR-15 | Accepted | Only trusted database roles (postgres/migrations) have no JWT context | — |
-| SR-16 | Fixed (docs) / Owner | Upstash references removed. `.env.local` pointing at the hosted project is the known pre-launch setup; move local dev to staging (ENVIRONMENTS.md) | — |
+| SR-16 | Fixed | Upstash references removed. Local dev moved to the staging project on 23 Dec 2026: `scripts/setup-staging.mjs` writes `.env.local` and refuses production (ENVIRONMENTS.md) | `tests/lib/pure/setup-staging.test.ts` |
 
 > **SR-02 update (0122):** `events.menu_template_id`, `event_custom_menu_items`, `event_menu_item_quantities` and the RPCs `set_event_menu_template` / `set_event_menu_custom` / `replace_menu_item_quantities` were removed; their same-venue triggers went with them. An event's menus are now `event_menu_templates` rows, guarded by the `event_menu_templates_same_venue` trigger (template from the event's venue; an event-only menu only on its own event).
 

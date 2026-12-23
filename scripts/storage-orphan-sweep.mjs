@@ -4,7 +4,8 @@
 //   node --env-file=.env.local scripts/storage-orphan-sweep.mjs            # report only
 //   node --env-file=.env.local scripts/storage-orphan-sweep.mjs --delete   # also remove them
 //
-// Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for the target project.
+// .env.local is staging. Needs NEXT_PUBLIC_SUPABASE_URL and
+// SUPABASE_SERVICE_ROLE_KEY for the target project.
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -1,5 +1,6 @@
 // Marks one Supabase Auth user as the platform admin (spec §3.2).
-//   node --env-file=.env.local scripts/make-admin.mjs owner@example.com
+//   node --env-file=.env.local scripts/make-admin.mjs owner@example.com   (staging)
+// For production give the file with its two values instead (docs/production/ADMIN.md).
 // Creates the user if missing. Either way the account gets a new one-time
 // password, printed once, and an emailed link to set its own, like an admin
 // added from the panel (lib/admin/admin-users-core.ts). Refuses venue staff

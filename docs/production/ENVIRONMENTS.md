@@ -3,23 +3,36 @@
 | | Production | Preview (staging) | Local dev | Tests |
 |---|---|---|---|---|
 | App | Vercel Production, deployed by `deploy.yml` from `main` | Vercel Preview per branch/PR (Git integration) | `npm run dev` | Vitest |
-| Supabase | `kade-sum` (`vltzigldrqcvkxwylzbx`, eu-west-1) | **Separate staging project** — *to create* | Staging project or local Docker (`npx supabase start`) | Local Docker only (enforced) |
-| Keys | Production keys, only in Vercel Production env | Staging keys, only in Vercel Preview env | Staging/local keys in `.env.local` | Generated `.env.test.local` |
+| Supabase | `kade-sum` (`vltzigldrqcvkxwylzbx`, eu-west-1) | `wedding-planner-staging` (eu-west-1), once it has its keys | `wedding-planner-staging`, or local Docker (`npx supabase start`) | Local Docker only (enforced) |
+| Keys | Production keys, only in Vercel Production env | None yet (see below) | Staging/local keys in `.env.local` | Generated `.env.test.local` |
 | Real personal data | Yes | Never (DATA-010) | Never | Never |
 
 ## Validation at build and boot
 
 `next.config.mjs` calls `assertRequiredEnv()` (`lib/required-env.mjs`) when Next builds, starts, or runs the dev server. A missing `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY` fails with the variable's name. On Vercel the Supabase URL must be `https` and not localhost, and the public key must not equal the service key.
 
-## Creating the staging project (owner task)
+## The staging project
 
-1. Supabase → Wedding Planner org → New project `wedding-planner-staging`, region `eu-west-1` (Free plan is enough).
-2. Apply migrations: `npx supabase link --project-ref <staging-ref> && npx supabase db push`, then relink production (`npx supabase link --project-ref vltzigldrqcvkxwylzbx`).
-3. Vercel → wedding-planner → Settings → Environment Variables: set the three Supabase variables for **Preview** to the staging values (service key as Sensitive). Production keeps the `kade-sum` values.
-4. Point your `.env.local` at staging too, so local development never touches production data.
-5. Auth → URL configuration on staging: Site URL = a preview URL, redirect `https://*-godevlab-productions-projects.vercel.app/**`.
+`wedding-planner-staging` (Supabase, `eu-west-1`) exists since 2026-12-23. It holds only the invented data from `supabase/seed.sql` and sits in its own Free organization: in the paid one every further project costs money.
 
-Until then local dev shares the production database. That is acceptable only while there are no real users. Preview deployments no longer do: their variables were removed on 2026-12-22, so a preview build stops with the missing variable's name.
+**On a new computer, and after every new migration** (Node 22):
+
+1. Supabase → `wedding-planner-staging` → **Connect** → Session pooler: copy the address.
+2. `node scripts/setup-staging.mjs "<address>"`. It asks for the database password and the two API keys (Settings → API Keys) and checks each one against that project. Then it applies the missing migrations and the seed, signs in with the demo login, and only at the end writes a fresh `.env.local` with the three staging values. Nothing else of the old file stays.
+3. `npm run dev`. The demo logins are below; the first venue sign-in asks for the Terms and the owner's password from the seed.
+
+The script refuses the production project, and any project that holds venues but not the demo one (a restored backup). Do not use `npx supabase link` for staging: the link stays behind, and the next `db push` from that computer goes to the wrong project.
+
+- An admin on staging: `node --env-file=.env.local scripts/make-admin.mjs <email>`.
+- Supabase pauses a Free project after a week with little use and warns by mail first. **Resume project** in the dashboard brings it back with its data.
+- If it is ever deleted: a new project with the same name in the same organization and region, then the steps above.
+
+**Before previews get the staging keys** (they have none since 2026-12-22, so a preview build stops with the missing variable's name):
+
+- The demo logins are public, because this repository is. Previews must stay behind Vercel's own sign-in (Settings → Deployment Protection).
+- A new project lets anyone sign up. Set sign-ups and the password length as in [AUTH.md](AUTH.md).
+- Auth → URL configuration: Site URL = a preview URL, redirect `https://*-godevlab-productions-projects.vercel.app/**`.
+- Then the three Supabase variables for **Preview** in Vercel, the secret key as Secret.
 
 ## Production personal data stays in production (DATA-010)
 
