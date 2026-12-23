@@ -24,7 +24,7 @@ app_data() {
     !copying && /^COPY / { copying = 1; wanted = /^COPY "(public|auth|storage)"\./; header = $0; next }
     copying && $0 == "\\." { if (wanted && !header) print; copying = 0; next }
     copying { if (wanted) { if (header) print header; print }; header = ""; next }
-    /^SELECT pg_catalog\.setval\(/ && !/setval\(.\"(public|auth|storage)\"\./ { next }
+    /^SELECT pg_catalog\.setval\(/ && !/setval\(."(public|auth|storage)"\./ { next }
     { print }'
 }
 

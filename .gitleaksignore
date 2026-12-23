@@ -1,0 +1,4 @@
+# What the secret scan in CI reports although it is no secret, one exact place each.
+
+# The invented key in the test of the nightly backup's first check.
+6d47138e1824e19f5b171bcf08e159ed4fb3d23e:tests/lib/pure/backup-job.test.ts:generic-api-key:12
