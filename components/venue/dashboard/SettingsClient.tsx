@@ -394,6 +394,7 @@ export function SettingsClient() {
             id="settings-password"
             className="fld"
             type="password"
+            autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             minLength={MIN_PASSWORD_LENGTH}
@@ -470,6 +471,7 @@ export function SettingsClient() {
             id="settings-layout-password"
             className="fld"
             type="password"
+            autoComplete="new-password"
             value={newLayoutPassword}
             onChange={(e) => setNewLayoutPassword(e.target.value)}
             minLength={4}

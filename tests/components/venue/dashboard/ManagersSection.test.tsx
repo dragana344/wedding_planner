@@ -40,6 +40,8 @@ describe("ManagersSection", () => {
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: "Нов менаџер" }));
     fireEvent.change(screen.getByLabelText("Име на нов менаџер"), { target: { value: "Нов" } });
+    // Not the owner's own saved password.
+    expect(screen.getByLabelText("Лозинка на нов менаџер")).toHaveAttribute("autocomplete", "new-password");
     fireEvent.change(screen.getByLabelText("Лозинка на нов менаџер"), { target: { value: "new-pass-123" } });
     fireEvent.click(screen.getByRole("button", { name: "Додади менаџер" }));
     expect(await screen.findByText("Нов")).toBeInTheDocument();

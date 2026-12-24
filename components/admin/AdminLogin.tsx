@@ -71,6 +71,7 @@ export function AdminLogin() {
             id="admin-password"
             className="fld"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

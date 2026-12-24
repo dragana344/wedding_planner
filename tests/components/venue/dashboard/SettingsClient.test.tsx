@@ -40,6 +40,9 @@ describe("SettingsClient - guests' answer deadline (0180)", () => {
     );
     const input = await screen.findByLabelText("Рок за одговор на гостите (дена пред настанот)");
     expect(input).toHaveValue(12);
+    // Chrome filled both with the saved sign-in password.
+    expect(screen.getByLabelText("Нова лозинка")).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText("Нов код за заклучување на распоредот")).toHaveAttribute("autocomplete", "new-password");
     fireEvent.change(input, { target: { value: "20" } });
     fireEvent.submit(input.closest("form")!);
     await waitFor(() => expect(screen.getAllByText("Зачувано.").length).toBeGreaterThan(0));

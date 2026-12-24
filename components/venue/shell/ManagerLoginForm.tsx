@@ -32,7 +32,7 @@ export function ManagerLoginForm({ onDone, onCancel, style }: { onDone: () => vo
       </div>
       <div>
         <label className="lab-s" htmlFor="elevate-password">Лозинка</label>
-        <input id="elevate-password" className="fld" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
+        <input id="elevate-password" className="fld" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={pending} />
       </div>
       {error ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-sm)", margin: 0 }}>{error}</p> : null}
       <button type="submit" className="btn btn-gold" disabled={pending}>

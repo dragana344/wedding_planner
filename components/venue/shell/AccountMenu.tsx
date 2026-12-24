@@ -152,6 +152,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                       id="change-password-current"
                       className="fld"
                       type="password"
+                      autoComplete="current-password"
                       value={currentManagerPassword}
                       onChange={(e) => setCurrentManagerPassword(e.target.value)}
                       required
@@ -164,6 +165,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                       id="change-password-new"
                       className="fld"
                       type="password"
+                      autoComplete="new-password"
                       value={newManagerPassword}
                       onChange={(e) => setNewManagerPassword(e.target.value)}
                       minLength={MIN_PASSWORD_LENGTH}

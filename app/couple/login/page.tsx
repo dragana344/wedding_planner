@@ -69,6 +69,7 @@ export default function CoupleLoginPage({ searchParams }: { searchParams: Promis
             className="fld"
             placeholder="Лозинка"
             type="password"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

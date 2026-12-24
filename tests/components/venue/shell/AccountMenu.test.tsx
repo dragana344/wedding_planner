@@ -105,6 +105,7 @@ describe("AccountMenu - manager elevation", () => {
     expect(screen.getByRole("menuitem", { name: "Одјави се од менаџер" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("menuitem", { name: /Смени ја мојата лозинка/ }));
+    expect(screen.getByLabelText("Нова лозинка")).toHaveAttribute("autocomplete", "new-password");
     fireEvent.change(screen.getByLabelText("Тековна лозинка"), { target: { value: "pw-1" } });
     fireEvent.change(screen.getByLabelText("Нова лозинка"), { target: { value: "new-password-123" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај" }));
