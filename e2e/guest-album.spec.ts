@@ -81,6 +81,21 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   expect([last.x + last.width, last.y + last.height].map(Math.round)).toEqual([794, 1123]);
 });
 
+// The production build answers with the live site's security policy, so a download that needs what it refuses fails here too.
+test("the couple downloads the QR card as a PDF", async ({ page }) => {
+  await setUpCouple(page);
+  await page.goto("/couple/album/qr");
+  // The code is drawn in the browser: once it shows, the buttons work too.
+  await expect(page.locator(".s4-card-qr svg").first()).toBeVisible();
+  await page.getByRole("button", { name: "Преземи или печати" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Преземи PDF" }).click();
+  const refused = page.locator(".s4-error").innerText().then((text) => Promise.reject(new Error(text)));
+  const file = await Promise.race([download, refused]);
+  expect(file.suggestedFilename()).toBe("qr-kod-album-a6.pdf");
+  expect(fs.readFileSync((await file.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
 test("an unknown album link shows a friendly not-found page", async ({ anonPage }) => {
   await anonPage.goto(`/e/${"x".repeat(24)}`);
   await expect(anonPage.getByRole("heading", { name: "Албумот не постои" })).toBeVisible();

@@ -5,6 +5,9 @@ import { designsFor, defaultDesign, parsePrintDesign } from "@/lib/media/print-d
 import { AlbumQrPrint } from "@/components/couple/AlbumQrPrint";
 import { parsePrintOptions } from "@/lib/media/print-options";
 import { CARD_BODY as CTA, CARD_FOOTER, CARD_HEADING } from "@/lib/media/qr-export";
+import { reportClientError } from "@/lib/report-error";
+
+vi.mock("@/lib/report-error", () => ({ reportClientError: vi.fn() }));
 
 // next/font is compiled by Next, not available under jsdom.
 vi.mock("next/font/google", () => ({
@@ -78,6 +81,16 @@ describe("AlbumQrPrint", () => {
     expect(screen.getByRole("button", { name: "Преземи PDF" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Печати" }));
     expect(print).toHaveBeenCalled();
+  });
+
+  it.each(["Преземи PNG", "Преземи PDF"])("says that „%s“ failed, and reports why", async (name) => {
+    vi.mocked(reportClientError).mockClear();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    render(<AlbumQrPrint guestPath="/e/abc" options={{ format: "a6", count: 1, numbered: false }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Преземи или печати" }));
+    await userEvent.click(screen.getByRole("button", { name }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Не успеа преземањето.");
+    expect(reportClientError).toHaveBeenCalledExactlyOnceWith(new Error("no canvas"));
   });
 });
 

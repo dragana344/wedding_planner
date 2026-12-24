@@ -6,9 +6,11 @@ import { Comfortaa, Cormorant_Garamond, Great_Vibes, Marck_Script, Montserrat, P
 import { MAX_PRINT_COUNT, type PrintOptions } from "@/lib/media/print-options";
 import { designsFor, printDesign, type PrintDesign, type PrintDesignId, type PrintFont } from "@/lib/media/print-designs";
 import { PrintDesignArt } from "./PrintDesignArt";
+import { imagePdf } from "@/lib/media/image-pdf";
 import { drawQrCard } from "@/lib/media/qr-card-canvas";
 import { cardRows } from "@/lib/media/qr-card-layout";
 import { CARD_BODY, CARD_FOOTER, CARD_HEADING, FORMAT_MM, QR_DARK, QR_LIGHT, QR_OPTIONS, pageSize, pdfFileName, pngFileName } from "@/lib/media/qr-export";
+import { reportClientError } from "@/lib/report-error";
 
 // Heading fonts. "script" has no Cyrillic: it is only for the Latin words
 // "Forever" and "Love". A Macedonian heading in handwriting takes "cursive".
@@ -52,8 +54,8 @@ function DesignedText({ design, table, svg }: { design: PrintDesign; table?: str
 
 /**
  * Printable QR cards for the album (C4, C5): A6 (four per A4 sheet), one A5
- * card or an A4 poster. Print / save as PDF goes through the print dialog
- * (the page size is set for it); the PNG is drawn on a canvas at 300 dpi.
+ * card or an A4 poster. Printing goes through the print dialog (the page size
+ * is set for it); the PNG and the PDF are one card, drawn on a canvas at 300 dpi.
  */
 export function AlbumQrPrint({
   guestPath,
@@ -142,21 +144,12 @@ export function AlbumQrPrint({
         if (!blob) throw new Error("no png");
         save(blob, pngFileName(options.format));
       } else {
-        // A print-ready PDF: the card fills one page of exactly its paper size. Loaded on demand (large).
-        const { Document, Image, Page, pdf } = await import("@react-pdf/renderer");
-        const { width, height } = FORMAT_MM[options.format];
-        const pt = (mm: number) => (mm * 72) / 25.4;
-        const blob = await pdf(
-          <Document title="QR картичка за албумот">
-            <Page size={[pt(width), pt(height)]} style={{ padding: 0 }}>
-              {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an <img> */}
-              <Image src={canvas.toDataURL("image/png")} style={{ width: "100%", height: "100%" }} />
-            </Page>
-          </Document>,
-        ).toBlob();
-        save(blob, pdfFileName(options.format));
+        // A print-ready PDF: the card fills one page of exactly its paper size.
+        const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+        save(await imagePdf(pixels, FORMAT_MM[options.format], "QR картичка за албумот"), pdfFileName(options.format));
       }
-    } catch {
+    } catch (error) {
+      reportClientError(error as Error);
       setExportError("Не успеа преземањето. Обидете се повторно или користете „Печати“.");
     } finally {
       setExporting(null);
