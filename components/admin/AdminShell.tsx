@@ -21,8 +21,10 @@ export function AdminShell({ children, badges }: { children: React.ReactNode; ba
   const pathname = usePathname();
   // On the admin host the address bar shows "/venues" while links and the
   // nav use "/admin/venues" (proxy.ts rewrites one to the other), so a page
-  // opened directly or refreshed has no "/admin" prefix to match on.
-  const active = matchAdminNav(pathname.startsWith("/admin") ? pathname : `/admin${pathname === "/" ? "" : pathname}`);
+  // opened directly or refreshed has no "/admin" prefix to match on. The slash
+  // matters: "/admins" is the administrators' page, not a path under "/admin".
+  const hasPrefix = pathname === "/admin" || pathname.startsWith("/admin/");
+  const active = matchAdminNav(hasPrefix ? pathname : `/admin${pathname === "/" ? "" : pathname}`);
 
   const { open: drawerOpen, toggle: toggleDrawer, close: closeDrawer, drawerRef, buttonRef } = useDrawer();
   const moreDot = ADMIN_NAV.some((i) => i.badge && i.badge !== "inbox" && (badges?.[i.badge] ?? 0) > 0);
