@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { VENUE_TIME_ZONE } from "@/lib/date";
+import { formatVenueDateTime } from "@/lib/date";
 import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "../FloorPlanCanvas";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
 import {
@@ -18,12 +18,7 @@ import { diffProposalElements } from "@/lib/seating/proposal-diff";
 import { errorMessage } from "@/lib/venue/user-error";
 import type { SeatingBase } from "./types";
 
-// timeZone and hourCycle are explicit: Node and browsers don't agree on
-// mk-MK's default (24h vs AM/PM) or on the local time zone, which breaks
-// hydration on this SSR'd proposal summary otherwise.
-function formatProposalDate(iso: string): string {
-  return new Date(iso).toLocaleString("mk-MK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: VENUE_TIME_ZONE });
-}
+const formatProposalDate = (iso: string) => formatVenueDateTime(iso, { year: false, time: true });
 
 /** Project A §5: one line summarising a proposal for either side's list. */
 function proposalSummary(p: SeatingProposalView): string {

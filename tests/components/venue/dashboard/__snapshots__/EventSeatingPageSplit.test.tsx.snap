@@ -91,7 +91,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -1078,7 +1078,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -2312,7 +2312,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -2748,7 +2748,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               aria-expanded="false"
@@ -2997,7 +2997,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -3383,7 +3383,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -3838,7 +3838,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -4469,7 +4469,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
           >
             <span>
-              Парот испрати распоред на 2 ное., во 11:00.
+              Парот испрати распоред на 2.11 11:00.
             </span>
             <button
               class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -4977,7 +4977,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
         >
           <span>
-            Парот испрати распоред на 2 ное., во 11:00.
+            Парот испрати распоред на 2.11 11:00.
           </span>
           <button
             class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
@@ -6658,7 +6658,7 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
           class="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2 text-sm text-neutral-700"
         >
           <span>
-            Парот испрати распоред на 2 ное., во 11:00.
+            Парот испрати распоред на 2.11 11:00.
           </span>
           <button
             class="rounded-full bg-green-600 px-3 py-1 text-xs font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"

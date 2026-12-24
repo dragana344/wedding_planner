@@ -10,7 +10,7 @@ import type { CoupleNotification } from "@/lib/couple/notifications";
 
 // hourCycle is explicit: Node and browsers don't agree on mk-MK's default
 // (24h vs AM/PM), which breaks hydration on this SSR'd list otherwise.
-const TIME = new Intl.DateTimeFormat("mk-MK", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: VENUE_TIME_ZONE });
+const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: VENUE_TIME_ZONE });
 const ISO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: VENUE_TIME_ZONE });
 
 const BASE_PATH = "/couple/notifications";

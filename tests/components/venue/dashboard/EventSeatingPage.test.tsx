@@ -342,7 +342,7 @@ describe("EventSeatingPage send/approve/reject (Project A §5)", () => {
     });
     renderPage(a);
 
-    expect(await screen.findByText(/Салата испрати распоред на/)).toBeInTheDocument();
+    expect(await screen.findByText(/Салата испрати распоред на 2\.11 11:00\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Испрати распоред на локалот" }));
     await waitFor(() => expect(a.confirm).toHaveBeenCalledWith("e1", "r1"));
 
@@ -360,7 +360,7 @@ describe("EventSeatingPage send/approve/reject (Project A §5)", () => {
     });
     renderPage(a);
 
-    expect(await screen.findByText(/Парот испрати распоред на/)).toBeInTheDocument();
+    expect(await screen.findByText(/Парот испрати распоред на 2\.11 11:00\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Испрати распоред на парот" }));
     await waitFor(() => expect(a.sendProposal).toHaveBeenCalledWith("e1", "r1"));
 

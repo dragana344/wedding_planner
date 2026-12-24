@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Modal } from "@/components/venue/dashboard/Modal";
 import { Icon } from "@/components/venue/shell/Icon";
 import { LogoMark } from "@/components/marketing/BrandLogo";
+import { formatDenExact } from "@/lib/money";
 
 /** A price as it is saved: at most 2 decimals, never below zero. */
 function asPrice(n: number): number {
@@ -155,7 +156,7 @@ function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total
         <input id="ev-calc-guests" className="fld" type="number" min={0} value={guests} onChange={(e) => setGuests(e.target.value)} />
       </div>
       <p className="ev-calc-total">
-        Вкупно <b>{total.toLocaleString("mk-MK")} МКД</b>
+        Вкупно <b>{formatDenExact(total).replace("ден", "МКД")}</b>
       </p>
       <button
         type="button"

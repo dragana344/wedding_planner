@@ -30,7 +30,7 @@ describe("PasswordResetNotice", () => {
   it("shows the reset date and dismisses on click", () => {
     const dismiss = vi.fn();
     renderWith("2026-10-10T12:00:00.000Z", dismiss);
-    expect(screen.getByText(/ресетирана од поддршка/)).toBeInTheDocument();
+    expect(screen.getByText(/ресетирана од поддршка/)).toHaveTextContent("на 10 октомври 2026. Ако не побаравте");
     fireEvent.click(screen.getByText("Разбирам"));
     expect(dismiss).toHaveBeenCalled();
   });

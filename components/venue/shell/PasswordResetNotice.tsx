@@ -2,9 +2,7 @@
 
 import { PanelNotice } from "./PanelNotice";
 import { useManagerElevation } from "./ManagerElevationContext";
-import { VENUE_TIME_ZONE } from "@/lib/date";
-
-const DAY = new Intl.DateTimeFormat("mk-MK", { day: "numeric", month: "long", year: "numeric", timeZone: VENUE_TIME_ZONE });
+import { formatMkDate, todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 
 /**
  * Security review #4: an admin-mediated password reset has no owner-facing
@@ -27,7 +25,7 @@ export function PasswordResetNotice() {
         </button>
       }
     >
-      Вашата лозинка беше ресетирана од поддршка на <b>{DAY.format(new Date(passwordResetNoticeAt))}</b>. Ако не
+      Вашата лозинка беше ресетирана од поддршка на <b>{formatMkDate(todayIn(VENUE_TIME_ZONE, new Date(passwordResetNoticeAt)))}</b>. Ако не
       побаравте ресетирање, контактирајте нè.
     </PanelNotice>
   );
