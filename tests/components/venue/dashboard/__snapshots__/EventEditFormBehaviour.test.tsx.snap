@@ -4809,7 +4809,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
     class="ev-sections"
   >
     <div
-      class="modal-head ev-head"
+      class="modal-head ev-head has-note"
     >
       <h2>
         Ana & Marko
@@ -4827,7 +4827,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
         <span
           aria-label="Бришење на настанот"
           role="group"
-          style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--fs-md);"
+          style="flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--fs-md);"
         >
           Да се избрише засекогаш „Ana & Marko“, со гостите, менијата и сите податоци? Ова не може да се врати. За да остане запис, наместо тоа сменете го статусот во „Откажан“.
           <button
@@ -14020,7 +14020,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
     class="ev-sections"
   >
     <div
-      class="modal-head ev-head"
+      class="modal-head ev-head has-note"
     >
       <h2>
         Ana & Marko

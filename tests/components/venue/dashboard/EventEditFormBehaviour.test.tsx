@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import fs from "fs";
+import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 import { EventEditForm } from "@/components/venue/dashboard/EventEditForm";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
 import * as elevation from "@/components/venue/shell/ManagerElevationContext";
@@ -756,6 +758,66 @@ describe("delete the event", () => {
     fireEvent.click(screen.getByRole("button", { name: "Да, избриши засекогаш" }));
     expect(await screen.findByText("Грешка при бришење")).toBeInTheDocument();
     expect(screen.queryByText("Грешка при зачувување")).not.toBeInTheDocument();
+  });
+});
+
+// Seen on the live site on 2026-12-24: the notice beside the name cut "Тест Пар"
+// to "Т…", and the delete question ran out of the window with its two buttons
+// and the close button. Checked with the panel's own stylesheet, so the class
+// in the component and the rule for it cannot drift apart.
+describe("header: the name stays whole", () => {
+  const ask = () => fireEvent.click(screen.getByRole("button", { name: /избриши настан/i }));
+  const besideTheNameOrBelow = () => {
+    const head = document.querySelector(".ev-head")!;
+    const actions = head.querySelector(".ev-head-actions")!;
+    return getComputedStyle(head).flexWrap === "wrap" && getComputedStyle(actions).flexBasis === "100%" ? "below" : "beside";
+  };
+  let sheet: HTMLStyleElement;
+  beforeEach(() => {
+    sheet = document.head.appendChild(document.createElement("style"));
+    sheet.textContent = fs.readFileSync("app/venue/panel.css", "utf8");
+    document.body.classList.add("vp"); // every rule of the panel stands under it
+  });
+  afterEach(() => {
+    sheet.remove();
+    document.body.classList.remove("vp");
+  });
+
+  it("the two short buttons, and the word that the event is over, stand beside it", () => {
+    const r = mount();
+    expect(besideTheNameOrBelow()).toBe("beside");
+    r.again({ readOnly: true });
+    expect(besideTheNameOrBelow()).toBe("beside");
+    r.again({ readOnly: true }, staff);
+    expect(besideTheNameOrBelow()).toBe("beside");
+  });
+
+  it("the notice to unlock goes below it", () => {
+    mount({}, staff);
+    expect(screen.getByText("Потребна е најава како менаџер за уредување")).toBeInTheDocument();
+    expect(besideTheNameOrBelow()).toBe("below");
+  });
+
+  it("the notice of a read-only account goes below it", () => {
+    render(<ReadOnlyProvider value>{ui()}</ReadOnlyProvider>);
+    expect(besideTheNameOrBelow()).toBe("below");
+  });
+
+  it("the delete question goes below it, and the buttons come back beside it on Откажи", () => {
+    mount();
+    ask();
+    expect(besideTheNameOrBelow()).toBe("below");
+    fireEvent.click(screen.getByRole("button", { name: "Откажи" }));
+    expect(besideTheNameOrBelow()).toBe("beside");
+  });
+
+  it("the delete question goes below it for a past event, and when staff lose the login", () => {
+    const r = mount({ readOnly: true });
+    ask();
+    expect(besideTheNameOrBelow()).toBe("below");
+    r.again({}, staff);
+    expect(screen.getByRole("group", { name: "Бришење на настанот" })).toBeInTheDocument();
+    expect(besideTheNameOrBelow()).toBe("below");
   });
 });
 

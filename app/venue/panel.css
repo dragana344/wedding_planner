@@ -2024,6 +2024,21 @@ html:has(.vp.app) body {
   align-items: center;
   gap: 8px;
 }
+/* A notice or the delete question: a row of its own under the name, at every
+   width, so the name and the close button keep the first one. */
+.vp .ev-head.has-note {
+  flex-wrap: wrap;
+}
+.vp .ev-head.has-note h2 {
+  flex: 1 1 0;
+}
+.vp .ev-head.has-note > .ev-head-actions {
+  order: 3;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  min-width: 0;
+  justify-content: flex-start;
+}
 .vp .ev-menus {
   display: flex;
   flex-direction: column;
@@ -2152,6 +2167,10 @@ html:has(.vp.app) body {
     justify-content: center;
     padding: 10px 12px;
     white-space: nowrap;
+  }
+  /* The notice folds beside its button instead of pushing it to a new row. */
+  .vp .ev-head.has-note .ev-hint {
+    flex: 1 1 0;
   }
 }
 

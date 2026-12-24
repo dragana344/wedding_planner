@@ -337,9 +337,13 @@ export function EventEditForm({
     .filter((name): name is string => Boolean(name))
     .join(", ");
 
+  // A sentence beside the name would squeeze it to a few letters or run out of
+  // the window, so these states get the row below the name.
+  const headHasNote = confirmingDelete || (!readOnly && !canEdit);
+
   return (
     <div className="ev-sections">
-      <div className="modal-head ev-head">
+      <div className={`modal-head ev-head${headHasNote ? " has-note" : ""}`}>
         <h2>{event.couple_names}</h2>
         <div className="ev-head-actions">
           {readOnly ? (
@@ -365,7 +369,7 @@ export function EventEditForm({
           )}
 
           {confirmingDelete ? (
-            <span role="group" aria-label="Бришење на настанот" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: "var(--fs-md)" }}>
+            <span role="group" aria-label="Бришење на настанот" style={{ flex: "1 1 100%", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: "var(--fs-md)" }}>
               {/* Group A task 4: deleting is for good; cancelling (status) keeps the record. */}
               {`Да се избрише засекогаш „${event.couple_names}“, со гостите, менијата и сите податоци? Ова не може да се врати. За да остане запис, наместо тоа сменете го статусот во „Откажан“.`}
               <button
