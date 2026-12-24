@@ -55,11 +55,16 @@ describe("AdminLogin", () => {
     await waitFor(() => expect(locationHref).toBe("/admin"));
   });
 
-  it("shows an error and stays on the form when the password is wrong", async () => {
-    auth.signInWithPassword.mockResolvedValue({ data: {}, error: { message: "Invalid login credentials" } });
+  // The restore drill of 2026-12-23: the form blamed the password for every refusal, so nobody could tell why.
+  it.each([
+    ["a wrong password", { code: "invalid_credentials", message: "Invalid login credentials" }, "Неточен email или лозинка."],
+    ["too many tries", { code: "over_request_rate_limit", message: "Request rate limit reached" }, "Премногу обиди. Обидете се повторно за неколку минути."],
+    ["no connection", { message: "Failed to fetch", status: 0 }, "Нешто тргна наопаку. Обидете се повторно."],
+  ])("says what went wrong and stays on the form: %s", async (_case, error, text) => {
+    auth.signInWithPassword.mockResolvedValue({ data: {}, error });
     render(<AdminLogin />);
     signIn();
-    expect(await screen.findByText("Неточна е-пошта или лозинка.")).toBeInTheDocument();
+    expect(await screen.findByText(text)).toBeInTheDocument();
     expect(locationHref).toBe("");
   });
 

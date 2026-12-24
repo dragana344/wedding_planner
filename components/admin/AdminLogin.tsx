@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { AuthScreen } from "@/components/auth/AuthScreen";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+import { authErrorMessage } from "@/lib/auth-messages";
 
 // Admin sign-in checks the platform_admin role client-side so a non-admin
 // gets a clear message instead of a silent redirect loop. The real gate is
@@ -23,7 +24,7 @@ export function AdminLogin() {
     try {
       const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) {
-        setError("Неточна е-пошта или лозинка.");
+        setError(authErrorMessage(signInError));
         return;
       }
       const { data } = await supabase.auth.getUser();
