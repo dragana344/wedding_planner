@@ -46,14 +46,14 @@ export function GraduationNavy() {
         <CornerFan stroke={gold} />
         <Diamond x={4.5} y={4.5} fill={gold} />
       </Corners>
-      <Cap x={52.5} y={20} s={1.15} board="#0e1830" tassel={gold} />
-      <path d="M24 20 H36" stroke={gold} strokeWidth="0.35" />
-      <path d="M69 20 H81" stroke={gold} strokeWidth="0.35" />
-      <Diamond x={23} y={20} fill={gold} />
-      <Diamond x={82} y={20} fill={gold} />
-      <path d="M34 132 H71" stroke={gold} strokeWidth="0.35" />
-      <Diamond x={52.5} y={132} fill={gold} />
-      <Diploma x={52.5} y={138} s={0.9} rot={0} paper="#f3ead4" ribbon={gold} />
+      <Cap x={52.5} y={17.5} s={1.1} board="#0e1830" tassel={gold} />
+      <path d="M24 17.5 H36" stroke={gold} strokeWidth="0.35" />
+      <path d="M69 17.5 H81" stroke={gold} strokeWidth="0.35" />
+      <Diamond x={23} y={17.5} fill={gold} />
+      <Diamond x={82} y={17.5} fill={gold} />
+      <path d="M34 133 H71" stroke={gold} strokeWidth="0.35" />
+      <Diamond x={52.5} y={133} fill={gold} />
+      <Diploma x={52.5} y={138.4} s={0.85} rot={0} paper="#f3ead4" ribbon={gold} />
     </>
   );
 }
@@ -86,12 +86,12 @@ export function GraduationForest() {
         <CornerFan stroke={gold} />
         <Diamond x={4.5} y={4.5} fill={gold} />
       </Corners>
-      <Cap x={52.5} y={21} s={1.15} board="#0f2219" tassel={gold} />
-      <path d="M24 21 H36" stroke={gold} strokeWidth="0.35" />
-      <path d="M69 21 H81" stroke={gold} strokeWidth="0.35" />
-      <Diamond x={23} y={21} fill={gold} />
-      <Diamond x={82} y={21} fill={gold} />
-      <OpenBook x={52.5} y={134} s={0.8} />
+      <Cap x={52.5} y={17.5} s={1.1} board="#0f2219" tassel={gold} />
+      <path d="M24 17.5 H36" stroke={gold} strokeWidth="0.35" />
+      <path d="M69 17.5 H81" stroke={gold} strokeWidth="0.35" />
+      <Diamond x={23} y={17.5} fill={gold} />
+      <Diamond x={82} y={17.5} fill={gold} />
+      <OpenBook x={52.5} y={135.5} s={0.72} />
     </>
   );
 }
@@ -107,19 +107,19 @@ export function GraduationBurgundy() {
         <CornerFan stroke={gold} />
         <Diamond x={4.5} y={4.5} fill={gold} />
       </Corners>
-      <Cap x={52.5} y={21} s={1.15} board="#2e0f18" tassel={gold} />
-      <path d="M24 21 H36" stroke={gold} strokeWidth="0.35" />
-      <path d="M69 21 H81" stroke={gold} strokeWidth="0.35" />
-      <Diamond x={23} y={21} fill={gold} />
-      <Diamond x={82} y={21} fill={gold} />
+      <Cap x={52.5} y={17.5} s={1.1} board="#2e0f18" tassel={gold} />
+      <path d="M24 17.5 H36" stroke={gold} strokeWidth="0.35" />
+      <path d="M69 17.5 H81" stroke={gold} strokeWidth="0.35" />
+      <Diamond x={23} y={17.5} fill={gold} />
+      <Diamond x={82} y={17.5} fill={gold} />
       {/* A low laurel wreath round the diploma */}
-      <g transform="translate(0 2)">
+      <g transform="translate(52.5 135.6) scale(0.86) translate(-52.5 -132)">
         <LaurelArc cx={52.5} cy={132} r={11} from={170} to={90} n={6} colors={laurel} size={0.8} />
         <g transform="translate(105 0) scale(-1 1)">
           <LaurelArc cx={52.5} cy={132} r={11} from={170} to={90} n={6} colors={laurel} size={0.8} />
         </g>
       </g>
-      <Diploma x={52.5} y={132} s={0.85} rot={0} paper="#f3ead4" ribbon="#7a2a35" />
+      <Diploma x={52.5} y={134.6} s={0.72} rot={0} paper="#f3ead4" ribbon="#7a2a35" />
     </>
   );
 }

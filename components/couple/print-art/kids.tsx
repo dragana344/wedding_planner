@@ -37,7 +37,7 @@ export function BabyShower({ tone }: { tone: Tone }) {
         </>
       ) : null}
       {/* Stars down the sides and between the clouds */}
-      {[[9, 58], [97, 62], [7, 80], [98, 86], [10, 104], [95, 108], [38, 28], [68, 30]].map(([x, y], i) => (
+      {[[9, 58], [97, 62], [7, 80], [98, 86], [10, 104], [95, 108], [37, 26], [69, 27]].map(([x, y], i) => (
         <Star key={i} x={x} y={y} r={i % 2 ? 2 : 2.8} fill={i % 3 === 0 ? t.star : t.accent} />
       ))}
       <Sparkle x={24} y={54} r={2} fill={t.star} />
@@ -47,7 +47,7 @@ export function BabyShower({ tone }: { tone: Tone }) {
       <Cloud x={86} y={136} s={1.2} fill={t.cloud2} />
       <Cloud x={34} y={141} s={0.8} fill={t.cloud} />
       <Cloud x={73} y={142} s={0.8} fill={t.cloud} />
-      <Bear x={52.5} y={133} s={0.58} fur={t.fur} belly={t.belly} accent={t.bear} />
+      <Bear x={52.5} y={134} s={0.55} fur={t.fur} belly={t.belly} accent={t.bear} />
     </>
   );
 }
@@ -92,20 +92,20 @@ export function BaptismGold() {
       {[[4.5, 4.5], [100.5, 4.5], [4.5, 143.5], [100.5, 143.5]].map(([x, y], i) => (
         <Diamond key={i} x={x} y={y} />
       ))}
-      <Cross x={52.5} y={19} s={1.3} fill="#b8913a" glow="#f6ecd0" />
+      <Cross x={52.5} y={18} s={1.2} fill="#b8913a" glow="#f6ecd0" />
       {[[-1, 0], [1, 0]].map(([dir], i) => (
-        <g key={i} transform={`translate(${dir === -1 ? 41 : 64} 27) scale(${dir} 1) rotate(-8)`}>
+        <g key={i} transform={`translate(${dir === -1 ? 41.5 : 63.5} 25) scale(${dir} 1) rotate(-8)`}>
           <Sprig scale={0.62} colors={olive} stem="#6f9a6a" />
         </g>
       ))}
       <path d="M36 135 H69" stroke="#d9c79a" strokeWidth="0.35" />
       <Diamond x={52.5} y={135} />
       {/* Olive branches rising from the bottom corners */}
-      <g transform="translate(9 137) rotate(-62)">
-        <Sprig scale={0.85} colors={olive} stem="#6f9a6a" />
+      <g transform="translate(10 138) rotate(-76)">
+        <Sprig scale={0.55} colors={olive} stem="#6f9a6a" />
       </g>
-      <g transform="translate(96 137) scale(-1 1) rotate(-62)">
-        <Sprig scale={0.85} colors={olive} stem="#6f9a6a" />
+      <g transform="translate(95 138) scale(-1 1) rotate(-76)">
+        <Sprig scale={0.55} colors={olive} stem="#6f9a6a" />
       </g>
       <g transform="translate(9 12) rotate(62)">
         <Sprig scale={0.55} colors={olive} stem="#6f9a6a" />
@@ -113,10 +113,10 @@ export function BaptismGold() {
       <g transform="translate(96 12) scale(-1 1) rotate(62)">
         <Sprig scale={0.55} colors={olive} stem="#6f9a6a" />
       </g>
-      {[[12, 70], [93, 76], [12, 96], [93, 102]].map(([x, y], i) => (
+      {[[12, 68], [93, 74], [12, 92], [93, 95]].map(([x, y], i) => (
         <Leaf key={i} x={x} y={y} rot={i % 2 ? 150 : 30} fill={olive[i % 3]} s={0.9} />
       ))}
-      {[[22, 58], [84, 60], [22, 112], [84, 116]].map(([x, y], i) => (
+      {[[22, 58], [84, 60], [17, 80], [88, 85]].map(([x, y], i) => (
         <Sparkle key={i} x={x} y={y} r={1.8} fill="#d9b85a" />
       ))}
     </>

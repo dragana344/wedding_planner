@@ -63,7 +63,7 @@ export function AnniversarySilver() {
 export function AnniversaryBlush() {
   const cluster = (
     <g>
-      {[[12, 22, 70], [20, 15, 20], [14, 30, 95], [6, 16, 250]].map(([x, y, r], i) => (
+      {[[12, 22, 70], [20, 15, 20], [12, 27, 100], [6, 16, 250]].map(([x, y, r], i) => (
         <Leaf key={i} x={x} y={y} rot={r} fill={GREENS[i % 2]} />
       ))}
       <Rose x={11} y={11} s={1.2} />
@@ -196,8 +196,8 @@ export function NewYearMidnight() {
       <Firework x={52.5} y={9} r={7} color="#8fd3f4" rays={10} />
       <Firework x={94} y={72} r={6} color="#f2c75c" rays={8} />
       <Firework x={11} y={70} r={6} color="#8fd3f4" rays={8} />
-      <Sparkle x={34} y={26} r={2.4} fill="#f3ecd8" />
-      <Sparkle x={72} y={30} r={2.4} fill="#f2c75c" />
+      <Sparkle x={35} y={25} r={2.4} fill="#f3ecd8" />
+      <Sparkle x={72} y={27} r={2.4} fill="#f2c75c" />
       <Confetti colors={["#f2c75c", "#f08fb0", "#8fd3f4", "#f3ecd8"]} items={[[10, 130, "r", 20], [20, 138, "c", 0], [30, 134, "t", 30], [74, 134, "r", -20], [84, 139, "c", 0], [94, 130, "t", 10], [52.5, 142, "c", 0], [44, 140, "r", 50], [62, 141, "t", -40]]} />
       <Glass x={44} y={138} s={1.0} rot={-20} liquid="#f2c75c" glass="#d9dce6" />
       <Glass x={61} y={138} s={1.0} rot={20} liquid="#f2c75c" glass="#d9dce6" />

@@ -47,15 +47,15 @@ export function BirthdayBalloons({ palette, elegant = false }: { palette: keyof 
         ))}
       </g>
       {/* A few more balloons low on the sides, and the cake */}
-      <g transform="translate(0 100) scale(0.55)">
+      <g transform="translate(-1 104) scale(0.5)">
         <Balloon x={12} y={20} color={b2} tie={[18, 52]} />
         <Balloon x={26} y={14} color={b3} tie={[18, 52]} />
       </g>
-      <g transform="translate(105 100) scale(-0.55 0.55)">
+      <g transform="translate(106 104) scale(-0.5 0.5)">
         <Balloon x={12} y={20} color={b3} tie={[18, 52]} />
         <Balloon x={26} y={14} color={b2} tie={[18, 52]} />
       </g>
-      <g transform="translate(52.5 148) scale(0.78) translate(-52.5 -148)">
+      <g transform="translate(52.5 148) scale(0.68) translate(-52.5 -148)">
         <ellipse cx="52.5" cy="144.6" rx="17.5" ry="2.2" fill="#e8dfe3" />
         <rect x="41.5" y="134.5" width="22" height="10" rx="1.6" fill={p.cake} />
         <path d="M41.5 134.5 q2.75 4.2 5.5 0 q2.75 4.2 5.5 0 q2.75 4.2 5.5 0 q2.75 4.2 5.5 0 V133 q0 -1.5 -1.5 -1.5 H43 q-1.5 0 -1.5 1.5 Z" fill={p.frosting} />

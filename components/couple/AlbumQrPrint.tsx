@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Comfortaa, Cormorant_Garamond, Great_Vibes, Marck_Script, Montserrat, Pacifico } from "next/font/google";
 import { MAX_PRINT_COUNT, type PrintOptions } from "@/lib/media/print-options";
-import { designsFor, printDesign, type PrintDesignId, type PrintFont } from "@/lib/media/print-designs";
+import { designsFor, printDesign, type PrintDesign, type PrintDesignId, type PrintFont } from "@/lib/media/print-designs";
 import { PrintDesignArt } from "./PrintDesignArt";
 import { drawQrCard } from "@/lib/media/qr-card-canvas";
+import { cardRows } from "@/lib/media/qr-card-layout";
 import { CARD_BODY, CARD_FOOTER, CARD_HEADING, FORMAT_MM, QR_DARK, QR_LIGHT, QR_OPTIONS, pageSize, pdfFileName, pngFileName } from "@/lib/media/qr-export";
 
 // Heading fonts. "script" has no Cyrillic: it is only for the Latin words
@@ -19,9 +20,34 @@ const sans = Montserrat({ subsets: ["latin", "cyrillic"], weight: "600" });
 const hand = Comfortaa({ subsets: ["latin", "cyrillic"], weight: "700" });
 const FONTS: Record<PrintFont, { className: string }> = { script, cursive, serif, playful, sans, hand };
 
-function Qr({ svg }: { svg: string | null }) {
+function Qr({ svg, style }: { svg: string | null; style?: React.CSSProperties }) {
   // The SVG is generated here by the qrcode library from our own URL.
-  return svg ? <div className="s4-card-qr" dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="s4-card-qr" aria-hidden />;
+  return svg ? <div className="s4-card-qr" style={style} dangerouslySetInnerHTML={{ __html: svg }} /> : <div className="s4-card-qr" style={style} aria-hidden />;
+}
+
+const ROW_CLASS = { heading: "s4-card-heading", table: "s4-card-table", title: "s4-card-title", body: "s4-card-cta", footer: "s4-card-footer" };
+
+/** A designed card's text over its artwork, every row where the layout puts it. */
+function DesignedText({ design, table, svg }: { design: PrintDesign; table?: string; svg: string | null }) {
+  return (
+    <div className="s4-body">
+      {cardRows(design, table).map((row) => {
+        const top = `calc(${design.theme.middle}cqh + ${row.top.toFixed(2)}cqw)`;
+        if (row.kind === "qr") return <Qr key="qr" svg={svg} style={{ top }} />;
+        const font = row.kind === "heading" && design.heading ? ` ${FONTS[design.heading.font].className}` : "";
+        return (
+          <p key={row.kind} className={ROW_CLASS[row.kind] + font} style={{ top, fontSize: `${row.size}cqw`, lineHeight: row.lineHeight }}>
+            {row.lines.map((line, i) => (
+              <Fragment key={line}>
+                {i > 0 && <br />}
+                {i < row.lines.length - 1 ? `${line} ` : line}
+              </Fragment>
+            ))}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -48,11 +74,10 @@ export function AlbumQrPrint({
   const root = useRef<HTMLDivElement>(null);
   const poster = options.format !== "a6";
   const chosen = printDesign(design);
-  const heading = chosen.heading;
   const designed = chosen.id !== "classic";
   const cardClass = `s4-card${designed ? " s4-designed" : ""}`;
   const posterClass = `s4-poster${designed ? " s4-designed" : ""}`;
-  // The design's colours and spacing reach the CSS as variables.
+  // The design's colours reach the CSS as variables.
   const t = chosen.theme;
   const themeStyle = designed
     ? ({
@@ -60,15 +85,21 @@ export function AlbumQrPrint({
         "--pd-text": t.text,
         "--pd-accent": t.accent,
         "--pd-line": t.line,
-        "--pd-hsize": `${t.headingSize}cqw`,
-        "--pd-top": `${t.padTop}cqh`,
-        "--pd-bottom": `${t.padBottom}cqh`,
       } as React.CSSProperties)
     : undefined;
-  const cardTexts = <p className="s4-card-title">{CARD_HEADING}</p>;
-  const title = heading ? <p className={`s4-card-heading ${FONTS[heading.font].className}`}>{heading.text}</p> : null;
-  // A designed card keeps its text in one block over the artwork; the classic card is as it was.
-  const body = (children: React.ReactNode) => (designed ? <div className="s4-body">{children}</div> : children);
+  /** The text of one card. The classic card has no artwork to avoid, so its text simply flows. */
+  const content = (table?: string) =>
+    designed ? (
+      <DesignedText design={chosen} table={table} svg={svg} />
+    ) : (
+      <>
+        {table && <p className="s4-card-table">{table}</p>}
+        <p className="s4-card-title">{CARD_HEADING}</p>
+        <Qr svg={svg} />
+        <p className="s4-card-cta">{CARD_BODY}</p>
+        <p className="s4-card-footer">{CARD_FOOTER}</p>
+      </>
+    );
 
   // After mount: the link's origin is the browser's, like the invitation link.
   useEffect(() => {
@@ -85,8 +116,8 @@ export function AlbumQrPrint({
     await drawQrCard(canvas, {
       format: options.format,
       url: `${window.location.origin}${guestPath}`,
-      theme: chosen.theme,
-      designHeading: heading && headingEl ? { text: heading.text, fontFamily: getComputedStyle(headingEl).fontFamily } : undefined,
+      design: chosen,
+      headingFont: headingEl ? getComputedStyle(headingEl).fontFamily : undefined,
       artSvg: designed ? (root.current?.querySelector(".s4-art")?.outerHTML ?? null) : null,
     });
     return canvas;
@@ -196,31 +227,14 @@ export function AlbumQrPrint({
       {poster ? (
         <section className={`${posterClass} is-${options.format}`} style={themeStyle}>
           <PrintDesignArt design={design} />
-          {body(
-            <>
-              {title}
-              {cardTexts}
-              <Qr svg={svg} />
-              <p className="s4-card-cta">{CARD_BODY}</p>
-              <p className="s4-card-footer">{CARD_FOOTER}</p>
-            </>,
-          )}
+          {content()}
         </section>
       ) : (
         <div className="s4-sheet">
           {Array.from({ length: options.count }, (_, i) => (
             <section key={i} className={cardClass} style={themeStyle}>
               <PrintDesignArt design={design} />
-              {body(
-                <>
-                  {title}
-                  {options.numbered && <p className="s4-card-table">Маса {i + 1}</p>}
-                  {cardTexts}
-                  <Qr svg={svg} />
-                  <p className="s4-card-cta">{CARD_BODY}</p>
-                  <p className="s4-card-footer">{CARD_FOOTER}</p>
-                </>,
-              )}
+              {content(options.numbered ? `Маса ${i + 1}` : undefined)}
             </section>
           ))}
         </div>

@@ -55,20 +55,3 @@ export function pngFileName(format: PrintFormat): string {
 export function pdfFileName(format: PrintFormat): string {
   return `qr-kod-album-${format}.pdf`;
 }
-
-/** Greedy word wrap; `measure` is the width of a string (ctx.measureText in the browser). */
-export function wrapText(text: string, maxWidth: number, measure: (s: string) => number): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && measure(next) > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = next;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}

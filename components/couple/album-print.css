@@ -106,13 +106,16 @@
   font-size: 15pt;
 }
 .s4-card-cta {
-  font-size: 9pt !important;
+  margin: 5mm 0 0;
+  font-style: italic;
+  font-size: 9pt;
+  line-height: 1.3;
 }
 .s4-poster .s4-card-cta {
-  font-size: 15pt !important;
+  font-size: 15pt;
 }
 .s4-poster.is-a5 .s4-card-cta {
-  font-size: 11pt !important;
+  font-size: 11pt;
 }
 .s4-card-footer {
   margin: 3mm 0 0;
@@ -134,24 +137,23 @@
   width: 100%;
   height: 100%;
 }
-.s4-card-cta {
-  margin: 5mm 0 0;
-  font-style: italic;
-  font-size: 13pt;
-  line-height: 1.3;
-}
 @media print {
-  /* The paper size comes from AlbumQrPrint's own @page rule (A4, or A5 for one A5 card). */
+  /* Only the cards go on paper, from its corner: four A6 cards fill an A4
+     sheet. The paper size comes from AlbumQrPrint's own @page rule (A4, or A5
+     for one A5 card). */
   .vp .side,
   .vp .top,
   .vp .scrim,
+  .vp .shell-notices,
+  .cs-page:has(.s4-print) > .cs-head,
   .s4-print-controls {
     display: none !important;
   }
   .vp.app {
     display: block;
   }
-  .vp .main > main {
+  .vp .main > main,
+  .cs-page:has(.s4-print) {
     padding: 0 !important;
   }
   .s4-sheet {
@@ -174,12 +176,14 @@
   }
 }
 
-/* Designed cards: the artwork fills the card behind the text, and sizes use
-   the card's own width/height (container units, read by the children) so the
-   A6 card and the A4 poster look the same. Each design sets its colours and
-   spacing through --pd-* variables (lib/media/print-designs.ts). Colours must
-   print, so backgrounds are forced on. */
-.s4-designed {
+/* Designed cards: the artwork fills the card behind the text. Where each row
+   stands and how big it is comes from lib/media/qr-card-layout.ts, in percent
+   of the card's own size (container units), so the A6 card, the A4 poster and
+   the downloaded picture look the same. The design's colours come through the
+   --pd-* variables (lib/media/print-designs.ts). Colours must print, so
+   backgrounds are forced on. */
+.s4-card.s4-designed,
+.s4-poster.s4-designed {
   position: relative;
   display: block;
   overflow: hidden;
@@ -198,18 +202,21 @@
   width: 100%;
   height: 100%;
 }
-.s4-body {
-  position: relative;
+.s4-designed > .s4-body {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  box-sizing: border-box;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--pd-top) 9cqw var(--pd-bottom);
 }
-.s4-designed .s4-card-qr {
+.s4-designed .s4-body > * {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  color: var(--pd-accent);
+  white-space: nowrap;
+}
+.s4-designed .s4-body > .s4-card-qr {
+  left: 29.6cqw;
   width: 34cqw;
   padding: 3cqw;
   border-radius: 3cqw;
@@ -217,52 +224,15 @@
   background: #fff;
   border: 0.4cqw solid var(--pd-line);
 }
-.s4-designed .s4-card-heading {
-  margin: 0 0 2cqh;
-  line-height: 1.15;
+.s4-designed .s4-body > .s4-card-heading {
   font-weight: 400;
-  text-align: center;
-  font-size: var(--pd-hsize);
-  color: var(--pd-accent);
 }
-.s4-designed .s4-card-kicker {
-  display: none;
-}
-.s4-designed .s4-card-table {
-  margin: 0 0 1.5cqh;
-  font-size: 4.6cqw;
-  color: var(--pd-accent);
-}
-.s4-designed .s4-card-title,
-.s4-poster.s4-designed .s4-card-title,
-.s4-poster.is-a5.s4-designed .s4-card-title {
-  margin: 0 0 1.2cqh;
-  max-width: 78cqw;
-  font-size: 3.2cqw;
-  color: var(--pd-accent);
-}
-.s4-designed .s4-card-cta,
-.s4-poster.s4-designed .s4-card-cta,
-.s4-poster.is-a5.s4-designed .s4-card-cta {
-  margin: 1.8cqh 0 0;
-  max-width: 78cqw;
-  font-size: 2.8cqw !important;
-  line-height: 1.35;
+.s4-designed .s4-body > .s4-card-cta {
   color: var(--pd-text);
 }
-.s4-designed .s4-card-footer,
-.s4-poster.s4-designed .s4-card-footer,
-.s4-poster.is-a5.s4-designed .s4-card-footer {
-  margin: 1.4cqh 0 0;
-  max-width: 78cqw;
-  font-size: 2.5cqw;
-  color: var(--pd-accent);
-}
-.s4-designed .s4-card-heading {
-  margin-bottom: 1.2cqh;
-}
 @media print {
-  .s4-designed {
+  .s4-card.s4-designed,
+  .s4-poster.s4-designed {
     border: 0;
   }
 }

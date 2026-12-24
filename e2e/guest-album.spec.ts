@@ -74,6 +74,11 @@ test("guest uploads photos; the couple moderates and downloads", async ({ page, 
   await page.goto("/couple/album/qr?format=a6&count=4&numbered=1");
   await expect(page.getByText("Создаваме спомени што траат засекогаш", { exact: false })).toHaveCount(4);
   await expect(page.getByText("Маса 4")).toBeVisible();
+  // On paper only the cards stand, from its corner: the four of them end where the A4 sheet does (210 x 297 mm).
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await page.emulateMedia({ media: "print" });
+  const last = (await page.locator(".s4-card").last().boundingBox())!;
+  expect([last.x + last.width, last.y + last.height].map(Math.round)).toEqual([794, 1123]);
 });
 
 test("an unknown album link shows a friendly not-found page", async ({ anonPage }) => {

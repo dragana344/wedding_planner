@@ -50,21 +50,21 @@ export function SchoolChalkboard() {
         <path d="M8 98 h9 M8 103 h9 M8 108 h5" />
         <circle cx="91" cy="100" r="3.4" />
         <path d="M89 100 h4 M91 98 v4" />
-        <path d="M8 120 q5 -8 10 0" />
-        <path d="M86 120 q5 -8 10 0" />
+        <path d="M8 121 q5 -8 10 0" />
+        <path d="M87 116 q4.5 -7 9 0" />
       </g>
       <Star x={52.5} y={13} r={4} fill="#f6d86a" />
       <Star x={42} y={19} r={2} fill={chalk} />
       <Star x={63} y={19} r={2} fill={chalk} />
-      <Sparkle x={24} y={32} r={2} fill="#f6d86a" />
-      <Sparkle x={81} y={34} r={2} fill="#f6d86a" />
+      <Sparkle x={26} y={27} r={2} fill="#f6d86a" />
+      <Sparkle x={78} y={28} r={2} fill="#f6d86a" />
       {/* Chalk and an eraser on the ledge */}
       <rect x="2" y="134" width="101" height="9" fill="#a9794a" />
       <rect x="2" y="134" width="101" height="2" fill="#c89a68" />
       <rect x="20" y="130.2" width="9" height="3.8" rx="1" fill="#e9e4d4" />
       <rect x="32" y="131.2" width="5" height="2.8" rx="0.8" fill="#f6d86a" />
-      <Apple x={84} y={129} s={0.9} />
-      <Pencil x={64} y={131} s={0.9} rot={90} body="#f2b632" />
+      <Apple x={92} y={129.5} s={0.85} />
+      <Pencil x={64} y={132.3} s={0.85} rot={90} body="#f2b632" />
     </>
   );
 }
@@ -79,7 +79,7 @@ export function SchoolBooks() {
       {[0, 1].map((side) => (
         <g key={side} transform={side ? "translate(105 0) scale(-1 1)" : undefined}>
           {covers.slice(0, 3).map((c, i) => (
-            <Book key={i} x={15 + (i % 2) * 1.2} y={138 - i * 9.5} s={1.0} cover={c} rot={i % 2 ? 3 : -3} />
+            <Book key={i} x={13.2 + (i % 2) * 1.2} y={139 - i * 9} s={0.95} cover={c} rot={i % 2 ? 3 : -3} />
           ))}
         </g>
       ))}
@@ -90,8 +90,8 @@ export function SchoolBooks() {
       {[[9, 64], [96, 68], [8, 86], [97, 90]].map(([x, y], i) => (
         <Star key={i} x={x} y={y} r={i % 2 ? 1.8 : 2.4} fill={covers[i % 4]} />
       ))}
-      <Sparkle x={22} y={30} r={2} fill="#e8923a" />
-      <Sparkle x={83} y={30} r={2} fill="#3f7fc4" />
+      <Sparkle x={22} y={28} r={2} fill="#e8923a" />
+      <Sparkle x={83} y={28} r={2} fill="#3f7fc4" />
       <Apple x={14} y={14} s={1.1} />
       <Apple x={91} y={14} s={1.1} fill="#7fb069" />
     </>

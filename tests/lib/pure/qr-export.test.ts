@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import QRCode from "qrcode";
 import {
   CARD_BODY, CARD_FOOTER, CARD_HEADING, FORMAT_MM, MIN_QR_MM, QR_DARK, QR_LIGHT, QR_OPTIONS, QR_TILE_PERCENT,
-  pageSize, pngFileName, pngSize, qrTileMm, wrapText,
+  pageSize, pngFileName, pngSize, qrTileMm,
 } from "@/lib/media/qr-export";
 
 // C5: the album QR must scan on every card size and design.
@@ -54,12 +54,5 @@ describe("card text", () => {
     expect(CARD_HEADING).toBe("СПОДЕЛЕТЕ ГИ ВАШИТЕ СПОМЕНИ СО НАС!");
     expect(CARD_BODY.startsWith("Скенирајте го QR-кодот")).toBe(true);
     expect(CARD_FOOTER).toBe("КАДЕ СИ? – Создаваме спомени што траат засекогаш…");
-  });
-
-  it("wraps words greedily to the given width", () => {
-    const measure = (s: string) => s.length;
-    expect(wrapText("aa bb cc dd", 5, measure)).toEqual(["aa bb", "cc dd"]);
-    expect(wrapText("verylongword x", 5, measure)).toEqual(["verylongword", "x"]);
-    expect(wrapText("", 5, measure)).toEqual([]);
   });
 });
