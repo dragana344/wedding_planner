@@ -219,6 +219,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 - [x] Организација KadeSi (`kadesi-bq`), регион на податоци **EU** (`de.sentry.io`), проект **`kade-si`** (Next.js). Направено на 22.12.2026; три пробни грешки стигнаа без лични податоци
 - [ ] 🧑 Alerts: правилото за мејл при важна грешка е вклучено само по себе. Провери дали мејлот за пробните грешки стигнал кај сметката во Sentry
+- [x] Settings на проектот → Security & Privacy → Advanced Data Scrubbing: две правила, `[Remove] [Anything] from [$user.geo.city]` и `[Remove] [Anything] from [$user.geo.subdivision]`. Без нив Sentry го чува и градот на посетителот, а политиката за приватност вели само земјата. Внесени на 24.12.2026 и проверени со грешка од живиот сајт
 - [x] 🧑 Settings на организацијата → Legal & Compliance: прифати го договорот за обработка на податоци (Data Processing Addendum). Условите на Sentry не дозволуваат лични податоци без него. Прифатен на 22.12.2026; кога ќе се запише фирмата, таму оди нејзиниот назив
 - [x] 🧑 Settings → Developer Settings → Organization Tokens → нов token. Се гледа само еднаш. Направено на 22.12.2026
 - [x] 🔒 Vercel → Environment Variables, само **Production** и **без** Sensitive (Vercel го вика и Secret): `NEXT_PUBLIC_SENTRY_DSN` (Sentry → проектот → Settings → Client Keys), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`. Внесени на 22.12.2026, се потврдуваат со проверката по deploy

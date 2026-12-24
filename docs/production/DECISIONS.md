@@ -27,7 +27,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 | Multi-step writes | Six operations moved into transactional Postgres functions | Partial writes on failure | REL-005 |
 | Errors to users | Only messages our code throws on purpose; everything else → the route's fallback, original logged with request id | Postgres/PostgREST text leaked schema details | SEC-003 |
 | Logging | JSON lines, one per API request, request ids from the proxy; PII keys redacted | Queryable logs without personal data | OBS-002 |
-| Error tracking | Sentry, off until `NEXT_PUBLIC_SENTRY_DSN` is set; scrubbed events, see 2026-12-22 below; no tunnel (Turbopack) — CSP allows the ingest host when enabled | | OBS-001 |
+| Error tracking | Sentry, off until `NEXT_PUBLIC_SENTRY_DSN` is set; scrubbed events, see 2026-12-22 and 2026-12-24 below; our pages use no tunnel — CSP allows the ingest host when enabled | | OBS-001 |
 | Account deletion | Full deletion (venue, its data, staff users, files) | Default until the owner decides otherwise (see open items) | DATA-005 |
 | Event erasure | Keeps the event row (date, type, status, finance) but no personal data | Calendar/reports stay intact | DATA-005 |
 | Bot protection | Not now; revisit if rate limits prove insufficient after launch | Spec makes it conditional; avoids a third-party widget and CSP change | SEC-013 |
@@ -189,6 +189,15 @@ The project `kade-si` is in Sentry's EU region. Before the first real error, a c
 - **A report on every visit.** Each visitor's browser contacted Sentry on opening a page. Now it does so only when something breaks.
 - **No release, no readable stacks.** `withSentryConfig` moved to `@sentry/nextjs/config`, and our build skipped it in silence. It now runs, and `deploy.yml` gives the build the commit.
 
-Still sent: the server's count of requests (only numbers), and the visitor's country, which Sentry works out itself; the privacy policy says so. To drop the country: Sentry → project → Settings → Security & Privacy → Advanced Data Scrubbing, `[Remove] [Anything] from [$user.geo.**]`.
+Still sent: the server's count of requests (only numbers), the browser's language and time zone, and the visitor's country, which Sentry works out itself and the privacy policy names. To drop the country: Sentry → project → Settings → Security & Privacy → Advanced Data Scrubbing, `[Remove] [Anything] from [$user.geo.**]`.
 
-Checked with three made-up errors in the real project (page, click, server): no name, email, invitation address, cookie or IP address is stored. Not checked yet: readable stacks, which need `SENTRY_AUTH_TOKEN` in Vercel and a deploy.
+Checked with three made-up errors in the real project (page, click, server): no name, email, invitation address, cookie or IP address is stored. What only the live site could show is under 2026-12-24.
+
+## 2026-12-24: an error report keeps only the country, and names the right file
+
+The first error from the live site showed two things the stand-in could not, because they happen at Sentry and in its build step.
+
+- **The town was stored.** Sentry works out where a visitor is and kept the town too, while the privacy policy says only the country. Two rules in the project now remove it before a report is stored: `[Remove] [Anything] from [$user.geo.city]` and `[Remove] [Anything] from [$user.geo.subdivision]` (SETUP.md, step 6). Both are needed: in Macedonia the second field is the municipality, often the same name, and the page of an error does not show it. The whole stored report does: `sentry api projects/kadesi-bq/kade-si/events/<id>/json/`. A new error from the live site was stored with the country alone.
+- **Errors named the wrong file.** One in `MarketingNav.tsx` was shown in `invite-share.ts`. Before the upload, Sentry's build step puts a line on top of each file, and it did not move Turbopack's maps along with it, so each place was read one line off (getsentry/sentry-javascript#26330). `@sentry/nextjs` 11.16 is the lowest version that brings the repair; `tests/lib/security/sentry-source-maps.test.ts` fails if the fault comes back. On a copy built the way production is, the same error and three made-up ones led to their own lines.
+
+`/sentry-tunnel` on the live site is the library's own: it adds that address in every build on Vercel. Our pages do not use it, and it refuses reports for other projects.
