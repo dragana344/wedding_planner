@@ -223,7 +223,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 - [x] 🧑 Settings на организацијата → Legal & Compliance: прифати го договорот за обработка на податоци (Data Processing Addendum). Условите на Sentry не дозволуваат лични податоци без него. Прифатен на 22.12.2026; кога ќе се запише фирмата, таму оди нејзиниот назив
 - [x] 🧑 Settings → Developer Settings → Organization Tokens → нов token. Се гледа само еднаш. Направено на 22.12.2026
 - [x] 🔒 Vercel → Environment Variables, само **Production** и **без** Sensitive (Vercel го вика и Secret): `NEXT_PUBLIC_SENTRY_DSN` (Sentry → проектот → Settings → Client Keys), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`. Внесени на 22.12.2026, се потврдуваат со проверката по deploy
-- [ ] ✅ По deploy: пробна грешка од живиот сајт стигнува со читлив stack trace и со commit-от како release
+- [x] ✅ По deploy: пробна грешка од живиот сајт стигнува со читлив stack trace и со commit-от како release. Проверено на 24.12.2026
 
 ---
 
