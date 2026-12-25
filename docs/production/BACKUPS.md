@@ -4,7 +4,7 @@
 
 | Layer | Mechanism | Frequency | Retention | Where |
 |---|---|---|---|---|
-| Database (Postgres) | Supabase managed backups (Pro) | Daily (+ PITR if enabled) | 7 days on Pro (PITR: chosen window) | Supabase, eu-west-1 |
+| Database (Postgres) | Supabase managed backups: **none now**, they come with Pro and the project is on Free (seen on 25 Dec 2026) | On Pro: daily (+ PITR if enabled) | None now; 7 days on Pro (PITR: chosen window) | Supabase, eu-west-1 |
 | Database, off-site | `.github/workflows/backup.yml`: `supabase db dump` (roles, schema, data) | Nightly 01:30 UTC | 35 days (R2 lifecycle rule) | Cloudflare R2 bucket `kade-si-backups`, under `daily/` (EU jurisdiction) |
 | Storage objects (photos) | Same workflow: `scripts/backup/download-storage.mjs` copies every Supabase bucket, albums from before R2 included (unfinished uploads in `event-media-uploads` left out) | Nightly | 35 days | Same R2 archive (`backup-<timestamp>.tar.gz.enc`, AES-256, key `BACKUP_ENCRYPTION_KEY`) |
 | Guests' album files (R2 bucket `kade-si-media`, `lib/media/r2.ts`) | Same workflow, job `albums`: `scripts/backup/copy-albums.mjs` copies each new file once | Nightly | As long as the original; 30 days after it is deleted | `kade-si-backups`, under `albums/` (not in the archive and not encrypted with our key: R2 encrypts at rest) |
@@ -15,7 +15,7 @@ Supabase's own backups do **not** contain Storage objects; the nightly archive i
 
 ## Setup (owner)
 
-1. Supabase → Database → Backups: confirm daily backups are listed (Pro). Optional: enable PITR.
+1. Only on Pro: Supabase → Database → Backups: confirm daily backups are listed. Optional: enable PITR. On Free the nightly archive below is the only copy of the database.
 2. Cloudflare R2: bucket `kade-si-backups`, jurisdiction EU, no public access, lifecycle rule "delete objects older than 35 days" **for the prefix `daily/` only** (without the prefix it would delete the album copies); API token *Object Read & Write* scoped to that bucket. A second token, *Object Read only*, scoped to `kade-si-media`: the job can read the albums but never change them.
    An EU-jurisdiction bucket has its own address: `https://<account_id>.eu.r2.cloudflarestorage.com` (with `.eu`). The address without it answers "bucket not found". `kade-si-media` is not an EU-jurisdiction bucket (location Eastern Europe), so its address has no `.eu`; `copy-albums.mjs` derives it from `R2_ENDPOINT` (set `R2_MEDIA_ENDPOINT` in the workflow if the albums ever move).
 3. Add these **repository** secrets (GitHub → Settings → Secrets and variables → Actions, or `gh secret set <NAME>`):

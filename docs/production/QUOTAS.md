@@ -4,10 +4,11 @@ Fill in "Current" from each dashboard at launch and review monthly. Alert thresh
 
 | Provider | Limit | Plan ceiling | Current | Alert at | Where to see / set alert | If hit |
 |---|---|---|---|---|---|---|
-| Supabase (Pro) | Database size | 8 GB included (then billed) | | 70 % | Org → Usage; spend cap off → billing alerts | Upgrade compute/disk; clean old data (DATA-007) |
-| Supabase | Storage size | 100 GB included | | 70 % | Org → Usage | Orphan sweep (DATA-011); image limits (SEC-028) |
-| Supabase | Egress | 250 GB included | | 70 % | Org → Usage | Cache headers / image optimisation (PERF-001) |
-| Supabase | Monthly active users | 100 000 | | 70 % | Org → Usage | — |
+| Supabase (**Free**, seen on 25 Dec 2026) | Database size | 0.5 GB (Pro: 8 GB) | | 70 % | Org → Usage | Clean old data (DATA-007) or move to Pro |
+| Supabase | Storage size | 1 GB (Pro: 100 GB) | | 70 % | Org → Usage | Orphan sweep (DATA-011); image limits (SEC-028) |
+| Supabase | Egress, and separately cached egress | 5 GB and 5 GB a month (Pro: 250 GB and 250 GB) | | 70 % | Org → Usage | The nightly backup is the largest reader: it downloads every photo in Supabase each night. Copy each photo once, as `copy-albums.mjs` does for the albums, or move to Pro. Then cache headers / image optimisation (PERF-001) |
+| Supabase | Monthly active users | 50 000 (Pro: 100 000) | | 70 % | Org → Usage | — |
+| Supabase | Pause when unused | after 7 days with too few requests (Free only) | — | two emails to the project's owner, the first about a week before | [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing) | Our daily jobs read the database, so it should not come to this. Resume it in the dashboard |
 | Supabase | Direct DB connections | per compute size (e.g. 60 on Micro) | | 80 % | Reports → Database | Use the pooler; raise compute |
 | Supabase | Auth emails / hour | as set in Auth → Rate limits (100) | | on errors | Auth logs | Raise limit; check Resend quota |
 | Supabase | Max upload size | 50 MB default (Pro: configurable) | | — | Storage settings | SEC-005 |

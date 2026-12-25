@@ -199,6 +199,17 @@ const INK = "#0b1026";
 const RED = "#d63045";
 
 /**
+ * The line under the wordmark: each letter with the middle of its place. Spread
+ * by hand, because Safari stretches every part of a text to textLength on its
+ * own and lays the letters over each other.
+ */
+const TAGLINE: [letter: string, x: number][] = [
+  ["w", 465.7], ["h", 537.8], ["e", 597.8], ["r", 646.4], ["e", 695],
+  ["@", 798.1], ["r", 863.6], ["e", 912.2],
+  ["y", 995.9], ["o", 1051.7], ["u", 1112.3], ["?", 1199.2],
+];
+
+/**
  * "K@De си?" wordmark, traced from the logo artwork as monoline strokes with
  * round caps, plus the "where @re you ?" tagline. Coordinates are the
  * artwork's own pixels, so the drawing can be checked against it directly.
@@ -281,18 +292,12 @@ export function Wordmark({ id, className, tagline = true }: { id: string; classN
           </defs>
           <circle cx={112.5} cy={541.5} r={15.5} fill="#2aa39a" />
           <path d="M151 541.5 H357" stroke={`url(#${g("dashL")})`} strokeWidth={10} strokeLinecap="round" />
-          <text
-            x={825.5}
-            y={566}
-            textAnchor="middle"
-            textLength={795}
-            lengthAdjust="spacing"
-            fontSize={82}
-            fontWeight={600}
-            fill={INK}
-            className={styles.tagline}
-          >
-            where <tspan fill={RED}>@</tspan>re you ?
+          <text y={566} textAnchor="middle" fontSize={82} fontWeight={600} fill={INK} className={styles.tagline}>
+            {TAGLINE.map(([letter, x]) => (
+              <tspan key={x} x={x} fill={letter === "@" ? RED : undefined}>
+                {letter}
+              </tspan>
+            ))}
           </text>
           <path d="M1286 541.5 H1476" stroke={`url(#${g("dashR")})`} strokeWidth={10} strokeLinecap="round" />
           <circle cx={1518} cy={542} r={15} fill={RED} />

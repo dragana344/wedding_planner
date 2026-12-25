@@ -15,7 +15,7 @@ Set these in the production project (Supabase → Authentication). Local develop
 | Secure email change | Sign In / Providers → Email | On | On |
 | Secure password change | Sign In / Providers → Email | **On** | On |
 | Minimum password length | Sign In / Providers → Email | **10** | 10 |
-| Leaked password protection | Sign In / Providers → Email (Pro) | **On** | n/a |
+| Leaked password protection | Sign In / Providers → Email (Pro only) | **On** once the project is on Pro. **Off now**: it is on Free (seen on 25 Dec 2026) | n/a |
 | Custom SMTP | Emails → SMTP | Resend ([EMAIL.md](EMAIL.md)) | Mailpit (local) |
 | Email templates | Emails → Templates | Paste `supabase/templates/*.html` + subjects from `config.toml` | Same files |
 | Rate limits | Rate Limits | Emails sent/hour: 100 (after custom SMTP); sign-ups & sign-ins: defaults; token refresh: default | defaults |

@@ -79,7 +79,7 @@ Decisions taken while working through `production-tasks/`, so nobody has to redi
 
 ## Open — owner decisions
 
-1. **Vercel Pro**: when to move (2026-12-22 below). Supabase is on Pro.
+1. **Vercel Pro and Supabase Pro**: when to move (Vercel: 2026-12-22 below). Supabase is on **Free** (seen in the dashboard on 25 Dec 2026; these pages said Pro until then). What that leaves out: [QUOTAS.md](QUOTAS.md), [BACKUPS.md](BACKUPS.md), [AUTH.md](AUTH.md).
 2. **Retention periods** (RETENTION.md): guest data 12 months after the event? contact messages 24 months? Then schedule the purge (exact SQL in RETENTION.md). The privacy policy must state the same numbers.
 3. **Account deletion**: keep anything (e.g. anonymised finance history)? Currently everything is deleted.
 4. ~~**Staging**~~: `wedding-planner-staging` exists and local dev uses it (2026-12-23, ENVIRONMENTS.md). Previews still have no keys; what to do first is listed there.

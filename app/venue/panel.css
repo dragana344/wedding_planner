@@ -6427,10 +6427,6 @@ html:has(.vp.app) body {
 .vp .fld {
   background: #fff;
 }
-/* Chrome puts 1px above and below a date or an hour: 46px beside fields of 44px. */
-.vp .fld::-webkit-datetime-edit-fields-wrapper {
-  padding: 0;
-}
 .vp .fld:focus {
   border-color: var(--gold);
   outline: none;

@@ -17,8 +17,8 @@ cd ~/Desktop/wedding_planner
 
 - [ ] Кодот е на `main` (branch `launch-prep` споен со fast-forward) и CI на `main` е зелен
 - [ ] Локално, финалниот run е зелен: `npm run typecheck && npm run lint && npm run test:unit:coverage && npm run test:db:coverage && npm run build && npx playwright test`
-- [ ] **Vercel Pro**: засега Hobby (DECISIONS.md, 22.12.2026). Hobby е само за некомерцијална употреба и Vercel смее да го тргне сајтот без најава; предлогот е Pro најдоцна пред првиот вистински локал. Потсетниците не зависат од планот (SETUP.md §3.4). Supabase е на **Pro** (дневни бекапи, заштита од украдени лозинки)
-- [ ] **Backup пред првиот push:** Supabase → Database → Backups: провери дека има бекап од денес (Pro). Дополнително рачна копија од шемата и податоците:
+- [ ] **Vercel Pro**: засега Hobby (DECISIONS.md, 22.12.2026). Hobby е само за некомерцијална употреба и Vercel смее да го тргне сајтот без најава; предлогот е Pro најдоцна пред првиот вистински локал. Потсетниците не зависат од планот (SETUP.md §3.4). **Supabase** е на бесплатниот план (видено на 25.12.2026): без копии кај Supabase, без заштита од украдени лозинки и со лимити (QUOTAS.md)
+- [ ] **Backup пред првиот push:** GitHub → Actions → Backup: провери дека ноќната копија од денес е зелена (кај Supabase копии има само на Pro). Дополнително рачна копија од шемата и податоците:
   ```bash
   npx supabase link --project-ref vltzigldrqcvkxwylzbx
   npx supabase db dump --linked -f ~/kadesum-pre-launch-schema.sql
@@ -31,7 +31,7 @@ cd ~/Desktop/wedding_planner
 
 Од `DECISIONS.md` → „Open — owner decisions“. Не блокираат лансирање, освен каде пишува:
 
-- [ ] 1 — Vercel Pro: кога се плаќа (предлог: најдоцна пред првиот вистински локал). Supabase е на Pro
+- [ ] 1 — Vercel Pro и Supabase Pro: кога се плаќаат (предлог: најдоцна пред првиот вистински локал). Двата се на бесплатниот план
 - [ ] 2 — Периоди за чување на лични податоци (12 / 24 месеци?) и албуми по пакет (15/30/40/60 дена). Додека не одобриш: `MEDIA_RETENTION_ENABLED` останува **неповставен**
 - [ ] 3 — Бришење на сметка: дали нешто останува (анонимизирани финансии)?
 - [x] 4 — Staging Supabase проект: `wedding-planner-staging`, 23.12.2026 (ENVIRONMENTS.md). Preview засега нема клучеви
@@ -84,7 +84,7 @@ cd ~/Desktop/wedding_planner
 - [ ] Emails → **SMTP** преку Resend: host `smtp.resend.com`, port `465`, user `resend`, password = посебниот `supabase-smtp` клуч, sender `no-reply@mail.<domain>`, име `КАДЕ СУМ?`
 - [ ] Emails → **Templates**: Confirm signup, Reset password, Change email — HTML од `supabase/templates/`, subject од `supabase/config.toml`
 - [ ] Rate Limits → emails per hour: **100**
-- [ ] Sign In / Providers → Email: Confirm email **On**, Secure password change **On**, Min length **10**, Leaked password protection **On** (Pro)
+- [ ] Sign In / Providers → Email: Confirm email **On**, Secure password change **On**, Min length **10**, Leaked password protection **On** (само на Pro)
 - [ ] Sign In / Providers: **Allow new users to sign up — Off** (јавната регистрација е затворена; локалите ги отвора тимот во админ панелот (Локали → Нов локал), ADMIN.md)
 
 ## 4. Vercel

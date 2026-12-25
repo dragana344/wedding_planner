@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -143,6 +144,16 @@ describe("AlbumQrPrint designs", () => {
     const card = container.querySelector(".s4-card") as HTMLElement;
     expect(card.style.getPropertyValue("--pd-bg")).toBe("#fdf1f0");
     expect(card.style.getPropertyValue("--pd-accent")).toBe("#c9606e");
+  });
+
+  // With a fixed shape on the white tile, Safari makes it as tall as its outer
+  // width plus its padding: a third too tall, over the text under it.
+  it("lets the square code give the white tile its height, so it is the same in every browser", () => {
+    const css = readFileSync("components/couple/album-print.css", "utf8");
+    const rule = (selector: string) => css.slice(css.indexOf(`\n${selector} {`)).match(/\{([^}]*)\}/)![1];
+    expect(rule(".s4-card-qr svg")).toMatch(/\bwidth: 100%;\s+height: auto;/);
+    expect(rule(".s4-card-qr")).not.toContain("aspect-ratio");
+    expect(rule(".s4-card-qr:empty")).toContain("aspect-ratio: 1;");
   });
 
   it("leaves the classic card without artwork, and lists the event's designs in the picker", () => {

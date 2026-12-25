@@ -13,7 +13,7 @@
 
 ## The staging project
 
-`wedding-planner-staging` (Supabase, `eu-west-1`) exists since 2026-12-23. It holds only the invented data from `supabase/seed.sql` and sits in its own Free organization: in the paid one every further project costs money.
+`wedding-planner-staging` (Supabase, `eu-west-1`) exists since 2026-12-23. It holds only the invented data from `supabase/seed.sql` and sits in its own Free organization, apart from production: once production's organization is paid, every further project in it costs money.
 
 **On a new computer, and after every new migration** (Node 22):
 

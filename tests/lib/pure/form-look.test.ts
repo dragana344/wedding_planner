@@ -11,6 +11,16 @@ describe("shared look", () => {
     expect(read("components/vendor-partners/PartnerDirectory.tsx")).not.toContain("pv-field-caret");
   });
 
+  // Safari puts space above and below the date and each of its parts: a date field
+  // stood 4px taller than the fields beside it, and its label higher than theirs.
+  it("a date field is as tall as the fields beside it, in Safari too", () => {
+    const css = read("app/globals.css");
+    for (const part of ["", "-fields-wrapper", "-day-field", "-month-field", "-year-field"]) {
+      expect(css, part).toMatch(new RegExp(`::-webkit-datetime-edit${part}(,[^{}]*)?\\s*\\{\\s*padding-block: 0;`));
+    }
+    expect(css).toMatch(/::-webkit-date-and-time-value \{\s*min-height: 1lh;\s*text-align: inherit;/);
+  });
+
   it("the phone styles come after the desktop ones in the venue panel", () => {
     const layout = read("app/venue/layout.tsx");
     expect(layout.indexOf("./venue-ui.css")).toBeLessThan(layout.indexOf("./mobile-venue.css"));

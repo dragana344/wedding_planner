@@ -30,6 +30,11 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
+      # The drift step below starts a database on port 54320, which lies in the
+      # range Linux hands out for outgoing connections. Reserved before anything
+      # connects, as in ci.yml; never fails the job.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || true
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}

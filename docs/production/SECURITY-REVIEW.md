@@ -67,7 +67,7 @@ Status: **Pass**, **Pass\*** (pass, with a Low/Info finding), **N/V** (not verif
 |---|---|---|---|
 | V1.4 / V4.1.1 | Access control enforced on a trusted service layer | Pass | Couple: `proxy.ts:31-57` removes any client `x-couple-event-id` and sets it only from a valid session. `lib/api/handler.ts:204-215`. Venue: RLS through `is_venue_staff_for` (0004, 0044). |
 | V2.1.1 | Password ≥ 12 characters (L1 allows ≥ 8 when with other controls) | Pass\* | Staff 10 (`config.toml minimum_password_length`, AUTH.md). Couples 10 in the database (`0034:22,42`). Production dashboard value N/V. |
-| V2.1.7 | Breached-password check | N/V | AUTH.md "Leaked password protection: On" (Pro plan). Dashboard only. |
+| V2.1.7 | Breached-password check | N/V | AUTH.md: off, the project is on the Free plan and the protection comes with Pro (seen on 25 Dec 2026). |
 | V2.2.1 | Anti-automation on credential endpoints | Pass | `app/api/couple/login/route.ts:22` (10/min/IP, fails closed), DB lockout `0013:129-141`, GoTrue rate limits (`config.toml [auth.rate_limit]`). Probe: 11th attempt → 429. |
 | V2.2.3 / V3.7 | Secure notification / re-auth for sensitive changes | Pass | `secure_password_change = true`, `double_confirm_changes = true` (`config.toml`). Production N/V. |
 | V2.4.1 | Passwords stored with an approved adaptive hash | Pass\* | bcrypt via pgcrypto (`0034:26,46`). Cost 6 → SR-01. Staff passwords are GoTrue's (bcrypt). |
@@ -171,4 +171,4 @@ Still to do on staging/production (cannot be done from the repo): OWASP ZAP auth
 | `function_search_path_mutable` | 1 (`entitlement_locked`) | **Fixed** in 0243; the row goes with the next deploy |
 | `public_bucket_allows_listing` | 1 (`vendor-partner-photos`) | **Fixed** in 0244: anyone could list the partner photos. The public URLs keep working. `storage_policies.test.ts` now reads the public buckets from the database, so a new one is tested too |
 | `authenticated_security_definer_function_executable` | 19 | **Expected**, the rows stay: signed-in staff call these functions, which run past RLS and check the venue themselves. `rls_isolation.test.ts` holds the full list and calls each one with another venue's ids. That turned up one gap, **fixed** in 0245: `venue_space_check` checked the venue and the halls but not the tables, so staff who knew the id of another venue's table could ask when it is taken |
-| `auth_leaked_password_protection` | 1 | Switched on by the owner on 22 Dec 2026 (AUTH.md) |
+| `auth_leaked_password_protection` | 1 | **Open**: the switch needs the Pro plan and the project is on Free, so the row stays (seen on 25 Dec 2026; until then this said it was switched on). The first two rows of this table are gone since the deploy |

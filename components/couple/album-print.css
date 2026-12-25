@@ -101,8 +101,13 @@
    card's width: ~42 mm on A6, far above the 30 mm minimum (lib/media/qr-export.ts). */
 .s4-card-qr {
   width: 60%;
-  aspect-ratio: 1;
   background: #fff;
+}
+/* Keeps the tile's place until the code is drawn. The code is a square, so
+   after that the tile takes its height from it: with a fixed shape as well,
+   Safari adds the tile's padding once more and it covers the text below. */
+.s4-card-qr:empty {
+  aspect-ratio: 1;
 }
 .s4-poster .s4-card-qr {
   width: 70%;
@@ -152,7 +157,7 @@
 .s4-card-qr svg {
   display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 @media print {
   /* Only the cards go on paper, from its corner: four A6 cards fill an A4

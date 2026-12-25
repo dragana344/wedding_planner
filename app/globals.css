@@ -196,6 +196,21 @@ body {
   }
 }
 
+/* A date field as tall as the fields beside it: Chrome and Safari put space of
+   their own above and below the date, Safari around each of its parts as well.
+   On an iPhone an empty one keeps its line, and the date starts on the left. */
+::-webkit-datetime-edit,
+::-webkit-datetime-edit-fields-wrapper,
+::-webkit-datetime-edit-day-field,
+::-webkit-datetime-edit-month-field,
+::-webkit-datetime-edit-year-field {
+  padding-block: 0;
+}
+::-webkit-date-and-time-value {
+  min-height: 1lh;
+  text-align: inherit;
+}
+
 /* One arrow for every dropdown in the app. The browser's own arrow is turned
    off and drawn here, with room kept for it, so it never wraps under the text
    and never doubles. !important: the panels reset background and padding on

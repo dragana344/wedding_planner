@@ -42,7 +42,7 @@
 
 Прод проектот е веќе креиран: **`kade-sum`**, ref `vltzigldrqcvkxwylzbx`, регион **`eu-west-1` (Ireland)** — ист регион како Vercel функциите (`dub1`, Dublin). Нов проект не треба (`HOSTING.md`, `ENVIRONMENTS.md`).
 
-- [ ] 🧑 Организацијата *Wedding Planner* на план **Pro** (daily backups, поголеми upload лимити, custom SMTP, leaked password protection) — одлука ⚑ (DECISIONS.md, Open 1)
+- [ ] 🧑 Организацијата *Wedding Planner* на план **Pro** (daily backups, поголеми лимити, leaked password protection) — одлука ⚑ (DECISIONS.md, Open 1). На 25.12.2026 е на **Free**
 - [ ] 🔒 **Database password**: во password manager. Ќе треба за `supabase link` и `db push`
 - [x] Посебен staging проект `wedding-planner-staging`, исто `eu-west-1`, во своја бесплатна организација: 23.12.2026 (ENVIRONMENTS.md)
 
@@ -91,7 +91,7 @@ Settings → **API Keys**. Supabase сега има два сета:
   - `https://admin.<tvojdomen>/**` и `https://admin.<tvojdomen>/reset-password` (админ поддомен, чекор 3.2.1 — `docs/production/ADMIN.md`)
 - [ ] **Email → Confirm email**: одлука ⚑ (SEC-012). Локално е исклучено. Препорака за прод: **вклучено**, за да не се регистрира сала со туѓ мејл
 - [ ] **Allow new users to sign up: Off** (задолжително). Јавната регистрација е затворена, локалите ги отвора тимот (админ панел → Локали → Нов локал, ADMIN.md)
-- [ ] **Minimum password length**: 10+; **Leaked password protection**: ON (Pro)
+- [ ] **Minimum password length**: 10+; **Leaked password protection**: ON (само на Pro)
 - [ ] **Rate limits**: провери ги default вредностите за sign-up, reset и OTP
 
 ### 1.5 Backups
@@ -271,7 +271,7 @@ Settings → Environment Variables. **Production** и **Preview** се посе�
 
 ## 11. Отворени одлуки (одговори ми)
 
-- [ ] Vercel Pro: кога? (засега Hobby, DECISIONS.md 22.12.2026; Supabase е на Pro)
+- [ ] Vercel Pro и Supabase Pro: кога? (засега Hobby и Free, DECISIONS.md, Open 1)
 - [ ] Email confirmation при регистрација на сала: да/не?
 - [ ] Колку долго се чуваат податоците за гостите по свадбата?
 - [ ] При бришење на сметка на сала, дали нешто останува (анонимизирани финансии)?

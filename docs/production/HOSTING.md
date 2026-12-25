@@ -7,7 +7,7 @@ Where production runs, who can change it, and who can see the data. No credentia
 | Layer | Provider | Account / project | Region | Plan |
 |---|---|---|---|---|
 | Web app (Next.js, API routes, middleware) | **Vercel** | Team *GoDevLab Production's projects* (`godevlab-productions-projects`), project **`wedding-planner`** | Functions: **`dub1`** (Dublin), set in `vercel.json` | **Hobby** for now; Pro is required for commercial use (INFRA-007), see [DECISIONS.md](DECISIONS.md), 2026-12-22 |
-| Database, Auth, Storage | **Supabase Cloud** | Organization *Wedding Planner*, project **`kade-sum`** (ref `vltzigldrqcvkxwylzbx`) | **`eu-west-1`** (Ireland) | **Pro** (daily backups, raised upload limit, leaked password protection) |
+| Database, Auth, Storage | **Supabase Cloud** | Organization *Wedding Planner*, project **`kade-sum`** (ref `vltzigldrqcvkxwylzbx`) | **`eu-west-1`** (Ireland) | **Free** (seen on 25 Dec 2026): no backups at Supabase, no leaked password protection, limits in [QUOTAS.md](QUOTAS.md). Our own nightly copy does not depend on the plan ([BACKUPS.md](BACKUPS.md)) |
 | DNS / domain | *To be bought* (INFRA-002). Recommended: Cloudflare DNS | — | — | — |
 | Transactional email | **Resend** (INFRA-006), on a verified subdomain | live since 2026-12-22 | US for the stored data; the region set in Resend is only where mail is sent from | Free tier to start (100 emails a day, see [QUOTAS.md](QUOTAS.md)) |
 | Error tracking | **Sentry** (OBS-001), EU data region | Organization *KadeSi* (`kadesi-bq`), project **`kade-si`** | EU (`de.sentry.io`) | Developer (free: 5 000 errors a month, one user) |
@@ -41,5 +41,5 @@ Keep member lists minimal and review them quarterly. Every person with Supabase 
 
 | Question | Answer |
 |---|---|
-| Supabase Pro approved, which region? | Region decided: **`eu-west-1`** (project already created there). On **Pro**. |
+| Supabase Pro approved, which region? | Region decided: **`eu-west-1`** (project already created there). Plan: **Free** for now ([DECISIONS.md](DECISIONS.md), Open 1). |
 | Vercel Pro approved? | Postponed by the owner on 2026-12-22, **Hobby for now**. Proposed: Pro at the latest before the first real venue. |
