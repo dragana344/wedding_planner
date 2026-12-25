@@ -35,10 +35,10 @@ jobs:
       # connects, as in ci.yml; never fails the job.
       - name: Keep the Supabase ports free
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -97,10 +97,10 @@ jobs:
       # The build names Sentry's release with it (next.config.mjs).
       RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
