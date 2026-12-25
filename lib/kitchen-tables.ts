@@ -130,7 +130,7 @@ export function kitchenTableTitle(number: number, roomName: string | null, name?
   return roomName ? `${base} (${roomName})` : base;
 }
 
-export const KITCHEN_EMPTY_MESSAGE = "Распоредот на маси сè уште не е направен - нема што да се прикаже";
+export const KITCHEN_EMPTY_MESSAGE = "Распоредот на маси сè уште не е направен - нема што да се прикаже.";
 
 /** "3 места без избрано мени": the only way seats without a menu are shown. */
 export function noChoiceText(n: number): string {

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PRINT_DESIGNS } from "@/lib/media/print-designs";
 
@@ -32,6 +32,45 @@ describe("shared look", () => {
     const coloured = rules.filter(([, , body]) => /(^|[;\s])color:/.test(body));
     expect(coloured.length).toBeGreaterThan(0);
     for (const [, selector] of coloured) expect(selector).toContain(":where(");
+  });
+
+  it("the couple's panel has one main button: „Зачувај“ on a form and „Додај задача“ look the same", () => {
+    const face = /background: linear-gradient\(180deg, var\(--gold-hi\), var\(--gold-lo\)\);[^}]*color: var\(--on-gold\);/;
+    const gold = read("app/venue/panel.css").match(/\.vp \.btn-gold \{([^}]*)\}/)![1];
+    const couple = read("app/couple/couple-look.css").match(/\.vp\.app \.cs-page :is\(\.cs-btn-primary, \.st-btn-next\) \{([^}]*)\}/);
+    expect(gold).toMatch(face);
+    expect(couple?.[1] ?? "").toMatch(face);
+  });
+
+  it("a field's hint is short enough for a phone", () => {
+    const files = (readdirSync("components", { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
+    const long = files.flatMap((f) => [...read(`components/${f}`).matchAll(/<input\b[^<]*?\splaceholder="([^"]{35,})"/g)].map((m) => `${f}: ${m[1]}`));
+    expect(long).toEqual([]);
+  });
+
+  it("an amount is written by lib/money alone, so the unit never falls to the next line without its number", () => {
+    const code = ["app", "components", "lib/venue", "lib/couple", "lib/admin"].flatMap((dir) =>
+      (readdirSync(dir, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => `${dir}/${f}`),
+    );
+    expect(code.filter((f) => /\}\s?ден(?![а-ш])/.test(read(f)))).toEqual([]);
+  });
+
+  it("every button of the panels has a fill or an outline: a bare one is only loose text", () => {
+    const dirs = ["admin", "couple", "seating", "shared", "support", "venue"];
+    const files = dirs.flatMap((d) => (readdirSync(`components/${d}`, { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx")).map((f) => `components/${d}/${f}`));
+    const bare = files.flatMap((f) =>
+      [...read(f).matchAll(/className="([^"]*)"/g)]
+        .map((m) => m[1].split(/\s+/))
+        .filter((c) => c.includes("btn") && !c.some((x) => ["btn-gold", "btn-ghost", "btn-dark"].includes(x)))
+        .map((c) => `${f}: ${c.join(" ")}`),
+    );
+    expect(bare).toEqual([]);
+  });
+
+  it("an outlined button keeps its padding: its text never stands on its own border", () => {
+    const files = (readdirSync("components", { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
+    const cut = files.flatMap((f) => [...read(`components/${f}`).matchAll(/className="btn btn-ghost"\s+style=\{\{[^}]*padding(?:Left|Right)?: 0/g)].map(() => f));
+    expect(cut).toEqual([]);
   });
 
   it("the themes' link colour leaves the start button readable when it leads to the guests", () => {

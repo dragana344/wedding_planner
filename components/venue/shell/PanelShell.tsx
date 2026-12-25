@@ -11,7 +11,7 @@ import { OnboardingTour } from "./OnboardingTour";
 import { LockedContent } from "@/components/entitlements/LockedBanner";
 import type { FeatureKey } from "@/lib/entitlements/features";
 import { useDrawer } from "./useDrawer";
-import { TopAlert, TopMenuButton } from "@/components/shared/PanelTop";
+import { SideToggle, TopAlert, TopMenuButton } from "@/components/shared/PanelTop";
 import { BrandMark } from "@/components/venue/shell/BrandMark";
 import type { BrandVars } from "@/lib/venue/brand-palette";
 import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
@@ -23,11 +23,9 @@ import { VenueDeletionBanner } from "./VenueDeletionBanner";
 import { TermsUpdateBanner, VENUE_TERMS_HREF } from "./TermsUpdateBanner";
 import { VenueRestrictionBanner } from "./VenueRestrictionBanner";
 import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
+import { formatMkDate, localIsoDate } from "@/lib/date";
 
-const MK_MONTHS = [
-  "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
-  "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
-];
 const MK_DAYS = ["Недела", "Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота"];
 
 
@@ -82,29 +80,23 @@ export function PanelShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [mini, setMini] = useState(false);
+  const [menuOff, setMenuOff] = useState(false);
   const { open: drawerOpen, toggle: toggleDrawer, close: closeDrawer, drawerRef, buttonRef } = useDrawer();
   const now = useNow();
   const active = matchNavItem(pathname);
   const isLocked = (feature?: FeatureKey) => Boolean(feature && lockedFeatures.includes(feature));
-  const moreDot = [...Object.entries(badges ?? {}), ...Object.entries(dots ?? {})].some(([href, v]) => href !== ALERTS_HREF && Boolean(v));
-  const newHref = TABLE_RESERVATIONS_ENABLED ? "/venue/reservations" : "/venue/events/new";
-  const newLabel = TABLE_RESERVATIONS_ENABLED ? "Нова резервација" : "Нов настан";
+  const news = [...Object.entries(badges ?? {}), ...Object.entries(dots ?? {})].filter(([, v]) => Boolean(v));
+  const moreDot = news.some(([href]) => href !== ALERTS_HREF);
+  const takesReservations = TABLE_RESERVATIONS_ENABLED && !isLocked("reservations");
+  const newHref = takesReservations ? "/venue/reservations" : "/venue/events/new";
+  const newLabel = takesReservations ? "Нова резервација" : "Нов настан";
 
   return (
-    <div className={`vp vp-venue app${mini ? " mini" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
+    <div className={`vp vp-venue app${menuOff ? " menu-off" : ""}`} style={(brand?.vars ?? undefined) as React.CSSProperties | undefined}>
       <IconSprite />
 
       <ManagerElevationProvider venueName={venueName}>
-      <button
-        className="side-toggle"
-        type="button"
-        onClick={() => setMini((v) => !v)}
-        aria-label={mini ? "Прошири мени" : "Собери мени"}
-        aria-expanded={!mini}
-      >
-        <Icon name={mini ? "right" : "left"} size="sm" />
-      </button>
+      <SideToggle off={menuOff} dot={news.length > 0} onClick={() => setMenuOff((v) => !v)} />
 
       <aside id="panel-nav" ref={drawerRef} className={`side${drawerOpen ? " open" : ""}`}>
         <div className="brand">
@@ -118,39 +110,15 @@ export function PanelShell({
         <VenueNav activeHref={active.href} isLocked={isLocked} badges={badges} dots={dots} />
 
         {restriction?.level === "read_only" ? null : (
-          <Link className="quick" href={newHref}>
-            <b>
-              <Icon name="bolt" />
-              <span>{newLabel}</span>
-            </b>
-            <span>
-              {TABLE_RESERVATIONS_ENABLED ? "Резервирај маса / термин" : "Свадба, роденден, прослава"}
-              <Icon name="right" size="sm" />
-            </span>
-          </Link>
-        )}
-
-        <div className="devs">
-          <b>Онлајн пристап</b>
-          <p>
-            Управувајте со вашиот локал од каде било и во било кое време. Сите податоци се
-            синхронизираат во реално време.
-          </p>
-          <div className="ic-row">
-            <div>
-              <Icon name="laptop" size="lg" />
-              Компјутер
-            </div>
-            <div>
-              <Icon name="tablet" size="lg" />
-              Таблет
-            </div>
-            <div>
-              <Icon name="mobile" size="lg" />
-              Телефон
-            </div>
+          <div className="side-foot">
+            <Link className="quick" href={newHref}>
+              <b>
+                <Icon name="bolt" />
+                <span>{newLabel}</span>
+              </b>
+            </Link>
           </div>
-        </div>
+        )}
       </aside>
 
       {drawerOpen && <div className="scrim" onClick={closeDrawer} aria-hidden />}
@@ -179,9 +147,7 @@ export function PanelShell({
               <div>
                 <div className="meta-lab">Денес е</div>
                 <div className="meta-val">
-                  {now
-                    ? `${String(now.getDate()).padStart(2, "0")} ${MK_MONTHS[now.getMonth()]} ${now.getFullYear()}`
-                    : "-"}
+                  {now ? formatMkDate(localIsoDate(now)) : "-"}
                 </div>
                 <div className="meta-lab">{now ? MK_DAYS[now.getDay()] : ""}</div>
               </div>
@@ -204,8 +170,16 @@ export function PanelShell({
         <VenueDeletionBanner scheduledFor={deletionScheduledFor} />
         <TermsUpdateBanner pending={termsUpdatePending} onTermsPage={pathname === VENUE_TERMS_HREF} />
         <PasswordResetNotice />
-        <ReadOnlyProvider value={restriction?.level === "read_only"}>
-          {isLocked(active.feature) ? <LockedContent audience="venue">{children}</LockedContent> : children}
+        <ReadOnlyProvider value={restriction?.level === "read_only" || (isLocked(active.feature) && "deletable")}>
+          <LockedFeaturesProvider value={lockedFeatures}>
+            {isLocked(active.feature) ? (
+              <LockedContent audience="venue" message={active.lockedMessage} readable={!active.lockedMessage}>
+                {children}
+              </LockedContent>
+            ) : (
+              children
+            )}
+          </LockedFeaturesProvider>
         </ReadOnlyProvider>
       </div>
 

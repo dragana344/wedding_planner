@@ -61,10 +61,52 @@ describe("the couple's forms after the event", () => {
     expect(screen.getByRole("button", { name: "Зачувај ги податоците" })).toBeEnabled();
   });
 
+  it("says there are no organizers instead of an empty box", () => {
+    readOnly(<OrganizersPanel initial={[]} eventType="wedding" />);
+    expect(screen.getByText("Нема додадени организатори.")).toBeInTheDocument();
+  });
+
   it("the guest estimate is plain text", () => {
     readOnly(<GuestCountInlineEdit initialValue={120} />);
     expect(screen.getByText("Проценка: 120")).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+// A downgrade never hides data, and the API still deletes it (lib/api/handler.ts): only adding and changing is off.
+describe("the couple's forms in a section the package does not include", () => {
+  const locked = (ui: ReactElement) => render(<ReadOnlyProvider value="deletable">{ui}</ReadOnlyProvider>);
+
+  it("a note is read and can be deleted", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true));
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    locked(<NotesClient initialNotes={[note]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Прашања/ }));
+    await waitFor(() => expect(screen.getByLabelText("Белешка")).toHaveAttribute("readonly"));
+    for (const name of ["Зачувај", "Зачувај и нова"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Избриши" }));
+    await waitFor(() => expect(screen.queryByText("Прашања")).not.toBeInTheDocument());
+    expect(fetchMock).toHaveBeenCalledWith(`/api/couple/notes/n1?updated_at=${encodeURIComponent(note.updated_at)}`, { method: "DELETE" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a task and its subtask can be deleted, not changed", () => {
+    const subtask = { id: "s1", item_id: "c1", title: "Дегустација", is_done: false, sort_order: 0, updated_at: "2026-01-01T10:00:00.000Z" };
+    locked(<ChecklistClient initialItems={[{ ...task, subtasks: [subtask] }] as never} initialStats={{ total: 1, done: 0, open: 1 } as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Подзадачи за Торта" }));
+    for (const name of ["Избриши Торта", "Избриши Дегустација"]) expect(screen.getByRole("button", { name })).toBeEnabled();
+    for (const name of ["Измени Торта", "Измени Дегустација", "Додај подзадача за Торта", "Додај"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    for (const name of ["Торта", "Дегустација"]) expect(screen.getByRole("checkbox", { name })).toBeDisabled();
+  });
+
+  it("the invitation's photo can be deleted, the design and the message cannot be changed", () => {
+    locked(<InvitationClient initialInvitation={invitation} coupleNames="Ана и Марко" eventDate="2027-06-15" />);
+    expect(screen.getByRole("button", { name: "Избриши слика" })).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: /Порака/ })).toBeDisabled();
+    expect(screen.getByLabelText("Фотографија (опционално)")).toBeDisabled();
+    for (const button of document.querySelectorAll(".inv-designs button, .inv-opts button")) expect(button).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Зачувај промени" })).not.toBeInTheDocument();
   });
 });
 

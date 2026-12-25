@@ -55,7 +55,8 @@ export function AllergenTagEditor({
               addTag();
             }
           }}
-          placeholder="Додади алерген и притисни Enter"
+          placeholder="Нов алерген"
+          aria-label="Нов алерген"
         />
         <button type="button" onClick={addTag} className="btn btn-ghost">
           Додади

@@ -2,7 +2,7 @@
  * The panels' top bar and menu up to 900 px (phones and upright tablets),
  * December 2026. One row at the top says where you are and opens the menu;
  * nothing stands at the bottom of the screen. The menu is the sidebar's own
- * links, in named groups. Wider screens keep the sidebar and the full top bar.
+ * links, in named groups. Wider screens keep the sidebar (app/side-menu.css) and the full top bar.
  */
 
 /* In the sidebar the groups are one list, in its own order. */
@@ -12,9 +12,6 @@
 }
 .vp .nav {
   reading-flow: flex-visual;
-}
-.vp .nav-g > .nav-sec:first-child {
-  margin-top: 14px;
 }
 .vp :is(.top-menu, .top-new, .top-alert, .top-date, .nav-gt, .side-out, .who-id),
 .vp .nav a.nav-support {
@@ -200,14 +197,16 @@
   .vp .side-toggle {
     display: none;
   }
+  .vp.app .side-foot {
+    display: contents;
+  }
   .vp.app .scrim {
     position: fixed;
     inset: var(--bar) 0 0;
     z-index: 43;
     background: rgb(46 38 23 / 0.4);
   }
-  .vp.app .side,
-  .vp.app.mini .side {
+  .vp.app .side {
     position: fixed;
     inset: var(--bar) 0 auto;
     z-index: 44;
@@ -219,6 +218,7 @@
     max-height: calc(100dvh - var(--bar));
     padding: 6px 10px calc(14px + env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
     border-bottom: 1px solid var(--line);
     background: #fffdf8;
     box-shadow: 0 16px 30px rgba(46, 38, 23, 0.16);
@@ -232,7 +232,7 @@
     visibility: visible;
     transition: transform 0.18s ease;
   }
-  .vp.app .side :is(.brand, .devs, .side-support) {
+  .vp.app .side :is(.brand, .side-support) {
     display: none;
   }
   .vp.app .side .nav {
@@ -291,6 +291,13 @@
     height: 20px;
     color: var(--gold-text);
   }
+  .vp.app .side .nav a > .nav-lock {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: var(--muted);
+  }
   .vp.app .side .nav-step,
   .vp.app .side .nav a.on .nav-step {
     border: 1.5px solid var(--gold);
@@ -316,9 +323,10 @@
     display: none;
   }
   .vp.app .side .side-privacy {
-    padding: 14px 8px 0 !important;
-    color: var(--muted) !important;
-    font-size: var(--fs-md) !important;
+    display: block;
+    padding: 14px 8px 0;
+    color: var(--muted);
+    font-size: var(--fs-md);
   }
   .vp.app .side .side-out {
     display: block;
@@ -397,8 +405,7 @@
     font-weight: 700;
     text-decoration: none;
   }
-  .vp.app .side,
-  .vp.app.mini .side {
+  .vp.app .side {
     padding: 8px 18px calc(18px + env(safe-area-inset-bottom));
   }
   .vp.app .side .nav {

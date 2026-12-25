@@ -21,6 +21,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.Re
 
 import { TablesClient } from "@/components/venue/dashboard/TablesClient";
 import { MenusClient } from "@/components/venue/dashboard/MenusClient";
+import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 import type { MenuItem } from "@/lib/venue/menus";
 
 const hall = { id: "r1", venue_id: "v1", name: "Голема сала", width_cm: 1000, height_cm: 800, archived_at: null, tableTypeCount: 0, seatTotal: 0 };
@@ -68,5 +69,20 @@ describe("Мени / Пакети", () => {
   it("a manager gets the add buttons", () => {
     render(<MenusClient venueId="v1" initialItems={[dish]} initialTemplates={[]} />);
     expect(screen.getByRole("button", { name: /Ново јадење/ })).toBeInTheDocument();
+  });
+});
+
+// The banner above the page already says the account is read-only: unlocking as a manager would change nothing here.
+describe("a read-only venue", () => {
+  it.each(["t1", null])("does not send anyone to the manager sign-in (token %s)", async (token) => {
+    elevation.token = token;
+    const { unmount } = render(<ReadOnlyProvider value={true}><TablesClient venueId="v1" initialRooms={[hall]} /></ReadOnlyProvider>);
+    expect(await screen.findByText("Стара сала")).toBeInTheDocument();
+    expect(screen.queryByText(/менува само менаџер/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Врати" })).not.toBeInTheDocument();
+    unmount();
+    render(<ReadOnlyProvider value={true}><MenusClient venueId="v1" initialItems={[dish]} initialTemplates={[]} /></ReadOnlyProvider>);
+    expect(screen.queryByText(/менува само менаџер/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ново јадење/ })).not.toBeInTheDocument();
   });
 });

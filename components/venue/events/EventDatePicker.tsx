@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { buildMonthGrid, monthOf, shiftMonth, monthLabel, WEEKDAY_LABELS } from "@/lib/venue/calendar-grid";
 import { roomColor } from "@/lib/venue/calendar-colors";
 import { todayIn } from "@/lib/date";
+import { DOT } from "@/lib/dot";
 import { Icon } from "@/components/venue/shell/Icon";
 
 const RING_WIDTH_PX = 2;
@@ -105,7 +106,7 @@ export function EventDatePicker({
               style={ringStyle(colors)}
               aria-pressed={date === value}
               disabled={minDate !== undefined && date < minDate}
-              title={titleParts.length > 0 ? titleParts.join(" · ") : undefined}
+              title={titleParts.length > 0 ? titleParts.join(DOT) : undefined}
               onClick={() => onChange(date)}
             >
               {Number(date.slice(-2))}

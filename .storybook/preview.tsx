@@ -14,6 +14,7 @@ import "../app/admin/mobile-admin.css";
 import "../app/tablet.css";
 import "../app/phone.css";
 import "../app/panel-top.css";
+import "../app/side-menu.css";
 import "../app/landing.css";
 import { bodyFontClasses } from "./fonts";
 import { montserrat, nunito } from "../components/marketing/fonts";

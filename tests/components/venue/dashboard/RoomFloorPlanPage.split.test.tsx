@@ -209,7 +209,7 @@ describe("RoomFloorPlanPage split guards", () => {
       expect(screen.queryByText(/Големина на просторијата:/)).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Заклучи" }));
       expect(screen.getByLabelText(/Отклучи фиксен распоред/)).toHaveValue("");
-      expect(screen.getByText(/Големина на просторијата: 20м × 15м/)).toBeInTheDocument();
+      expect(screen.getByText(/Големина на просторијата: 20 м × 15 м/)).toBeInTheDocument();
     });
 
     it("saves new dimensions, updates the badge and refits the zoom; the saved note goes away on the next submit", async () => {
@@ -356,7 +356,7 @@ describe("RoomFloorPlanPage split guards", () => {
       }));
       expect(screen.getByTestId("floor-plan-element-t1")).toBeInTheDocument();
       expect(screen.queryByTestId("floor-plan-element-t2")).not.toBeInTheDocument();
-      expect(screen.getByText(/20 м × 15 м/)).toBeInTheDocument();
+      expect(screen.getByText("20 м × 15 м")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Округла 10 \(/ })).toBeInTheDocument();
       expect(lib.listRoomLayoutElements).not.toHaveBeenCalled();
       view.rerender(ui({ room: { ...room, id: "r2" } }));
@@ -568,7 +568,14 @@ describe("RoomFloorPlanPage split guards", () => {
       expect(screen.queryByText("Не успеа бришењето на просторијата. Обидете се повторно.")).not.toBeInTheDocument();
     });
 
+    it("a browser without full screen, as Safari on an iPhone, gets no button for it", () => {
+      renderPage();
+      expect(screen.getByRole("button", { name: "Цела сала" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Цел екран" })).not.toBeInTheDocument();
+    });
+
     it("fullscreen follows the document event for its own wrapper only, and shows a second toolbar", () => {
+      Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
       const { container } = renderPage();
       const wrap = container.querySelector<HTMLElement>(".rp-canvas-wrap")!;
       const request = vi.fn();
@@ -586,6 +593,7 @@ describe("RoomFloorPlanPage split guards", () => {
       fireEvent.click(container.querySelector(".rp-fullscreen-toolbar")!.querySelector('button[aria-label="Зголеми"]')!);
       expect(container.querySelector<HTMLElement>(".qb-canvas-zoom")!.style.transform).toBe("scale(1.15)");
       delete (document as unknown as { fullscreenElement?: unknown }).fullscreenElement;
+      delete (document as unknown as { fullscreenEnabled?: unknown }).fullscreenEnabled;
     });
   });
 });

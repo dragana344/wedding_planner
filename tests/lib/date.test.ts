@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { localIsoDate, todayIn, formatMkDateWithWeekday, skopjeWallClockToUtcIso } from "@/lib/date";
+import { localIsoDate, todayIn, formatMkDate, formatMkDateWithWeekday, skopjeWallClockToUtcIso } from "@/lib/date";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -24,6 +24,11 @@ describe("venue-local dates (REL-006)", () => {
 
   it("prefixes the weekday in Macedonian", () => {
     expect(formatMkDateWithWeekday("2026-10-18")).toBe("недела, 18 октомври 2026");
+  });
+
+  it("leaves the year out where the screen already says it", () => {
+    expect(formatMkDate("2026-12-05", { year: false })).toBe("5 декември");
+    expect(formatMkDate("2026-12-05")).toBe("5 декември 2026");
   });
 });
 

@@ -231,6 +231,6 @@ describe("EventEditForm: an event has an end time (0191)", () => {
     renderForm(event);
     expect(screen.queryByTestId("ends-next-day")).not.toBeInTheDocument();
     fireEvent.change(document.getElementById("edit-end-time")!, { target: { value: "02:00" } });
-    expect(screen.getByTestId("ends-next-day")).toHaveTextContent("завршува следниот ден");
+    expect(screen.getByTestId("ends-next-day")).toHaveTextContent("Завршува следниот ден");
   });
 });

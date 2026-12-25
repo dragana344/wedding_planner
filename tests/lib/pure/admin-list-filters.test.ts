@@ -29,7 +29,7 @@ describe("task attachments: 4 MB together, the most one request may carry", () =
 });
 
 describe("formatDenExact", () => {
-  it.each([[4500, "4.500 ден"], [4500.5, "4.500,50 ден"], [1234567.05, "1.234.567,05 ден"], [0.01, "0,01 ден"], [-12.3, "-12,30 ден"]])("%s → %s", (n, text) => {
+  it.each([[4500, "4.500\u00a0ден"], [4500.5, "4.500,50\u00a0ден"], [1234567.05, "1.234.567,05\u00a0ден"], [0.01, "0,01\u00a0ден"], [-12.3, "-12,30\u00a0ден"]])("%s → %s", (n, text) => {
     expect(formatDenExact(n)).toBe(text);
   });
 });

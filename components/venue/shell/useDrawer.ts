@@ -5,11 +5,15 @@ import { usePathname } from "next/navigation";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** The height of the faded edge of the side menu's list (app/side-menu.css). */
+const FADE = 28;
+
 /**
  * Mobile navigation drawer (D1) shared by the venue and couple shells. Under
  * 900px the sidebar is off-canvas; this owns its open state, Escape, the focus
  * trap, the page scroll lock and closing on navigation. Above 900px the CSS
- * ignores `open`, so the state is harmless there.
+ * ignores `open`, so the state is harmless there; what matters there is that
+ * the open page's link is in view when the list is longer than the window.
  */
 export function useDrawer() {
   const [open, setOpen] = useState(false);
@@ -26,6 +30,16 @@ export function useDrawer() {
     setLastPath(pathname);
     setOpen(false);
   }
+
+  useEffect(() => {
+    const list = drawerRef.current?.querySelector(".nav");
+    const link = list?.querySelector('[aria-current="page"]');
+    if (!list || !link || list.scrollHeight <= list.clientHeight) return;
+    const box = list.getBoundingClientRect();
+    const at = link.getBoundingClientRect();
+    if (at.top < box.top + FADE) list.scrollTop += at.top - box.top - FADE;
+    else if (at.bottom > box.bottom - FADE) list.scrollTop += at.bottom - box.bottom + FADE;
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;

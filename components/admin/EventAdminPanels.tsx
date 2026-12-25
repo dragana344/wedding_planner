@@ -50,7 +50,7 @@ export function EventAdminPanels({
         <div className="panel-h">
           <h2 className="panel-t">{event.coupleNames}</h2>
         </div>
-        <p style={{ padding: "0 20px 16px" }} className="muted">
+        <p className="muted panel-b">
           Локал: <Link href={`/admin/venues/${event.venueId}`}>{event.venueName}</Link>
         </p>
         <EditForm event={event} />
@@ -110,7 +110,7 @@ function EditForm({ event }: { event: EventRow }) {
   }
 
   return (
-    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end", padding: "0 20px 16px" }}>
+    <form onSubmit={submit} className="adm-inline-form panel-b" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
       <div>
         <label className="lab-s" htmlFor="event-date">
           Датум
@@ -164,7 +164,7 @@ function AccessEndPanel({ event }: { event: EventRow }) {
   const [message, setMessage] = useState<string | null>(null);
 
   if (event.personalDataErasedAt) {
-    return <p style={{ padding: "0 20px 12px" }} className="muted">Личните податоци на настанот се избришани.</p>;
+    return <p className="muted panel-b">Личните податоци на настанот се избришани.</p>;
   }
 
   async function save(until: string | null) {
@@ -182,16 +182,16 @@ function AccessEndPanel({ event }: { event: EventRow }) {
   }
 
   return (
-    <div style={{ padding: "0 20px 12px", display: "flex", flexDirection: "column", gap: 8, alignItems: "start" }}>
+    <div className="panel-b" style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "start" }}>
       <p>
         Пристап до: <strong>{formatMkDate(end)}</strong> · {PHASE_LABELS[coupleAccessPhase(event.date, accessUntil, today)]}
       </p>
       <p className="muted">По овој датум пристапот се затвора и личните податоци се бришат автоматски.</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+      <div className="adm-inline-form" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
         <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => save(addMonths(end < today ? today : end, 3))}>
           Продолжи пристап +3 месеци
         </button>
-        <input aria-label="Нов краен датум" className="fld" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        <input aria-label="Нов краен датум" className="fld" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} style={{ flex: "1 1 150px", width: "auto", maxWidth: 200 }} />
         <button type="button" className="btn btn-ghost" disabled={pending || !date} onClick={() => save(date)}>
           Постави датум
         </button>
@@ -224,9 +224,9 @@ function CoupleAccessPanel({ eventId, organizers }: { eventId: string; organizer
   }
 
   return (
-    <div style={{ padding: "0 20px 16px", display: "flex", flexDirection: "column", gap: 12, alignItems: "start" }}>
-      <ActionButton label="Отклучи најава на парот" action={() => unlockCoupleLogin({ eventId })} />
-      <div>
+    <div className="panel-b" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "start" }}>
+      <div className="adm-inline-form" style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start" }}>
+        <ActionButton label="Отклучи најава на парот" action={() => unlockCoupleLogin({ eventId })} />
         <button
           type="button"
           className="btn btn-ghost"

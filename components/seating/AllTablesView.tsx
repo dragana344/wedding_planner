@@ -45,10 +45,10 @@ export function AllTablesView({
     <section className="s3-print-lists mt-6" aria-label="Сите маси">
       <div className="s3-no-print mb-3 flex flex-wrap items-center gap-2">
         <h2 className="mr-auto font-display font-bold text-xl text-neutral-900">Сите маси - {roomName}</h2>
-        <button type="button" onClick={exportCsv} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark">
+        <button type="button" onClick={exportCsv} className="btn btn-ghost">
           Извези CSV
         </button>
-        <button type="button" onClick={printLists} className="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark">
+        <button type="button" onClick={printLists} className="btn btn-ghost">
           Печати листи
         </button>
       </div>
@@ -68,7 +68,7 @@ export function AllTablesView({
               type="button"
               aria-pressed={active}
               onClick={() => onHighlight(active ? null : t.elementId)}
-              className={`s3-table-card rounded-2xl border bg-white p-3 text-left ${active ? "border-[#B8913A] ring-2 ring-[#B8913A]" : "border-neutral-200"}`}
+              className={`s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left ${active ? "border-[#B8913A] ring-2 ring-[#B8913A]" : "border-neutral-200"}`}
             >
               <span className="mb-1 flex items-baseline justify-between">
                 <span className="text-base font-bold text-neutral-900">{tableTitle(t)}</span>

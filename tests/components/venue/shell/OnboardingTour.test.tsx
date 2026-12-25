@@ -123,5 +123,16 @@ describe("OnboardingTour", () => {
       expect(container.querySelector<HTMLElement>(".tour-spotlight")!.style.left).toBe("20px");
       expect(container.querySelector<HTMLElement>(".tour-bubble")!.style.top).toBe("56px");
     });
+
+    it("on a computer with the side menu hidden the button that brings it back is lit", () => {
+      mockSearchParams = new URLSearchParams("tour=1");
+      const { container } = render(
+        <div className="menu-off">
+          <button className="side-toggle" ref={(el) => { if (el) el.getBoundingClientRect = () => rectOf(17, 30); }}>Мени</button>
+          <OnboardingTour />
+        </div>,
+      );
+      expect(container.querySelector<HTMLElement>(".tour-spotlight")!.style.left).toBe("30px");
+    });
   });
 });

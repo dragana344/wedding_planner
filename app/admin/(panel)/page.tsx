@@ -184,9 +184,9 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
   const tiles = [
     { icon: "tables", label: "Локали", value: stats.venues },
-    { icon: "check", label: "Активни (30 дена)", value: stats.activeVenues },
+    { icon: "check", label: "Активни (30\u00a0дена)", value: stats.activeVenues },
     { icon: "ban", label: "Блокирани", value: stats.blockedVenues },
-    { icon: "cal-dot", label: "Настани (30 дена)", value: stats.upcomingEvents },
+    { icon: "cal-dot", label: "Настани (30\u00a0дена)", value: stats.upcomingEvents },
     { icon: "msg", label: "Нови пораки", value: stats.newMessages },
   ];
 
@@ -212,53 +212,49 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
       <div className="adm-cols">
       <section className="panel">
         <div className="panel-h">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <h2 className="panel-t">Нови локали по недела</h2>
-            <RangePanel
-              title="Регистрации по период"
-              fromName="signupsFrom"
-              toName="signupsTo"
-              defaultFrom={filters.signups?.from}
-              defaultTo={filters.signups?.to}
-              isOpen={Boolean(filters.signups)}
-              resetHref={signupsResetHref}
-              resetLabel="Избери друг период"
-            >
-              {rangedWeeks ? <WeeksTable weeks={rangedWeeks} /> : <p className="muted">Изберете период и притиснете „Прикажи“.</p>}
-            </RangePanel>
-          </div>
+          <h2 className="panel-t">Нови локали по недела</h2>
+          <RangePanel
+            title="Регистрации по период"
+            fromName="signupsFrom"
+            toName="signupsTo"
+            defaultFrom={filters.signups?.from}
+            defaultTo={filters.signups?.to}
+            isOpen={Boolean(filters.signups)}
+            resetHref={signupsResetHref}
+            resetLabel="Избери друг период"
+          >
+            {rangedWeeks ? <WeeksTable weeks={rangedWeeks} /> : <p className="muted">Изберете период и притиснете „Прикажи“.</p>}
+          </RangePanel>
         </div>
         <WeeksTable weeks={stats.signupsByWeek} />
       </section>
 
       <section className="panel">
         <div className="panel-h">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <h2 className="panel-t">Последни админ акции</h2>
-            <RangePanel
-              title="Админ акции по период"
-              fromName="actionsFrom"
-              toName="actionsTo"
-              defaultFrom={filters.actions?.from}
-              defaultTo={filters.actions?.to}
-              isOpen={Boolean(filters.actions)}
-              resetHref={actionsResetHref}
-              resetLabel="Избери друг период"
-            >
-              {rangedActions ? (
-                <>
-                  <ActionsTable rows={rangedActions.rows} />
-                  {rangedActions.hasMore ? (
-                    <p className="muted" style={{ marginTop: 8 }}>
-                      Прикажани се првите {rangedActions.rows.length}. <Link href="/admin/audit">Целосен дневник →</Link>
-                    </p>
-                  ) : null}
-                </>
-              ) : (
-                <p className="muted">Изберете период и притиснете „Прикажи“.</p>
-              )}
-            </RangePanel>
-          </div>
+          <h2 className="panel-t">Последни админ акции</h2>
+          <RangePanel
+            title="Админ акции по период"
+            fromName="actionsFrom"
+            toName="actionsTo"
+            defaultFrom={filters.actions?.from}
+            defaultTo={filters.actions?.to}
+            isOpen={Boolean(filters.actions)}
+            resetHref={actionsResetHref}
+            resetLabel="Избери друг период"
+          >
+            {rangedActions ? (
+              <>
+                <ActionsTable rows={rangedActions.rows} />
+                {rangedActions.hasMore ? (
+                  <p className="muted" style={{ marginTop: 8 }}>
+                    Прикажани се првите {rangedActions.rows.length}. <Link href="/admin/audit">Целосен дневник →</Link>
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="muted">Изберете период и притиснете „Прикажи“.</p>
+            )}
+          </RangePanel>
         </div>
         {audit.rows.length === 0 ? (
           <p className="s1-empty">Нема забележани акции.</p>

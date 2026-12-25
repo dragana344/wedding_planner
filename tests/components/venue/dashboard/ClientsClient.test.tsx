@@ -3,6 +3,7 @@ import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
 import { ClientsClient } from "@/components/venue/dashboard/ClientsClient";
+import { oneLine } from "@/lib/dot";
 import { formatDen } from "@/lib/money";
 import type { EventDetail } from "@/lib/venue/events";
 
@@ -55,6 +56,37 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("ClientsClient - the circle beside the name", () => {
+  it.each([
+    ["Сара и Никола", "СН"],
+    ["Ана & Марко", "АМ"],
+    ["Завршен Роденден", "ЗР"],
+  ])("%s gets the letters %s", async (name, letters) => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ venueId: "v1", events: [ev({ id: "one", couple_names: name })], rooms: [], menuTemplates: [] }), { status: 200 }));
+    renderClients();
+    expect(await screen.findByText(letters)).toBeInTheDocument();
+  });
+});
+
+describe("ClientsClient - a narrow column", () => {
+  it("keeps the hours and the number of guests whole when a line wraps", async () => {
+    const one = ev({ id: "one", couple_names: "Сара и Никола", event_date: "2027-07-10", start_time: "18:00:00", end_time: "01:00:00", guest_count_estimate: 120 });
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ venueId: "v1", events: [one], rooms: [], menuTemplates: [] }), { status: 200 }));
+    renderClients();
+    const row = (await screen.findByText("Сара и Никола")).closest(".row");
+    expect(row?.textContent).toContain(`Свадба, ${oneLine("120 гости")}`);
+    expect(row?.textContent).toContain(`Сабота, ${oneLine("18:00 – 01:00")}`);
+    expect(row).toHaveTextContent("10 јули 2027");
+  });
+
+  it("lets a long e-mail break after the @, not inside a word", async () => {
+    const one = ev({ id: "one", contact_email: "ana.marko@example.com" });
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ venueId: "v1", events: [one], rooms: [], menuTemplates: [] }), { status: 200 }));
+    renderClients();
+    expect((await screen.findByText("ana.marko@example.com")).innerHTML).toBe("ana.marko@<wbr>example.com");
+  });
+});
+
 describe("ClientsClient - finished events", () => {
   it("lists active clients first and moves past or completed events into a Завршени section below", async () => {
     renderClients();
@@ -84,8 +116,10 @@ describe("ClientsClient - finished events", () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ venueId: "v1", events: list, rooms: [], menuTemplates: [] }), { status: 200 }));
     const { container } = renderClients();
     await screen.findByText("Платена");
-    expect(container).toHaveTextContent(formatDen(60000.5));
-    expect(container).toHaveTextContent(formatDen(20000));
+    // The matcher reads the page with plain spaces; the amount keeps its unit with an unbreakable one.
+    const den = (n: number) => formatDen(n).replace(/\u00a0/g, " ");
+    expect(container).toHaveTextContent(den(60000.5));
+    expect(container).toHaveTextContent(den(20000));
   });
 
   it("can cancel the delete, and active clients have no delete button", async () => {

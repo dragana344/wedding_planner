@@ -254,8 +254,20 @@
     align-items: flex-start;
     gap: 2px;
   }
+  /* What saves the note first, side by side; what deletes it under them. */
   .nt .nt-actions {
     flex-wrap: wrap;
+    padding-top: 12px;
+  }
+  .nt .nt-actions > .cs-btn {
+    order: 1;
+    flex: 1 1 100%;
+  }
+  .nt .nt-actions-right {
+    flex: 1 1 100%;
+  }
+  .nt .nt-actions-right .cs-btn {
+    flex: 1 1 0;
   }
 }
 

@@ -21,14 +21,14 @@ export function StorageMeter({ usage }: { usage: StorageUsage }) {
       </div>
       <div className="s4-meter-bar">
         {segments.map((s) =>
-          s.pct > 0 ? <span key={s.label} className={s.className} style={{ width: `${s.pct}%` }} aria-label={`${s.label} ${s.pct} %`} role="img" /> : null,
+          s.pct > 0 ? <span key={s.label} className={s.className} style={{ width: `${s.pct}%` }} aria-label={`${s.label} ${s.pct}%`} role="img" /> : null,
         )}
       </div>
       <ul className="s4-meter-legend">
         {segments.map((s) => (
           <li key={s.label}>
             <span className={`s4-dot ${s.className}`} aria-hidden />
-            {s.label} {s.pct} %
+            {s.label} {s.pct}%
           </li>
         ))}
       </ul>

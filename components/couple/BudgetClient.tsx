@@ -11,9 +11,10 @@ import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { formatDenExact as formatDen } from "@/lib/money";
 import { countOf } from "@/lib/plural";
 import { todayIn } from "@/lib/date";
+import { DOT } from "@/lib/dot";
 import "@/components/seating/couple-seating.css";
 import "./BudgetClient.css";
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 
 interface ItemFormState {
@@ -135,6 +136,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
   const [summary, setSummary] = useState(initialSummary);
   // The read-only period after the event: no add form (the API refuses anyway).
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [form, setForm] = useState<ItemFormState>(EMPTY_FORM);
   const [formOpen, setFormOpen] = useState(initialSummary.items.length === 0);
   const [suggestionsOpen, setSuggestionsOpen] = useState(initialSummary.items.length === 0);
@@ -401,7 +403,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
               {paymentConflict.payment
                 ? `Сега е: ${formatDen(paymentConflict.payment.amount)}${
                     [paymentConflict.payment.paid_by, paymentConflict.payment.note].filter(Boolean).length
-                      ? ` · ${[paymentConflict.payment.paid_by, paymentConflict.payment.note].filter(Boolean).join(" · ")}`
+                      ? ` · ${[paymentConflict.payment.paid_by, paymentConflict.payment.note].filter(Boolean).join(DOT)}`
                       : ""
                   }`
                 : "Плаќањето повеќе не постои."}
@@ -469,12 +471,14 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
             <div key={p.id} className="bg-payment">
               <span className="bg-payment-day">{day}</span>
               <span className="bg-payment-amount">{formatDen(p.amount)}</span>
-              <span className="bg-payment-who">{[p.paid_by, p.note].filter(Boolean).join(" · ")}</span>
-              {readOnly ? null : (
+              <span className="bg-payment-who">{[p.paid_by, p.note].filter(Boolean).join(DOT)}</span>
+              {canDelete ? (
                 <span className="bg-item-actions">
-                  <button type="button" onClick={() => startEditPayment(p)} aria-label={`Измени плаќање од ${day}, ${formatDen(p.amount)}`} className="bg-action">
-                    <Icon name="edit" size="sm" />
-                  </button>
+                  {readOnly ? null : (
+                    <button type="button" onClick={() => startEditPayment(p)} aria-label={`Измени плаќање од ${day}, ${formatDen(p.amount)}`} className="bg-action">
+                      <Icon name="edit" size="sm" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleDeletePayment(p)}
@@ -484,7 +488,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                     <Icon name="trash" size="sm" />
                   </button>
                 </span>
-              )}
+              ) : null}
             </div>
           );
         })}
@@ -582,13 +586,17 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                   <Icon name="edit" size="sm" />
                   Измени
                 </button>
+              </>
+            )}
+            {canDelete ? (
+              <>
                 <span className="bg-action-div" aria-hidden />
                 <button type="button" onClick={() => handleDelete(item.id)} aria-label={`Избриши ${item.name}`} className="bg-action bg-action-danger">
                   <Icon name="trash" size="sm" />
                   Избриши
                 </button>
               </>
-            )}
+            ) : null}
           </div>
         </div>
         {rowError}
@@ -677,7 +685,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                     </span>
                   </span>
                   <span className="bg-item-amount">
-                    {formatDen(group.paid)} / {formatDen(group.estimated)}
+                    {formatDen(group.paid)} од {formatDen(group.estimated)}
                   </span>
                   <span className="bg-pill">{pct}%</span>
                   <Icon name="down" size="sm" className="bg-caret" />
@@ -764,7 +772,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                   <input
                     id="budget-paid-by"
                     className="fld"
-                    placeholder="пр. Вашето име / компанија"
+                    placeholder="Име или фирма"
                     maxLength={60}
                     value={form.paid_by}
                     onChange={(e) => setForm({ ...form, paid_by: e.target.value })}
@@ -782,7 +790,7 @@ export function BudgetClient({ initialSummary }: { initialSummary: BudgetSummary
                     onChange={(e) => setForm({ ...form, payment_date: e.target.value })}
                   />
                 </div>
-                <div className="bg-form-span2">
+                <div className="bg-form-wide">
                   <label className="lab-s" htmlFor="budget-notes">
                     Белешки (опционално)
                   </label>

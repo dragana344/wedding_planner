@@ -58,7 +58,7 @@ export function SupportTicketForm({ endpoint, onSubmitted }: { endpoint: string;
           className="fld"
           value={problem}
           onChange={(e) => setProblem(e.target.value)}
-          placeholder="пр. Не можам да зачувам распоред на маси"
+          placeholder="пр. Не се зачувува распоредот"
           maxLength={200}
           required
           disabled={isSubmitting}

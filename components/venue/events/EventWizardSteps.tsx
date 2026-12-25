@@ -5,13 +5,13 @@ import { EVENT_TYPE_LABEL_MAX, TYPE_META } from "@/lib/venue/event-display";
 import { countOf } from "@/lib/plural";
 import { STATUS_OPTIONS } from "@/lib/venue/event-display";
 import { formatDen } from "@/lib/money";
-import { formatPrice } from "@/lib/venue/menu-display";
+import { formatPricePerGuest } from "@/lib/venue/menu-display";
 import type { EventType, EventStatus } from "@/lib/venue/events";
 import type { SeatingMode, OrganizerParty } from "@/lib/venue/event-wizard";
 import { generateRandomPassword } from "@/lib/venue/credentials";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuTemplate, MenuItem } from "@/lib/venue/menus";
-import { LockedBanner } from "@/components/entitlements/LockedBanner";
+import { CUSTOM_MENU_LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { EventDatePicker } from "./EventDatePicker";
 import { EventTypeIllustration, SeatingModeIllustration } from "./EventTypeIllustration";
 import { PriceCalculator } from "./PriceCalculator";
@@ -288,7 +288,6 @@ export function RoomsStep({
   selectedRoomIds,
   onToggleRoom,
   singleRoom,
-  seatingMode,
   roomLayouts,
   onOpenRoomLayout,
 }: {
@@ -297,11 +296,12 @@ export function RoomsStep({
   onToggleRoom: (roomId: string) => void;
   /** Project B §2: a mini-event claims exactly one room — picking another swaps the choice instead of adding to it. */
   singleRoom?: boolean;
-  /** 'mini' events never get this section at all — they have no seating concept (Project B §3). */
-  seatingMode?: SeatingMode | null;
-  /** Which selected rooms already have a resolved starting layout. */
-  roomLayouts?: Record<string, unknown[]>;
-  onOpenRoomLayout?: (roomId: string) => void;
+  /**
+   * Which selected rooms already have a resolved starting layout. Null where the event has no
+   * table plan of its own: a mini event (Project B §3), or a package without seating.
+   */
+  roomLayouts: Record<string, unknown[]> | null;
+  onOpenRoomLayout: (roomId: string) => void;
 }) {
   return (
     <div>
@@ -333,7 +333,7 @@ export function RoomsStep({
           })}
         </div>
       )}
-      {seatingMode === "full" && selectedRoomIds.length > 0 ? (
+      {roomLayouts && selectedRoomIds.length > 0 ? (
         <div>
           <p className="lab-s" style={{ marginBottom: 10 }}>
             Распоред на маси
@@ -341,7 +341,7 @@ export function RoomsStep({
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {selectedRoomIds.map((roomId) => {
               const room = rooms.find((r) => r.id === roomId);
-              const resolved = Boolean(roomLayouts?.[roomId]);
+              const resolved = Boolean(roomLayouts[roomId]);
               return (
                 <div key={roomId} className={`ev-wiz-opt-row${resolved ? " on" : ""}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 14px" }}>
                   <span>
@@ -350,7 +350,7 @@ export function RoomsStep({
                       {resolved ? "Распоредот е избран" : "Треба да изберете распоред"}
                     </span>
                   </span>
-                  <button type="button" className="btn btn-ghost" onClick={() => onOpenRoomLayout?.(roomId)}>
+                  <button type="button" className="btn btn-ghost" onClick={() => onOpenRoomLayout(roomId)}>
                     {resolved ? "Промени" : "Избери распоред"}
                   </button>
                 </div>
@@ -427,7 +427,7 @@ export function MenuStep({
                 <span style={{ minWidth: 0 }}>
                   <span>{template.name}</span>
                   <span className="ev-wiz-opt-sub">
-                    {countOf(template.items.length, "јадење", "јадења")} · {vegCount} вегетаријански · ≈ {formatPrice(total)} по гостин
+                    {countOf(template.items.length, "јадење", "јадења")} · {vegCount} вегетаријански · {formatPricePerGuest(total)}
                   </span>
                 </span>
               </button>
@@ -477,9 +477,9 @@ export function MenuStep({
         ) : null}
       </div>
       {customMenuEnabled === false && !customMenu ? (
-        <div style={{ marginTop: 10 }}>
-          <LockedBanner audience="venue" />
-        </div>
+        <p className="ev-hint" style={{ marginTop: 10 }}>
+          {CUSTOM_MENU_LOCKED_MESSAGE}
+        </p>
       ) : null}
       {customMenuError ? (
         <p role="alert" className="ev-wiz-err" style={{ marginTop: 8 }}>
@@ -516,7 +516,7 @@ export function PriceStep({
           </label>
           <div className="ev-wiz-cur">
             <input id="ev-wiz-total" className="fld" type="number" min={0} step="0.01" value={totalPrice} onChange={(e) => onTotalChange(e.target.value)} placeholder="0" />
-            <span>МКД</span>
+            <span>ден</span>
           </div>
           <div style={{ marginTop: 6 }}>
             <PriceCalculator guestCount={guestCount} onApply={(value, perGuest) => onTotalChange(String(value), perGuest)} />
@@ -528,7 +528,7 @@ export function PriceStep({
           </label>
           <div className="ev-wiz-cur">
             <input id="ev-wiz-deposit" className="fld" type="number" min={0} step="0.01" value={depositPaid} onChange={(e) => onDepositChange(e.target.value)} placeholder="0" />
-            <span>МКД</span>
+            <span>ден</span>
           </div>
         </div>
       </div>
@@ -697,12 +697,12 @@ export function CredentialsStep({
             Втор организатор
           </legend>
           <OrganizerFields prefix="ev-wiz-o2" value={second} showParty={isWedding} takenParty={first.party} onChange={onSecondChange} />
-          <button type="button" className="btn btn-ghost" style={{ paddingLeft: 0, marginTop: 8 }} onClick={onRemoveSecond}>
+          <button type="button" className="btn btn-ghost" style={{ marginTop: 14 }} onClick={onRemoveSecond}>
             Отстрани го вториот организатор
           </button>
         </fieldset>
       ) : (
-        <button type="button" className="btn btn-ghost" style={{ paddingLeft: 0, marginTop: 18, color: "var(--gold-text)" }} onClick={onAddSecond}>
+        <button type="button" className="btn btn-ghost" style={{ marginTop: 18 }} onClick={onAddSecond}>
           <Icon name="plus" size="sm" /> Додади втор организатор (по желба)
         </button>
       )}

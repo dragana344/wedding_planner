@@ -82,10 +82,16 @@ describe("BudgetClient", () => {
     expandCategory("кетеринг");
     const amounts = Array.from(document.querySelectorAll(".bg-item .bg-item-amount")).map((el) => el.textContent);
     expect(amounts).toEqual([
-      "Платено 1.000 ден од 5.000 денПреостанато 4.000 ден",
-      "Платено 3.500 ден од 3.000 денПреплатено за 500 ден",
-      "Платено 0 ден од -",
+      "Платено 1.000\u00a0ден од 5.000\u00a0денПреостанато 4.000\u00a0ден",
+      "Платено 3.500\u00a0ден од 3.000\u00a0денПреплатено за 500\u00a0ден",
+      "Платено 0\u00a0ден од -",
     ]);
+  });
+
+  it("a category says what is paid of the planned amount in the same words as the venue and the items", () => {
+    render(<BudgetClient initialSummary={baseSummary} />);
+    const amounts = Array.from(document.querySelectorAll(".bg-row .bg-item-amount")).map((el) => el.textContent);
+    expect(amounts).toEqual(["2.000\u00a0ден од 9.000\u00a0ден", "1.000\u00a0ден од 5.000\u00a0ден"]);
   });
 
   it("adds a new item via the form", async () => {
@@ -327,7 +333,7 @@ describe("BudgetClient payments (0201)", () => {
     render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
-    fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000 ден" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000\u00a0ден" }));
     expect(within(list).getByLabelText("Износ на плаќањето")).toHaveValue(1000);
     expect(within(list).getByLabelText("Датум на плаќањето")).toHaveValue("2026-03-05");
     expect(within(list).getByLabelText("Кој платил")).toHaveValue("Ана");
@@ -351,7 +357,7 @@ describe("BudgetClient payments (0201)", () => {
     render(<BudgetClient initialSummary={baseSummary} />);
     const list = openPayments();
 
-    fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000 ден" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Измени плаќање од 05.03.2026, 1.000\u00a0ден" }));
     fireEvent.change(within(list).getByLabelText("Износ на плаќањето"), { target: { value: "1200" } });
     fireEvent.click(within(list).getByRole("button", { name: "Зачувај плаќање" }));
 
@@ -371,12 +377,12 @@ describe("BudgetClient payments (0201)", () => {
     const list = openPayments();
 
     confirmSpy.mockReturnValueOnce(false);
-    fireEvent.click(within(list).getByRole("button", { name: "Избриши плаќање од 05.03.2026, 1.000 ден" }));
-    expect(confirmSpy).toHaveBeenCalledWith("Да се избрише плаќањето од 1.000 ден?");
+    fireEvent.click(within(list).getByRole("button", { name: "Избриши плаќање од 05.03.2026, 1.000\u00a0ден" }));
+    expect(confirmSpy).toHaveBeenCalledWith("Да се избрише плаќањето од 1.000\u00a0ден?");
     expect(global.fetch).not.toHaveBeenCalled();
     expect(within(list).getByText("05.03.2026")).toBeInTheDocument();
 
-    fireEvent.click(within(list).getByRole("button", { name: "Избриши плаќање од 05.03.2026, 1.000 ден" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Избриши плаќање од 05.03.2026, 1.000\u00a0ден" }));
     await waitFor(() => expect(within(list).getByText("Сè уште нема плаќања.")).toBeInTheDocument());
     expect(global.fetch).toHaveBeenCalledWith("/api/couple/budget/b1/payments/p1", { method: "DELETE" });
     expect(document.querySelector(".bg-item .bg-item-amount")).toHaveTextContent("Платено 0 ден од 5.000 ден");
@@ -405,5 +411,17 @@ describe("BudgetClient payments (0201)", () => {
     expect(within(list).queryByRole("button")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /измени restaurant x/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /избриши restaurant x/i })).not.toBeInTheDocument();
+  });
+
+  it("without the budget in the package: an item and a payment can still be deleted, nothing is added or changed", () => {
+    render(
+      <ReadOnlyProvider value="deletable">
+        <BudgetClient initialSummary={baseSummary} />
+      </ReadOnlyProvider>,
+    );
+    const list = openPayments();
+    expect(within(list).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Избриши плаќање од 05.03.2026, 1.000\u00a0ден"]);
+    expect(screen.getByRole("button", { name: "Избриши Restaurant X" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Измени Restaurant X" })).not.toBeInTheDocument();
   });
 });

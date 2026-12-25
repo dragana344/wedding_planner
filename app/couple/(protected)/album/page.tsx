@@ -20,7 +20,8 @@ export default async function AlbumPage() {
   const before = downloadPin();
   const flow = await getStepFlow(eventId).catch(() => null);
   const [token, photos, usage, files, canPrintQr] = await Promise.all([
-    readOnly ? readAlbumToken(eventId) : getOrCreateAlbumToken(eventId),
+    // Not in the package: guests could not add anything, so there is no link to hand out.
+    eventHasFeature(eventId, "photo_album").then((on) => (!on ? null : readOnly ? readAlbumToken(eventId) : getOrCreateAlbumToken(eventId))),
     listPhotos(eventId, { includeHidden: true, limit: PAGE + 1 }),
     getStorageUsage(eventId),
     listPhotoFiles(eventId, before),

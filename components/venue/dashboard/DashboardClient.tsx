@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
+import { formatMkDate, formatMkDateWithWeekday } from "@/lib/date";
 import { countOf } from "@/lib/plural";
+import { formatCount } from "@/lib/money";
 import type { RoomWithSeatTotal, TableType } from "@/lib/venue/rooms";
 import type { MenuTemplateWithItemCount } from "@/lib/venue/menus";
 import { ChangeMark } from "./ChangeMark";
@@ -16,6 +18,7 @@ import { RESERVATION_STATUS_META, type Reservation } from "@/lib/venue/reservati
 import { TABLE_RESERVATIONS_ENABLED } from "@/lib/venue/demo-scope";
 import { FloorPlanCanvas, PX_PER_CM, type CanvasElement } from "./FloorPlanCanvas";
 import { FIXED_LABELS, FIXED_TYPE_COLORS, MOVABLE_LABELS, numberTables, type FixedElement, type RoomLayoutElement } from "@/lib/venue/floorplan";
+import { DOT, oneLine } from "@/lib/dot";
 
 /** Max height (px) the scaled-down mini floor-plan is allowed to take up. */
 const MINI_FLOORPLAN_MAX_HEIGHT = 550;
@@ -26,24 +29,8 @@ export interface RoomLayout {
   tableTypes: TableType[];
 }
 
-const MK_MONTHS = [
-  "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
-  "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
-];
 const MK_DAYS_SHORT = ["Пон", "Вто", "Сре", "Чет", "Пет", "Саб", "Нед"];
-const MK_DAYS_LONG = ["Недела", "Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота"];
 
-function formatDateLong(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  return `${MK_DAYS_LONG[d.getDay()]}, ${d.getDate()} ${MK_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-// Intl's mk-MK thousands-separator formatting differs between Node (SSR) and
-// the browser (client render), which trips a hydration mismatch — so this
-// formats manually instead of via toLocaleString.
-function formatCount(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
 const QUICK_ACTIONS = [
   { href: "/venue/events/new", icon: "plus", title: "Креирај настан", sub: "Нов настан за секунди", primary: true },
   { href: "/venue/reservations", icon: "book", title: "Резервации", sub: "Резервирај маса / термин", primary: true },
@@ -239,7 +226,7 @@ export function DashboardClient({
   return (
     <div className={wrapClass}>
       <section className="dm-sum" aria-label="Денес накратко">
-        <p className="dm-sum-eyebrow">Денес · {formatDateLong(today).replace(/ \d{4}$/, "")}</p>
+        <p className="dm-sum-eyebrow">Денес · {formatMkDateWithWeekday(today).replace(/ \d{4}$/, "")}</p>
         <div className="dm-sum-nums">
           <div>
             <b>{shownTodayEvents.length}</b>
@@ -371,7 +358,7 @@ export function DashboardClient({
 
       <div className="day-head">
         <span className="day-dot" />
-        Денес, {formatDateLong(today)}
+        Денес, {formatMkDateWithWeekday(today)}
       </div>
 
       <div className="dash-grid">
@@ -395,7 +382,7 @@ export function DashboardClient({
           ) : shownReservations.length === 0 ? (
             <EmptyNote>
               <b>Нема резервации денес</b>
-              Нема закажани резервации за {formatDateLong(today)}.
+              Нема закажани резервации за {formatMkDateWithWeekday(today)}.
             </EmptyNote>
           ) : (
             <div style={{ padding: "6px 8px" }}>
@@ -408,8 +395,9 @@ export function DashboardClient({
                     <span className="plan-time">{r.start_time.slice(0, 5)}</span>
                     <span className="plan-name">
                       <b>{r.guest_name}</b>
-                      <span>
-                        {[room?.name, `${countOf(r.party_size, "гостин", "гости")}`, r.phone].filter(Boolean).join(" · ")}
+                      <span className="plan-sub">
+                        {[room?.name, countOf(r.party_size, "гостин", "гости")].filter(Boolean).join(DOT)}
+                        {r.phone ? <span className="plan-tel">{r.phone}</span> : null}
                       </span>
                     </span>
                     <span className={`pill ${status.pill}`}>{status.label}</span>
@@ -484,6 +472,7 @@ export function DashboardClient({
                     onResizeEnd={() => {}}
                     onRotateEnd={() => {}}
                     onDelete={() => {}}
+                    parentScale={floorplanScale}
                   />
                 </div>
               </div>
@@ -507,12 +496,12 @@ export function DashboardClient({
             <h2 className="panel-t">
               <Icon name="note" size="sm" /> Дневен план
             </h2>
-            <span className="count">{shownTodayEvents.length + shownContinued.length} закажани</span>
+            <span className="count">{countOf(shownTodayEvents.length + shownContinued.length, "закажан", "закажани")}</span>
           </div>
           {shownTodayEvents.length + shownContinued.length === 0 ? (
             <EmptyNote>
               <b>Нема настани денес</b>
-              Нема закажани настани за {formatDateLong(today)}.
+              Нема закажани настани за {formatMkDateWithWeekday(today)}.
             </EmptyNote>
           ) : (
             <div style={{ padding: "6px 8px" }}>
@@ -529,7 +518,7 @@ export function DashboardClient({
                     <span className="plan-time">до {ev.end_time?.slice(0, 5)}</span>
                     <span className="plan-name">
                       <b>{ev.couple_names}</b>
-                      <span>{[type.label, roomNames || null, "продолжува од вчера"].filter(Boolean).join(" · ")}</span>
+                      <span>{[type.label, roomNames || null, "продолжува од вчера"].filter(Boolean).join(DOT)}</span>
                     </span>
                     <span className={`pill ${status.pill}`}>{status.label}</span>
                   </div>
@@ -559,7 +548,7 @@ export function DashboardClient({
                             : null,
                         ]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .join(DOT)}
                       </span>
                     </span>
                     <span className={`pill ${status.pill}`}>{status.label}</span>
@@ -604,6 +593,7 @@ export function DashboardClient({
             <div style={{ padding: "8px 14px 14px" }}>
               {shownUpcomingEvents.map((ev) => {
                 const type = { ...TYPE_META[ev.event_type], label: eventTypeLabel(ev) };
+                const range = formatTimeRange(ev.start_time, ev.end_time);
                 return (
                   <div className="up-row" key={ev.id}>
                     <span className="up-dot" style={{ background: type.color }} />
@@ -611,11 +601,8 @@ export function DashboardClient({
                       <b>{ev.couple_names}</b>
                       <ChangeMark sections={ev.unseenSections} />
                       <span>
-                        {new Date(`${ev.event_date}T00:00:00`).getDate()}{" "}
-                        {MK_MONTHS[new Date(`${ev.event_date}T00:00:00`).getMonth()]}
-                        {formatTimeRange(ev.start_time, ev.end_time)
-                          ? ` · ${formatTimeRange(ev.start_time, ev.end_time)}`
-                          : ""}
+                        {formatMkDate(ev.event_date, { year: false })}
+                        {range ? `${DOT}${oneLine(range)}` : ""}
                       </span>
                     </span>
                   </div>

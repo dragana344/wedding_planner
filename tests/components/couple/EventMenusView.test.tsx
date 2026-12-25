@@ -40,7 +40,7 @@ describe("EventMenusView", () => {
 
   it('no menus: "Салата сè уште нема поставено мени."', () => {
     render(<EventMenusView menus={[]} />);
-    expect(screen.getByText("Салата сè уште нема поставено мени.")).toBeInTheDocument();
+    expect(screen.getByText("Салата сè уште нема поставено мени.")).toHaveClass("s4-empty");
   });
 
   it("shows a count per menu only when totals are given", () => {

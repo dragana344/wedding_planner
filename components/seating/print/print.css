@@ -22,7 +22,7 @@
   overflow: hidden;
 }
 .s3-print-page.is-plan {
-  width: min(100% - 48px, 1029px);
+  width: min(100% - var(--print-gutter, 48px), 1029px);
   aspect-ratio: 297 / 210;
   padding: 3.2cqw 3.4cqw;
   display: flex;
@@ -30,7 +30,7 @@
   page: s3-plan;
 }
 .s3-print-page.is-cards {
-  width: min(100% - 48px, 210mm);
+  width: min(100% - var(--print-gutter, 48px), 210mm);
   height: 297mm;
   padding: 12mm;
   page: s3-cards;
@@ -205,7 +205,7 @@
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100% - 48px, 1029px);
+  width: min(100% - var(--print-gutter, 48px), 1029px);
   margin: -8px 0 0;
   padding: 0;
   list-style: none;
@@ -260,7 +260,7 @@
 /* On screen the sheet is a preview that always fits its place; the millimetres are for paper. */
 @container (max-width: 760px) {
   .s3-print-page.is-plan {
-    width: calc(100% - 24px);
+    width: calc(100% - var(--print-gutter, 24px));
     height: auto;
     aspect-ratio: auto;
     min-height: 0;
@@ -283,7 +283,7 @@
 }
 @container (max-width: 800px) {
   .s3-print-page.is-cards {
-    width: calc(100% - 24px);
+    width: calc(100% - var(--print-gutter, 24px));
     height: auto;
     padding: 12px;
   }

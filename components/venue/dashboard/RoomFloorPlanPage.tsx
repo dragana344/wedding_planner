@@ -1,6 +1,8 @@
 "use client";
 
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
+import { LockedBanner } from "@/components/entitlements/LockedBanner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,11 +61,15 @@ export function RoomFloorPlanPage({
   const isManager = managerName !== null && !venueReadOnly;
   const isArchived = Boolean(room.archived_at);
   const canEdit = isManager && !isArchived;
+  // Without the hall editor in the package the plan itself is only shown (the
+  // database refuses its changes, 0049); the hall keeps its name and address.
+  const planLocked = useFeatureLocked("floor_plan");
+  const canEditPlan = canEdit && !planLocked;
 
   const tableTypes = useRoomTableTypes({ roomId: room.id, managerToken, layoutElements, initialTableTypes });
   const viewport = useRoomViewport({ roomId: room.id, venueId, widthCm, heightCm });
-  const presets = useRoomPresets({ roomId: room.id, managerToken, canEdit });
-  const history = useRoomHistory({ roomId: room.id, managerToken, canEdit, setLayoutElements, setFixedElements });
+  const presets = useRoomPresets({ roomId: room.id, managerToken, canEdit: canEditPlan });
+  const history = useRoomHistory({ roomId: room.id, managerToken, canEdit: canEditPlan, setLayoutElements, setFixedElements });
 
   async function refresh() {
     setFixedElements(await listFixedElements(room.id));
@@ -88,7 +94,7 @@ export function RoomFloorPlanPage({
     managerToken,
     isManager,
     isOwner,
-    canEdit,
+    canEdit: canEditPlan,
     initialWidthCm: room.width_cm,
     initialHeightCm: room.height_cm,
     fixedElements,
@@ -104,7 +110,7 @@ export function RoomFloorPlanPage({
   const elements = useRoomElements({
     roomId: room.id,
     managerToken,
-    canEdit,
+    canEdit: canEditPlan,
     isUnlocked,
     widthCm,
     heightCm,
@@ -124,6 +130,7 @@ export function RoomFloorPlanPage({
         <Icon name="left" size="sm" /> <span className="wide-only">Простории</span>
         <span className="phone-only">Назад кон простории</span>
       </Link>
+      {planLocked ? <LockedBanner audience="venue" message="Уредувањето на планот на салата не е вклучено во вашиот пакет." /> : null}
 
       <section className="panel rp-panel rp-clean">
         <div className="panel-h">
@@ -158,9 +165,9 @@ export function RoomFloorPlanPage({
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           {identity.notes}
           {sizeLock.block}
-          {canEdit && isUnlocked ? null : (
+          {canEditPlan && isUnlocked ? null : (
             <p className="muted phone-only">
-              Големина на просторијата: {widthCm / 100}м × {heightCm / 100}м
+              Големина на просторијата: {widthCm / 100} м × {heightCm / 100} м
             </p>
           )}
           {presets.renderBlock(isUnlocked, refresh)}

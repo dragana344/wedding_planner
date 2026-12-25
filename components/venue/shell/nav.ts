@@ -22,6 +22,9 @@ export type NavItem = {
   /** The entitlements feature this section is gated on, if any (admin
    * dashboard spec §4.4). Undefined means the section is never locked. */
   feature?: FeatureKey;
+  /** What the notice says where the page shows nothing without the feature
+   * (LockedBanner). Undefined means its data stays readable. */
+  lockedMessage?: string;
   /** Hides this item from the sidebar entirely unless the current session
    * is elevated: "manager" needs any elevated manager or the owner,
    * "owner" needs the owner specifically. Undefined means always shown. */
@@ -121,6 +124,7 @@ export const NAV_ITEMS: NavItem[] = [
     subtitle: "Аналитика и извештаи за работењето",
     ready: true,
     feature: "reports",
+    lockedMessage: "Извештаите не се вклучени во вашиот пакет.",
     requiresElevation: "manager",
   },
 ];

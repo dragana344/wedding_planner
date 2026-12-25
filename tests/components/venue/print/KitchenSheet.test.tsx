@@ -81,7 +81,7 @@ describe("KitchenSheet", () => {
   it("shows the empty-seating message and the mismatch notice, never hiding the data", () => {
     const empty = { ...base.tables, isEmpty: true, tables: [] };
     const { unmount } = render(<KitchenSheet data={{ ...base, tables: empty }} />);
-    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже")).toBeInTheDocument();
+    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже.")).toBeInTheDocument();
     unmount();
     render(
       <KitchenSheet
@@ -105,7 +105,7 @@ describe("KitchenSheet", () => {
     u2();
     render(<KitchenSheet data={{ ...base, tables: { ...base.tables, isEmpty: true, tables: [], seatingNotice: null } }} />);
     expect(screen.queryByText(/Распоредот не е завршен/)).not.toBeInTheDocument();
-    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже")).toBeInTheDocument();
+    expect(screen.getByText("Распоредот на маси сè уште не е направен - нема што да се прикаже.")).toBeInTheDocument();
   });
 
   it("says there are no allergies only when nothing is reported; unseated guests' allergies stay visible", () => {

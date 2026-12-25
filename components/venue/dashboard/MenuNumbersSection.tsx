@@ -191,9 +191,11 @@ export function MenuNumbersSection({
           {couplePhone ? <div>Телефон на парот: {couplePhone}</div> : null}
           {reminder !== null ? <div>Потсетено на {formatVenueDatePadded(reminder)}</div> : null}
           {canConfirm && !readOnly && !remindedToday ? (
-            <button type="button" className="btn btn-gold" style={{ marginTop: 8 }} onClick={handleRemind} disabled={busy}>
-              Потсети го парот
-            </button>
+            <div style={{ marginTop: 8 }}>
+              <button type="button" className="btn btn-gold" onClick={handleRemind} disabled={busy}>
+                Потсети го парот
+              </button>
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -210,7 +212,7 @@ export function MenuNumbersSection({
             }}
           />
         ) : (
-          <button type="button" className="btn" style={{ marginTop: 10 }} onClick={() => setEntering(true)}>
+          <button type="button" className="btn btn-ghost" style={{ marginTop: 10 }} onClick={() => setEntering(true)}>
             Внеси бројки
           </button>
         )

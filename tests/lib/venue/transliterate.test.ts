@@ -27,6 +27,10 @@ describe("transliterateToSlug", () => {
     expect(transliterateToSlug("Многу долго име на прослава со многу зборови")).toHaveLength(20);
   });
 
+  it("does not end with a hyphen when the cut falls between two words", () => {
+    expect(transliterateToSlug("Марија Анастасовска и Александар Стефановски")).toBe("marija-anastasovska");
+  });
+
   it("returns an empty string for input with no alphanumeric characters", () => {
     expect(transliterateToSlug("!!!")).toBe("");
   });

@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { Guest, InvitationChannel } from "@/lib/couple/guests";
+import { CHANNEL_LABELS } from "@/lib/couple/guest-labels";
+import { formatVenueDateTime } from "@/lib/date";
 import { countOf } from "@/lib/plural";
 import { inviteMessage, personalInviteUrl, shareLinks } from "@/lib/couple/invite-share";
+import { GuestWindow } from "@/components/couple/guests/GuestWindow";
+import { usePaged } from "@/components/venue/dashboard/ShowMore";
 
 /** What a guest's invitation message needs; `slug` is null until the couple makes the invitation. */
 export interface ShareContext {
@@ -64,6 +68,19 @@ function guestMessage(share: ShareContext, origin: string, guest: Guest): string
 
 const NO_INVITATION = "Прво направете покана во „Покана“, па испратете ја.";
 
+/** "Покана" among a guest's facts: when it was sent and how. */
+export function sentText(guest: Guest): string {
+  if (!guest.invitation_sent_at) return "Не е испратена";
+  const sent = `Испратена ${formatVenueDateTime(guest.invitation_sent_at)}`;
+  return guest.invitation_channel ? `${sent} преку ${CHANNEL_LABELS[guest.invitation_channel]}` : sent;
+}
+
+/** What a press does: the apps only open, the app's own email leaves at once. */
+function sendHint(guest: Guest, emailEnabled: boolean): string {
+  if (guest.email && !emailEnabled) return "WhatsApp, Viber, SMS и Email се отвораат со готова порака.";
+  return `WhatsApp, Viber и SMS се отвораат со готова порака.${guest.email ? " Email се испраќа веднаш." : ""}`;
+}
+
 /** `emailInvites`, and whether it is still running: the button waits, so a second click does not start it again. */
 function useEmailInvites(actions: SendActions) {
   const [emailing, setEmailing] = useState(false);
@@ -80,7 +97,7 @@ export function GuestSendButtons({ guest, share, actions }: { guest: Guest; shar
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
   const { emailing, email } = useEmailInvites(actions);
-  if (!share?.slug) return <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>;
+  if (!share?.slug) return <p className="gw-hint">{NO_INVITATION}</p>;
 
   const message = guestMessage(share, origin, guest);
   const links = shareLinks(guest.phone, message);
@@ -96,7 +113,7 @@ export function GuestSendButtons({ guest, share, actions }: { guest: Guest; shar
 
   const external = { target: "_blank", rel: "noopener noreferrer", className: "btn btn-ghost" } as const;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+    <div className="gw-send">
       <a href={links.whatsapp} {...external} onClick={() => void actions.markSent([guest.id], "whatsapp")}>
         WhatsApp
       </a>
@@ -122,6 +139,43 @@ export function GuestSendButtons({ guest, share, actions }: { guest: Guest; shar
   );
 }
 
+/** A9: "Прати покана" of one guest: whom it goes to, whether it was sent, and the ways to send it. */
+export function SendWindow({
+  guest,
+  share,
+  actions,
+  onClose,
+}: {
+  guest: Guest;
+  share: ShareContext | undefined;
+  actions: SendActions;
+  onClose: () => void;
+}) {
+  return (
+    <GuestWindow title="Прати покана" sub={guest.full_name} size="s" onClose={onClose}>
+      <dl className="gw-facts">
+        <div>
+          <dt>Телефон</dt>
+          <dd>{guest.phone ?? "-"}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{guest.email ?? "-"}</dd>
+        </div>
+        <div>
+          <dt>Покана</dt>
+          <dd>{sentText(guest)}</dd>
+        </div>
+      </dl>
+      <GuestSendButtons guest={guest} share={share} actions={actions} />
+      {/* The answer takes the hint's place, so the window does not jump under the pointer. */}
+      <div className="gw-said">
+        {actions.outcome ? <SendOutcomeLine outcome={actions.outcome} /> : share?.slug ? <p className="gw-hint">{sendHint(guest, share.emailEnabled)}</p> : null}
+      </div>
+    </GuestWindow>
+  );
+}
+
 /** A9: send to every guest in the current list who has not had the invitation yet. */
 export function BulkSendDialog({
   guests,
@@ -139,12 +193,8 @@ export function BulkSendDialog({
   const { emailing, email } = useEmailInvites(actions);
   const unsent = guests.filter((g) => g.invitation_sent_at === null);
   const withEmail = unsent.filter((g) => g.email);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // A guest leaves the list once sent, so the next ones move up into the ten.
+  const { visible, showMore } = usePaged(unsent, "");
 
   async function copyAll() {
     await navigator.clipboard.writeText(unsent.map((g) => `${g.full_name}: ${guestLink(share!, origin, g)}`).join("\n"));
@@ -155,55 +205,42 @@ export function BulkSendDialog({
     );
   }
 
+  if (!share?.slug) {
+    return (
+      <GuestWindow title="Масовно праќање" size="l" onClose={onClose}>
+        <p className="gw-hint">{NO_INVITATION}</p>
+      </GuestWindow>
+    );
+  }
   return (
-    <div
-      onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(20,22,27,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}
+    <GuestWindow
+      title="Масовно праќање"
+      sub={`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}
+      note={<SendOutcomeLine outcome={actions.outcome} />}
+      size="l"
+      onClose={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-send-title"
-        onClick={(e) => e.stopPropagation()}
-        style={{ background: "var(--surface)", width: "100%", maxWidth: 560, maxHeight: "85vh", overflowY: "auto", borderRadius: "16px 16px 0 0", padding: "18px 20px 24px" }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <h2 id="bulk-send-title" className="panel-t" style={{ margin: 0 }}>
-            Масовно праќање
-          </h2>
-          <button type="button" className="btn btn-ghost" onClick={onClose} autoFocus>
-            Затвори
+      {unsent.length > 0 ? (
+        <div className="gw-mass">
+          <button type="button" className="btn btn-gold" onClick={() => void copyAll()}>
+            {copied ? "Копирано ✓" : "Копирај ги сите линкови"}
           </button>
+          {share.emailEnabled && withEmail.length > 0 ? (
+            <button type="button" className="btn btn-ghost" disabled={emailing} onClick={() => void email(withEmail.map((g) => g.id))}>
+              {`Прати email на сите со адреса (${withEmail.length})`}
+            </button>
+          ) : null}
         </div>
-        {!share?.slug ? (
-          <p style={{ fontSize: "var(--fs-md)", color: "var(--muted)" }}>{NO_INVITATION}</p>
-        ) : (
-          <>
-            <SendOutcomeLine outcome={actions.outcome} />
-            <p style={{ fontSize: "var(--fs-md)", margin: "12px 0" }}>{`${countOf(unsent.length, "гостин", "гости")} без испратена покана`}</p>
-            {unsent.length > 0 ? (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-                <button type="button" className="btn btn-gold" onClick={() => void copyAll()}>
-                  {copied ? "Копирано ✓" : "Копирај ги сите линкови"}
-                </button>
-                {share.emailEnabled && withEmail.length > 0 ? (
-                  <button type="button" className="btn btn-ghost" disabled={emailing} onClick={() => void email(withEmail.map((g) => g.id))}>
-                    {`Прати email на сите со адреса (${withEmail.length})`}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-              {unsent.map((g) => (
-                <li key={g.id} style={{ display: "flex", flexDirection: "column", gap: 6, borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-                  <span style={{ fontWeight: 600 }}>{g.full_name}</span>
-                  <GuestSendButtons guest={g} share={share} actions={actions} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-    </div>
+      ) : null}
+      <ul className="gw-list">
+        {visible.map((g) => (
+          <li key={g.id}>
+            <b>{g.full_name}</b>
+            <GuestSendButtons guest={g} share={share} actions={actions} />
+          </li>
+        ))}
+      </ul>
+      {showMore}
+    </GuestWindow>
   );
 }

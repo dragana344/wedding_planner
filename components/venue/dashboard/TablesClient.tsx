@@ -37,6 +37,7 @@ function AutoOpenAddRoom({ onOpen }: { onOpen: () => void }) {
  */
 function ArchivedRooms({ venueId, refreshKey, onRestored }: { venueId: string; refreshKey: unknown; onRestored: () => Promise<void> }) {
   const managerToken = useManagerToken();
+  const readOnly = useReadOnly();
   const [archived, setArchived] = useState<Room[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +84,7 @@ function ArchivedRooms({ venueId, refreshKey, onRestored }: { venueId: string; r
               <span style={{ flex: 1 }}>
                 {r.name} <span className="ev-hint">· архивирана {r.archived_at ? formatVenueDatePadded(r.archived_at) : ""}</span>
               </span>
-              {managerToken ? (
+              {managerToken && !readOnly ? (
                 <button type="button" className="btn btn-ghost" disabled={busyId !== null} onClick={() => void restore(r.id)}>
                   Врати
                 </button>
@@ -123,7 +124,7 @@ export function TablesClient({
         <Suspense fallback={null}>
           <AutoOpenAddRoom onOpen={() => setShowAdd(true)} />
         </Suspense>
-      ) : (
+      ) : venueReadOnly ? null : (
         <ManagerNote className="ev-hint">Простории, маси и планови менува само менаџер.</ManagerNote>
       )}
 
@@ -148,7 +149,7 @@ export function TablesClient({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(320px, 100%), 1fr))",
               gap: 14,
               padding: 16,
             }}

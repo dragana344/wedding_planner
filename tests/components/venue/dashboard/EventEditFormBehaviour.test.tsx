@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from "@testing-library/react";
 import fs from "fs";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 import { EventEditForm } from "@/components/venue/dashboard/EventEditForm";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
@@ -19,6 +20,10 @@ import * as reservations from "@/lib/venue/reservations";
 import * as floorplan from "@/lib/venue/floorplan";
 import * as roomsLib from "@/lib/venue/rooms";
 import * as menuNumbersClient from "@/lib/venue/menu-numbers-client";
+import * as seatingRead from "@/lib/seating/read";
+import * as seatingClient from "@/lib/venue/seating-client";
+import * as venueProfile from "@/lib/venue/venue-profile";
+import type { FeatureKey } from "@/lib/entitlements/features";
 import { confirmationMatches } from "@/lib/privacy/confirm";
 import type { SpaceCheckInput } from "@/lib/venue/space";
 import type { EventDetail } from "@/lib/venue/events";
@@ -160,15 +165,15 @@ describe("mount: order of requests and effects", () => {
     const r = mount();
     await settle();
     fireEvent.change(screen.getByLabelText(/Имиња на славениците/), { target: { value: "Нови" } });
-    fireEvent.change(screen.getByLabelText("Вкупна цена (МКД)"), { target: { value: "5" } });
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "071 111 222" } });
+    fireEvent.change(screen.getByLabelText("Вкупна цена (ден)"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "071 111 222" } });
     fireEvent.click(screen.getByRole("button", { name: "Избриши ги личните податоци за овој настан" }));
     fireEvent.change(screen.getByLabelText(/За потврда, внесете/), { target: { value: "xyz" } });
     for (const s of [kitchenSpy, changesSpy, customEnabledSpy, photosSpy, usernameSpy]) s.mockClear();
     r.again({ event: { ...base, couple_names: "Друго од сервер", total_price: 1, contact_phone: "000" } });
     expect(screen.getByLabelText(/Имиња на славениците/)).toHaveValue("Нови");
-    expect(screen.getByLabelText("Вкупна цена (МКД)")).toHaveValue(5);
-    expect(screen.getByLabelText("Телефон на парот")).toHaveValue("071 111 222");
+    expect(screen.getByLabelText("Вкупна цена (ден)")).toHaveValue(5);
+    expect(screen.getByLabelText(/^Телефон на парот/)).toHaveValue("071 111 222");
     expect(screen.getByLabelText(/За потврда, внесете/)).toHaveValue("xyz");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Друго од сервер");
     for (const s of [kitchenSpy, changesSpy, customEnabledSpy, photosSpy, usernameSpy]) expect(s).not.toHaveBeenCalled();
@@ -625,6 +630,9 @@ describe("main form quirks", () => {
     expect(screen.queryByText(/По откажувањето/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Статус"), { target: { value: "cancelled" } });
     expect(screen.getByRole("note")).toHaveTextContent(/По откажувањето, пристапот на младенците се затвора најдоцна за \d+ дена/);
+    // Across the form, not in the third of a row that the status has.
+    expect(screen.getByRole("note")).toHaveClass("ev-field-wide");
+    expect(screen.getByRole("note").parentElement).toHaveClass("ev-form-grid");
     r.unmount();
     mount({ event: { ...base, status: "cancelled" } });
     expect(screen.queryByText(/По откажувањето/)).not.toBeInTheDocument();
@@ -989,7 +997,7 @@ describe("contact section", () => {
   it("validates before sending, and shows the validation message", async () => {
     const save = vi.spyOn(eventsClient, "updateEventContactInfoViaApi").mockResolvedValue();
     mount();
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај контакт" }));
     expect(await screen.findByText("Неважечки телефон на парот.")).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
@@ -1000,10 +1008,10 @@ describe("contact section", () => {
     const onChanged = vi.fn();
     const onClose = vi.fn();
     mount({ onChanged, onClose });
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "12" } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "12" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај контакт" }));
     await screen.findByText("Неважечки телефон на парот.");
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: " 070 111 222 " } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: " 070 111 222 " } });
     fireEvent.change(screen.getByLabelText("Втора е-пошта (по желба)"), { target: { value: " c@d.mk " } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај контакт" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
@@ -1034,32 +1042,32 @@ describe("contact section", () => {
   it("the second e-mail is optional and an empty one is sent as null; the form is a native-validated form", async () => {
     const save = vi.spyOn(eventsClient, "updateEventContactInfoViaApi").mockResolvedValue();
     mount();
-    expect(screen.getByLabelText("Email на парот")).toBeRequired();
-    expect(screen.getByLabelText("Телефон на парот")).toBeRequired();
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toBeRequired();
+    expect(screen.getByLabelText(/^Телефон на парот/)).toBeRequired();
     expect(screen.getByLabelText("Втора е-пошта (по желба)")).not.toBeRequired();
-    fireEvent.submit(screen.getByLabelText("Email на парот").closest("form")!);
+    fireEvent.submit(screen.getByLabelText(/^Е-пошта на парот/).closest("form")!);
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1].contact_email_2).toBeNull();
   });
 
   it("typed contacts survive the private details flipping to loading and back, and a staff round trip", async () => {
     const r = mount();
-    fireEvent.change(screen.getByLabelText("Email на парот"), { target: { value: "x@y.mk" } });
+    fireEvent.change(screen.getByLabelText(/^Е-пошта на парот/), { target: { value: "x@y.mk" } });
     r.again({ privateLoaded: false });
-    expect(screen.queryByLabelText("Email на парот")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Е-пошта на парот/)).not.toBeInTheDocument();
     r.again({ privateLoaded: true });
-    expect(screen.getByLabelText("Email на парот")).toHaveValue("x@y.mk");
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toHaveValue("x@y.mk");
     r.again({}, staff);
-    expect(screen.queryByLabelText("Email на парот")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Е-пошта на парот/)).not.toBeInTheDocument();
     r.again({}, manager);
-    expect(screen.getByLabelText("Email на парот")).toHaveValue("x@y.mk");
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toHaveValue("x@y.mk");
   });
 
   it("the initial values come from the first event only", async () => {
     const r = mount({ event: { ...base, contact_email: null, contact_phone: null, contact_email_2: null } });
-    expect(screen.getByLabelText("Email на парот")).toHaveValue("");
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toHaveValue("");
     r.again({ event: { ...base, contact_email: "later@x.mk" } });
-    expect(screen.getByLabelText("Email на парот")).toHaveValue("");
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toHaveValue("");
   });
 
   it("the unseen contact change is boxed, and Видено reloads the changes and the page data", async () => {
@@ -1100,11 +1108,11 @@ describe("finance section", () => {
   it("the first error wins: deposit over total, then paid below deposit; neither sends", async () => {
     const save = vi.spyOn(eventsClient, "updateEventFinanceViaApi").mockResolvedValue();
     mount({ event: { ...base, total_price: 1000, deposit_paid: 200, amount_paid: null } });
-    fireEvent.change(screen.getByLabelText("Платен капар (МКД)"), { target: { value: "2000" } });
-    fireEvent.change(screen.getByLabelText("Платено вкупно (МКД)"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Платен капар (ден)"), { target: { value: "2000" } });
+    fireEvent.change(screen.getByLabelText("Платено вкупно (ден)"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     expect(await screen.findByText("Капарот не може да биде поголем од вкупната цена.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Платен капар (МКД)"), { target: { value: "200" } });
+    fireEvent.change(screen.getByLabelText("Платен капар (ден)"), { target: { value: "200" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     expect(await screen.findByText("Платеното вкупно не може да биде помало од капарот.")).toBeInTheDocument();
     expect(screen.queryByText("Капарот не може да биде поголем од вкупната цена.")).not.toBeInTheDocument();
@@ -1115,7 +1123,7 @@ describe("finance section", () => {
     const save = vi.spyOn(eventsClient, "updateEventFinanceViaApi").mockRejectedValueOnce(new Error("Финансии не")).mockResolvedValueOnce();
     const onChanged = vi.fn();
     mount({ event: { ...base, total_price: 5000, deposit_paid: null, amount_paid: null }, onChanged });
-    expect(screen.getByLabelText("Платено вкупно (МКД)")).not.toHaveAttribute("placeholder");
+    expect(screen.getByLabelText("Платено вкупно (ден)")).not.toHaveAttribute("placeholder");
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     expect(await screen.findByText("Финансии не")).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
@@ -1128,7 +1136,7 @@ describe("finance section", () => {
   it("an empty total is sent as null; the paid placeholder follows the deposit", async () => {
     const save = vi.spyOn(eventsClient, "updateEventFinanceViaApi").mockResolvedValue();
     mount({ event: { ...base, total_price: null, deposit_paid: 300 } });
-    expect(screen.getByLabelText("Платено вкупно (МКД)")).toHaveAttribute("placeholder", "300");
+    expect(screen.getByLabelText("Платено вкупно (ден)")).toHaveAttribute("placeholder", "300");
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1]).toMatchObject({ total_price: null, deposit_paid: 300 });
@@ -1140,7 +1148,7 @@ describe("finance section", () => {
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(save.mock.calls[0][1]).toMatchObject({ total_price: 30000, price_per_guest: 200, contracted_guests: 150 });
-    fireEvent.change(screen.getByLabelText("Вкупна цена (МКД)"), { target: { value: "31000" } });
+    fireEvent.change(screen.getByLabelText("Вкупна цена (ден)"), { target: { value: "31000" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1][1]).toMatchObject({ total_price: 31000, price_per_guest: null, contracted_guests: null });
@@ -1154,7 +1162,7 @@ describe("finance section", () => {
     fireEvent.change(await screen.findByLabelText("Цена по гостин"), { target: { value: "100" } });
     expect(document.getElementById("ev-calc-guests")).toHaveValue(10);
     fireEvent.click(screen.getByRole("button", { name: "Примени во вкупна цена" }));
-    await waitFor(() => expect(screen.getByLabelText("Вкупна цена (МКД)")).toHaveValue(1000));
+    await waitFor(() => expect(screen.getByLabelText("Вкупна цена (ден)")).toHaveValue(1000));
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1]).toMatchObject({ total_price: 1000, price_per_guest: 100, contracted_guests: 10 });
@@ -1162,10 +1170,10 @@ describe("finance section", () => {
 
   it("typed money survives the private details reloading", async () => {
     const r = mount();
-    fireEvent.change(screen.getByLabelText("Платен капар (МКД)"), { target: { value: "777" } });
+    fireEvent.change(screen.getByLabelText("Платен капар (ден)"), { target: { value: "777" } });
     r.again({ privateLoaded: false });
     r.again({ privateLoaded: true });
-    expect(screen.getByLabelText("Платен капар (МКД)")).toHaveValue(777);
+    expect(screen.getByLabelText("Платен капар (ден)")).toHaveValue(777);
   });
 
   it("finance and contact errors do not clear each other, and neither clears the main form's error", async () => {
@@ -1522,6 +1530,41 @@ describe("remaining branches", () => {
     expect(document.querySelector(".seating-overlay-panel")).toBeNull();
   });
 
+  describe("the seating overlay once the plan is there", () => {
+    const openPlan = async (locked: FeatureKey[] = []) => {
+      vi.spyOn(floorplan, "listFixedElements").mockResolvedValue([]);
+      vi.spyOn(floorplan, "listEventLayoutElements").mockResolvedValue([]);
+      vi.spyOn(roomsLib, "listTableTypes").mockResolvedValue([]);
+      vi.spyOn(seatingRead, "getRoomSeatingForStaff").mockResolvedValue({ tables: [], seats: [], guests: [] });
+      vi.spyOn(venueProfile, "getVenueLogoUrl").mockResolvedValue(null);
+      vi.spyOn(seatingClient, "venueSeatingClientActions").mockReturnValue({
+        initializeFromStandard: vi.fn().mockResolvedValue([]),
+        captureSnapshot: vi.fn(),
+        listLayoutElements: vi.fn().mockResolvedValue([]),
+      } as never);
+      render(<LockedFeaturesProvider value={locked}>{ui()}</LockedFeaturesProvider>);
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: /отвори седење/i }));
+      const panel = document.querySelector(".seating-overlay-panel") as HTMLElement;
+      await waitFor(() => expect(panel.querySelector(".vs-page")).not.toBeNull());
+      return within(panel);
+    };
+
+    it("has one title and one close button", async () => {
+      const panel = await openPlan();
+      expect(panel.getAllByRole("heading")).toHaveLength(1);
+      expect(panel.getAllByRole("button", { name: "Затвори" })).toHaveLength(1);
+    });
+
+    it("offers the QR cards only where the package has them", async () => {
+      expect((await openPlan()).getByRole("link", { name: "QR по маса" })).toHaveAttribute("href", "/venue/events/e1/print/qr");
+      cleanup();
+      const panel = await openPlan(["print_qr"]);
+      expect(panel.getByRole("link", { name: "Печати план" })).toBeInTheDocument();
+      expect(panel.queryByRole("link", { name: "QR по маса" })).not.toBeInTheDocument();
+    });
+  });
+
   it("a custom menu saved in this window is not duplicated once the refreshed event carries it", async () => {
     vi.spyOn(menusLib, "listMenuItems").mockResolvedValue([dish]);
     vi.spyOn(customMenuClient, "saveCustomMenuViaApi").mockResolvedValue({ id: "c9" });
@@ -1599,7 +1642,7 @@ describe("remaining branches", () => {
 
   it("a saved paid amount shows in its field", async () => {
     mount({ event: { ...base, amount_paid: 30000 } });
-    expect(screen.getByLabelText("Платено вкупно (МКД)")).toHaveValue(30000);
+    expect(screen.getByLabelText("Платено вкупно (ден)")).toHaveValue(30000);
   });
 
   it("the keypad of the calculator sets only the total, dropping any per-guest data", async () => {
@@ -1609,7 +1652,7 @@ describe("remaining branches", () => {
     fireEvent.click((await screen.findAllByRole("tab"))[1]);
     fireEvent.click(screen.getByRole("button", { name: "7" }));
     fireEvent.click(document.querySelector(".ev-calc-apply")!);
-    await waitFor(() => expect(screen.getByLabelText("Вкупна цена (МКД)")).toHaveValue(7));
+    await waitFor(() => expect(screen.getByLabelText("Вкупна цена (ден)")).toHaveValue(7));
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save.mock.calls[0][1]).toMatchObject({ total_price: 7, price_per_guest: null, contracted_guests: null });

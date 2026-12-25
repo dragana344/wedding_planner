@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import { Icon } from "@/components/venue/shell/Icon";
 import { VenueEventSeating } from "./VenueEventSeating";
 import { listFixedElements, listEventLayoutElements, type FixedElement, type EventLayoutElement } from "@/lib/venue/floorplan";
@@ -45,6 +46,7 @@ export function EventSeatingOverlay({
     logoUrl: string | null;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const qrLocked = useFeatureLocked("print_qr");
 
   useEffect(() => {
     let cancelled = false;
@@ -106,9 +108,8 @@ export function EventSeatingOverlay({
               pastEvent={pastEvent}
               guestCountEstimate={guestCountEstimate}
               logoUrl={data.logoUrl}
-              printLinks={{ plan: `/venue/events/${eventId}/print/plan`, qr: `/venue/events/${eventId}/print/qr` }}
-              onBack={onClose}
-              backLabel="Затвори"
+              printLinks={{ plan: `/venue/events/${eventId}/print/plan`, qr: qrLocked ? undefined : `/venue/events/${eventId}/print/qr` }}
+              inWindow
             />
           )}
         </div>

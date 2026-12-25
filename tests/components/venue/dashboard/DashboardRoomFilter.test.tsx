@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { DashboardClient } from "@/components/venue/dashboard/DashboardClient";
+import { DOT, oneLine } from "@/lib/dot";
 import type { EventDetail } from "@/lib/venue/events";
 
 vi.mock("next/link", () => ({ default: ({ children, href, ...rest }: { children: React.ReactNode; href: string }) => <a href={href} {...rest}>{children}</a> }));
@@ -33,7 +34,7 @@ function ev(id: string, name: string, roomIds: string[], unseenSections: string[
   } as unknown as EventDetail;
 }
 
-function renderDashboard(unseen: string[] = []) {
+function renderDashboard(unseen: string[] = [], reservations: unknown[] = []) {
   const layout = { fixedElements: [], layoutElements: [], tableTypes: [] };
   render(
     <DashboardClient
@@ -42,8 +43,8 @@ function renderDashboard(unseen: string[] = []) {
       roomLayouts={{ r1: layout, r2: layout } as never}
       menuTemplates={[]}
       todayEvents={[ev("e1", "Ана и Марко", ["r1"], unseen), ev("e2", "Роденден Петар", ["r2"])]}
-      todayReservations={[]}
-      upcomingEvents={[ev("e3", "Свадба Илиевски", ["r1", "r2"], unseen)]}
+      todayReservations={reservations as never}
+      upcomingEvents={[{ ...ev("e3", "Свадба Илиевски", ["r1", "r2"], unseen), end_time: "01:00" }]}
       weekCounts={[]}
       monthEventDays={{}}
       monthLabel="Јуни"
@@ -53,6 +54,33 @@ function renderDashboard(unseen: string[] = []) {
     />,
   );
 }
+
+describe("dashboard reservations", () => {
+  it("keeps the phone number apart from the hall and the guests, so a narrow row never breaks inside it", () => {
+    renderDashboard([], [{ id: "t1", guest_name: "Тодор", phone: "+389 71 111 015", party_size: 2, room_id: "r2", status: "reserved", start_time: "12:00:00", date: "2027-06-01" }]);
+    expect(screen.getByText("Мала сала · 2 гости")).toBeInTheDocument();
+    expect(screen.getByText("+389 71 111 015")).toHaveClass("plan-tel");
+  });
+});
+
+describe("dashboard day", () => {
+  it("writes the day inside a sentence, and one planned event in the singular", () => {
+    renderDashboard();
+    expect(screen.getByText("Денес, вторник, 1 јуни 2027")).toBeInTheDocument();
+    expect(screen.getByText(/Нема закажани резервации за вторник, 1 јуни 2027\./)).toBeInTheDocument();
+    expect(screen.getByText("2 закажани")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Сала" })).getByRole("button", { name: "Мала сала" }));
+    expect(screen.getByText("1 закажан")).toBeInTheDocument();
+  });
+});
+
+describe("dashboard upcoming events", () => {
+  it("keeps the hours whole on a narrow row, with the dot on the line of the date", () => {
+    renderDashboard();
+    const row = screen.getByText("Свадба Илиевски").closest(".up-row");
+    expect(row?.textContent).toContain(`1 јуни${DOT}${oneLine("19:00 – 01:00")}`);
+  });
+});
 
 describe("dashboard hall filter (B6)", () => {
   it("shows every hall's events until one hall is picked", () => {

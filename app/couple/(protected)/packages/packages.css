@@ -100,10 +100,26 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* From a tablet up the name with its button stands beside the list. The button gets a
+   column of its own only where the list keeps its width: at 1024 it was left with 85 px a column. */
 @media (min-width: 701px) {
   .vp .cs-page .pk-offer {
-    grid-template-columns: 200px minmax(0, 1fr) 190px;
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+  .vp .cs-page .pk-offer-what {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+@media (min-width: 1200px) {
+  .vp .cs-page .pk-offer {
+    grid-template-columns: 200px minmax(0, 1fr) 190px;
+    grid-template-rows: auto;
+  }
+  .vp .cs-page .pk-offer-what {
+    grid-row: 1;
   }
   .vp .cs-page .pk-offer > .pill {
     justify-self: center;
@@ -184,6 +200,21 @@
 }
 .vp .cs-page .pk-table .is-off {
   color: var(--cs-muted);
+}
+/* Between a phone and a laptop every package still fits beside its features. */
+@media (min-width: 701px) and (max-width: 1099px) {
+  .vp .cs-page .pk-table {
+    min-width: 0;
+  }
+  .vp .cs-page .pk-table tr > th:first-child {
+    width: 36%;
+  }
+  .vp .cs-page .pk-table :is(th, td):not(:first-child) {
+    padding-inline: 4px;
+  }
+  .vp .cs-page .pk-table thead th {
+    font-size: var(--fs-sm);
+  }
 }
 @media (max-width: 560px) {
   .vp .cs-page .pk-table {

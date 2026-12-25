@@ -76,8 +76,6 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
         skipInitialization
         viewOnly
         viewOnlyNotice={selfEditEnabled ? undefined : SEATING_SELF_EDIT_DISABLED_NOTICE}
-        backHref="/couple"
-        backLabel="← Назад кон почетна"
         logoUrl={logoUrl}
         look="couple"
         footer={stepBar}
@@ -104,8 +102,6 @@ export default async function CoupleSeatingPage({ params }: { params: Promise<{ 
       printLinks={{ plan: "/couple/seating/print", qr: canPrintQr ? "/couple/seating/print?view=qr" : undefined }}
       actions={coupleSeatingClientActions}
       skipInitialization
-      backHref="/couple"
-      backLabel="← Назад кон почетна"
       logoUrl={logoUrl}
       look="couple"
       footer={stepBar}

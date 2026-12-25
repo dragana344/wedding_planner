@@ -50,17 +50,17 @@ export function KitchenTablesSection({ eventId }: { eventId: string }) {
   return (
     <fieldset className="ev-fieldset" aria-label="Распоред по маса за кујна">
       <legend className="lab-s">Распоред по маса за кујна</legend>
-      <p className="ev-hint" style={{ margin: "0 0 8px" }}>
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+      <p className="ev-hint">
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <a className="btn btn-sm" href={kitchenSheetPrintUrl(eventId)} target="_blank" rel="noreferrer">
+      <div className="ev-btns">
+        <a className="btn btn-ghost" href={kitchenSheetPrintUrl(eventId)} target="_blank" rel="noreferrer">
           Печати лист за кујна
         </a>
-        <a className="btn btn-sm" href={venuePlanPrintUrl(eventId)} target="_blank" rel="noreferrer">
+        <a className="btn btn-ghost" href={venuePlanPrintUrl(eventId)} target="_blank" rel="noreferrer">
           Скица на масите
         </a>
-        <button type="button" className="btn btn-sm" onClick={downloadPdf} disabled={pdfBusy}>
+        <button type="button" className="btn btn-ghost" onClick={downloadPdf} disabled={pdfBusy}>
           Преземи PDF по маса
         </button>
       </div>
@@ -72,12 +72,12 @@ export function KitchenTablesSection({ eventId }: { eventId: string }) {
       {error ? (
         <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
           {error}{" "}
-          <button type="button" className="btn btn-sm" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="btn btn-ghost" onClick={() => setAttempt((n) => n + 1)}>
             Обиди се повторно
           </button>
         </p>
       ) : !view ? (
-        <p className="ev-hint">Се вчитува…</p>
+        <p className="ev-hint">Се вчитува...</p>
       ) : (
         <KitchenTablesBody view={view} />
       )}

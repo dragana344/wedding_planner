@@ -81,7 +81,7 @@ export function EventWizardSuccess({
           <button
             type="button"
             className="btn btn-ghost"
-            style={{ paddingLeft: 0, marginTop: 6, color: "var(--gold-text)" }}
+            style={{ marginTop: 10 }}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(handover);

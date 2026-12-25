@@ -56,7 +56,7 @@ export function VenueBillingPanel({
   }
 
   return (
-    <div style={{ padding: "0 20px 16px" }}>
+    <div className="panel-b">
       <p style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "0 0 12px" }}>
         <BillingStatusPill status={status} />
         {paidUntil ? <span>Платено до {fmt(paidUntil)}</span> : null}
@@ -200,7 +200,7 @@ function BillingSettingsForm({
   const status = error ?? (saved ? "Зачувано." : null);
 
   return (
-    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: 8, alignItems: "end", flexWrap: "wrap" }}>
+    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: "8px 16px", alignItems: "end", flexWrap: "wrap" }}>
       <div>
         <label className="lab-s" htmlFor="billing-period">
           Период на плаќање
@@ -319,12 +319,14 @@ function PaymentForm({
         </label>
         <input id={`${uid}-note`} className="fld" value={v.note} onChange={set("note")} maxLength={200} disabled={pending} style={{ width: "100%" }} />
       </div>
-      <button type="submit" className="btn btn-gold" disabled={pending}>
-        {submitLabel}
-      </button>
-      <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={pending}>
-        Откажи
-      </button>
+      <div className="adm-form-end">
+        <button type="submit" className="btn btn-gold" disabled={pending}>
+          {submitLabel}
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={pending}>
+          Откажи
+        </button>
+      </div>
       {error ? <p className="auth-error" style={{ flexBasis: "100%" }}>{error}</p> : null}
     </form>
   );

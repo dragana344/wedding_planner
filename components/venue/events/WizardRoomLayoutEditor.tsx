@@ -282,13 +282,12 @@ export function WizardRoomLayoutEditor({
         <button type="button" aria-label="Одзумирај" className={ZOOM_BUTTON_CLASS} onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(2)))}>
           −
         </button>
-        <button type="button" className={ZOOM_BUTTON_CLASS} onClick={() => setZoom(1)}>
-          100%
+        <button type="button" title="Врати на 100%" className={ZOOM_BUTTON_CLASS} onClick={() => setZoom(1)}>
+          {Math.round(zoom * 100)}%
         </button>
         <button type="button" aria-label="Зумирај" className={ZOOM_BUTTON_CLASS} onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + ZOOM_STEP).toFixed(2)))}>
           +
         </button>
-        <span className="ml-1 text-xs text-neutral-500">{Math.round(zoom * 100)}%</span>
       </div>
       <div className="qb-canvas-wrap" ref={canvasWrapRef}>
         <FloorPlanCanvas

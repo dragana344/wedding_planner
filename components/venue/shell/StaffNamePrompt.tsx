@@ -31,7 +31,7 @@ export function StaffNameDialog({
     onSubmit(name);
   }
   return (
-    <Modal title="Вашето име" onClose={onCancel}>
+    <Modal title="Вашето име" onClose={onCancel} small>
       <form onSubmit={submit} noValidate>
         <div className="rw-field">
           <label htmlFor="staff-name">
@@ -58,12 +58,12 @@ export function StaffNameDialog({
             {error}
           </p>
         ) : null}
-        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-          <button type="button" className="btn btn-ghost" onClick={onCancel}>
-            Откажи
-          </button>
+        <div style={{ display: "flex", gap: 8 }}>
           <button type="submit" className="btn btn-gold">
             Продолжи
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>
+            Откажи
           </button>
         </div>
       </form>

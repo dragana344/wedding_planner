@@ -80,7 +80,7 @@ export function PlanFeaturesEditor({
                       placeholder="без лимит"
                       value={value.limit}
                       onChange={(e) => set(f.key, { limit: e.target.value })}
-                      style={{ width: 110 }}
+                      style={{ width: 134 }}
                     />
                   ) : null}
                   {warn ? <span className="muted"> {ZERO_WARNING}</span> : null}

@@ -3,24 +3,21 @@
 import { useEffect, useState } from "react";
 import type { Guest, GuestSeat } from "@/lib/couple/guests";
 import { tableName } from "@/lib/seating/types";
-import { ATTENDANCE_LABELS, CHANNEL_LABELS, MANUAL_GUEST_BADGE, SIDE_LABELS, STATUS_LABELS, GROUP_LABEL } from "@/lib/couple/guest-labels";
-import { GuestSendButtons, SendOutcomeLine, type SendActions, type ShareContext } from "@/components/couple/guests/InviteSend";
-import { formatVenueDateTime } from "@/lib/date";
+import { ATTENDANCE_LABELS, MANUAL_GUEST_BADGE, SIDE_LABELS, STATUS_LABELS, GROUP_LABEL } from "@/lib/couple/guest-labels";
+import { sentText } from "@/components/couple/guests/InviteSend";
 import { isGuestDone } from "@/lib/couple/guest-menus";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { overInvited, overInvitedLabel } from "@/lib/couple/rsvp-answer-view";
+import { DOT } from "@/lib/dot";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { AnswerHistory, AttendanceEditor, CoupleAnswerForm, InvitedEditor } from "@/components/couple/guests/GuestAnswers";
+import { GuestWindow, useFormInPlace } from "@/components/couple/guests/GuestWindow";
 
 /** Mirrors lib/media/greetings `Greeting` (a server-only module). */
 interface GuestGreeting {
   id: string;
   message: string;
   videoUrl: string | null;
-}
-
-function formatSent(iso: string): string {
-  return formatVenueDateTime(iso);
 }
 
 function seatText(seat: GuestSeat): string {
@@ -30,7 +27,7 @@ function seatText(seat: GuestSeat): string {
     seat.room_name,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(DOT);
 }
 
 function menuText(guest: Guest, menus: { id: string; name: string }[]): string {
@@ -38,7 +35,7 @@ function menuText(guest: Guest, menus: { id: string; name: string }[]): string {
   if (!isGuestDone(guest, menus.map((m) => m.id))) return "Нема избрано мени";
   const parts = menus.filter((m) => (guest.menu_counts[m.id] ?? 0) > 0).map((m) => `${m.name} ${guest.menu_counts[m.id]}`);
   if ((guest.no_meal_count ?? 0) > 0) parts.push(`Деца без оброк ${guest.no_meal_count}`);
-  return parts.join(" · ");
+  return parts.join(DOT);
 }
 
 /** Edits how a confirmed guest's party splits across the event's menus. */
@@ -84,11 +81,11 @@ function MenuCountsEditor({
   }
 
   return (
-    <div>
-      <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>Мени по лице</h3>
-      <div style={{ display: "grid", gap: 8 }}>
+    <div className="gw-menus">
+      <h3 className="gw-h">Мени по лице</h3>
+      <div className="gw-menus-list">
         {menus.map((m) => (
-          <label key={m.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
+          <label key={m.id} className="gw-row">
             <span>{m.name}</span>
             <input
               type="number"
@@ -104,7 +101,7 @@ function MenuCountsEditor({
           </label>
         ))}
         {guest.children_count > 0 ? (
-          <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
+          <label className="gw-row">
             <span>Деца без оброк</span>
             <input
               type="number"
@@ -128,7 +125,7 @@ function MenuCountsEditor({
           {error}
         </p>
       ) : null}
-      <button type="button" className="btn" disabled={saving} onClick={save}>
+      <button type="button" className="btn btn-ghost" disabled={saving} onClick={save}>
         {saving ? "Се зачувува..." : "Зачувај мени"}
       </button>
     </div>
@@ -163,7 +160,7 @@ const STALE_GUEST_ERROR = "Некој друг веќе го смени гост
 
 const errorStyle: React.CSSProperties = { margin: "6px 0 0", fontSize: "var(--fs-md)", color: "var(--bad)" };
 
-/** "Измени податоци": name, phone, email and notes. A stale save hands up the fresh guest and keeps what was typed. */
+/** "Измени податоци": name, phone, email and notes. A stale save hands up the fresh guest, shows it and keeps what was typed. */
 function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest) => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -172,6 +169,9 @@ function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Gues
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The last save was refused: `guest` is by now the other person's version. */
+  const [refused, setRefused] = useState(false);
+  const { formRef, buttonRef } = useFormInPlace(open);
 
   function start() {
     setName(guest.full_name);
@@ -179,6 +179,7 @@ function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Gues
     setEmail(guest.email ?? "");
     setNotes(guest.notes ?? "");
     setError(null);
+    setRefused(false);
     setOpen(true);
   }
 
@@ -201,6 +202,7 @@ function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Gues
       onSaved(saved);
     } catch (err) {
       if (err instanceof StaleSaveError) onSaved(err.current as Guest);
+      setRefused(err instanceof StaleSaveError);
       setError(err instanceof StaleSaveError ? STALE_GUEST_ERROR : err instanceof Error ? err.message : "Не успеа зачувувањето.");
     } finally {
       setSaving(false);
@@ -209,13 +211,14 @@ function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Gues
 
   if (!open) {
     return (
-      <button type="button" className="btn" style={{ marginTop: 14 }} onClick={start}>
+      <button ref={buttonRef} type="button" className="btn btn-ghost" onClick={start}>
         Измени податоци
       </button>
     );
   }
   return (
-    <form onSubmit={save} noValidate aria-label="Измени податоци" style={{ marginTop: 14, display: "grid", gap: 10 }}>
+    <form ref={formRef} tabIndex={-1} onSubmit={save} noValidate aria-label="Измени податоци" className="gw-form">
+      <h3 className="gw-h">Измени податоци</h3>
       <label className="cg-field">
         <span className="lab-s">Име и презиме</span>
         <input className="fld" value={name} maxLength={300} onChange={(e) => setName(e.target.value)} />
@@ -235,6 +238,11 @@ function DetailsEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Gues
       {error ? (
         <p role="alert" style={{ ...errorStyle, margin: 0 }}>
           {error}
+        </p>
+      ) : null}
+      {refused ? (
+        <p role="status" className="change-box" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
+          Сега е запишано: <b>{[guest.full_name, guest.phone, guest.email, guest.notes].filter(Boolean).join(DOT)}</b>. Вашиот текст остана во формата.
         </p>
       ) : null}
       <div style={{ display: "flex", gap: 8 }}>
@@ -274,22 +282,23 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
   }
 
   return (
-    <div style={{ marginTop: 14 }}>
-      <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, fontSize: "var(--fs-md)" }}>
+    <div className="gw-wide">
+      <label className="gw-field">
         <span>{GROUP_LABEL}</span>
-        <span style={{ display: "flex", gap: 8 }}>
+        <span className="gw-save">
           <input
             aria-label={GROUP_LABEL}
             className="fld"
-            style={{ width: 160, minWidth: 0 }}
             maxLength={60}
             placeholder="-"
             value={value}
             onChange={(e) => setTyped(e.target.value)}
           />
-          <button type="button" className="btn" aria-label="Зачувај група" disabled={saving || value.trim() === current} onClick={() => void save()}>
-            {saving ? "Се зачувува..." : "Зачувај"}
-          </button>
+          {value.trim() !== current ? (
+            <button type="button" className="btn btn-ghost" aria-label="Зачувај група" disabled={saving} onClick={() => void save()}>
+              {saving ? "Се зачувува..." : "Зачувај"}
+            </button>
+          ) : null}
         </span>
       </label>
       {error ? (
@@ -301,13 +310,16 @@ function GroupEditor({ guest, onSaved }: { guest: Guest; onSaved: (guest: Guest)
   );
 }
 
+/** Of the three columns a fact takes on a wide window: an address does not break, a note is not a tall thin column. */
+function factWidth(value: string): string | undefined {
+  return value.length > 60 ? "gw-3" : value.length > 24 ? "gw-2" : undefined;
+}
+
 /** A7: everything about one guest, opened from the list. */
 export function GuestDetail({
   guest,
   showSide,
-  share,
-  actions,
-  sendingEnabled = true,
+  onSend,
   personalLinks = true,
   greetingsEnabled = false,
   menus = [],
@@ -316,10 +328,8 @@ export function GuestDetail({
 }: {
   guest: Guest;
   showSide: boolean;
-  share: ShareContext | undefined;
-  actions: SendActions;
-  /** The package includes `personal_invite_links`. */
-  sendingEnabled?: boolean;
+  /** Opens "Прати покана" in place of this window; absent when the package has no `personal_invite_links`. */
+  onSend?: () => void;
   /** No personal links in the package: "Присуство" is not offered (it would do nothing). */
   personalLinks?: boolean;
   /** The package includes `guest_greetings` (Session 4's greetings). */
@@ -357,12 +367,6 @@ export function GuestDetail({
     };
   }, [guest.id]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const over = overInvited(guest.rsvp_status, guest.party_size, guest.invited_party_size);
   const rows: [string, string][] = [
     ["Статус", STATUS_LABELS[guest.rsvp_status] ?? guest.rsvp_status],
@@ -377,116 +381,78 @@ export function GuestDetail({
     ...(menus.length > 1 ? ([["Мени", menuText(guest, menus)]] as [string, string][]) : []),
     ["Алергии", guest.allergies ?? "-"],
     ["Коментар", guest.rsvp_comment ?? "-"],
+    ["Маса", seat === undefined ? "…" : seat ? seatText(seat) : "Сè уште нема маса"],
     ["Телефон", guest.phone ?? "-"],
     ["Email", guest.email ?? "-"],
     ...(showSide ? ([["Страна", guest.side ? SIDE_LABELS[guest.side] : "-"]] as [string, string][]) : []),
     ...(guest.group_name ? ([["Група", guest.group_name]] as [string, string][]) : []),
-    [
-      "Покана",
-      guest.invitation_sent_at
-        ? `Испратена ${formatSent(guest.invitation_sent_at)}${guest.invitation_channel ? ` преку ${CHANNEL_LABELS[guest.invitation_channel]}` : ""}`
-        : "Не е испратена",
-    ],
-    ["Белешки", guest.notes ?? "-"],
+    ["Покана", sentText(guest)],
     ...(personalLinks && guest.attendance === "restaurant_only" ? ([["Присуство", ATTENDANCE_LABELS.restaurant_only]] as [string, string][]) : []),
+    ["Белешки", guest.notes ?? "-"],
   ];
 
-  const titleId = `guest-detail-${guest.id}`;
   return (
-    <div
-      onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(20,22,27,0.45)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: "var(--surface)",
-          width: "100%",
-          maxWidth: 520,
-          maxHeight: "85vh",
-          overflowY: "auto",
-          borderRadius: "16px 16px 0 0",
-          padding: "18px 20px 24px",
-          boxShadow: "0 -10px 30px rgba(0,0,0,0.2)",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <h2 id={titleId} className="panel-t" style={{ margin: 0 }}>
-            {guest.full_name}
-          </h2>
-          <button type="button" className="btn btn-ghost" onClick={onClose} autoFocus>
-            Затвори
-          </button>
-        </div>
-        {guest.added_manually ? (
-          <p style={{ margin: "10px 0 0" }}>
-            <span className="cg-manual" style={{ margin: 0 }}>
-              {MANUAL_GUEST_BADGE}
-            </span>
-          </p>
-        ) : null}
-        <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "8px 14px", margin: "14px 0 0", fontSize: "var(--fs-md)" }}>
-          {rows.map(([label, value]) => (
-            <div key={label} style={{ display: "contents" }}>
-              <dt style={{ color: "var(--muted)" }}>{label}</dt>
-              <dd style={{ margin: 0, color: "var(--ink)", overflowWrap: "anywhere" }}>{value}</dd>
-            </div>
-          ))}
-          <dt style={{ color: "var(--muted)" }}>Маса</dt>
-          <dd style={{ margin: 0, color: "var(--ink)" }}>{seat === undefined ? "…" : seat ? seatText(seat) : "Сè уште нема маса"}</dd>
-        </dl>
-        {readOnly ? null : <DetailsEditor key={`det-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />}
-        {!readOnly && menus.length > 1 && guest.rsvp_status === "confirmed" ? (
-          <MenuCountsEditor key={`${guest.id}-${guest.party_size}-${guest.no_meal_count ?? 0}-${JSON.stringify(guest.menu_counts)}`} guest={guest} menus={menus} onSaved={onMenusSaved} />
-        ) : null}
-        {readOnly ? null : (
-          <>
+    <GuestWindow title={guest.full_name} size="m" onClose={onClose}>
+      {guest.added_manually ? (
+        <p className="gw-badge">
+          <span className="cg-manual">{MANUAL_GUEST_BADGE}</span>
+        </p>
+      ) : null}
+      <dl className="gw-facts">
+        {rows.map(([label, value]) => (
+          <div key={label} className={factWidth(value)}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {readOnly ? null : (
+        <>
+          <div className="gw-acts">
+            <DetailsEditor key={`det-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+            <CoupleAnswerForm key={`ans-${guest.id}`} guest={guest} menus={menus} onSaved={(g) => onMenusSaved?.(g)} />
+            {onSend ? (
+              <button type="button" className="btn btn-ghost" onClick={onSend}>
+                Прати покана
+              </button>
+            ) : null}
+          </div>
+          {onSend ? null : <p className="gw-hint">Праќањето покани не е вклучено во вашиот пакет.</p>}
+          {menus.length > 1 && guest.rsvp_status === "confirmed" ? (
+            <MenuCountsEditor key={`${guest.id}-${guest.party_size}-${guest.no_meal_count ?? 0}-${JSON.stringify(guest.menu_counts)}`} guest={guest} menus={menus} onSaved={onMenusSaved} />
+          ) : null}
+          <div className="gw-fields">
             {/* Keyed by the guest only: a refused save brings the fresh guest in, and its message has to stay. */}
             <AttendanceEditor personalLinks={personalLinks} key={`att-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
-            <GroupEditor key={`grp-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
             <InvitedEditor key={`inv-${guest.id}-${guest.invited_party_size ?? ""}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
-            <CoupleAnswerForm key={`ans-${guest.id}-${guest.rsvp_status}-${guest.party_size}`} guest={guest} menus={menus} onSaved={(g) => onMenusSaved?.(g)} />
-          </>
-        )}
+            <GroupEditor key={`grp-${guest.id}`} guest={guest} onSaved={(g) => onMenusSaved?.(g)} />
+          </div>
+        </>
+      )}
+      <div className="gw-more">
         <AnswerHistory key={`hist-${guest.id}-${guest.rsvp_status}-${guest.party_size}-${JSON.stringify(guest.menu_counts)}`} guestId={guest.id} menus={menus} />
         {greetingsEnabled ? (
-          <>
-            <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>Честитка</h3>
+          <div>
+            <h3 className="gw-h">Честитка</h3>
             {greetings === undefined ? (
-              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>…</p>
+              <p className="gw-hint">…</p>
             ) : greetings.length === 0 ? (
-              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Сè уште нема честитка</p>
+              <p className="gw-hint">Сè уште нема честитка</p>
             ) : (
               greetings.map((g) => (
-                <div key={g.id} style={{ fontSize: "var(--fs-md)", margin: "0 0 8px" }}>
-                  <p style={{ margin: 0, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{g.message}</p>
+                <div key={g.id} className="gw-greeting">
+                  <p>{g.message}</p>
                   {g.videoUrl ? (
-                    <a href={g.videoUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: "var(--fs-md)" }}>
+                    <a href={g.videoUrl} target="_blank" rel="noopener noreferrer">
                       Видео честитка
                     </a>
                   ) : null}
                 </div>
               ))
             )}
-          </>
+          </div>
         ) : null}
-        {readOnly ? null : (
-          <>
-            <h3 style={{ fontSize: "var(--fs-md)", margin: "18px 0 8px" }}>{guest.invitation_sent_at ? "Прати повторно" : "Прати покана"}</h3>
-            {!sendingEnabled ? (
-              <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--muted)" }}>Не е вклучено во вашиот пакет.</p>
-            ) : (
-              <>
-                <GuestSendButtons guest={guest} share={share} actions={actions} />
-                <SendOutcomeLine outcome={actions.outcome} />
-              </>
-            )}
-          </>
-        )}
       </div>
-    </div>
+    </GuestWindow>
   );
 }

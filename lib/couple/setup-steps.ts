@@ -136,7 +136,7 @@ export function buildSetupSteps(input: SetupInput, features: Partial<FeatureMap>
       enabled: on("personal_invite_links"),
       title: "Испратете ги поканите",
       why: "Секој гостин добива свој линк, па неговиот одговор сам се запишува кај вас.",
-      how: ["Отворете „Гости“.", "Кај секој гостин кликнете „Прати“ и изберете WhatsApp, Viber или SMS.", "Или „Масовно праќање“ за сите што уште немаат покана."],
+      how: ["Отворете „Гости“.", "Отворете гостин, кликнете „Прати покана“ и изберете WhatsApp, Viber, SMS или Email.", "Или „Масовно праќање“ за сите што уште немаат покана."],
       href: "/couple/guests",
       cta: "Отвори Гости",
       done: input.guestTotal > 0 && input.invitationsSent >= halfOfGuests,

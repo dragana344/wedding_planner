@@ -72,8 +72,8 @@ export function useRoomPresets({
   }
 
   const renderBlock = (isUnlocked: boolean, onLoaded: () => Promise<void>) => canEdit ? (
-    <div className="rp-presets">
-      <div className="ev-field" style={{ flex: "0 1 220px" }}>
+    <div className="rp-presets rp-plans">
+      <div className="ev-field">
         <label className="lab-s" htmlFor="preset-load">
           Зачувани планови
         </label>
@@ -91,7 +91,7 @@ export function useRoomPresets({
       </button>
       {isUnlocked ? (
         <form onSubmit={handleSavePreset} className="rp-presets-save">
-          <div className="ev-field" style={{ flex: "0 1 220px" }}>
+          <div className="ev-field">
             <label className="lab-s" htmlFor="preset-name">
               Зачувај го тековниот распоред како план
             </label>

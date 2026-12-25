@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ManagerElevationContext, ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
 import * as listsClient from "@/lib/venue/event-lists-client";
 import * as eventsClient from "@/lib/venue/events-client";
+import { DOT, oneLine } from "@/lib/dot";
 import { EventsClient } from "@/components/venue/dashboard/EventsClient";
 import type { EventDetail } from "@/lib/venue/events";
 
@@ -40,6 +41,15 @@ function renderList(props: Partial<React.ComponentProps<typeof EventsClient>> = 
     </ManagerElevationProvider>,
   );
 }
+
+describe("Настани in a narrow column", () => {
+  it("keeps the hours whole, and the dot on the line of the day", () => {
+    renderList({ initialEvents: [ev("one")] });
+    const row = screen.getByRole("button", { name: "Отвори Пар one" }).closest(".row");
+    expect(row?.textContent).toContain(`Петок${DOT}${oneLine("18:00 – 23:00")}`);
+    expect(row).toHaveTextContent("12 јуни 2099");
+  });
+});
 
 describe("Настани paging", () => {
   it("'Прикажи повеќе' loads the next page from where the list ends, without doubles", async () => {

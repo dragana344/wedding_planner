@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import type { FeatureKey } from "@/lib/entitlements/features";
 
 // PanelShell renders OnboardingTour (lazily, inside Suspense), which also
 // calls useRouter/useSearchParams - mirrors tests/components/venue/shell/OnboardingTour.test.tsx.
@@ -10,6 +11,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { PanelShell } from "@/components/venue/shell/PanelShell";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
+
+const Probe = () => (
+  <>
+    <p>{useReadOnly() ? "само за читање" : "се менува"}</p>
+    <p>{useCanDelete() ? "се брише" : "не се брише"}</p>
+  </>
+);
 
 // Извештаи is hidden from the sidebar entirely for unelevated staff (new
 // behaviour), so the lock-banner test below - about entitlements gating, not
@@ -47,10 +56,15 @@ describe("venue lock UI (spec §4.4)", () => {
       </PanelShell>,
     );
     await elevateAsManager();
-    // The 🔒 marker is aria-hidden (decorative); the accessible name must
-    // still say "locked" via a visually-hidden suffix (review ruling).
-    expect(screen.getByRole("link", { name: /Извештаи.*заклучено/ })).toHaveAttribute("data-locked", "true");
-    expect(screen.getByText(/Оваа функција не е вклучена во вашиот пакет/)).toBeInTheDocument();
+    // The lock icon is decorative; the accessible name must still say
+    // "locked" via a visually-hidden suffix (review ruling).
+    const link = screen.getByRole("link", { name: /Извештаи.*заклучено/ });
+    expect(link).toHaveAttribute("data-locked", "true");
+    expect(link.querySelector('use[href="#ic-lock"]')).not.toBeNull();
+    expect(link.textContent).not.toContain("🔒");
+    expect(within(screen.getByRole("status")).getByRole("link", { name: "Пишете ни" })).toHaveAttribute("href", "/venue/support");
+    // Nothing is shown here without the reports, so nothing is said about reading what is there.
+    expect(screen.getByRole("status")).toHaveTextContent(/^Извештаите не се вклучени во вашиот пакет\. За надградба контактирајте нè\./);
     // Group A task 2: the page stays readable - not blurred, inert or hidden from assistive tech.
     const content = screen.getByText("content");
     expect(content.closest("[aria-hidden]")).toBeNull();
@@ -66,6 +80,39 @@ describe("venue lock UI (spec §4.4)", () => {
     );
     await elevateAsManager();
     expect(screen.queryByText(/не е вклучена/)).toBeNull();
+  });
+
+  it("makes a locked section read-only, except for deleting, which the database allows", () => {
+    const shell = (lockedFeatures: FeatureKey[], level: "none" | "read_only" = "none") => (
+      <PanelShell venueName="Diamond Hall" lockedFeatures={lockedFeatures} restriction={{ level, reason: null }}>
+        <Probe />
+      </PanelShell>
+    );
+    const { rerender } = render(shell(["reports"]));
+    expect(screen.getByText("само за читање")).toBeInTheDocument();
+    expect(screen.getByText("се брише")).toBeInTheDocument();
+    rerender(shell(["reservations"]));
+    expect(screen.getByText("се менува")).toBeInTheDocument();
+    // A read-only venue changes nothing at all.
+    rerender(shell(["reports"], "read_only"));
+    expect(screen.getByText("само за читање")).toBeInTheDocument();
+    expect(screen.getByText("не се брише")).toBeInTheDocument();
+  });
+
+  it("offers a new event, not a new reservation, when reservations are not in the package", () => {
+    const { rerender } = render(
+      <PanelShell venueName="Diamond Hall" lockedFeatures={[]}>
+        <p>content</p>
+      </PanelShell>,
+    );
+    expect(screen.getAllByRole("link", { name: "Нова резервација" }).map((a) => a.getAttribute("href"))).toEqual(["/venue/reservations", "/venue/reservations"]);
+    rerender(
+      <PanelShell venueName="Diamond Hall" lockedFeatures={["reservations"]}>
+        <p>content</p>
+      </PanelShell>,
+    );
+    expect(screen.queryByRole("link", { name: "Нова резервација" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "Нов настан" }).map((a) => a.getAttribute("href"))).toEqual(["/venue/events/new", "/venue/events/new"]);
   });
 
   it("hides Извештаи from the nav entirely when not elevated as a manager", () => {

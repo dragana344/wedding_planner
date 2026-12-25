@@ -119,6 +119,69 @@ test("the pickers are open when the premium designs are locked: every package ha
   await expect(page.getByText("Поканата е зачувана.")).toBeVisible();
 });
 
+// The six designs are small pictures of the invitation. Whatever their size, a
+// picture shows whole, and the name under it keeps its words and its card. The
+// names written in each font are never cut either, and never too small to judge.
+test("the designs and the fonts show whole at every width", async ({ page }) => {
+  const couple = await setUpCouple(page);
+  await page.goto("/couple/invitation");
+  await checkPickers(page, "short names");
+  const { error } = await adminClient().from("events").update({ couple_names: "Марија Анастасовска и Александар Стефановски" }).eq("couple_names", couple.coupleNames);
+  expect(error).toBeNull();
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Дизајн" }).getByText("Анастасовска").first()).toBeVisible();
+  await checkPickers(page, "long names");
+});
+
+async function checkPickers(page: Page, names: string) {
+  const designs = page.getByRole("group", { name: "Дизајн" }).getByRole("button");
+  await expect(designs).toHaveCount(6);
+  const samples = page.getByRole("group", { name: "Фонт" }).locator("button > [aria-hidden]");
+  await expect(samples).toHaveCount(6);
+  await page.evaluate(async () => void (await document.fonts.ready)); // measured in the real fonts, not in the ones shown while they load
+  for (const width of [1920, 1470, 1280, 1201, 1200, 1024, 901, 820, 768, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const wrong = await designs.evaluateAll((cards) => {
+      const reachesOut = (part: DOMRect, whole: DOMRect) => part.left < whole.left - 1 || part.right > whole.right + 1 || part.top < whole.top - 1 || part.bottom > whole.bottom + 1;
+      const broken = (label: Element) => {
+        const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        for (let node = texts.nextNode(); node; node = texts.nextNode())
+          for (const word of node.nodeValue!.matchAll(/\S+/g)) {
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            if (range.getClientRects().length > 1) return true;
+          }
+        return false;
+      };
+      return cards.flatMap((card) => {
+        const [picture, label] = [...card.children];
+        const drawing = picture.lastElementChild!;
+        const problems = [
+          [drawing, ...drawing.querySelectorAll("*")].some((part) => reachesOut(part.getBoundingClientRect(), picture.getBoundingClientRect())) && "the picture is cut",
+          [...label.children].some((part) => reachesOut(part.getBoundingClientRect(), card.getBoundingClientRect()) || part.scrollWidth > part.clientWidth + 1) && "the name runs out of its card",
+          broken(label) && "a word of the name is broken",
+        ];
+        return problems.filter(Boolean).map((problem) => `${label.textContent}: ${problem}`);
+      });
+    });
+    expect.soft(wrong, `${names} at ${width} px`).toEqual([]);
+    const unreadable = await samples.evaluateAll((all) =>
+      all.flatMap((sample) => {
+        const written = sample.firstElementChild!;
+        const size = parseFloat(getComputedStyle(written).fontSize);
+        // The height by the lines' own boxes: how far the letters reach over them differs from one system to another.
+        const problems = [
+          (sample.scrollWidth > sample.clientWidth + 1 || written.getBoundingClientRect().height > sample.getBoundingClientRect().height + 1) && "cut",
+          size < 12 && `only ${Math.round(size)} px`,
+        ];
+        return problems.filter(Boolean).map((problem) => `${sample.nextElementSibling!.textContent}: ${problem}`);
+      })
+    );
+    expect.soft(unreadable, `font samples, ${names} at ${width} px`).toEqual([]);
+  }
+}
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

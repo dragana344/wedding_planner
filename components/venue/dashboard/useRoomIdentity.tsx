@@ -8,6 +8,7 @@ import { deleteRoomViaApi, restoreRoomViaApi, updateRoomViaApi } from "@/lib/ven
 import { errorMessage } from "@/lib/venue/user-error";
 import { todayIn, VENUE_TIME_ZONE } from "@/lib/date";
 import { ManagerNote } from "@/components/venue/shell/ManagerNote";
+import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 
 /**
  * The room itself: rename (name, address, map link), delete/archive with its
@@ -29,6 +30,7 @@ export function useRoomIdentity({
   canEdit: boolean;
 }) {
   const router = useRouter();
+  const venueReadOnly = useReadOnly();
   const [isEditingRoomName, setIsEditingRoomName] = useState(false);
   const [roomNameInput, setRoomNameInput] = useState(room.name);
   const [roomAddressInput, setRoomAddressInput] = useState(room.address ?? "");
@@ -132,7 +134,7 @@ export function useRoomIdentity({
             </button>
           ) : null}
         </p>
-      ) : !isManager ? (
+      ) : !isManager && !venueReadOnly ? (
         <ManagerNote className="rp-presets-note" role="status">
           Распоредот на салата го менува само менаџер.
         </ManagerNote>

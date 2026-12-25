@@ -134,9 +134,6 @@
   grid-template-columns: 287px minmax(0, 1fr);
   min-height: 100vh;
 }
-.vp.app.mini {
-  grid-template-columns: 82px minmax(0, 1fr);
-}
 /* No rubber-band bounce in the panels: at the top or bottom of the page the
  * browser (Mac trackpad, iPhone) used to pull the page past its edge, show
  * white and move the sidebar, while the fixed .side-toggle stayed put and
@@ -146,16 +143,9 @@ html:has(.vp.app),
 html:has(.vp.app) body {
   overscroll-behavior: none;
 }
-@media (min-width: 901px) {
-  .vp.app {
-    background: linear-gradient(to right, var(--side) 287px, var(--bg) 287px);
-  }
-  .vp.app.mini {
-    background: linear-gradient(to right, var(--side) 82px, var(--bg) 82px);
-  }
-}
 
 /* ---------- sidebar ---------- */
+/* Its size and scrolling: app/side-menu.css, and app/panel-top.css up to 900px. */
 .vp .side {
   --gold: var(--side-gold);
   --gold-hi: var(--side-gold-hi);
@@ -168,33 +158,13 @@ html:has(.vp.app) body {
   padding: 0 0 20px;
   position: sticky;
   top: 0;
-  height: 100vh;
-  /* The whole rail scrolls, not just .nav — otherwise the quick-action and
-     device blocks pin to the bottom and clip the last nav items on short
-     viewports, leaving Поставки/Поддршка unreachable. */
-  overflow-y: auto;
-  /* At the rail's own end the scroll stops here instead of passing on to the page. */
-  overscroll-behavior: contain;
 }
 .vp .brand {
   display: flex;
   align-items: center;
   gap: 14px;
-  /* Right side stays clear of the collapse button (.side-toggle) so a long
-     venue or couple name wraps instead of running under it. */
-  padding: 22px 52px 24px 20px;
+  padding: 22px 20px 24px;
   border-bottom: 1px solid var(--side-line);
-}
-/* On short screens the rail scrolls; the logo row stays pinned at its top so
- * it never slides away from the fixed .side-toggle that sits on it. Only
- * where that button is shown (the drawer below 901px has none). */
-@media (min-width: 901px) {
-  .vp.app .side > .brand {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--side);
-  }
 }
 /* A venue's own logo in place of the diamond (branding, 0087): any aspect
    ratio, on a light chip so a dark or transparent logo reads on the sidebar. */
@@ -237,57 +207,6 @@ html:has(.vp.app) body {
   font-size: 9px;
   letter-spacing: 0.18em;
   margin-top: 4px;
-}
-/* `position: fixed`, and rendered as a sibling of <aside> (not a
- * descendant) rather than absolutely positioned inside it: browsers clip a
- * fixed-position element to a scrolling ancestor's bounds in practice even
- * when that ancestor isn't its containing block (here, .side's own
- * overflow-y: auto), so the only reliable way to let the collapsed handle
- * below hang past the rail's edge is to keep it outside that ancestor
- * altogether. `left` reproduces the original look exactly — 287px rail
- * width − 14px gap − 30px button width — so this reads as unchanged.
- */
-.vp .side-toggle {
-  position: fixed;
-  top: 26px;
-  left: 243px;
-  width: 30px;
-  height: 30px;
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
-  border: 0;
-  color: var(--on-gold);
-  cursor: pointer;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--gold) 70%, transparent);
-  z-index: 5;
-}
-.vp .side-toggle:hover {
-  filter: brightness(1.08);
-}
-/* Collapsed: the logo re-centers in the narrow rail (.brand below), which
- * used to sit right under this button's fixed top:26px/right:14px spot and
- * overlap it. Instead of nudging it to another overlapping corner, this
- * turns it into a small handle that hangs off the rail's edge — a
- * half-circle (flat edge flush with the rail boundary, round edge poking
- * into the main content) rather than a full circle sitting inside the
- * logo's space. Kept at the same top offset as the expanded button (not
- * re-centred vertically) so collapsing and expanding both happen by
- * clicking the same spot.
- */
-.vp.app.mini .side-toggle {
-  left: 82px;
-  width: 16px;
-  height: 36px;
-  border-radius: 0 999px 999px 0;
-  /* Above .top (z-index: 30, opaque background): at this left offset the
-   * handle straddles the rail/content boundary, so it spatially overlaps
-   * the sticky content header and would otherwise paint behind it. */
-  z-index: 40;
-}
-.vp .side-toggle .i {
-  color: var(--on-gold);
 }
 .vp .nav {
   display: flex;
@@ -353,16 +272,33 @@ html:has(.vp.app) body {
   font-size: var(--fs-xs);
   font-weight: 700;
 }
-.vp .nav-sec:first-child {
-  margin-top: 4px;
-}
-/* A locked section's banner, above its still-readable content (LockedContent). */
+/* What is not in the package (LockedBanner): inside a page, or from the shell above it and then as wide as the page. */
 .vp .locked-notice {
-  padding: 18px 22px 0;
+  margin: 0 0 16px;
+}
+.vp .main > .locked-notice {
+  margin: 18px 22px 0;
+}
+.vp.vp-venue .main > .locked-notice {
+  margin-inline: 30px;
+}
+.vp .locked-notice > .pnotice {
+  margin: 0;
+}
+.vp .locked-notice .i {
+  display: inline-block;
+  margin-right: 2px;
+  vertical-align: -3px;
+  color: var(--gold-text);
 }
 @media (max-width: 900px) {
-  .vp .locked-notice {
-    padding: 14px 14px 0;
+  .vp.vp-venue .main > .locked-notice {
+    margin: 14px 14px 0;
+  }
+}
+@media (max-width: 700px) {
+  .vp:not(.vp-venue) .main > .locked-notice {
+    margin: 14px 16px 0;
   }
 }
 .vp .nav .soon-tag {
@@ -373,9 +309,6 @@ html:has(.vp.app) body {
   font-size: var(--fs-xs);
   font-weight: 700;
   white-space: nowrap;
-}
-.vp.mini .nav .soon-tag {
-  display: none;
 }
 .vp .quick {
   margin: 0 12px;
@@ -398,75 +331,6 @@ html:has(.vp.app) body {
   font-size: var(--fs-md);
   font-weight: 800;
   letter-spacing: 0.04em;
-}
-.vp .quick > span {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-xs);
-  margin-top: 6px;
-  color: var(--on-gold-soft);
-}
-.vp.app.mini .brand-name,
-.vp.app.mini .brand-sub,
-.vp.app.mini .stars,
-.vp.app.mini .nav a span,
-.vp.app.mini .nav button span,
-.vp.app.mini .quick > span,
-.vp.app.mini .devs {
-  display: none;
-}
-.vp.app.mini .brand {
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
-}
-.vp.app.mini .nav a,
-.vp.app.mini .nav button {
-  justify-content: center;
-  padding: 12px 0;
-}
-.vp.app.mini .quick b {
-  justify-content: center;
-}
-.vp.app.mini .quick b span {
-  display: none;
-}
-
-.vp .devs {
-  margin: 16px 12px 0;
-  padding: 15px 16px;
-  border: 1px solid var(--side-line);
-  border-radius: 14px;
-}
-.vp .devs b {
-  font-size: var(--fs-xs);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--gold-hi);
-}
-.vp .devs p {
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-xs);
-  color: #8c919b;
-  margin: 8px 0 12px;
-  line-height: 1.5;
-}
-.vp .devs .ic-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-.vp .devs .ic-row div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-xs);
-  color: #8c919b;
 }
 
 /* ---------- topbar ---------- */
@@ -637,9 +501,27 @@ html:has(.vp.app) body {
 .vp .who-menu button:hover {
   background: var(--line-soft);
 }
+.vp .who-menu > [role="menuitem"],
+.vp .rp-tile-menu-item {
+  white-space: nowrap;
+}
 .vp .who-menu button:disabled {
   cursor: default;
   opacity: 0.6;
+}
+/* A small form in the menu's place: room for its fields, and its buttons look like buttons. */
+.vp .who-menu:has(form) {
+  width: 280px;
+  padding: 12px;
+}
+.vp .who-menu form .btn {
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.vp .who-menu form .btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .vp .wrap {
@@ -653,6 +535,7 @@ html:has(.vp.app) body {
 .vp .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 9px;
   border-radius: 10px;
   cursor: pointer;
@@ -661,6 +544,7 @@ html:has(.vp.app) body {
   font-weight: 700;
   letter-spacing: 0.02em;
   padding: 11px 17px;
+  text-align: center;
   text-decoration: none;
 }
 .vp .btn-ghost {
@@ -672,6 +556,10 @@ html:has(.vp.app) body {
   border-color: #d8d8de;
   background: #fcfcfd;
 }
+/* A submit button too: the site's base styles would paint it grey. */
+.vp .btn-ghost:disabled {
+  background: var(--surface);
+}
 .vp .btn-gold {
   background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
   border: 0;
@@ -680,6 +568,11 @@ html:has(.vp.app) body {
 }
 .vp .btn-gold:hover {
   filter: brightness(1.04);
+}
+/* A submit button too: the site's base styles would paint it flat under the
+   pointer and grey while it cannot be pressed. */
+.vp .btn-gold:is(:hover, :disabled) {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
 }
 .vp .btn-dark {
   background: var(--side);
@@ -704,6 +597,22 @@ html:has(.vp.app) body {
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
+/* Text or a form straight under the heading; a second one goes right below it. */
+.vp .panel-b {
+  padding: 16px 20px;
+}
+.vp :is(.panel-b, .adm-form) + .panel-b {
+  padding-top: 0;
+}
+/* A table among other things in a panel runs from edge to edge, as one that stands alone. */
+@media (min-width: 761px) {
+  .vp.vp-admin .panel-b > .s1-tbl {
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+}
 .vp .panel-t {
   font-size: var(--fs-lg);
   font-weight: 800;
@@ -725,6 +634,7 @@ html:has(.vp.app) body {
 }
 .vp .pill::before {
   content: "";
+  flex: none; /* a tight column never squeezes the dot */
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -831,6 +741,13 @@ html:has(.vp.app) body {
 }
 .vp select.fld {
   cursor: pointer;
+}
+/* A field that cannot be changed looks like one: an ended event's fields were as white as the open ones. */
+.vp .fld:disabled {
+  background-color: var(--canvas);
+  color: var(--muted);
+  opacity: 1;
+  cursor: not-allowed;
 }
 .vp .lab-s {
   font-variant-numeric: tabular-nums;
@@ -1061,11 +978,9 @@ html:has(.vp.app) body {
 .vp .tf-label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
 }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .vp .tf-more {
     position: static;
   }
@@ -1138,10 +1053,9 @@ html:has(.vp.app) body {
 .vp .cl-caret.open {
   transform: none;
 }
-/* Same flat look as the active list's rows above (those reset the card border inline). */
+/* Same flat look as the active list's rows above, with the same line under each. */
 .vp .row.ev.cl-done-row {
   cursor: pointer;
-  border-color: transparent;
   background: none;
 }
 .vp .row.ev.cl-done-row:hover {
@@ -1201,8 +1115,8 @@ html:has(.vp.app) body {
   font-family: var(--sans);
   font-size: var(--fs-sm);
   font-weight: 700;
+  line-height: 1.3;
   cursor: pointer;
-  white-space: nowrap;
 }
 .vp .cl-del-yes {
   border: 1px solid var(--bad);
@@ -1456,8 +1370,7 @@ html:has(.vp.app) body {
   }
 }
 @media (max-width: 900px) {
-  .vp.app,
-  .vp.app.mini {
+  .vp.app {
     grid-template-columns: minmax(0, 1fr);
   }
   /* The sidebar becomes a menu under the top bar: app/panel-top.css. */
@@ -1493,10 +1406,14 @@ html:has(.vp.app) body {
 /* ---------- dashboard ---------- */
 .vp .quick-row {
   display: grid;
-  /* 190px lets all five actions share one row at laptop width instead of
-     leaving the fifth alone on a second row. */
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
+}
+/* One row whatever their number (a venue that can only read has four). */
+@media (min-width: 701px) {
+  .vp .quick-row {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
 }
 .vp .qa {
   display: flex;
@@ -1506,6 +1423,7 @@ html:has(.vp.app) body {
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
+  text-align: left;
   text-decoration: none;
   color: var(--ink);
 }
@@ -1608,9 +1526,6 @@ html:has(.vp.app) body {
   line-height: 1.2;
   text-align: center;
 }
-.vp.mini .nav .nav-badge {
-  display: none;
-}
 /** A couple confirmed a seating change staff hasn't opened yet. */
 .vp .unseen-dot {
   display: inline-block;
@@ -1658,6 +1573,8 @@ html:has(.vp.app) body {
   display: inline-block;
 }
 .vp .mini-floorplan {
+  /* Its height is the plan's (DashboardClient): the padding comes on top of it, or the plan loses its lower edge. */
+  box-sizing: content-box;
   overflow: hidden;
   padding: 10px 20px 16px;
 }
@@ -1704,8 +1621,15 @@ html:has(.vp.app) body {
   font-size: var(--fs-xs);
   color: var(--muted);
   margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* The hall and the guests, then the phone: a narrow row puts the number under them, whole. */
+.vp .plan-name .plan-sub {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
+}
+.vp .plan-name .plan-tel {
+  margin: 0;
   white-space: nowrap;
 }
 .vp .room-row {
@@ -1877,6 +1801,17 @@ html:has(.vp.app) body {
   gap: 18px;
   max-width: 720px;
 }
+/* The save button is as wide as its words; on phones as wide as the fields. */
+@media (min-width: 701px) {
+  .vp .ev-form > .btn {
+    align-self: flex-start;
+  }
+}
+@media (max-width: 900px) {
+  .vp .ev-form {
+    max-width: none;
+  }
+}
 .vp .ev-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -1884,6 +1819,12 @@ html:has(.vp.app) body {
 }
 .vp .ev-field-wide {
   grid-column: 1 / -1;
+}
+/* The kind of event has long names („Презентација / Промоција“): a third of the row cut them. */
+@media (min-width: 701px) {
+  .vp .ev-field-two {
+    grid-column: span 2;
+  }
 }
 .vp .ev-fieldset {
   border: 1px solid var(--line);
@@ -1917,6 +1858,52 @@ html:has(.vp.app) body {
   color: var(--muted);
   margin: 0;
 }
+/* What explains a field stands right under it, at one distance everywhere. */
+.vp .ev-field > .ev-hint,
+.vp :is(.ev-form-grid, .ev-wiz-other-row) + .ev-hint {
+  margin-top: 6px;
+}
+/* The kitchen sheet's own "nothing yet" line, as quiet here as every other hint. */
+.vp .ev-fieldset .kitchen-empty {
+  padding: 0;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+/* Parts of one section, one under the other. */
+.vp .ev-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+/* The buttons of a section, side by side; on a phone they fill the row. */
+.vp .ev-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.vp .ev-btns:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  .vp .ev-btns > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+/* A hall's plan in a window: the canvas is drawn as wide as this box (usePlanZoom). */
+.vp .ev-plan {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.vp .ev-plan > svg {
+  flex: none;
+}
+.vp .ev-plan + .qb-legend {
+  justify-content: center;
+  padding: 10px 0 0;
+}
 .vp .ev-sections {
   display: flex;
   flex-direction: column;
@@ -1946,18 +1933,33 @@ html:has(.vp.app) body {
   padding: 20px;
 }
 .vp .modal-panel {
+  --mp-y: 24px;
+  --mp-x: 26px;
+  --mp-top: var(--mp-y);
   width: 100%;
   max-width: 640px;
   max-height: 85vh;
   overflow-y: auto;
+  /* What gets the focus never stops under the head. */
+  scroll-padding-top: 84px;
+  /* The bar has no track of its own: that one is square over the round corners. */
+  scrollbar-color: #cdbf9f transparent;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
-  padding: 24px 26px;
+  padding: var(--mp-top) var(--mp-x) var(--mp-y);
   box-shadow: 0 24px 60px -20px rgba(20, 16, 8, 0.45);
+}
+/* The head brings its own space above the name. The window must add none: a
+   sticky head stops under its scroller's padding, not at its edge. */
+.vp .modal-panel:has(> .modal-head, > .ev-sections > .modal-head) {
+  --mp-top: 0px;
 }
 .vp .modal-panel.wide {
   max-width: 920px;
+}
+.vp .modal-panel.small {
+  max-width: 440px;
 }
 .vp .modal-panel.wide .ev-sections {
   max-width: none;
@@ -1968,6 +1970,16 @@ html:has(.vp.app) body {
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+}
+/* The name, what saves it and the close button stay in view; the rest scrolls
+   under them. The same 18px to what follows, 12 of them now belong to the head. */
+.vp .modal-panel .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--mp-x)) 6px;
+  padding: var(--mp-y) var(--mp-x) 12px;
+  background: var(--surface);
 }
 .vp .modal-head h2 {
   font-variant-numeric: tabular-nums;
@@ -1985,6 +1997,25 @@ html:has(.vp.app) body {
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+/* Fields with their names above them: the button stands on the fields' line. */
+.vp .modal-panel .bar {
+  align-items: flex-end;
+}
+.vp .modal-panel .bar > .btn {
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  .vp .modal-panel .bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vp .modal-panel .bar .fld {
+    width: 100%;
+  }
+  .vp .modal-panel .bar > .btn {
+    justify-content: center;
+  }
 }
 .vp .modal-close {
   flex: none;
@@ -2018,6 +2049,9 @@ html:has(.vp.app) body {
 .vp .ev-head {
   align-items: center;
   margin-bottom: 0;
+}
+.vp .modal-panel .ev-head {
+  margin-bottom: -12px;
 }
 .vp .modal-head > .ev-head-actions {
   display: flex;
@@ -2148,7 +2182,11 @@ html:has(.vp.app) body {
 }
 @media (max-width: 600px) {
   .vp .modal-panel {
-    padding: 18px 16px;
+    --mp-y: 18px;
+    --mp-x: 16px;
+  }
+  .vp .modal-panel:has(.ev-head) {
+    scroll-padding-top: 130px;
   }
   .vp .ev-head {
     flex-wrap: wrap;
@@ -2330,6 +2368,9 @@ html:has(.vp.app) body {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.vp .rp-plans .ev-field {
+  flex: 0 1 220px;
+}
 .vp .rp-presets-save {
   display: flex;
   align-items: flex-end;
@@ -2398,12 +2439,18 @@ html:has(.vp.app) body {
   z-index: 6;
   display: flex;
   flex-direction: column;
+  width: max-content;
   min-width: 190px;
+  max-width: 240px;
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 12px 28px -10px rgba(20, 16, 8, 0.35);
+}
+.vp .rp-tile-menu.is-left {
+  left: auto;
+  right: 0;
 }
 .vp .rp-tile-menu-item {
   display: flex;
@@ -2463,11 +2510,17 @@ html:has(.vp.app) body {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
   box-shadow: 0 8px 24px -8px rgba(20, 16, 8, 0.3);
+}
+@media (max-width: 700px) {
+  .vp .rp-fs-more {
+    display: none;
+  }
 }
 .vp .rp-canvas-corner {
   position: absolute;
@@ -3037,15 +3090,19 @@ html:has(.vp.app) body {
 }
 .vp .mini-cal-jump {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
 .vp .mini-cal-jump .cal-jump {
   min-width: 0;
-  flex: 1;
-  padding: 7px 8px;
+  flex: 1 1 104px; /* "Септември" and its arrow */
+  padding: 7px 24px 7px 8px !important; /* a smaller arrow side than globals.css gives every list */
+  background-position: right 7px center !important;
   font-size: var(--fs-sm);
+}
+.vp .mini-cal-jump .cal-jump + .cal-jump {
+  flex: 0 0 auto;
 }
 
 /* stat row beneath the calendar */
@@ -3252,17 +3309,15 @@ html:has(.vp.app) body {
   font-size: var(--fs-lg);
   font-weight: 600;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
 }
+/* On the first line of the name, however many lines it takes. */
 .vp .mp-lead {
   flex: 1;
   border-bottom: 1px dotted var(--faint, var(--line));
   margin: 0 12px;
   min-width: 16px;
-  align-self: center;
-  transform: translateY(3px);
+  transform: translateY(-3px);
 }
 .vp .mp-price {
   font-variant-numeric: tabular-nums;
@@ -3632,45 +3687,92 @@ html:has(.vp.app) body {
 }
 .vp .mp-ed-head {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
+  gap: 8px;
+}
+/* The space to the dishes comes from the window's own gap. */
+.vp .modal-panel .mp-ed-head {
+  margin-bottom: -12px;
+}
+.vp .mp-ed-head > .mp-ed-names {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+}
+.vp .mp-ed-do {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* The delete question: a row of its own under the name, at every width, as in an event's window. */
+.vp .mp-ed-head.has-note {
+  flex-wrap: wrap;
+}
+.vp .mp-ed-head.has-note > .mp-ed-do {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
 }
 @media (max-width: 640px) {
+  /* What deletes the package goes under its name; the close button stays in the corner. */
   .vp .mp-ed-head {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .vp .mp-nm {
-    font-size: var(--fs-2xl);
+  .vp .mp-ed-head > .mp-ed-names {
+    margin-right: 0;
   }
+  .vp .mp-ed-head > .mp-ed-do {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+/* The package's name is the title of its window and is changed on the spot: the
+   dashed line under the words says so. As high as the close button beside it. */
+.vp .mp-nm,
+.vp .mp-ds {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px dashed var(--gold);
+  background: transparent;
+  outline: none;
 }
 .vp .mp-nm {
-  border: 0;
-  border-bottom: 1px dashed transparent;
-  background: transparent;
-  font-variant-numeric: tabular-nums;
-  font-size: var(--fs-3xl);
-  color: var(--ink);
+  height: 30px;
   padding: 0;
-  outline: none;
-  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  color: var(--ink);
 }
 .vp .mp-ds {
-  border: 0;
-  border-bottom: 1px dashed transparent;
-  background: transparent;
+  margin-top: 6px;
+  padding: 2px 0 4px;
   font-size: var(--fs-sm);
   color: var(--muted);
-  padding: 2px 0;
-  outline: none;
-  width: 100%;
-  font-style: italic;
 }
-.vp .mp-nm:hover,
 .vp .mp-nm:focus,
-.vp .mp-ds:hover,
 .vp .mp-ds:focus {
-  border-bottom-color: var(--line);
+  border-bottom-style: solid;
+}
+@supports (field-sizing: content) {
+  /* The line is as long as the words. */
+  .vp .mp-nm,
+  .vp .mp-ds {
+    field-sizing: content;
+    width: auto;
+    min-width: 120px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  .vp .mp-nm {
+    height: 34px;
+    margin-top: 3px;
+  }
 }
 .vp .mp-er {
   display: flex;
@@ -3686,6 +3788,19 @@ html:has(.vp.app) body {
 }
 .vp .mp-er:active {
   cursor: grabbing;
+}
+/* What the dish is: a mark that has no room beside the price starts under it, on the same edge. */
+.vp .mp-er-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--muted-2, var(--muted));
+}
+.vp .mp-er-meta .mp-tag {
+  margin-left: 0;
 }
 .vp .mp-add {
   margin-left: auto;
@@ -3944,10 +4059,35 @@ html:has(.vp.app) body {
   display: flex;
   flex-direction: column;
 }
+/* It opens inside the event's window, but only its body scrolls: the head needs no room of its own. */
+.vp .seating-overlay-panel > .modal-head {
+  position: static;
+  margin: 0 0 12px;
+  padding: 0;
+}
 .vp .seating-overlay-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+.vp .seating-overlay-body .vs-page {
+  padding: 4px 0 0;
+}
+@media (max-width: 700px) {
+  .vp .seating-overlay-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .vp .seating-overlay-panel {
+    width: 100%;
+    height: 94dvh;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    padding: 18px 16px 0;
+  }
+  .vp .seating-overlay-body .vs-page {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
 }
 
 /* ---------- standalone auth screens (login / reset-password pages, outside
@@ -4290,6 +4430,14 @@ html:has(.vp.app) body {
 .vp .s4-downloads {
   margin-left: auto;
 }
+@media (max-width: 700px) {
+  .vp .s4-downloads,
+  .vp .s4-downloads > .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+}
 .vp .s4-empty {
   padding: 28px 16px;
   text-align: center;
@@ -4361,6 +4509,7 @@ html:has(.vp.app) body {
 }
 .vp .s4-photo-actions .btn {
   flex: 1;
+  justify-content: center;
   padding: 6px 8px;
   font-size: var(--fs-md);
 }
@@ -4395,6 +4544,19 @@ html:has(.vp.app) body {
   justify-content: center;
   color: #fff;
   font-size: var(--fs-md);
+}
+@media (max-width: 700px) {
+  .vp .s4-preview-bar {
+    width: 100%;
+  }
+  .vp .s4-preview-bar > span {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  .vp .s4-preview-bar > .btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }
 .vp .s4-greetings {
   display: grid;
@@ -4547,6 +4709,11 @@ html:has(.vp.app) body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 0;
+}
+/* As tall as the fields beside it, at both of their text sizes. */
+.vp .s3-report-filter .btn {
+  min-height: calc(var(--fs-field) * 1.45 + 24px);
 }
 .vp .s3-report-table {
   width: 100%;
@@ -4666,7 +4833,8 @@ html:has(.vp.app) body {
   font-weight: 700;
 }
 .vp .nf-all .nf-count {
-  background: #3a2e1a;
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .vp .nf-tools {
   display: flex;
@@ -4721,10 +4889,6 @@ html:has(.vp.app) body {
 .vp .nf-managers a[aria-current="true"] {
   border-color: var(--gold-lo);
   font-weight: 700;
-}
-.vp .nf-empty {
-  padding: 20px 4px;
-  color: var(--ink-2);
 }
 .vp .nf-day {
   display: flex;
@@ -4965,6 +5129,10 @@ html:has(.vp.app) body {
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
+/* A yes/no choice among them stands on the fields' line. */
+.vp .s1-price-fields > .chk-box {
+  align-self: end;
+}
 .vp .s1-price-list {
   border: 0;
   margin: 0;
@@ -4972,6 +5140,9 @@ html:has(.vp.app) body {
   display: grid;
   gap: 8px;
   justify-items: start;
+}
+.vp .s1-price-list > legend {
+  padding: 0;
 }
 .vp .s1-price-item {
   display: grid;
@@ -5217,6 +5388,11 @@ html:has(.vp.app) body {
   transform: rotate(28deg);
   pointer-events: none;
 }
+@media (max-width: 1599px) {
+  .vp .ev-wiz-sprig {
+    display: none;
+  }
+}
 .vp .ev-wiz-modes {
   position: relative;
   display: flex;
@@ -5452,6 +5628,11 @@ html:has(.vp.app) body {
   justify-content: space-between;
   margin-bottom: 10px;
 }
+.vp .ev-cal-nav > .btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
 .vp .ev-cal-month {
   font-size: var(--fs-md);
   font-weight: 600;
@@ -5518,6 +5699,8 @@ html:has(.vp.app) body {
   background: var(--gold-tint);
 }
 .vp .ev-cal-day.empty {
+  /* .empty is also the text of an empty list, with 26px around it */
+  padding: 0;
   cursor: default;
   pointer-events: none;
 }
@@ -5588,7 +5771,7 @@ html:has(.vp.app) body {
   max-width: none;
 }
 .vp .ev-dt-time-col {
-  flex: 0 1 240px;
+  flex: 0 0 180px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -5607,13 +5790,23 @@ html:has(.vp.app) body {
   font-style: italic;
   margin: 0;
 }
-@media (max-width: 720px) {
+/* Narrower than this the seven days beside the times would be ovals, not circles:
+   the calendar takes the whole width and the two times share a row under it. */
+@media (max-width: 1259px) {
   .vp .ev-dt-cols {
     flex-direction: column;
+    align-items: stretch;
+  }
+  .vp .ev-dt-cal-col {
+    flex: none;
   }
   .vp .ev-dt-time-col {
-    flex-basis: auto;
-    width: 100%;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .ev-dt-time-col > .ev-dt-hint {
+    grid-column: 1 / -1;
   }
 }
 .vp .ev-wiz-opt-view {
@@ -5633,6 +5826,23 @@ html:has(.vp.app) body {
 .vp .ev-wiz-opt-view:hover {
   background: var(--gold-tint);
   border-color: var(--gold);
+}
+
+@media (max-width: 640px) {
+  /* The menu's name keeps the row to itself; what opens the menu stands under it. */
+  .vp .ev-wiz-opt.ev-wiz-opt-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 6px 14px 12px;
+  }
+  .vp .ev-wiz-opt-row > .ev-wiz-opt-view {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+    min-height: 40px;
+    margin-left: 46px;
+    padding: 6px 16px;
+  }
 }
 
 /* step 5: price/deposit currency fields + remaining bar */
@@ -5695,6 +5905,29 @@ html:has(.vp.app) body {
   border: 1px solid var(--gold-tint-2, var(--gold));
   border-radius: 18px;
   padding: 28px 22px 22px;
+}
+@media (max-width: 700px) {
+  /* As wide as every other window on a phone, down to the bottom edge. */
+  .vp .modal-panel.ev-calc-modal {
+    max-width: none;
+  }
+  .vp .ev-calc-card {
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 701px) and (max-height: 760px) {
+  /* A low window: without the drawing on top every key stays in view. */
+  .vp .ev-calc-card {
+    padding-top: 52px;
+  }
+  .vp .ev-calc-card > .ev-calc-head {
+    display: none;
+  }
+  .vp .ev-calc-card .ev-calc-grid {
+    grid-auto-rows: 44px;
+  }
 }
 .vp .ev-calc-close {
   position: absolute;
@@ -5862,6 +6095,21 @@ html:has(.vp.app) body {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+@media (max-width: 640px) {
+  /* Назад and Понатаму keep their places on every step; Прескокни goes under them. */
+  .vp .ev-wiz-foot {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .vp .ev-wiz-foot-right {
+    display: contents;
+  }
+  .vp .ev-wiz-foot-right > .btn-ghost {
+    order: 1;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }
 .vp .ev-wiz-err {
   font-size: var(--fs-md);
@@ -6179,12 +6427,9 @@ html:has(.vp.app) body {
 .vp .fld {
   background: #fff;
 }
-/* Used by a few screens but never defined before — same as the gold button. */
-.vp .btn-primary {
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
-  border: 0;
-  color: var(--on-gold);
-  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--gold-lo) 95%, transparent);
+/* Chrome puts 1px above and below a date or an hour: 46px beside fields of 44px. */
+.vp .fld::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
 }
 .vp .fld:focus {
   border-color: var(--gold);
@@ -6264,6 +6509,9 @@ html:has(.vp.app) body {
   }
   .vp .panel-h {
     padding: 14px 16px;
+  }
+  .vp .panel-b {
+    padding: 14px 16px 16px;
   }
   .vp .btn {
     min-height: 42px;
@@ -6357,6 +6605,9 @@ html:has(.vp.app) body {
 .vp .fpick-b input:hover + .btn {
   border-color: var(--gold);
 }
+.vp .fpick + .ev-hint {
+  margin-top: 8px;
+}
 .vp .fpick-n {
   min-width: 0;
   color: var(--muted);
@@ -6382,9 +6633,9 @@ html:has(.vp.app) body {
   border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
   background: var(--bad-bg);
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   .vp .pnotice {
-    margin: 12px 14px 0;
+    margin: 12px 14px 0; /* as wide as the cards under it */
   }
 }
 
@@ -6707,7 +6958,7 @@ html:has(.vp.app) body {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 16px 0 10px;
+  margin: 0 0 10px;
 }
 
 /* ---------- admin: Ценовник ---------- */
@@ -6730,6 +6981,9 @@ html:has(.vp.app) body {
   font-size: var(--fs-md);
   cursor: pointer;
   list-style: none;
+}
+.vp .pc-row > summary > .pill {
+  justify-self: start;
 }
 .vp .pc-row > summary::-webkit-details-marker {
   display: none;
@@ -6831,6 +7085,8 @@ html:has(.vp.app) body {
   }
   .vp .pc-row .pc-edit {
     grid-column: 2;
+  }
+  .vp .pc-row > summary > :is(.pc-price, .pill, .pc-edit) {
     justify-self: end;
   }
 }
@@ -6861,10 +7117,56 @@ html:has(.vp.app) body {
 }
 .vp .vp-row-do {
   display: flex;
-  gap: 18px;
+  gap: 8px;
 }
 .vp .vp-row > form {
   grid-column: 1 / -1;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+/* Its form: who it is and what it says, how to reach it, its photos, then the foot. */
+.vp .vp-form {
+  display: grid;
+  gap: 14px 12px;
+}
+.vp .vp-media {
+  display: grid;
+  gap: 16px 32px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.vp .vp-media > p {
+  margin: 0;
+}
+@media (min-width: 701px) {
+  .vp .vp-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vp .vp-form > :is(.vp-form-short, .vp-form-wide) {
+    grid-column: 1 / -1;
+  }
+  .vp .vp-media {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .vp .vp-media > p {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1440px) {
+  .vp .vp-form {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .vp .vp-form > .vp-form-short {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 700px) {
+  .vp .vp-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 16px;
+  }
 }
 
 /* Поставки: every section on the same two columns, what it is on the left, its fields on the right. */
@@ -7008,24 +7310,56 @@ html:has(.vp.app) body {
     width: 100%;
     min-width: 0;
   }
+  /* The problem and its status, under them who and when, and the button. */
   .vp .sup-tbl tr {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 4px 12px;
+    gap: 6px 12px;
     padding: 12px 16px;
     border-top: 1px solid var(--line);
   }
   .vp .sup-tbl td {
+    min-width: 0;
     padding: 0;
     border: 0;
+    overflow-wrap: anywhere;
+  }
+  .vp .sup-tbl td:first-child {
+    grid-column: 1;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+  .vp .sup-tbl td:nth-last-child(3) {
+    grid-area: 1 / 1;
+    font-weight: 600;
+  }
+  .vp .sup-tbl td:nth-last-child(2) {
+    grid-area: 1 / 2;
+    justify-self: end;
   }
   .vp .sup-tbl td:last-child {
-    margin-left: auto;
+    grid-column: 2;
+    justify-self: end;
+  }
+  /* The couples' messages also say which couple, on a line of its own. */
+  .vp .sup-tbl td:nth-child(2):nth-last-child(4) {
+    grid-area: 2 / 1;
+  }
+  .vp .sup-tbl td:first-child:nth-last-child(5) {
+    grid-area: 3 / 1;
+  }
+  .vp .sup-tbl td:first-child:nth-last-child(5)::before {
+    content: "Последно ";
+  }
+  .vp .sup-tbl td:last-child:nth-child(5) {
+    grid-area: 2 / 2 / span 2;
   }
   .vp .sup-tbl td[colspan] {
-    flex: 1 1 100%;
-    margin: 0;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    color: inherit;
+    font-size: var(--fs-md);
   }
 }
 
@@ -7110,6 +7444,17 @@ html:has(.vp.app) body {
   gap: 10px;
   cursor: pointer;
 }
+/* One of several choices, each with a sentence: the ring stands on its first line. */
+.vp .opt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 0;
+}
+.vp .opt-row > input {
+  flex: none;
+  margin-top: 3px;
+}
 /* A lone yes/no choice: the same box and height as a field. */
 .vp .chk-box {
   display: flex;
@@ -7136,7 +7481,7 @@ html:has(.vp.app) body {
 .vp .adm-form {
   display: grid;
   gap: 16px;
-  padding: 0 20px 20px;
+  padding: 16px 20px 20px;
 }
 .vp .adm-form .fld {
   width: 100%;
@@ -7144,28 +7489,90 @@ html:has(.vp.app) body {
 }
 .vp .adm-form-end {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 8px 14px;
+}
+/* The last row of a plan's form: the tick box, then the answer with its button; what does not fit takes its own row. */
+.vp .adm-form-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.vp :is(.adm-form-last, .adm-inline-form) > .adm-form-end {
+  margin-left: auto;
+}
+/* One button and what it answered: the answer stands under it, not around it. */
+.vp .adm-act {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 .vp .ad-add {
   display: grid;
   gap: 16px;
-  padding: 0 0 20px;
+  padding: 16px 0 20px;
 }
 .vp .ad-add > p {
   padding: 0 20px;
 }
 .vp .ad-add .adm-form {
-  padding-bottom: 0;
+  padding-block: 0;
+}
+/* The short forms behind a "+": the fields share the row, the button ends it. */
+.vp .adm-line {
+  display: grid;
+  gap: 12px;
+}
+.vp .adm-line .fld {
+  width: 100%;
+}
+.vp .adm-line > .btn {
+  min-height: 44px;
+}
+.vp .adm-line > .muted {
+  grid-column: 1 / -1;
+}
+@media (min-width: 701px) {
+  .vp .adm-line {
+    align-items: end;
+  }
+  .vp .adm-line-venue {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vp .adm-line-plan {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 140px;
+  }
+  .vp .adm-line-plan > .chk-box {
+    grid-column: 1 / 3;
+  }
+}
+@media (min-width: 1200px) {
+  .vp .adm-line-venue {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  }
+  .vp .adm-line-plan {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 100px auto auto;
+  }
+  .vp .adm-line-plan > .chk-box {
+    grid-column: auto;
+  }
+}
+@media (max-width: 900px) {
+  .vp .adm-form,
+  .vp .ad-add > p {
+    padding-inline: 16px;
+  }
 }
 @media (min-width: 701px) {
   .vp .adm-form-plan {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 120px;
   }
-  .vp .adm-form-plan > .chk-box {
-    grid-column: 1 / 3;
-    justify-self: start;
+  .vp .adm-form-plan > .adm-form-last {
+    grid-column: 1 / -1;
   }
   .vp .adm-form-admin {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;

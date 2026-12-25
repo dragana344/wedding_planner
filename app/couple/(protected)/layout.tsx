@@ -19,6 +19,7 @@ import "@/app/couple/couple-look.css";
 import "@/app/tablet.css";
 import "@/app/phone.css";
 import "@/app/panel-top.css";
+import "@/app/side-menu.css";
 
 // Private area: keep out of search engines (COMP-004).
 export const metadata: Metadata = { robots: { index: false, follow: false } };

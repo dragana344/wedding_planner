@@ -58,6 +58,13 @@ function addsTo(pkg: PackageForDisplay, before: PackageForDisplay | undefined): 
   return builds ? { base: before.name, features: own.filter((f) => limitOf(pkg, f) > limitOf(before, f)) } : { base: null, features: own };
 }
 
+/** Two limits the package's own line may already say ("20 GB", "чување 30 дена"): those are not listed a second time. */
+const SAID_AS: Partial<Record<FeatureKey, string>> = { storage_gb: "GB", photo_retention_days: "ден" };
+function saidIn(parts: string[], pkg: PackageForDisplay, f: FeatureDef): boolean {
+  const unit = SAID_AS[f.key];
+  return unit !== undefined && parts.some((x) => new RegExp(`(^|\\D)${pkg.features[f.key].limit}\\s*${unit}`).test(x));
+}
+
 function valueOf(pkg: PackageForDisplay, f: FeatureDef): string {
   const r = pkg.features[f.key];
   return r.limit === null ? "Без лимит" : String(r.limit);
@@ -112,7 +119,8 @@ export default async function PackagesPage() {
         <section className="cs-card pk-offers" aria-label="Пакети">
           {packages.map((pkg, i) => {
             const { price, parts } = readDescription(pkg.description);
-            const { base, features } = addsTo(pkg, packages[i - 1]);
+            const { base, features: added } = addsTo(pkg, packages[i - 1]);
+            const features = added.filter((f) => !saidIn(parts, pkg, f));
             const isActive = pkg.id === active?.id;
             return (
               <article key={pkg.id} className={`pk-offer${isActive ? " is-active" : ""}`}>

@@ -5,7 +5,7 @@ import { Modal } from "@/components/venue/dashboard/Modal";
 import { ImageLightbox } from "@/components/venue/dashboard/ImageLightbox";
 import { MenuCardContent } from "@/components/venue/dashboard/MenuCardContent";
 import { Icon } from "@/components/venue/shell/Icon";
-import { formatPrice } from "@/lib/venue/menu-display";
+import { formatPricePerGuest } from "@/lib/venue/menu-display";
 import { countOf } from "@/lib/plural";
 import type { MenuTemplateWithItems } from "./EventWizardSteps";
 
@@ -95,7 +95,7 @@ export function MenuFlipModal({
         footer={
           <p className="mp-flip-stats">
             {countOf(template.items.length, "јадење", "јадења")} · <Icon name="leaf" size="sm" style={{ display: "inline-block" }} /> {vegCount} вегетаријански
-            · <span className="price">≈ {formatPrice(total)} по гостин</span>
+            · <span className="price">{formatPricePerGuest(total)}</span>
           </p>
         }
       />

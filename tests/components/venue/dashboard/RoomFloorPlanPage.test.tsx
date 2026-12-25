@@ -61,6 +61,8 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.Re
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 import { RoomFloorPlanPage } from "@/components/venue/dashboard/RoomFloorPlanPage";
+import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 
 const room = { id: "r1", venue_id: "v1", name: "Голема сала", width_cm: 2000, height_cm: 1500 } as Room;
 const otherRoom = { id: "r2", venue_id: "v1", name: "Тераса", width_cm: 1000, height_cm: 900 } as Room;
@@ -105,16 +107,18 @@ beforeEach(() => {
   vi.stubGlobal("confirm", vi.fn(() => true));
 });
 
-function renderPage(layout: RoomLayoutElement[] = []) {
+function renderPage(layout: RoomLayoutElement[] = [], readOnly = false) {
   return render(
-    <RoomFloorPlanPage
-      venueId="v1"
-      room={room}
-      rooms={[room, otherRoom]}
-      initialFixedElements={[]}
-      initialLayoutElements={layout}
-      initialTableTypes={[round, rect]}
-    />,
+    <ReadOnlyProvider value={readOnly}>
+      <RoomFloorPlanPage
+        venueId="v1"
+        room={room}
+        rooms={[room, otherRoom]}
+        initialFixedElements={[]}
+        initialLayoutElements={layout}
+        initialTableTypes={[round, rect]}
+      />
+    </ReadOnlyProvider>,
   );
 }
 
@@ -204,6 +208,26 @@ describe("RoomFloorPlanPage palette (B4)", () => {
   });
 
   describe("room presets (0135, Project A §2)", () => {
+    it("without the hall editor in the package the plan is only shown; the hall itself can still be renamed or deleted", async () => {
+      render(
+        <LockedFeaturesProvider value={["floor_plan"]}>
+          <RoomFloorPlanPage venueId="v1" room={room} rooms={[room]} initialFixedElements={[]} initialLayoutElements={[]} initialTableTypes={[round, rect]} />
+        </LockedFeaturesProvider>,
+      );
+      expect(screen.getByText("Уредувањето на планот на салата не е вклучено во вашиот пакет.")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Музика" })).toBeNull();
+      expect(screen.queryByLabelText(/Отклучи фиксен распоред/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Преименувај просторија" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Избриши просторија" })).toBeInTheDocument();
+    });
+
+    it("a read-only venue sees the plan only, and nobody is sent to the manager sign-in", async () => {
+      renderPage([el("t1", {})], true);
+      expect(screen.getByText(/Печати план/)).toBeInTheDocument();
+      expect(screen.queryByText(/менува само менаџер/)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Преименувај просторија" })).not.toBeInTheDocument();
+    });
+
     it("a plain staff session sees the plan only: no load, save, undo/redo, delete, rename or palette (0190)", async () => {
       elevation.managerName = null;
       presetsLib.listRoomPresets.mockResolvedValue([{ id: "p1", room_id: "r1", name: "Стандарден", created_at: "x", updated_at: "x" }]);

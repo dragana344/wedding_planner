@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GreetingsClient } from "@/components/couple/GreetingsClient";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 import type { Greeting } from "@/lib/media/greetings";
 
 // C2/C7: the couple reads their guests' greetings and can hide or delete them.
@@ -78,5 +79,17 @@ describe("GreetingsClient", () => {
     await userEvent.click(within(screen.getByTestId("greeting-g4")).getByRole("button", { name: "Избриши" }));
     expect(global.fetch).toHaveBeenCalledWith("/api/couple/greetings/g4", expect.objectContaining({ method: "DELETE" }));
     await waitFor(() => expect(screen.queryByTestId("greeting-g4")).not.toBeInTheDocument());
+  });
+
+  it("in a locked section offers what still works (download, delete), not hiding, which the server refuses", () => {
+    render(
+      <LockedFeaturesProvider value={["guest_greetings"]}>
+        <GreetingsClient initialGreetings={[greeting("g1", { videoUrl: "https://storage.test/v.mp4" })]} />
+      </LockedFeaturesProvider>,
+    );
+    const card = screen.getByTestId("greeting-g1");
+    expect(within(card).queryByRole("button", { name: "Скриј" })).toBeNull();
+    expect(within(card).getByRole("link", { name: "Преземи" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Избриши" })).toBeInTheDocument();
   });
 });

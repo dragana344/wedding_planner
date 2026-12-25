@@ -123,9 +123,20 @@ describe("couple pages while planning", () => {
     await setFeature("print_qr", false);
     const page = await AlbumQrPage(noParams);
     expect(find(page, "AlbumQrPrint")).toBeNull();
-    expect(find(page, "LockedBanner")).not.toBeNull();
+    expect(find(page, "LockedBanner")?.props).toMatchObject({ message: "Печатењето QR картички не е вклучено во вашиот пакет.", readable: false });
     expect((await stored()).albums).toEqual([]);
     expect(find(await AlbumPage(), "AlbumClient")?.props.canPrintQr).toBe(false);
+  });
+
+  it("without the album in the package make no guest link, and the QR page leaves the notice to the shell", async () => {
+    await setFeature("photo_album", false);
+    await setFeature("print_qr", false);
+    expect(find(await AlbumPage(), "AlbumClient")?.props.guestPath).toBeNull();
+    const page = await AlbumQrPage(noParams);
+    expect(find(page, "AlbumQrPrint")).toBeNull();
+    // The shell already shows it above every page of a locked section.
+    expect(find(page, "LockedBanner")).toBeNull();
+    expect((await stored()).albums).toEqual([]);
   });
 
   it("print no plan without the seating feature or for a mini-event, and open the editor view-only", async () => {
@@ -133,7 +144,9 @@ describe("couple pages while planning", () => {
     const before = await stored();
     for (const view of ["", "qr"]) {
       const page = await SeatingPrintPage({ searchParams: Promise.resolve({ view }) });
-      expect((page as ReactElement<unknown, () => null>).type.name).toBe("LockedBanner");
+      // A page like the others, with its title and the way back, not a bare notice; there is no plan on it to read.
+      expect(find(page, "LockedBanner")?.props).toMatchObject({ message: "Планот на салата не е вклучен во вашиот пакет.", readable: false });
+      expect(find(page, "CoupleHeader")).not.toBeNull();
     }
     expect(find(await SeatingPage(room()), "EventSeatingPage")?.props.viewOnly).toBe(true);
     expect(await stored()).toEqual(before);

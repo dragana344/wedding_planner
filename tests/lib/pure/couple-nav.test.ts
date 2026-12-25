@@ -58,6 +58,8 @@ describe("couple navigation: numbered steps", () => {
     const items = buildCoupleNavItems([]);
     expect(items.some((i) => i.href.startsWith("/couple/seating"))).toBe(false);
     expect(items.filter((i) => i.step).map((i) => i.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // Sending is a letter, not a table, and it needs the personal links of the package.
+    expect(items.find((i) => i.step === 4)).toMatchObject({ label: "Испраќање покани", icon: "mail", feature: "personal_invite_links" });
   });
 
   it("keeps Мени outside the steps, ungrouped at the top", () => {

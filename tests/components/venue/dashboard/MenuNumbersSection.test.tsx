@@ -111,6 +111,12 @@ describe("MenuNumbersSection", () => {
     expect(screen.getByRole("button", { name: "Потсети го парот" })).toBeInTheDocument();
   });
 
+  it("puts the reminder button under the notice, not against its last word", () => {
+    renderSection();
+    const notice = screen.getByText("Бројките уште не се испратени");
+    expect(screen.getByRole("button", { name: "Потсети го парот" }).parentElement).not.toBe(notice.parentElement);
+  });
+
   it("shows a reminder error as an alert", async () => {
     vi.spyOn(changesClient, "remindCoupleViaApi").mockRejectedValue(new Error("Веќе потсетивте денес."));
     renderSection();

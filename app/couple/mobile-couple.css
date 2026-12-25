@@ -178,7 +178,7 @@
   transform: rotate(-90deg);
 }
 .vp .cg-side-list {
-  scroll-margin-top: 170px;
+  scroll-margin-top: 80px;
 }
 @media (max-width: 700px) {
   /* Pinned under the top bar, so the other side is one tap away mid-list. */
@@ -206,10 +206,23 @@
     font-size: var(--fs-xs);
   }
 }
+/* The search, three filters and the button for the rest: one row. Narrower than
+   1200 px the search has its own row and the other four share the next one. */
 .vp .cg-filters {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
   gap: 8px;
+}
+.vp .cg-filters[hidden] {
+  display: none;
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  .vp .cg-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .vp .cg-filters .cg-search {
+    grid-column: 1 / -1;
+  }
 }
 .vp .cg-tools {
   display: flex;
@@ -223,10 +236,32 @@
   gap: 6px;
   font-size: var(--fs-md);
 }
+/* In pairs, and four in a row where there is room. No field stands beside an
+   empty place: the answer takes both when it is alone in its row, the notes
+   take what their row has left. */
 .vp .cg-add {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: 10px;
+}
+.vp .cg-add > :is(.cg-full, .cg-lone, .cg-rest) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1200px) {
+  .vp .cg-add {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .vp .cg-add > .cg-full {
+    grid-column: span 2;
+  }
+  .vp .cg-add > .cg-lone {
+    grid-column: auto;
+  }
+  .vp .cg-add > .cg-rest {
+    grid-column: span var(--cg-rest, 2);
+  }
 }
 .vp .cg-span2 {
   grid-column: 1 / -1;
@@ -285,18 +320,34 @@
     order: -1;
   }
   .vp .cg-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .vp .cg-filters .cg-search {
     grid-column: 1 / -1;
   }
-  .vp .cg-filters select.fld {
-    padding-left: 8px;
-    padding-right: 4px;
+  .vp .cg-filters .cg-morebtn {
+    padding-inline: 8px;
+  }
+  /* Whole rows, with the two small ones (export, import) side by side. */
+  .vp .cg-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp .cg-tools > * {
+    grid-column: 1 / -1;
+  }
+  .vp .cg-tools > :is(.cg-export:not([open]), .cg-export:not([open]) + .btn) {
+    grid-column: auto;
+  }
+  .vp .cg-tools > .cg-export:last-child {
+    grid-column: 1 / -1;
+  }
+  .vp .cg-tools > .cg-export > summary {
+    display: flex;
+    width: 100%;
   }
   .vp .cg-tools .btn {
-    flex: 1 1 auto;
+    justify-content: center;
     padding: 10px 12px;
   }
   .vp .cg-add {
@@ -304,16 +355,6 @@
   }
   .vp .cg-submit {
     justify-self: stretch;
-  }
-}
-
-/* Two filters a row: three were too narrow to read. The last one takes the rest of its row. */
-@media (max-width: 560px) {
-  .vp .cg-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vp .cg-filters .cg-search + select + select + select {
-    grid-column: 1 / -1;
   }
 }
 
@@ -340,13 +381,18 @@
 }
 .vp .guests-summary-wait > summary::after,
 .vp .cg-remind > summary::after {
-  content: "▾";
-  margin-left: auto;
-  font-size: var(--fs-xs);
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 .vp .guests-summary-wait[open] > summary::after,
 .vp .cg-remind[open] > summary::after {
-  content: "▴";
+  margin-top: 5px;
+  transform: rotate(-135deg);
 }
 .vp .cg-remind-list {
   display: flex;

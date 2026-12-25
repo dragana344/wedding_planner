@@ -60,6 +60,16 @@ describe("VendorPartnersClient", () => {
     expect(deleteVendorPartner).toHaveBeenCalledWith({ vendorId: "v1" });
   });
 
+  it("the photos stand together under the fields, and the form ends with the panel's gold button", async () => {
+    render(<VendorPartnersClient vendors={vendors} />);
+    await userEvent.click(screen.getByRole("button", { name: /Уреди/i }));
+    const cover = screen.getByText("Насловна фотографија").closest(".vp-media");
+    expect(cover).not.toBeNull();
+    expect(cover).toContainElement(screen.getByText(/во галеријата/));
+    expect(cover).toContainElement(screen.getByText(/веднаш штом се прикачени/));
+    expect(screen.getByRole("button", { name: "Зачувај" })).toHaveClass("btn-gold");
+  });
+
   it("warns that photos go live as soon as they're uploaded", async () => {
     render(<VendorPartnersClient vendors={vendors} />);
     await userEvent.click(screen.getByRole("button", { name: /Уреди/i }));

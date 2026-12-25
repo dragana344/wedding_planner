@@ -69,13 +69,31 @@ describe("buildHomeSteps", () => {
     expect(r.steps[4].locked).toBe(true);
     expect(r.countedTotal).toBe(5);
   });
+
+  it("a mini-event has no tables to arrange, so its step 4 does not promise them", () => {
+    const step = buildHomeSteps({ ...empty, rooms: [], guestTotal: 3, invitationsSent: 1 }).steps[3];
+    expect(step.title).toBe("Испраќање покани");
+    expect(step.status).toBe("Пратени покани: 1 од 3");
+  });
+
+  it("closes a mini-event's step 4 when the package cannot send invitations", () => {
+    const r = buildHomeSteps({ ...empty, rooms: [], guestTotal: 3, lockedFeatures: ["personal_invite_links"] });
+    expect(r.steps[3]).toMatchObject({ locked: true, done: null });
+  });
+
+  it("does not tick a step that is not in the package, even when its data is there", () => {
+    const r = buildHomeSteps({ ...empty, agendaCount: 4, lockedFeatures: ["agenda"] });
+    expect(r.steps[0]).toMatchObject({ locked: true, done: null });
+    expect(r.doneCount).toBe(0);
+  });
 });
 
 describe("buildHomeSteps: a package without personal links", () => {
   it("does not hold step 4 open for invitations that cannot be sent", () => {
     const r = buildHomeSteps({ ...empty, guestTotal: 3, confirmedRoomIds: ["r1"], lockedFeatures: ["personal_invite_links"] });
     expect(r.steps[3].done).toBe(true);
-    expect(r.steps[3].status).toBe("распоредот е потврден");
+    // The seating is the whole sentence now, so it starts like one.
+    expect(r.steps[3].status).toBe("Распоредот е потврден");
   });
 });
 

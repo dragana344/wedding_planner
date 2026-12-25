@@ -14,7 +14,7 @@ import {
   COURSE_META,
   COURSE_ORDER,
   filterDishes,
-  formatPrice,
+  formatPricePerGuest,
   type DishFilter,
 } from "@/lib/venue/menu-display";
 import {
@@ -154,7 +154,7 @@ export function MenusClient({
             </button>
           )}
         </div>
-        {canEdit ? null : (
+        {canEdit || venueReadOnly ? null : (
           <ManagerNote className="ev-hint">Јадења, цени и пакети менува само менаџер.</ManagerNote>
         )}
 
@@ -231,7 +231,7 @@ export function MenusClient({
                           {veg} вегетаријански
                         </p>
                         <p className="mp-pk-total">
-                          ≈ {formatPrice(total)} по гостин
+                          {formatPricePerGuest(total)}
                         </p>
                       </div>
                     </button>

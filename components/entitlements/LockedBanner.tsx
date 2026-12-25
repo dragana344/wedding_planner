@@ -1,5 +1,20 @@
 import Link from "next/link";
+import { Icon } from "@/components/venue/shell/Icon";
+import { PanelNotice } from "@/components/venue/shell/PanelNotice";
 import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
+
+const UPGRADE = {
+  couple: { text: "За надградба контактирајте го вашиот локал.", href: "/couple/packages", label: "Види пакети" },
+  venue: { text: "За надградба контактирајте нè.", href: "/venue/support", label: "Пишете ни" },
+};
+
+type LockedNoticeProps = {
+  audience: "couple" | "venue";
+  /** Names the function where the page around the notice does not. */
+  message?: string;
+  /** false on a page that has nothing to read without the function. */
+  readable?: boolean;
+};
 
 /**
  * Shown above a locked section's content (couple pages and the venue panel,
@@ -7,18 +22,21 @@ import { LOCKED_MESSAGE } from "@/lib/entitlements/features";
  * downloadable — the API refuses only adding and changing (POST/PUT/PATCH,
  * lib/api/handler.ts), so the banner says exactly that.
  */
-export function LockedBanner({ audience, flush = false }: { audience: "couple" | "venue"; flush?: boolean }) {
+export function LockedBanner({ audience, message = LOCKED_MESSAGE, readable = true }: LockedNoticeProps) {
+  const upgrade = UPGRADE[audience];
   return (
-    <div role="status" className="panel s1-locked-banner" style={{ margin: flush ? 0 : "0 0 16px", padding: "12px 16px", borderLeft: "4px solid var(--gold-lo)" }}>
-      <b>{LOCKED_MESSAGE}</b>{" "}
-      Постоечките податоци можете да ги гледате и преземате, но не можете да додавате нови ниту да ги менувате.{" "}
-      {audience === "couple" ? (
-        <>
-          За надградба контактирајте го вашиот локал. <Link href="/couple/packages">Види пакети</Link>
-        </>
-      ) : (
-        "За надградба контактирајте нè."
-      )}
+    <div className="locked-notice">
+      <PanelNotice
+        action={
+          <Link className="btn btn-ghost" href={upgrade.href}>
+            {upgrade.label}
+          </Link>
+        }
+      >
+        <Icon name="lock" size="sm" /> <b>{message}</b>{" "}
+        {readable ? "Постоечките податоци можете да ги гледате и преземате, но не можете да додавате нови ниту да ги менувате. " : null}
+        {upgrade.text}
+      </PanelNotice>
     </div>
   );
 }
@@ -30,12 +48,10 @@ export function LockedBanner({ audience, flush = false }: { audience: "couple" |
  * feature gate. A page whose data must not reach a locked account at all
  * checks the feature on the server and renders nothing (e.g. venue reports).
  */
-export function LockedContent({ audience, children }: { audience: "couple" | "venue"; children: React.ReactNode }) {
+export function LockedContent({ children, ...notice }: LockedNoticeProps & { children: React.ReactNode }) {
   return (
     <>
-      <div className="locked-notice">
-        <LockedBanner audience={audience} flush />
-      </div>
+      <LockedBanner {...notice} />
       {children}
     </>
   );

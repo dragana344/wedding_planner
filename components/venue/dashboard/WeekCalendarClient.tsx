@@ -13,13 +13,15 @@ import { assignLanes, continuationsByDate } from "@/lib/venue/calendar-lanes";
 import { NO_ROOM_COLOR, eventRoomColor, roomColor } from "@/lib/venue/calendar-colors";
 import type { EventDetail, EventStatus, EventType } from "@/lib/venue/events";
 import type { RoomWithSeatTotal } from "@/lib/venue/rooms";
-import { addDaysToIso, localIsoDate, nowLocalIn } from "@/lib/date";
+import { addDaysToIso, formatMkDate, localIsoDate, nowLocalIn } from "@/lib/date";
 import { useVenueToday } from "@/components/venue/shell/useVenueToday";
 import { monthRange, monthsCovering } from "@/lib/venue/event-windows";
 import { fetchEventsInRange } from "@/lib/venue/event-lists-client";
+import { DOT, oneLine } from "@/lib/dot";
 
 type ViewMode = "day" | "week" | "month";
 
+// Headings and the list of months; a date in text is formatMkDate's.
 const MK_MONTHS = [
   "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
   "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
@@ -77,13 +79,16 @@ function gridHours(events: EventDetail[]): { from: number; to: number } {
   return { from, to };
 }
 
-/** "14 – 20 Декември 2026"; a week over two months or years names both: "28 Декември 2026 – 3 Јануари 2027". */
+/**
+ * "14 - 20 декември 2026"; a week over two months or years names both: "28 декември 2026 - 3 јануари 2027".
+ * Where that takes two lines, the break comes after the dash, never inside a date.
+ */
 function weekLabel(start: Date): string {
   const end = addDays(start, 6);
   const sameYear = start.getFullYear() === end.getFullYear();
   const sameMonth = sameYear && start.getMonth() === end.getMonth();
-  const from = `${start.getDate()}${sameMonth ? "" : ` ${MK_MONTHS[start.getMonth()]}`}${sameYear ? "" : ` ${start.getFullYear()}`}`;
-  return `${from} - ${end.getDate()} ${MK_MONTHS[end.getMonth()]} ${end.getFullYear()}`;
+  const from = sameMonth ? start.getDate() : formatMkDate(localIsoDate(start), { year: !sameYear });
+  return `${oneLine(`${from} -`)} ${oneLine(formatMkDate(localIsoDate(end)))}`;
 }
 
 function buildMonthCells(year: number, month: number): (number | null)[] {
@@ -216,9 +221,11 @@ export function WeekCalendarClient({
     return () => controller.abort();
   }, [neededKey]);
 
+  const weekday = `${MK_DAYS_LONG[(anchor.getDay() + 6) % 7]}, `;
+  const dayDate = formatMkDate(localIsoDate(anchor));
   const rangeLabel =
     viewMode === "day"
-      ? `${MK_DAYS_LONG[(anchor.getDay() + 6) % 7]}, ${anchor.getDate()} ${MK_MONTHS[anchor.getMonth()]} ${anchor.getFullYear()}`
+      ? weekday + dayDate
       : viewMode === "week"
         ? weekLabel(weekStart)
         : `${MK_MONTHS[miniCalMonth.getMonth()]} ${miniCalMonth.getFullYear()}`;
@@ -302,7 +309,7 @@ export function WeekCalendarClient({
       <section className="panel">
         <div className="panel-h cal-toolbar">
           {isPhone ? null : (
-            <DateNav label={rangeLabel} prevLabel="Претходно" nextLabel="Следно" onPrev={() => step(-1)} onNext={() => step(1)} onToday={jumpToToday} />
+            <DateNav label={viewMode === "day" ? <span><span className="dnav-wd">{weekday}</span>{dayDate}</span> : rangeLabel} prevLabel="Претходно" nextLabel="Следно" onPrev={() => step(-1)} onNext={() => step(1)} onToday={jumpToToday} />
           )}
           <div className="seg">
             {(["day", "week", "month"] as ViewMode[]).map((mode) => (
@@ -500,7 +507,6 @@ export function WeekCalendarClient({
               ) : (
                 upcomingEvents.map((ev) => {
                   const type = { ...TYPE_META[ev.event_type], label: eventTypeLabel(ev) };
-                  const d = new Date(`${ev.event_date}T00:00:00`);
                   const range = formatTimeRange(ev.start_time, ev.end_time);
                   return (
                     <div className="up-row" key={ev.id}>
@@ -510,7 +516,7 @@ export function WeekCalendarClient({
                         <span>
                           {type.label} - {ev.couple_names} <ChangeMark sections={ev.unseenSections} />
                           <br />
-                          {d.getDate()} {MK_MONTHS[d.getMonth()]}
+                          {formatMkDate(ev.event_date, { year: false })}
                         </span>
                       </span>
                     </div>
@@ -650,10 +656,10 @@ function DayList({
         const continued = continuedByDate.get(iso) ?? [];
         if (grouped && dayEvents.length === 0 && continued.length === 0) return null;
         return (
-          <section key={iso} className="cal-list-day" aria-label={`${MK_DAYS_LONG[(d.getDay() + 6) % 7]} ${d.getDate()} ${MK_MONTHS[d.getMonth()]}`}>
+          <section key={iso} className="cal-list-day" aria-label={`${MK_DAYS_LONG[(d.getDay() + 6) % 7]} ${formatMkDate(iso, { year: false })}`}>
             {grouped ? (
               <h3 className={`cal-list-h${iso === todayIso ? " is-today" : ""}`}>
-                {MK_DAYS_LONG[(d.getDay() + 6) % 7]}, {d.getDate()} {MK_MONTHS[d.getMonth()]}
+                {MK_DAYS_LONG[(d.getDay() + 6) % 7]}, {formatMkDate(iso, { year: false })}
               </h3>
             ) : null}
             {continued.map((ev) => {
@@ -685,7 +691,7 @@ function DayList({
                       <span>
                         {[eventTypeLabel(ev), roomNames || "Без сала", ev.guest_count_estimate != null ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}` : null]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .join(DOT)}
                       </span>
                     </span>
                     {status ? <span className={`pill ${status.pill}`}>{status.label}</span> : null}
@@ -741,7 +747,7 @@ function TimeGrid({
         return (
           <div className={`cal-day-head${iso === todayIso ? " is-today" : ""}`} key={iso}>
             <span className="cal-day-name">{MK_DAYS_LONG[(d.getDay() + 6) % 7].slice(0, 3)}</span>
-            <span className="cal-day-num">{d.getDate()} {MK_MONTHS[d.getMonth()].slice(0, 3)}</span>
+            <span className="cal-day-num">{d.getDate()} {MK_MONTHS[d.getMonth()].slice(0, 3).toLowerCase()}</span>
             {(eventsByDate.get(iso)?.length ?? 0) > 1 ? (
               <span className="cal-multi">{countOf(eventsByDate.get(iso)!.length, "настан", "настани")}</span>
             ) : null}
@@ -792,7 +798,7 @@ function TimeGrid({
                   href={`/venue/events?event=${ev.id}`}
                   key={ev.id}
                   className={`cal-event${laneCount > 1 ? " is-lane" : ""}`}
-                  title={[formatTimeRange(ev.start_time, ev.end_time) ?? "Без време", ev.couple_names, type.label, roomNames || "Без сала"].join(" · ")}
+                  title={[formatTimeRange(ev.start_time, ev.end_time) ?? "Без време", ev.couple_names, type.label, roomNames || "Без сала"].join(DOT)}
                   style={{
                     top,
                     height,
@@ -806,7 +812,7 @@ function TimeGrid({
                   {/* A thin lane only fits the start time; the full range is in the title. */}
                   <b><Icon name={type.icon} size="sm" />{(laneCount > 1 ? formatTime(ev.start_time) : formatTimeRange(ev.start_time, ev.end_time)) ?? "Без време"}</b>
                   <span>{ev.couple_names} <ChangeMark sections={ev.unseenSections} /></span>
-                  {height > 46 ? <span className="cal-event-sub">{[roomNames, ev.guest_count_estimate != null ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}` : null].filter(Boolean).join(" · ")}</span> : null}
+                  {height > 46 ? <span className="cal-event-sub">{[roomNames, ev.guest_count_estimate != null ? `${countOf(ev.guest_count_estimate, "гостин", "гости")}` : null].filter(Boolean).join(DOT)}</span> : null}
                 </Link>
               );
             })}

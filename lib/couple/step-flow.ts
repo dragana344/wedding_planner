@@ -48,7 +48,7 @@ const STEP_DEFS: StepDef[] = [
     key: "seating",
     label: "Маси и покани",
     href: (i) => seatingStepHref(i.rooms, []),
-    feature: (i) => (i.rooms.length > 0 ? "seating" : undefined),
+    feature: (i) => (i.rooms.length > 0 ? "seating" : "personal_invite_links"),
   },
   { n: 5, key: "reminder", label: "Потсетник", href: () => "/couple/guests#reminder", feature: () => "reminders" },
   { n: 6, key: "greetings", label: "Видео-честитки", href: () => "/couple/greetings", feature: () => "guest_greetings" },

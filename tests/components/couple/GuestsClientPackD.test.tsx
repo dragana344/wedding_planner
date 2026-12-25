@@ -84,6 +84,31 @@ describe("GuestsClient pack D", () => {
     expect(names()).toEqual(["Вера Ръчна"]);
   });
 
+  it("opens the further filters with a button that stands among the filters and counts the chosen ones", () => {
+    render(<GuestsClient initialGuests={list} initialStats={makeStats()} eventType="wedding" seatsByGuest={seats} />);
+    const button = screen.getByRole("button", { name: "Повеќе филтри" });
+    expect(button.parentElement).toBe(screen.getByLabelText("Филтер по покана").parentElement);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByLabelText("Филтер по маса")).not.toBeVisible();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Филтер по маса")).toBeVisible();
+
+    // Closed again, the button still says that a filter keeps the list short.
+    fireEvent.change(screen.getByLabelText("Филтер по маса"), { target: { value: "unseated" } });
+    fireEvent.click(button);
+    expect(screen.getByLabelText("Филтер по маса")).not.toBeVisible();
+    expect(button).toHaveAccessibleName("Повеќе филтри (1)");
+    expect(names()).toEqual(["Вера Ръчна"]);
+
+    // Taking the choice back leaves the filters open.
+    fireEvent.click(button);
+    fireEvent.change(screen.getByLabelText("Филтер по маса"), { target: { value: "" } });
+    expect(screen.getByLabelText("Филтер по маса")).toBeVisible();
+    expect(button).toHaveAccessibleName("Повеќе филтри");
+  });
+
   it("shows the table and chair in the list and has no table filter without a seating plan", () => {
     const { unmount } = render(<GuestsClient initialGuests={list} initialStats={makeStats()} eventType="birthday" seatsByGuest={seats} />);
     expect(screen.getByText(/Маса 1, столче 2/)).toBeInTheDocument();

@@ -86,6 +86,8 @@ describe("validateStep", () => {
       "Изберете или создајте распоред за секоја избрана сала",
     );
     expect(validateStep(5, state({ seatingMode: "full", roomIds: ["r1"], roomLayouts: { r1: [] } }))).toBeNull();
+    // Without seating in the package there is no layout to choose.
+    expect(validateStep(5, state({ seatingMode: "full", roomIds: ["r1"] }), undefined, false)).toBeNull();
     expect(validateStep(5, state({ seatingMode: "full", roomIds: ["r1", "r2"], roomLayouts: { r1: [] } }))).toBe(
       "Изберете или создајте распоред за секоја избрана сала",
     );

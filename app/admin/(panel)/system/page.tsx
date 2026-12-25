@@ -27,7 +27,7 @@ export default async function SystemPage() {
         <div className="panel-h">
           <h2 className="panel-t">Одржување</h2>
         </div>
-        <div style={{ padding: "0 20px 16px" }}>
+        <div className="panel-b">
           {loadFailed || !state ? (
             <p className="auth-error">Читањето на состојбата од базата не успеа. Освежете ја страницата.</p>
           ) : (
@@ -38,7 +38,7 @@ export default async function SystemPage() {
                 </span>
                 {envMaintenance ? <span>Вклучено е од серверот (MAINTENANCE_MODE), па копчето подолу не го менува.</span> : null}
               </p>
-              <p className="muted">
+              <p className="muted" style={{ margin: "0 0 12px" }}>
                 Кога е вклучено, сите локали, парови и гости ја гледаат страницата за одржување наместо платформата; админ панелот не е засегнат.
                 Промената важи за најмногу 30 секунди.
               </p>

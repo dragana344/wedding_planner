@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { NewEventWizard } from "@/components/venue/events/NewEventWizard";
 import { ManagerElevationProvider } from "@/components/venue/shell/ManagerElevationContext";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 import * as spaceClient from "@/lib/venue/space-client";
 import * as eventsClient from "@/lib/venue/events-client";
 import * as menusLib from "@/lib/venue/menus";
@@ -695,7 +696,7 @@ describe("NewEventWizard", () => {
       vi.spyOn(eventsClient, "fetchNewEventCustomMenuEnabled").mockResolvedValue(false);
       renderWizard({ rooms: [], menuTemplates: [], onCreated: vi.fn() });
       await goToMenuStep();
-      expect(await screen.findByText(/не е вклучена во вашиот пакет/i)).toBeInTheDocument();
+      expect(await screen.findByText("Сопствено мени не е вклучено во вашиот пакет.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^сопствено мени/i })).not.toBeInTheDocument();
     });
   });
@@ -767,6 +768,45 @@ describe("NewEventWizard", () => {
     expect(await screen.findByText("Изберете или создајте распоред за секоја избрана сала")).toBeInTheDocument();
     // Still on the rooms/menu step: its "Избери распоред" button is there to retry.
     expect(screen.getByRole("button", { name: "Избери распоред" })).toBeInTheDocument();
+  });
+
+  it("without seating in the package asks for no table plan: the event takes the hall's own", async () => {
+    const createSpy = vi.spyOn(eventsClient, "createEventViaApi").mockClear().mockResolvedValue({ id: "e-plain" });
+    const room = { id: "r1", venue_id: "v1", name: "Garden", width_cm: 1000, height_cm: 800 };
+    render(
+      <ManagerElevationProvider>
+        <LockedFeaturesProvider value={["seating"]}>
+          <NewEventWizard venueId="v1" rooms={[room]} menuTemplates={[]} onCreated={vi.fn()} />
+        </LockedFeaturesProvider>
+      </ManagerElevationProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /свадба/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /цел простор/i }));
+    await waitFor(() => expect(screen.getByLabelText(/имиња на младенците/i)).toBeInTheDocument());
+    await userEvent.type(screen.getByLabelText(/имиња на младенците/i), "Ана и Петар");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await pickDate(15);
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // guests -> rooms
+
+    expect(screen.getByRole("button", { name: /Garden/, pressed: true })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /^Распоред за/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Распоред на маси")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // rooms -> menu
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i })); // menu -> price
+    await userEvent.click(screen.getByRole("button", { name: /прескокни/i }));
+    await fillOrganizerContact();
+    await userEvent.type(screen.getByLabelText(/корисничко име/i), "-x");
+    await userEvent.type(screen.getByLabelText(/^лозинка/i), "a-strong-password");
+    await userEvent.click(screen.getByRole("button", { name: /понатаму/i }));
+    await retype(/^Е-пошта/, "couple@example.com");
+    await retype(/^Телефон/, "070 123 456");
+    await userEvent.click(screen.getByRole("button", { name: /креирај настан/i }));
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalled());
+    expect(createSpy.mock.calls[0][0]).toMatchObject({ room_ids: ["r1"] });
+    expect(createSpy.mock.calls[0][0]).not.toHaveProperty("room_layouts");
   });
 
   it("the date step asks for a start and an end time, and says when the event ends the next day (0191)", async () => {

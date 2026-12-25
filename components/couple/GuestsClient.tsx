@@ -23,7 +23,7 @@ import { isGuestDone, menusChangedText } from "@/lib/couple/guest-menus";
 import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { GuestDetail } from "@/components/couple/guests/GuestDetail";
 import { GuestsSummary } from "@/components/couple/guests/GuestsSummary";
-import { BulkSendDialog, SendOutcomeLine, type SendActions, type SendOutcome, type ShareContext } from "@/components/couple/guests/InviteSend";
+import { BulkSendDialog, SendOutcomeLine, SendWindow, type SendActions, type SendOutcome, type ShareContext } from "@/components/couple/guests/InviteSend";
 import { formatVenueDateTime } from "@/lib/date";
 import { Icon } from "@/components/venue/shell/Icon";
 import { usePaged } from "@/components/venue/dashboard/ShowMore";
@@ -32,6 +32,7 @@ import { AddPanel } from "@/components/shared/AddPanel";
 import { AnswersInbox } from "@/components/couple/guests/AnswersInbox";
 import { ReminderPanel, type ReminderView } from "@/components/couple/guests/ReminderPanel";
 import { overInvited, overInvitedLabel } from "@/lib/couple/rsvp-answer-view";
+import { DOT } from "@/lib/dot";
 import "@/components/couple/guests/guest-list-extras.css";
 
 const STATUS_OPTIONS = (Object.keys(STATUS_LABELS) as RsvpStatus[]).map((value) => ({ value, label: STATUS_LABELS[value] }));
@@ -53,6 +54,14 @@ const ROW_SIDE_OPTIONS: { value: GuestSide; label: string }[] = [
   { value: "groom", label: "Младоженец" },
   { value: "shared", label: "Заедничка" },
 ];
+
+/** What came of emailing one guest, as a sentence; the counts are for a list. */
+function oneEmailOutcome(name: string, total: { sent: number; already: number; skipped: number }): SendOutcome {
+  if (total.sent > 0) return { ok: true, text: `Поканата за ${name} е испратена.` };
+  if (total.already > 0) return { ok: true, text: `${name} веќе ја има поканата.` };
+  if (total.skipped > 0) return { ok: false, text: `${name} нема Email адреса.` };
+  return { ok: false, text: `Поканата за ${name} не е испратена. Проверете ја адресата и обидете се повторно.` };
+}
 
 /** A side's guests, ten at a time, as one list of rows that open. */
 function GuestRows({ guests, resetKey, render }: { guests: Guest[]; resetKey: string; render: (guest: Guest) => React.ReactNode }) {
@@ -78,7 +87,7 @@ function menuSummary(guest: Guest, menus: { id: string; name: string }[]): strin
   if (!isGuestDone(guest, menus.map((m) => m.id))) return "Нема избрано мени";
   const parts = menus.filter((m) => (guest.menu_counts[m.id] ?? 0) > 0).map((m) => `${m.name} ${guest.menu_counts[m.id]}`);
   if ((guest.no_meal_count ?? 0) > 0) parts.push(`Деца без оброк ${guest.no_meal_count}`);
-  return parts.join(" · ");
+  return parts.join(DOT);
 }
 
 function matchesMenuFilter(guest: Guest, filter: string, menuIds: string[]): boolean {
@@ -241,6 +250,7 @@ export function GuestsClient({
   const [originFilter, setOriginFilter] = useState<OriginFilter>("");
   const [seatFilter, setSeatFilter] = useState<SeatFilter>("");
   const [groupFilter, setGroupFilter] = useState("");
+  const [moreFilters, setMoreFilters] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [groupBusy, setGroupBusy] = useState(false);
   const [groupError, setGroupError] = useState<string | null>(null);
@@ -250,6 +260,8 @@ export function GuestsClient({
   const sideListRef = useRef<HTMLDivElement>(null);
   const [openGuestId, setOpenGuestId] = useState<string | null>(null);
   const closeDetail = useCallback(() => setOpenGuestId(null), []);
+  const [sendGuestId, setSendGuestId] = useState<string | null>(null);
+  const closeSend = useCallback(() => setSendGuestId(null), []);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [sendOutcome, setSendOutcome] = useState<SendOutcome | null>(null);
   const closeBulk = useCallback(() => setBulkOpen(false), []);
@@ -265,10 +277,17 @@ export function GuestsClient({
     setStats(data.stats);
   }
 
-  /** Opens a guest's details, or the bulk sending, without the last sending's message. */
+  /** Each window opens without the last sending's message. */
   function openDetail(guestId: string) {
     setSendOutcome(null);
     setOpenGuestId(guestId);
+  }
+
+  /** From a guest's row, or in place of their details. */
+  function openSend(guestId: string) {
+    setSendOutcome(null);
+    setOpenGuestId(null);
+    setSendGuestId(guestId);
   }
 
   function openBulk() {
@@ -322,10 +341,11 @@ export function GuestsClient({
       } catch (err) {
         refused ??= err instanceof Error ? err.message : "Не успеа вчитувањето на гостите.";
       }
+      const one = guestIds.length === 1 ? guests.find((g) => g.id === guestIds[0]) : undefined;
       const summary =
         `Испратени email покани: ${total.sent}. Без email адреса: ${total.skipped}. Неуспешни: ${total.failed}.` +
         (total.already > 0 ? ` Веќе испратени: ${total.already}.` : "");
-      setSendOutcome(refused === null ? { ok: true, text: summary } : { ok: false, text: refused });
+      setSendOutcome(refused !== null ? { ok: false, text: refused } : one ? oneEmailOutcome(one.full_name, total) : { ok: true, text: summary });
     },
   };
 
@@ -504,6 +524,7 @@ export function GuestsClient({
   const attendance: GuestAttendance = pickedAttendance ?? (personalLinks && typedKinds.size === 1 ? [...typedKinds][0] : "all_day");
   // A chosen group that no longer has guests stops filtering (it is no longer among the options).
   const shownGroupFilter = groupFilter === "" || groupFilter === NO_GROUP || groups.includes(groupFilter) ? groupFilter : "";
+  const moreFiltersSet = [originFilter, shownGroupFilter, seatFilter].filter((v) => v !== "").length;
 
   const visibleGuests = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -535,6 +556,7 @@ export function GuestsClient({
   const listKey = [query, statusFilter, menuFilter, sentFilter, onlyNew, originFilter, shownGroupFilter, seatFilter, sideView].join("|");
 
   const openGuest = guests.find((g) => g.id === openGuestId) ?? null;
+  const sendGuest = guests.find((g) => g.id === sendGuestId) ?? null;
 
   function renderGuestRow(guest: Guest) {
     const unsent = guest.invitation_sent_at === null;
@@ -618,7 +640,7 @@ export function GuestsClient({
               {readOnly ? "Детали" : "Измени"}
             </button>
             {sendingEnabled && !readOnly ? (
-              <button type="button" className="btn btn-ghost" onClick={() => openDetail(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
+              <button type="button" className="btn btn-ghost" onClick={() => openSend(guest.id)} aria-label={`Прати покана на ${guest.full_name}`}>
                 Прати покана
               </button>
             ) : null}
@@ -687,7 +709,7 @@ export function GuestsClient({
         <>
         <AddPanel title="Нов гостин" defaultOpen={guests.length === 0}>
           <form onSubmit={handleAdd} className="cg-add">
-            <input className="fld cg-span2" aria-label="Име и презиме" placeholder="Име и презиме" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            <input className="fld cg-full" aria-label="Име и презиме" placeholder="Име и презиме" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
             <input className="fld" aria-label="Телефон (по желба)" placeholder="Телефон (по желба)" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <input
               className="fld"
@@ -726,7 +748,7 @@ export function GuestsClient({
                 </select>
               </label>
             ) : null}
-            <label className="cg-field cg-span2">
+            <label className="cg-field">
               <span className="lab-s">{GROUP_LABEL} (по желба)</span>
               <input
                 className="fld"
@@ -754,12 +776,8 @@ export function GuestsClient({
                   ))}
                 </select>
               </label>
-            ) : (
-              <p className="cg-span2" style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--muted)" }}>
-                {ATTENDANCE_NEEDS_LINKS_NOTE}
-              </p>
-            )}
-            <label className="cg-field cg-span2">
+            ) : null}
+            <label className={`cg-field${isWedding === personalLinks ? "" : " cg-lone"}`}>
               <span className="lab-s">Одговор</span>
               <select aria-label="Одговор на гостинот" className="fld" value={addStatus} onChange={(e) => setAddStatus(e.target.value as AddGuestStatus)}>
                 {ADD_STATUS_OPTIONS.map((o) => (
@@ -769,7 +787,19 @@ export function GuestsClient({
                 ))}
               </select>
             </label>
-            <input className="fld cg-span2" aria-label="Белешки (по желба)" placeholder="Белешки (по желба)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <input
+              className="fld cg-rest"
+              style={{ "--cg-rest": String(4 - ((4 + Number(isWedding) + Number(personalLinks)) % 4)) } as React.CSSProperties}
+              aria-label="Белешки (по желба)"
+              placeholder="Белешки (по желба)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            {personalLinks ? null : (
+              <p className="cg-span2" style={{ margin: 0, fontSize: "var(--fs-sm)", color: "var(--muted)" }}>
+                {ATTENDANCE_NEEDS_LINKS_NOTE}
+              </p>
+            )}
             {addError ? (
               <p role="alert" className="cg-span2" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>
                 {addError}
@@ -812,13 +842,12 @@ export function GuestsClient({
             <option value="sent">Испратени</option>
             <option value="unsent">Неиспратени</option>
           </select>
+          <button type="button" className="btn btn-ghost cg-morebtn" aria-expanded={moreFilters} aria-controls="cg-more-filters" onClick={() => setMoreFilters((o) => !o)}>
+            Повеќе филтри{moreFiltersSet > 0 ? ` (${moreFiltersSet})` : ""}
+            <Icon name="down" size="sm" className="cg-sum-chev" />
+          </button>
         </div>
-        <details className="cg-morefilters" open={originFilter !== "" || shownGroupFilter !== "" || seatFilter !== "" ? true : undefined}>
-        <summary>
-          Повеќе филтри
-          <Icon name="down" size="sm" className="cg-sum-chev" />
-        </summary>
-        <div className={`cg-filters cg-filters-x${1 + (seatsByGuest ? 1 : 0) + (groups.length > 0 ? 1 : 0)}`}>
+        <div id="cg-more-filters" hidden={!moreFilters} className={`cg-filters cg-filters-x${1 + (seatsByGuest ? 1 : 0) + (groups.length > 0 ? 1 : 0)}`}>
           <select aria-label="Филтер по начин на додавање" className="fld" value={originFilter} onChange={(e) => setOriginFilter(e.target.value as OriginFilter)}>
             <option value="">Рачно додадени / Дигитални</option>
             {ORIGIN_OPTIONS.map((o) => (
@@ -851,8 +880,7 @@ export function GuestsClient({
             </select>
           ) : null}
         </div>
-        </details>
-        <div id="invites" className="cg-tools" style={{ scrollMarginTop: 90 }}>
+        <div id="invites" className="cg-tools">
           {needMenuCount > 0 && menuFilter !== "none" ? (
             <button type="button" className="btn btn-ghost" onClick={() => setMenuFilter("none")}>
               Треба да изберат мени: {needMenuCount}
@@ -933,7 +961,7 @@ export function GuestsClient({
             {error}
           </p>
         ) : null}
-        {openGuest || bulkOpen ? null : <SendOutcomeLine outcome={sendOutcome} />}
+        {openGuest || sendGuest || bulkOpen ? null : <SendOutcomeLine outcome={sendOutcome} />}
         {notice ? (
           <p role="status" style={{ color: "var(--ok)", fontSize: "var(--fs-md)", margin: 0, overflowWrap: "anywhere" }}>
             {notice}
@@ -1019,9 +1047,7 @@ export function GuestsClient({
         <GuestDetail
           guest={openGuest}
           showSide={isWedding}
-          share={share}
-          actions={sendActions}
-          sendingEnabled={sendingEnabled}
+          onSend={sendingEnabled ? () => openSend(openGuest.id) : undefined}
           personalLinks={personalLinks}
           greetingsEnabled={greetingsEnabled}
           menus={menus}
@@ -1032,6 +1058,7 @@ export function GuestsClient({
           onClose={closeDetail}
         />
       ) : null}
+      {sendGuest ? <SendWindow guest={sendGuest} share={share} actions={sendActions} onClose={closeSend} /> : null}
       {bulkOpen ? <BulkSendDialog guests={(sendingEnabled ? visibleGuests : [])} share={share} actions={sendActions} onClose={closeBulk} /> : null}
     </div>
   );

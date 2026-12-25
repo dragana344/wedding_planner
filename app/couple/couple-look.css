@@ -236,6 +236,9 @@
   .vp .cs-page .inv-share {
     text-align: center;
   }
+  .vp .cs-page .inv-share .panel-t {
+    justify-content: center;
+  }
   .vp .cs-page .inv-share .btn {
     width: 100%;
     justify-content: center;
@@ -382,29 +385,9 @@
   .vp .cs-page .sp-split > .addp {
     order: 2;
   }
-  /* Чеклиста: title on its own line, date and actions beneath, so the
-     title never runs under them in the narrower list column. */
-  .vp .cs-page .ck-row:not(.ck-row-edit) {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    align-items: start;
-  }
-  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-row-main {
-    grid-column: 2 / span 2;
-    grid-row: 1;
-  }
-  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-expand {
-    grid-column: 4;
-    grid-row: 1;
-  }
-  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-due {
-    grid-column: 2;
-    grid-row: 2;
-    justify-self: start;
-  }
-  .vp .cs-page .ck-row:not(.ck-row-edit) > .ck-actions {
-    grid-column: 3 / span 2;
-    grid-row: 2;
-    justify-self: end;
+  /* Read-only: no form beside the programme, so it takes the whole row. */
+  .vp .cs-page.ag .cp-split > :only-child {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 700px) {
@@ -418,7 +401,7 @@
   }
 }
 
-/* ---------- sidebar: numbered steps and the support card ---------- */
+/* ---------- the menu's numbered steps ---------- */
 .vp .nav .nav-step {
   width: 22px;
   height: 22px;
@@ -435,44 +418,6 @@
 .vp .nav a.on .nav-step {
   border-color: var(--on-gold);
   color: var(--on-gold);
-}
-.vp .side-support {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 4px 12px 0;
-  padding: 14px;
-  border: 1px solid var(--side-line);
-  border-radius: 14px;
-  background: #1b1d23;
-  color: var(--side-text);
-  text-decoration: none;
-}
-.vp .side-support .i {
-  color: var(--gold-hi);
-  flex: none;
-}
-.vp .side-support b {
-  display: block;
-  color: #fff;
-  font-size: var(--fs-md);
-}
-.vp .side-support span span {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--fs-sm);
-  line-height: 1.4;
-}
-.vp .side-support:hover,
-.vp .side-support.on {
-  border-color: var(--gold);
-}
-.vp.app.mini .side-support {
-  justify-content: center;
-  padding: 12px 0;
-}
-.vp.app.mini .side-support > span {
-  display: none;
 }
 
 /* Покана: the live preview is the real public page inside a ~330px box, so the
@@ -620,10 +565,25 @@
   background: var(--cs-card);
   color: var(--cs-ink);
 }
-.vp .cs-page .st-btn-next {
-  background: var(--ct-btn-to, #86671f);
-  color: var(--ct-on-btn, #fff);
-  box-shadow: none;
+/* One main button: the step bar, a form and a small "Зачувај" in a row wear the
+   same gold as the panel's own .btn-gold, whatever colour the event has. */
+.vp.app .cs-page :is(.cs-btn-primary, .st-btn-next) {
+  border: 0;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold-lo));
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--gold-lo) 95%, transparent);
+  color: var(--on-gold);
+  font-weight: 700;
+}
+.vp.app .cs-page :is(.cs-btn-primary, .st-btn-next):hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.vp.app .cs-page .cs-btn-primary ~ .cs-btn {
+  font-weight: 700;
+}
+.vp.app .cs-page :is(.bg-submit, .ck-submit) {
+  height: 44px;
+  padding: 0 24px;
+  font-size: var(--fs-md);
 }
 .vp .cs-page .st-opt {
   border: 0;
@@ -814,19 +774,43 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Чек-листа: the same columns in every row. */
+/* Чек-листа: the task and its buttons on one line, the date and the links under
+   it. The same columns in every row; a late date is longer and takes its own room. */
 @media (min-width: 701px) {
   .vp .cs-page .ck-row:not(.ck-row-edit) {
-    grid-template-columns: 20px minmax(0, 1fr) 170px 216px 34px;
+    grid-template-columns: 20px minmax(170px, auto) minmax(0, 1fr) auto 34px;
     padding: 14px 20px;
+    reading-flow: grid-rows;
   }
-  .vp .cs-page .ck-actions {
+  .vp .cs-page .ck-row > .ck-row-main {
+    display: contents;
+  }
+  .vp .cs-page .ck-row > .ck-check {
+    grid-area: 1 / 1;
+  }
+  .vp .cs-page .ck-row > .ck-row-main > .ck-title {
+    grid-area: 1 / 2 / auto / span 2;
+    margin: 0;
+  }
+  .vp .cs-page .ck-row > .ck-actions {
     display: grid;
+    grid-area: 1 / 4;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .vp .cs-page .ck-due {
+  .vp .cs-page .ck-row > .ck-expand {
+    grid-area: 1 / 5;
+    justify-self: end;
+  }
+  .vp .cs-page .ck-row > .ck-due {
+    grid-area: 2 / 2;
     justify-self: start;
+  }
+  .vp .cs-page .ck-row > .ck-row-main > .ck-row-sub {
+    grid-area: 2 / 3 / auto / -1;
+  }
+  .vp .cs-page .ck-filters .cs-views {
+    flex: none;
   }
 }
 .vp .cs-page .ck-due {
@@ -872,17 +856,23 @@
     grid-template-columns: minmax(0, 1fr) 260px 84px 20px;
     gap: 8px 24px;
   }
+  .vp .cs-page .bg-item > .bg-item-actions {
+    justify-content: flex-end;
+  }
+  .vp .cs-page .bg-item-amount {
+    text-align: right;
+  }
+}
+/* An opened line has its buttons beside the amount only where the name still has
+   room; on a narrower page they stand under it. */
+@media (min-width: 1280px) {
   .vp .cs-page .bg-item {
     grid-template-columns: minmax(0, 1fr) 260px 340px;
     gap: 8px 24px;
   }
   .vp .cs-page .bg-item > .bg-item-actions {
     grid-column: auto;
-    justify-content: flex-end;
     flex-wrap: nowrap;
-  }
-  .vp .cs-page .bg-item-amount {
-    text-align: right;
   }
 }
 .vp .cs-page .bg-pill {
@@ -950,6 +940,12 @@
 .vp .cs-page .agenda-aud {
   margin: 0;
   font-size: var(--fs-xs);
+}
+.vp .cs-page .agenda-location > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
 }
 .vp .cs-page .agenda-location .agenda-map-link {
   min-height: 26px;
@@ -1035,6 +1031,10 @@
   padding: 0;
   border: 0;
 }
+/* The three choices are off together where the package has no invitation; their cards stay the column's own. */
+.vp .cs-page .inv-choices {
+  display: contents;
+}
 .vp .cs-page .inv-sec {
   margin: 0;
   padding: 20px;
@@ -1064,6 +1064,32 @@
 .vp .cs-page .inv-design > span:first-child {
   border-radius: 7px;
 }
+/* The ornaments of the small cards bring the sizes of the real page; here they
+   are part of the card's drawing and follow its width (--u, FullInvitation.tsx). */
+.vp .cs-page .inv-card-top > svg {
+  width: calc(44 * var(--u));
+  height: auto;
+}
+.vp .cs-page .inv-card-end > svg {
+  width: calc(84 * var(--u));
+  height: auto;
+}
+.vp .cs-page .inv-card-end.is-narrow > svg {
+  width: calc(44 * var(--u));
+}
+.vp .cs-page :is(.inv-card-top, .inv-card-end) > div {
+  min-width: calc(64 * var(--u));
+  max-width: calc(64 * var(--u));
+}
+/* Three designs in a row only where their names have room under them. */
+.vp .cs-page .inv-sec-designs {
+  container-type: inline-size;
+}
+@container (max-width: 440px) {
+  .vp .cs-page .inv-designs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .vp .cs-page :is(.inv-design, .inv-opt):hover:not(:disabled) {
   border-color: var(--cs-gold);
 }
@@ -1085,6 +1111,12 @@
   font-size: var(--fs-md);
   line-height: 1.3;
 }
+@container (max-width: 240px) {
+  .vp .cs-page .inv-design-n {
+    padding-inline: 0;
+    font-size: var(--fs-sm);
+  }
+}
 .vp .cs-page .inv-prem {
   font-size: var(--fs-sm);
   color: var(--cs-gold-dark);
@@ -1096,13 +1128,11 @@
 .vp .cs-page .inv-opt-v {
   display: flex;
   align-items: center;
+  container-type: inline-size; /* the names inside take their size from it */
   height: 44px;
-  overflow: hidden;
   line-height: 1.1;
-  white-space: nowrap;
 }
 .vp .cs-page .inv-opt-auto {
-  font-size: var(--fs-xl);
   color: var(--cs-muted);
 }
 .vp .cs-page .inv-opt-n {
@@ -1241,11 +1271,56 @@
     align-self: center;
   }
 }
+/* Распоред: the tools and the two views on one line where they fit; where they do
+   not, the views start the second line, over the plan they change. */
+@media (min-width: 901px) {
+  .vp .cs-page .cs-toolbar {
+    gap: 8px 6px;
+  }
+  .vp .cs-page .cs-toolbar-div {
+    display: none;
+  }
+  .vp .cs-page .cs-toolbar > .cs-views button {
+    padding: 0 14px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1439px) {
+  .vp .cs-page .cs-toolbar > .cs-views {
+    margin-left: 0;
+  }
+}
+.vp .cs-page .cs-rail > .cs-search {
+  margin-bottom: 10px;
+}
+/* Видео честитки: whatever is said about a greeting stands under the name, the
+   buttons on one line at the foot of every card. */
+.vp .cs-page .s4-greeting {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+}
+.vp .cs-page .s4-greeting-head .badge {
+  flex: 1 0 100%;
+  color: var(--cs-muted);
+  font-size: var(--fs-sm);
+}
+.vp .cs-page .s4-greeting .s4-photo-actions {
+  margin-top: auto;
+  padding: 6px 0 0;
+}
 /* Гости: one list per side; a row opens to show everything about the guest. */
 .vp .cs-page .stat-summary-eyebrow {
   display: none;
 }
+.vp .cs-page .stat-summary-sub {
+  max-width: none;
+}
 @media (min-width: 701px) {
+  /* The three numbers beside each other, from the left. */
+  .vp .cs-page :is(.stat-summary-headline, .stat-summary-headline-secondary) {
+    justify-content: flex-start;
+    gap: 8px 44px;
+  }
   .vp .cs-page .guests-donut-legend {
     display: grid;
     grid-template-columns: repeat(2, auto);
@@ -1259,6 +1334,51 @@
     margin: 0;
     padding: 0;
     border: 0;
+  }
+  /* Who has not answered, and the button that sends the numbers, on one line. */
+  .vp .cs-page .guests-summary-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    margin-top: 8px;
+  }
+  .vp .cs-page .guests-summary-send > * {
+    flex: 1 0 100%;
+  }
+  .vp .cs-page .guests-summary-send > .guests-summary-wait {
+    flex: 1 1 200px;
+    min-width: 0;
+    margin: 0;
+  }
+  .vp .cs-page .guests-summary-send > .btn {
+    flex: none;
+  }
+}
+/* Wide enough: what is still open stands beside the donut. */
+@media (min-width: 1200px) {
+  .vp .cs-page .stat-summary:has(> .guests-summary-more > *) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 36px;
+  }
+  .vp .cs-page .stat-summary > .stat-summary-headline {
+    grid-column: 1 / -1;
+  }
+  .vp .cs-page .guests-donut-legend {
+    grid-template-columns: auto;
+    gap: 5px;
+  }
+  .vp .cs-page .guests-donut {
+    width: 128px;
+    height: 128px;
+  }
+  .vp .cs-page .guests-summary-more:not(:empty) {
+    padding-left: 36px;
+    border-left: 1px solid var(--cs-line);
+  }
+  .vp .cs-page .guests-summary-more > :first-child {
+    margin-top: 0;
   }
 }
 .vp .cs-page .cg-list {
@@ -1281,8 +1401,7 @@
   font-size: var(--fs-md);
   cursor: pointer;
 }
-.vp .cs-page .cg-sum::-webkit-details-marker,
-.vp .cs-page .cg-morefilters > summary::-webkit-details-marker {
+.vp .cs-page .cg-sum::-webkit-details-marker {
   display: none;
 }
 .vp .cs-page .cg-sum:hover,
@@ -1310,11 +1429,15 @@
   font-weight: 600;
   line-height: 1.3;
 }
+/* "Поканет" is a pill too, without a colour of its own. */
+.vp .cs-page .cg-st-invited {
+  background: rgba(46, 38, 23, 0.08);
+}
 .vp .cs-page .cg-sum-chev {
   transition: transform 0.15s ease;
 }
 .vp .cs-page .cg-item[open] > .cg-sum .cg-sum-chev,
-.vp .cs-page .cg-morefilters[open] > summary .cg-sum-chev {
+.vp .cs-page .cg-morebtn[aria-expanded="true"] .cg-sum-chev {
   transform: rotate(180deg);
 }
 .vp .cs-page .cg-body {
@@ -1341,6 +1464,12 @@
   letter-spacing: 0;
   font-size: var(--fs-sm);
 }
+@media (max-width: 420px) {
+  /* The badge does not break into two lines, and half a row is too narrow for it. */
+  .vp .cs-page .cg-facts > div:has(.cg-manual) {
+    grid-column: 1 / -1;
+  }
+}
 .vp .cs-page .cg-acts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
@@ -1352,22 +1481,12 @@
 .vp .cs-page .cg-acts .btn {
   justify-content: center;
 }
-.vp .cs-page .cg-morefilters > summary {
-  display: inline-flex;
-  align-items: center;
+.vp .cs-page .cg-morebtn {
+  justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--cs-line);
-  border-radius: 10px;
-  background: #fff;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-.vp .cs-page .cg-morefilters[open] > summary {
-  margin-bottom: 8px;
+  min-width: 0;
+  padding-block: 0;
+  white-space: nowrap;
 }
 @media (max-width: 1200px) {
   .vp .cs-page .cg-side-list {

@@ -112,7 +112,7 @@
   color: #4a4234;
   font: inherit;
   font-size: var(--fs-field);
-  min-width: 190px;
+  min-width: 222px;
 }
 .pv-directory .pv-field input {
   padding-right: 14px;
@@ -311,17 +311,22 @@
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
+  /* no track of its own: that one is square over the round corners */
+  scrollbar-color: #cdbf9f transparent;
   border-radius: 20px;
   background: #fff;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
   animation: pv-rise 0.22s ease-out;
 }
 
+/* Over the photo, and it stays in view when the profile scrolls. */
 .pv-modal-close {
-  position: absolute;
+  position: sticky;
   top: 14px;
-  right: 14px;
   z-index: 2;
+  flex: none;
+  align-self: flex-end;
+  margin: 14px 14px -50px;
   display: flex;
   align-items: center;
   justify-content: center;

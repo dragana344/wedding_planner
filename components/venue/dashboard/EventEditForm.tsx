@@ -203,8 +203,8 @@ export function EventEditForm({
   // 0232: said before saving a cancellation, since an erased event cannot be reopened.
   const cancelWarning =
     status === "cancelled" && event.status !== "cancelled" ? (
-      <p className="ev-hint" role="note" style={{ margin: "6px 0 0" }}>
-        {`По откажувањето, пристапот на младенците се затвора најдоцна за ${RETENTION_FACTS.cancelledEventAccessDays} дена, а потоа нивните податоци и гостите се бришат. Избришан настан не може повторно да се отвори.`}
+      <p className="ev-hint ev-field-wide" role="note">
+        {`По откажувањето, пристапот на ${eventType === "wedding" ? "младенците" : "организаторите"} се затвора најдоцна за ${RETENTION_FACTS.cancelledEventAccessDays} дена, а потоа нивните податоци и гостите се бришат. Избришан настан не може повторно да се отвори.`}
       </p>
     ) : null;
   const sameRooms =
@@ -449,8 +449,8 @@ export function EventEditForm({
                   </option>
                 ))}
               </select>
-              {cancelWarning}
             </div>
+            {cancelWarning}
           </div>
           {statusError ? <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{statusError}</p> : null}
           {canEdit && status !== event.status ? (
@@ -513,12 +513,12 @@ export function EventEditForm({
             <TimeInput id="edit-end-time" className="fld" value={endTime} onChange={setEndTime} />
             {endsNextDay(startTime, endTime) ? (
               <p className="ev-hint" data-testid="ends-next-day">
-                завршува следниот ден
+                Завршува следниот ден
               </p>
             ) : null}
           </div>
 
-          <div className="ev-field">
+          <div className="ev-field ev-field-two">
             <label className="lab-s" htmlFor="edit-event-type">
               Вид на настан
             </label>
@@ -580,11 +580,11 @@ export function EventEditForm({
               onChange={(e) => setRsvpDeadline(e.target.value)}
             />
             {deadlineReset ? (
-              <p className="ev-hint" data-testid="rsvp-deadline-reset" style={{ margin: "4px 0 0", color: "var(--gold-text)" }}>
+              <p className="ev-hint" data-testid="rsvp-deadline-reset" style={{ color: "var(--gold-text)" }}>
                 Рокот за одговор е вратен на стандардниот - датумот на настанот е подоцна.
               </p>
             ) : null}
-            <p className="ev-hint" style={{ margin: "4px 0 0" }}>
+            <p className="ev-hint">
               {shownDeadline
                 ? `Гостите можат да одговорат до ${formatDeadline(shownDeadline)}.`
                 : eventDate
@@ -610,9 +610,9 @@ export function EventEditForm({
                 </option>
               ))}
             </select>
-            {cancelWarning}
           </div>
           )}
+          {readOnly ? null : cancelWarning}
 
           <EventMenusField menus={menus} />
         </fieldset>

@@ -108,6 +108,16 @@ describe("the event's access panel", () => {
   });
 });
 
+it("the venue's login shows the Skopje day of the last sign-in", () => {
+  const venue = {
+    id: "v1", name: "Сала", planId: "p1", planName: "Основен", createdAt: "2026-01-01", staffCount: 1, eventCount: 0, lastSignInAt: null, blockedAt: null,
+    blockedReason: null, restriction: "none", restrictionReason: null, restrictedAt: null, billingPeriod: "monthly", paidUntil: null, payments: [],
+    deletionScheduledFor: null, staff: [{ userId: "u1", email: "sala@test.mk", lastSignInAt: "2026-12-19T23:30:00Z" }], managers: [], rooms: [], events: [],
+  } as unknown as Parameters<typeof VenueAdminPanels>[0]["venue"];
+  render(<VenueAdminPanels venue={venue} plans={[]} overrides={[]} features={features} today="2026-12-20" />);
+  expect(screen.getByRole("cell", { name: "20.12.2026" })).toBeInTheDocument();
+});
+
 describe("the venue's plan", () => {
   const venue = {
     id: "v1", name: "Сала", planId: "p1", planName: "Основен", createdAt: "2026-01-01", staffCount: 0, eventCount: 0, lastSignInAt: null, blockedAt: null,

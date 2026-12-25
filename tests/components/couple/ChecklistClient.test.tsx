@@ -190,11 +190,11 @@ describe("ChecklistClient", () => {
     render(<ChecklistClient initialItems={items} initialStats={stats} />);
 
     // Subtasks stay folded until "Додај подзадача" opens them.
-    expect(screen.queryByPlaceholderText(/додај опција или подзадача/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Нова подзадача")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Додај подзадача за Book photographer" }));
-    expect(screen.getByPlaceholderText(/додај опција или подзадача/i)).toHaveFocus();
+    expect(screen.getByLabelText("Нова подзадача")).toHaveFocus();
     expect(screen.getByRole("button", { name: "Подзадачи за Book photographer" })).toHaveAttribute("aria-expanded", "true");
-    fireEvent.change(screen.getByPlaceholderText(/додај опција или подзадача/i), { target: { value: "Photographer A" } });
+    fireEvent.change(screen.getByLabelText("Нова подзадача"), { target: { value: "Photographer A" } });
     fireEvent.click(screen.getByRole("button", { name: /^додај$/i }));
 
     await waitFor(() =>

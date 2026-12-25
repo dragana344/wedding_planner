@@ -76,10 +76,10 @@ describe("wedding book", () => {
       "со видео",
       "Јагнешко печено",
       "Фотограф Марија",
-      "340.000 ден",
+      "340.000\u00a0ден",
       // 0201: the item's payments, one line each.
-      "01.03.2027 · 15.000 ден · Ана · Капаро",
-      "20.05.2027 · 5.000 ден · Марко",
+      "01.03.2027 · 15.000\u00a0ден · Ана · Капаро",
+      "20.05.2027 · 5.000\u00a0ден · Марко",
       "Нарачај торта",
       "Perfect - Ed Sheeran",
       "Ти си мојата љубов",
@@ -107,10 +107,10 @@ describe("wedding book", () => {
 
   it("0201: a budget item's payments as lines; a lone payment with only an amount adds nothing", () => {
     const [photographer, bouquet, band] = keepsakeFixture().budget.items;
-    expect(paymentLines(photographer.payments)).toEqual(["01.03.2027 · 15.000 ден · Ана · Капаро", "20.05.2027 · 5.000 ден · Марко"]);
+    expect(paymentLines(photographer.payments)).toEqual(["01.03.2027 · 15.000\u00a0ден · Ана · Капаро", "20.05.2027 · 5.000\u00a0ден · Марко"]);
     expect(paymentLines(bouquet.payments)).toEqual([]);
     expect(paymentLines(band.payments)).toEqual([]);
-    expect(paymentLines([{ amount: 3000, paidOn: null, paidBy: "Ана", note: null }])).toEqual(["3.000 ден · Ана"]);
+    expect(paymentLines([{ amount: 3000, paidOn: null, paidBy: "Ана", note: null }])).toEqual(["3.000\u00a0ден · Ана"]);
   });
 
   it("0201: an item with many payments still renders (they run on over pages)", async () => {

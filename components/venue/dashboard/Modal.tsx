@@ -9,6 +9,7 @@ export function Modal({
   children,
   hideHeader = false,
   wide = false,
+  small = false,
   className = "",
 }: {
   title: string;
@@ -19,6 +20,8 @@ export function Modal({
   hideHeader?: boolean;
   /** Widens the panel for two-column content (e.g. the package editor). */
   wide?: boolean;
+  /** One or two fields: a small window instead of the width of a form. */
+  small?: boolean;
   /** Extra classes on the panel (e.g. a taller canvas layout). */
   className?: string;
 }) {
@@ -26,7 +29,7 @@ export function Modal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className={`modal-panel${wide ? " wide" : ""}${className ? ` ${className}` : ""}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`modal-panel${wide ? " wide" : ""}${small ? " small" : ""}${className ? ` ${className}` : ""}`} onClick={(e) => e.stopPropagation()}>
         {hideHeader ? null : (
           <div className="modal-head">
             <h2>{title}</h2>

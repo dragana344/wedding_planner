@@ -53,6 +53,15 @@ describe("Резервации: the staff member's name (decision 6)", () => {
     expect(screen.queryByLabelText(/Вашето име/)).toBeNull();
   });
 
+  it("the name window is small and starts with its main button, like the other windows", async () => {
+    vi.spyOn(reservations, "listReservationsForDate").mockResolvedValue([base]);
+    render(<ReservationsClient venueId="v1" initialCounts={counts} rooms={[room]} />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Зафатена" }))[0]);
+    const panel = (await screen.findByLabelText(/Вашето име/)).closest(".modal-panel") as HTMLElement;
+    expect(panel).toHaveClass("small");
+    expect([...panel.querySelectorAll("form button")].map((b) => b.textContent)).toEqual(["Продолжи", "Откажи"]);
+  });
+
   it("uses the remembered name straight away; (промени) changes it for the next action", async () => {
     window.localStorage.setItem("venue.staffName", "Ана");
     vi.spyOn(reservations, "listReservationsForDate").mockResolvedValue([base]);

@@ -90,7 +90,8 @@ describe("Измени податоци", () => {
     fireEvent.click(dialog.getByRole("button", { name: "Зачувај податоци" }));
     expect(await dialog.findByRole("alert")).toHaveTextContent("Некој друг веќе го смени гостинот");
     expect(dialog.getByLabelText("Email")).toHaveValue("nova@example.mk");
-    expect(dialog.getByText("071 999 999")).toBeInTheDocument(); // their version, above the form
+    // Their version stands in the form itself: the form is all the window shows.
+    expect(within(dialog.getByRole("form")).getByRole("status")).toHaveTextContent("Сега е запишано: Ана Петровска · 071 999 999 · stara@example.mk.");
   });
 
   it("the group's refused save keeps its message and the typed group", async () => {
@@ -111,6 +112,46 @@ describe("Измени податоци", () => {
     const dialog = open();
     fireEvent.change(dialog.getByLabelText("Присуство на гостинот"), { target: { value: "restaurant_only" } });
     expect(await dialog.findByRole("alert")).toHaveTextContent("Некој друг веќе го смени гостинот");
+  });
+});
+
+describe("the guest's details", () => {
+  it.each([
+    ["Измени податоци", "Откажи"],
+    ["Внеси одговор", "Откажи"],
+  ])("„%s“ opens a form that takes the focus, and „%s“ gives the focus back to its button", (name, cancel) => {
+    render(<GuestsClient initialGuests={[guest]} initialStats={stats} eventType="wedding" share={share} />);
+    const dialog = open();
+    fireEvent.click(dialog.getByRole("button", { name }));
+    const form = dialog.getByRole("form", { name });
+    expect(form).toHaveFocus();
+    expect(within(form).getByRole("heading", { name })).toBeInTheDocument();
+    fireEvent.click(within(form).getByRole("button", { name: cancel }));
+    expect(dialog.getByRole("button", { name })).toHaveFocus();
+  });
+
+  it("a saved answer gives the focus back to its button too", async () => {
+    const answered = { ...guest, rsvp_status: "declined", party_size: 1, updated_at: "2026-12-04T10:00:00.000Z" };
+    render(<GuestsClient initialGuests={[guest]} initialStats={stats} eventType="wedding" share={share} />);
+    const dialog = open();
+    fireEvent.click(dialog.getByRole("button", { name: "Внеси одговор" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Одбиен" }));
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => ({
+      ok: true, status: 200, json: async () => (init?.method === "POST" ? answered : url === "/api/couple/guests" ? { guests: [answered], stats } : { seat: null }),
+    }));
+    fireEvent.click(dialog.getByRole("button", { name: "Зачувај одговор" }));
+    await waitFor(() => expect(dialog.getByText("Одбиен")).toBeInTheDocument());
+    expect(dialog.getByRole("button", { name: "Внеси одговор" })).toHaveFocus();
+  });
+
+  it("every action has the look of a button, and the group offers saving only once it is changed", () => {
+    render(<GuestsClient initialGuests={[guest]} initialStats={stats} eventType="wedding" share={share} />);
+    const dialog = open();
+    expect(dialog.queryByRole("button", { name: "Зачувај група" })).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByRole("textbox", { name: /Група/ }), { target: { value: "Кумови" } });
+    fireEvent.change(dialog.getByRole("spinbutton", { name: "Поканети лица" }), { target: { value: "3" } });
+    const names = ["Измени податоци", "Внеси одговор", "Прати покана", "Зачувај група", "Зачувај", "Прикажи"];
+    for (const name of names) expect(dialog.getByRole("button", { name }).className, name).toMatch(/\bbtn-(ghost|gold)\b/);
   });
 });
 

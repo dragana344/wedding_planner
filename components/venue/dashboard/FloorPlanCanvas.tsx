@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fitPlanText, type PlanLine } from "@/lib/seating/plan-text";
+import { DOT } from "@/lib/dot";
 
 export const PX_PER_CM = 0.4;
 
@@ -67,35 +69,8 @@ interface LiveGeometry {
 }
 
 const MIN_SIZE_CM = 20;
-const LABEL_LINE_HEIGHT_PX = 13;
-
-/**
- * Splits a table label into at most two lines so a long custom name (e.g.
- * "Кумови на невестата") stays inside the table's outline instead of
- * overflowing it, instead of just overflowing as one line. Character-width
- * is an estimate (SVG text has no layout-time measurement without touching
- * the DOM) — good enough for a label, not meant to be exact.
- */
-function wrapLabel(label: string, maxWidthPx: number, fontSize: number): string[] {
-  const avgCharWidthPx = fontSize * 0.58;
-  const maxChars = Math.max(3, Math.floor(maxWidthPx / avgCharWidthPx));
-  if (label.length <= maxChars) return [label];
-
-  const words = label.split(" ");
-  if (words.length === 1) {
-    const mid = Math.ceil(label.length / 2);
-    return [label.slice(0, mid), label.slice(mid)];
-  }
-  let line1 = "";
-  let i = 0;
-  for (; i < words.length; i++) {
-    const candidate = line1 ? `${line1} ${words[i]}` : words[i];
-    if (candidate.length > maxChars && line1) break;
-    line1 = candidate;
-  }
-  const line2 = words.slice(i).join(" ");
-  return line2 ? [line1, line2] : [line1];
-}
+/** Where a line's letters stand so that their middle is at the line's place (the same in every browser). */
+const baseline = (centerY: number, line: PlanLine) => centerY + line.dy + line.size * 0.36;
 
 /** Chair size scales with the table's own footprint, not the zoom level, so
  * a big banquet table gets visibly bigger chairs than a small 2-top. */
@@ -267,8 +242,9 @@ export function FloorPlanCanvas({
   groups?: CanvasGroup[];
   /** Display scale (B4 zoom buttons); geometry stays in centimetres. */
   zoom?: number;
-  /** The CSS scale a parent puts on the whole canvas. Nothing is drawn with it;
-   * it only turns pointer distances on screen into centimetres. */
+  /** The CSS scale a parent puts on the whole canvas. The plan is drawn the same;
+   * it turns pointer distances on screen into centimetres, and keeps the text
+   * readable when the parent shrinks it. */
   parentScale?: number;
   /** Project C: the venue's own logo, faint behind the floor plan. */
   watermarkUrl?: string | null;
@@ -566,11 +542,21 @@ export function FloorPlanCanvas({
       {elements.map((el) => {
         const geometry: LiveGeometry = liveGeometry && liveGeometry.id === el.id ? liveGeometry : el;
         const isSelected = mode === "select" ? (selectedIds ?? []).includes(el.id) : el.id === selectedElementId;
+        // Seats are numbered for the list of one table's guests, not where whole tables are picked.
+        const numberSeats = isSelected && mode !== "select";
         const isOverlapping = overlappingIds.has(el.id);
         const centerX = (geometry.x_cm + geometry.width_cm / 2) * pxPerCm;
         const centerY = (geometry.y_cm + geometry.height_cm / 2) * pxPerCm;
         const rotationDeg = liveRotation && liveRotation.id === el.id ? liveRotation.deg : el.rotationDeg ?? 0;
-        const labelLines = el.label ? wrapLabel(el.label, geometry.width_cm * pxPerCm - 6, 11) : [];
+        const text = fitPlanText({
+          label: el.label,
+          badge: el.badge,
+          shape: el.shape,
+          width: geometry.width_cm * pxPerCm,
+          height: geometry.height_cm * pxPerCm,
+          inset: el.seatCount ? 1.5 : 1,
+          scale: parentScale,
+        });
         const shapeProps = {
           "data-testid": `floor-plan-element-${el.id}`,
           onPointerDown: (e: React.PointerEvent) => (mode === "select" ? startSelect(el, e) : startMove(el, e)),
@@ -589,7 +575,6 @@ export function FloorPlanCanvas({
         const chairs = el.seatCount ? chairSize(el.shape === "circle" ? radiusPx : Math.min(geometry.width_cm, geometry.height_cm) * pxPerCm) : null;
         // The size label goes below the chairs, not over them.
         const sizeLabelGap = chairs ? chairs.gap + chairs.h + 12 : 12;
-        const numberFontSize = Math.min(20, Math.max(12, radiusPx * 0.5));
 
         return (
           <g
@@ -597,9 +582,11 @@ export function FloorPlanCanvas({
             data-testid={`floor-plan-rotation-group-${el.id}`}
             transform={rotationDeg ? `rotate(${rotationDeg} ${centerX} ${centerY})` : undefined}
           >
+            {/* What a small table has no room for is said on hover. */}
+            {text.short ? <title>{[el.label, el.badge].filter(Boolean).join(DOT)}</title> : null}
             {el.shape === "circle" ? (
               <>
-                {el.seatCount ? <g {...chairProps}>{renderChairsCircle(centerX, centerY, radiusPx, el.seatCount, el.color, isSelected)}</g> : null}
+                {el.seatCount ? <g {...chairProps}>{renderChairsCircle(centerX, centerY, radiusPx, el.seatCount, el.color, numberSeats)}</g> : null}
                 <circle cx={centerX} cy={centerY} r={radiusPx} {...shapeProps} />
               </>
             ) : (
@@ -613,7 +600,7 @@ export function FloorPlanCanvas({
                       geometry.height_cm * pxPerCm,
                       el.seatCount,
                       el.color,
-                      isSelected,
+                      numberSeats,
                     )}
                   </g>
                 ) : null}
@@ -627,42 +614,24 @@ export function FloorPlanCanvas({
                 />
               </>
             )}
-            {labelLines.length === 1 ? (
-              <text
-                x={centerX}
-                y={centerY}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={/^\d+$/.test(labelLines[0]) ? numberFontSize : 11}
-                fontWeight={/^\d+$/.test(labelLines[0]) ? 700 : 600}
-                fill="#ffffff"
-                pointerEvents="none"
-              >
-                {labelLines[0]}
-              </text>
-            ) : labelLines.length > 1 ? (
-              <text x={centerX} y={centerY} textAnchor="middle" dominantBaseline="middle" fontSize={11} fontWeight={600} fill="#ffffff" pointerEvents="none">
-                {labelLines.map((line, i) => (
-                  <tspan key={i} x={centerX} dy={i === 0 ? -((labelLines.length - 1) * LABEL_LINE_HEIGHT_PX) / 2 : LABEL_LINE_HEIGHT_PX}>
-                    {line}
-                  </tspan>
-                ))}
-              </text>
-            ) : null}
-            {el.badge ? (
-              <text
-                x={centerX}
-                y={centerY + 13 + (labelLines.length > 1 ? LABEL_LINE_HEIGHT_PX : 0)}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize={10}
-                fontWeight={600}
-                fill="#ffffff"
-                pointerEvents="none"
-              >
-                {el.badge}
-              </text>
-            ) : null}
+            <g transform={text.vertical ? `rotate(-90 ${centerX} ${centerY})` : undefined} fill="#ffffff" textAnchor="middle" pointerEvents="none">
+              {text.label.length > 0 ? (
+                <text x={centerX} y={baseline(centerY, text.label[0])} fontSize={text.label[0].size} fontWeight={text.label[0].weight}>
+                  {text.label.length === 1
+                    ? text.label[0].text
+                    : text.label.map((line, i) => (
+                        <tspan key={i} x={centerX} dy={i === 0 ? 0 : line.dy - text.label[i - 1].dy}>
+                          {line.text}
+                        </tspan>
+                      ))}
+                </text>
+              ) : null}
+              {text.badge ? (
+                <text x={centerX} y={baseline(centerY, text.badge)} fontSize={text.badge.size} fontWeight={text.badge.weight}>
+                  {text.badge.text}
+                </text>
+              ) : null}
+            </g>
             {mode === "edit" && isSelected && !el.locked ? (
               <>
                 <line

@@ -493,6 +493,8 @@ describe("\"Вашите прикачени\" (decision 1c)", () => {
     render(<GuestAlbum token={TOKEN} features={{ photos: false, videoSeconds: 0 }} />);
     await waitFor(() => expect(section()).toBeInTheDocument());
     expect(within(section()).getAllByRole("button", { name: "Избриши" })).toHaveLength(2);
+    // They are here because of the cookie, so the page still says so.
+    expect(screen.getByText(/овој уред се памети со колаче/)).toBeInTheDocument();
   });
 });
 
@@ -501,6 +503,8 @@ describe("package features (admin spec §4.4)", () => {
     render(<GuestAlbum token={TOKEN} features={{ photos: false, videoSeconds: 30 }} />);
     expect(screen.getByText(/Споделувањето фотографии не е вклучено за овој настан/)).toBeInTheDocument();
     expect(screen.queryByLabelText(PICK)).not.toBeInTheDocument();
+    // Nothing can be uploaded, so no cookie will remember the device.
+    expect(screen.queryByText(/овој уред се памети со колаче/)).not.toBeInTheDocument();
   });
 
   it("offers photos only when the package allows no videos", () => {

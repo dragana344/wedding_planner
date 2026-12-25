@@ -167,7 +167,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -291,7 +291,6 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -482,7 +481,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         Парот сè уште не ги испратил бројките.
       </p>
       <button
-        class="btn"
+        class="btn btn-ghost"
         style="margin-top: 10px;"
         type="button"
       >
@@ -500,15 +499,14 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -516,7 +514,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -524,7 +522,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -533,7 +531,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -558,7 +556,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -1164,7 +1162,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -1182,7 +1180,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -1195,7 +1193,6 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -1228,10 +1225,20 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -1240,10 +1247,15 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -1251,10 +1263,20 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -1262,7 +1284,7 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -1319,144 +1341,207 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -1515,12 +1600,14 @@ exports[`DOM of the main modes > manager, a menu viewer and the mini tables moda
         class="modal-panel"
       >
         <div
-          style="display: flex; justify-content: flex-end; margin-bottom: 8px;"
+          class="modal-head"
         >
+          <h2>
+            Мени
+          </h2>
           <button
             aria-label="Затвори"
             class="modal-close"
-            type="button"
           >
             <svg
               aria-hidden="true"
@@ -1745,7 +1832,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -1869,7 +1956,6 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Гостите можат да одговорат до 01.01.2999.
           </p>
@@ -2069,15 +2155,14 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -2085,7 +2170,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -2093,7 +2178,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -2102,7 +2187,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -2127,7 +2212,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -2733,7 +2818,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -2751,7 +2836,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -2764,7 +2849,6 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -2797,10 +2881,20 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -2809,10 +2903,15 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -2820,10 +2919,20 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -2831,7 +2940,7 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -2888,144 +2997,207 @@ exports[`DOM of the main modes > manager, cancelled event with a new RSVP-deadli
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -3248,7 +3420,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -3372,7 +3544,6 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -3590,15 +3761,14 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -3606,7 +3776,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -3614,7 +3784,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -3623,7 +3793,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -3648,7 +3818,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -4254,7 +4424,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -4272,7 +4442,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -4285,7 +4455,6 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -4318,10 +4487,20 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -4330,10 +4509,15 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -4341,10 +4525,20 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -4352,7 +4546,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -4409,144 +4603,207 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -4608,10 +4865,10 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
           class="ev-sections"
         >
           <div
-            class="mp-ed-head"
+            class="modal-head mp-ed-head"
           >
             <div
-              style="flex: 1 1 0%; min-width: 0;"
+              class="mp-ed-names"
             >
               <input
                 aria-label="Име на пакетот"
@@ -4620,24 +4877,20 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                 value="Сопствено мени"
               />
             </div>
-            <div
-              style="display: flex; align-items: flex-start; gap: 8px; flex: 0 0 auto;"
+            <button
+              aria-label="Затвори"
+              class="modal-close"
+              type="button"
             >
-              <button
-                aria-label="Затвори"
-                class="modal-close"
-                type="button"
+              <svg
+                aria-hidden="true"
+                class="i i-sm"
               >
-                <svg
-                  aria-hidden="true"
-                  class="i i-sm"
-                >
-                  <use
-                    href="#ic-x"
-                  />
-                </svg>
-              </button>
-            </div>
+                <use
+                  href="#ic-x"
+                />
+              </svg>
+            </button>
           </div>
           <div
             class="mp-edgrid"
@@ -4730,9 +4983,11 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                       Печено
                     </p>
                     <p
-                      style="margin: 0px; font-size: var(--fs-xs); color: var(--muted-2, var(--muted));"
+                      class="mp-er-meta"
                     >
-                      Главно јадење
+                      <span>
+                        Главно јадење
+                      </span>
                     </p>
                   </div>
                   <button
@@ -4781,9 +5036,7 @@ exports[`DOM of the main modes > manager, custom menu builder open > manager-bui
                   <span
                     style="color: var(--gold-text, var(--gold));"
                   >
-                    ≈ 
-                    0 ден
-                     по гостин
+                    ≈ 0 ден по гостин
                   </span>
                 </div>
                 <button
@@ -4975,7 +5228,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -5099,7 +5352,6 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -5299,15 +5551,14 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -5315,7 +5566,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -5323,7 +5574,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -5332,7 +5583,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -5357,7 +5608,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -5963,7 +6214,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -5981,7 +6232,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -5994,7 +6245,6 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -6027,10 +6277,20 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -6039,10 +6299,15 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -6050,10 +6315,20 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -6061,7 +6336,7 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -6118,144 +6393,207 @@ exports[`DOM of the main modes > manager, delete question open and erase questio
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -6525,7 +6863,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -6666,7 +7004,6 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -6825,15 +7162,14 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -6841,7 +7177,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -6849,7 +7185,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -6858,7 +7194,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -6883,7 +7219,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -7489,7 +7825,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -7507,7 +7843,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -7520,7 +7856,6 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -7553,10 +7888,20 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -7565,10 +7910,15 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -7576,10 +7926,20 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -7587,7 +7947,7 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -7642,122 +8002,179 @@ exports[`DOM of the main modes > manager, mini event of type other with an end-t
       <legend
         class="lab-s"
       >
-        Организатори на младенците
+        Организатори
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Сè уште се користи една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
+          >
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field ev-field-wide"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -8034,7 +8451,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -8158,7 +8575,6 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -8314,15 +8730,14 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -8330,7 +8745,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -8338,7 +8753,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -8347,7 +8762,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -8372,7 +8787,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -8978,7 +9393,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -8996,7 +9411,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -9009,7 +9424,6 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -9042,10 +9456,20 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -9054,10 +9478,15 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -9065,10 +9494,20 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -9076,7 +9515,7 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -9133,144 +9572,207 @@ exports[`DOM of the main modes > manager, past event (read-only) > manager-reado
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -9493,7 +9995,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -9617,7 +10119,6 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -9817,15 +10318,14 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -9833,7 +10333,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -9841,7 +10341,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -9850,7 +10350,7 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -9930,144 +10430,207 @@ exports[`DOM of the main modes > manager, private details failed > manager-priva
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -10290,7 +10853,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -10414,7 +10977,6 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -10614,15 +11176,14 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -10630,7 +11191,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -10638,7 +11199,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -10647,7 +11208,7 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -10709,144 +11270,207 @@ exports[`DOM of the main modes > manager, private details loading > manager-priv
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -11064,7 +11688,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -11188,7 +11812,6 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -11350,15 +11973,14 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -11366,7 +11988,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -11374,7 +11996,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -11383,7 +12005,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -11408,7 +12030,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -12014,7 +12636,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -12032,7 +12654,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -12045,7 +12667,6 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -12078,10 +12699,20 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -12090,10 +12721,15 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -12101,10 +12737,20 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -12112,7 +12758,7 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -12146,144 +12792,207 @@ exports[`DOM of the main modes > manager, shared login hidden, no rooms, no menu
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -12506,7 +13215,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -12630,7 +13339,6 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -12965,7 +13673,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
         Парот сè уште не ги испратил бројките.
       </p>
       <button
-        class="btn"
+        class="btn btn-ghost"
         style="margin-top: 10px;"
         type="button"
       >
@@ -12983,15 +13691,14 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -12999,7 +13706,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -13007,7 +13714,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -13016,7 +13723,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset
@@ -13041,7 +13748,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
                 class="lab-s"
                 for="edit-total-price"
               >
-                Вкупна цена (МКД)
+                Вкупна цена (ден)
               </label>
               <input
                 class="fld"
@@ -13647,7 +14354,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
                 class="lab-s"
                 for="edit-deposit-paid"
               >
-                Платен капар (МКД)
+                Платен капар (ден)
               </label>
               <input
                 class="fld"
@@ -13665,7 +14372,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
                 class="lab-s"
                 for="edit-amount-paid"
               >
-                Платено вкупно (МКД)
+                Платено вкупно (ден)
               </label>
               <input
                 class="fld"
@@ -13678,7 +14385,6 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
               />
               <p
                 class="ev-hint"
-                style="margin: 4px 0px 0px;"
               >
                 Со капарот. Празно: платен е само капарот.
               </p>
@@ -13711,10 +14417,20 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email"
+              >
+                Е-пошта на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Email на парот"
                 class="fld"
-                placeholder="Email на парот"
+                id="contact-email"
                 required=""
                 type="email"
                 value="a@b.mk"
@@ -13723,10 +14439,15 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-email-2"
+              >
+                Втора е-пошта (по желба)
+              </label>
               <input
-                aria-label="Втора е-пошта (по желба)"
                 class="fld"
-                placeholder="Втора е-пошта (по желба)"
+                id="contact-email-2"
                 type="email"
                 value=""
               />
@@ -13734,10 +14455,20 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             <div
               class="ev-field"
             >
+              <label
+                class="lab-s"
+                for="contact-phone"
+              >
+                Телефон на парот 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
               <input
-                aria-label="Телефон на парот"
                 class="fld"
-                placeholder="Телефон на парот"
+                id="contact-phone"
                 required=""
                 type="tel"
                 value="070 123 456"
@@ -13745,7 +14476,7 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
             </div>
           </div>
           <div
-            style="display: flex; gap: 10px; margin: 6px 0px 0px;"
+            class="ev-btns"
           >
             <a
               class="btn btn-ghost"
@@ -13802,144 +14533,207 @@ exports[`DOM of the main modes > manager, upcoming full event with menus and pho
       >
         Организатори на младенците
       </legend>
-      <p
-        class="ev-hint"
-      >
-        Младенците сè уште користат една заедничка најава.
-      </p>
       <div
-        style="margin: 0px 0px 12px;"
+        class="ev-stack"
       >
-        <p
-          style="font-size: var(--fs-md); margin: 0px 0px 6px;"
-        >
-          Заедничка најава: 
-          <b>
-            shared-ana
-          </b>
-           (
-          активна
-          )
-        </p>
-        <button
-          class="btn btn-ghost"
-          disabled=""
-          type="button"
-        >
-          Исклучи заедничка најава
-        </button>
         <p
           class="ev-hint"
         >
-          Прво додадете организатор.
+          Младенците сè уште користат една заедничка најава.
         </p>
-      </div>
-      <form
-        style="display: grid; gap: 8px; margin: 0px 0px 12px;"
-      >
-        <b
-          style="font-size: var(--fs-md);"
-        >
-          Додади организатор
-        </b>
-        <label
-          class="lab-s"
-        >
-          Име и презиме
-          <input
-            class="fld"
-            maxlength="120"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Е-пошта
-          <input
-            class="fld"
-            required=""
-            type="email"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Телефон (по желба)
-          <input
-            class="fld"
-            type="tel"
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Улога
-          <select
-            class="fld"
+        <div>
+          <p
+            style="font-size: var(--fs-md); margin: 0px;"
           >
-            <option
-              value=""
-            >
-              Без ознака
-            </option>
-            <option
-              value="bride"
-            >
-              Невеста
-            </option>
-            <option
-              value="groom"
-            >
-              Младоженец
-            </option>
-          </select>
-        </label>
-        <label
-          class="lab-s"
-        >
-          Корисничко име
-          <input
-            class="fld"
-            maxlength="60"
-            minlength="3"
-            required=""
-            value=""
-          />
-        </label>
-        <label
-          class="lab-s"
-        >
-          Лозинка
-          <span
-            style="display: flex; gap: 8px;"
+            Заедничка најава: 
+            <b>
+              shared-ana
+            </b>
+             (
+            активна
+            )
+          </p>
+          <div
+            class="ev-btns"
           >
-            <input
-              class="fld"
-              minlength="10"
-              required=""
-              value=""
-            />
             <button
               class="btn btn-ghost"
+              disabled=""
               type="button"
             >
-              Генерирај
+              Исклучи заедничка најава
             </button>
-          </span>
-        </label>
-        <div>
-          <button
-            class="btn btn-ghost"
-            type="submit"
+          </div>
+          <p
+            class="ev-hint"
+          >
+            Прво додадете организатор.
+          </p>
+        </div>
+        <form
+          class="ev-stack"
+        >
+          <b
+            style="font-size: var(--fs-md);"
           >
             Додади организатор
-          </button>
-        </div>
-      </form>
+          </b>
+          <div
+            class="ev-form-grid"
+          >
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-full-name"
+              >
+                Име и презиме 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-full-name"
+                maxlength="120"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-party"
+              >
+                Улога
+              </label>
+              <select
+                class="fld"
+                id="org-party"
+              >
+                <option
+                  value=""
+                >
+                  Без ознака
+                </option>
+                <option
+                  value="bride"
+                >
+                  Невеста
+                </option>
+                <option
+                  value="groom"
+                >
+                  Младоженец
+                </option>
+              </select>
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-email"
+              >
+                Е-пошта 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-email"
+                required=""
+                type="email"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-phone"
+              >
+                Телефон (по желба)
+              </label>
+              <input
+                class="fld"
+                id="org-phone"
+                type="tel"
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-username"
+              >
+                Корисничко име 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-username"
+                maxlength="60"
+                minlength="3"
+                required=""
+                value=""
+              />
+            </div>
+            <div
+              class="ev-field"
+            >
+              <label
+                class="lab-s"
+                for="org-password"
+              >
+                Лозинка 
+                <span
+                  class="req"
+                >
+                  *
+                </span>
+              </label>
+              <input
+                class="fld"
+                id="org-password"
+                minlength="10"
+                required=""
+                value=""
+              />
+              <button
+                class="btn btn-ghost"
+                style="margin-top: 6px;"
+                type="button"
+              >
+                Генерирај
+              </button>
+            </div>
+          </div>
+          <div>
+            <button
+              class="btn btn-ghost"
+              type="submit"
+            >
+              Додади организатор
+            </button>
+          </div>
+        </form>
+      </div>
     </fieldset>
     <fieldset
       class="ev-fieldset"
@@ -14165,7 +14959,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
           />
         </div>
         <div
-          class="ev-field"
+          class="ev-field ev-field-two"
         >
           <label
             class="lab-s"
@@ -14289,7 +15083,6 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
           />
           <p
             class="ev-hint"
-            style="margin: 4px 0px 0px;"
           >
             Празно: 15 дена пред настанот (28.08.2999), според Поставки.
           </p>
@@ -14606,15 +15399,14 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
       </legend>
       <p
         class="ev-hint"
-        style="margin: 0px 0px 8px;"
       >
-        Само кое столче на која маса со кое мени се носи - без имиња на гости. Масите се означени со број („Маса 4“); „Скица на масите“ го покажува распоредот на салата со броевите.
+        За секоја маса: кое мени оди на кое столче, без имиња на гости. Масите се означени со број („Маса 4“), а „Скица на масите“ ги покажува истите броеви на планот на салата.
       </p>
       <div
-        style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;"
+        class="ev-btns"
       >
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/kitchen"
           rel="noreferrer"
           target="_blank"
@@ -14622,7 +15414,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
           Печати лист за кујна
         </a>
         <a
-          class="btn btn-sm"
+          class="btn btn-ghost"
           href="/venue/events/e1/print/plan"
           rel="noreferrer"
           target="_blank"
@@ -14630,7 +15422,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
           Скица на масите
         </a>
         <button
-          class="btn btn-sm"
+          class="btn btn-ghost"
           type="button"
         >
           Преземи PDF по маса
@@ -14639,7 +15431,7 @@ exports[`DOM of the main modes > plain staff > staff 1`] = `
       <p
         class="kitchen-empty"
       >
-        Распоредот на маси сè уште не е направен - нема што да се прикаже
+        Распоредот на маси сè уште не е направен - нема што да се прикаже.
       </p>
     </fieldset>
     <fieldset

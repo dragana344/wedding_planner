@@ -31,6 +31,7 @@ import {
 import { checkSpaceViaApi } from "@/lib/venue/space-client";
 import { errorMessage } from "@/lib/venue/user-error";
 import { STAFF_NAME_MAX, normalizeStaffName } from "@/lib/venue/staff-name";
+import { DOT } from "@/lib/dot";
 import { readRememberedStaffName, rememberStaffName } from "@/components/venue/shell/useStaffName";
 
 export const TIME_PRESETS = ["11:00", "15:00", "17:00", "20:00", "22:00"];
@@ -329,7 +330,7 @@ export function ReservationWizard({
     selected.length ? selected.map((t) => t.label).join(", ") : null,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(DOT);
 
   async function submit() {
     setError(null);
@@ -589,6 +590,7 @@ export function ReservationWizard({
                           selectedIds={selectedTableIds}
                           onToggleSelect={toggleTable}
                           watermarkUrl={logoUrl}
+                          parentScale={zoom}
                         />
                       </div>
                       </div>
@@ -647,7 +649,7 @@ export function ReservationWizard({
                 {showExtra ? (
                   <>
                     <div className="rw-field">
-                      <label htmlFor="res-email">Е-пошта (незадолжително)</label>
+                      <label htmlFor="res-email">Е-пошта (опционално)</label>
                       <input id="res-email" className="fld" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                     </div>
                     <div className="rw-field">

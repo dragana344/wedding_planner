@@ -10,7 +10,7 @@ import {
   type MenuItem,
   type MenuTemplate,
 } from "@/lib/venue/menus";
-import { COURSE_META, COURSE_ORDER, filterDishes, formatPrice, type DishFilter } from "@/lib/venue/menu-display";
+import { COURSE_META, COURSE_ORDER, filterDishes, formatPrice, formatPricePerGuest, type DishFilter } from "@/lib/venue/menu-display";
 import { countOf } from "@/lib/plural";
 import { errorMessage } from "@/lib/venue/user-error";
 import { deleteMenuTemplateViaApi, saveMenuTemplateViaApi } from "@/lib/venue/menus-client";
@@ -136,8 +136,8 @@ export function PackageBuilder({
 
   return (
     <div className="ev-sections">
-      <div className="mp-ed-head">
-        <div style={{ flex: 1, minWidth: 0 }}>
+      <div className={`modal-head mp-ed-head${confirmingDelete ? " has-note" : ""}`}>
+        <div className="mp-ed-names">
           <input
             className="mp-nm"
             value={name}
@@ -155,9 +155,9 @@ export function PackageBuilder({
             />
           )}
         </div>
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 8, flex: "none" }}>
-          {template && allowDelete ? (
-            confirmingDelete ? (
+        {template && allowDelete ? (
+          <div className="mp-ed-do">
+            {confirmingDelete ? (
               <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--fs-md)", flexWrap: "wrap" }}>
                 {/* 0181: a package events use is archived, not deleted — they keep it. */}
                 {eventsUsing && eventsUsing.upcoming + eventsUsing.past > 0 ? (
@@ -189,12 +189,12 @@ export function PackageBuilder({
               >
                 <Icon name="trash" size="sm" /> Избриши пакет
               </button>
-            )
-          ) : null}
-          <button type="button" onClick={onClose} aria-label="Затвори" className="modal-close">
-            <Icon name="x" size="sm" />
-          </button>
-        </div>
+            )}
+          </div>
+        ) : null}
+        <button type="button" onClick={onClose} aria-label="Затвори" className="modal-close">
+          <Icon name="x" size="sm" />
+        </button>
       </div>
       {deleteError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{deleteError}</p> : null}
 
@@ -241,9 +241,11 @@ export function PackageBuilder({
                   )}
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <p style={{ margin: 0, fontSize: "var(--fs-md)", color: "var(--ink)" }}>{item.name}</p>
-                    <p style={{ margin: 0, fontSize: "var(--fs-xs)", color: "var(--muted-2, var(--muted))" }}>
-                      {COURSE_META[item.course].label}
-                      {item.price !== null ? ` · ${formatPrice(item.price)}` : ""}
+                    <p className="mp-er-meta">
+                      <span>
+                        {COURSE_META[item.course].label}
+                        {item.price !== null ? ` · ${formatPrice(item.price)}` : ""}
+                      </span>
                       <DietTags item={item} />
                     </p>
                   </div>
@@ -301,7 +303,7 @@ export function PackageBuilder({
             <div style={{ borderTop: "1px solid var(--line)", marginTop: 16, paddingTop: 12, fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
               {countOf(selectedIds.size, "јадење", "јадења")} · {veg} вегетаријански
               <br />
-              <span style={{ color: "var(--gold-text, var(--gold))" }}>≈ {formatPrice(total)} по гостин</span>
+              <span style={{ color: "var(--gold-text, var(--gold))" }}>{formatPricePerGuest(total)}</span>
             </div>
             {saveError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{saveError}</p> : null}
             <button type="button" className="btn btn-gold" style={{ width: "100%", marginTop: 14 }} onClick={handleSave} disabled={isSaving}>

@@ -175,7 +175,7 @@ function AddedAdminCard({ added, onDone }: { added: AddedAdmin; onDone: () => vo
     }
   }
   return (
-    <div role="status" style={{ display: "grid", gap: 10, padding: "0 20px 16px" }}>
+    <div role="status" className="panel-b" style={{ display: "grid", gap: 10 }}>
       <p style={{ margin: 0 }}>
         <b>{added.email}</b> е администратор.
       </p>

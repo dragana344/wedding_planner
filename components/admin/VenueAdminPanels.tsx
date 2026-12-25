@@ -58,7 +58,7 @@ export function VenueAdminPanels({
             roster, just the one login's own facts and actions, so it lives
             here rather than in its own section. */}
         {venue.staff.length === 0 ? (
-          <p className="s1-empty" style={{ padding: "0 20px 16px" }}>Нема најава за овој локал.</p>
+          <p className="s1-empty">Нема најава за овој локал.</p>
         ) : (
           <table className="s1-tbl s1-cards">
             <thead>
@@ -72,7 +72,7 @@ export function VenueAdminPanels({
               {venue.staff.map((s) => (
                 <tr key={s.userId}>
                   <td data-label="Е-пошта (најава)" className="tc-main">{s.email}</td>
-                  <td data-label="Последна најава">{s.lastSignInAt?.slice(0, 10) ?? "-"}</td>
+                  <td data-label="Последна најава">{s.lastSignInAt ? formatVenueDatePadded(s.lastSignInAt) : "-"}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {/* The password link is on the "Најава на локалот" panel,
@@ -207,6 +207,7 @@ function ManagerRow({ venueId, manager }: { venueId: string; manager: { id: stri
             minLength={MIN_PASSWORD_LENGTH}
             required
             disabled={pending}
+            style={{ width: 320, maxWidth: "100%" }}
           />
           <button type="submit" className="btn btn-ghost" disabled={pending}>
             Зачувај
@@ -263,7 +264,7 @@ function DeleteVenuePanel({ venueId, venueName, scheduledFor }: { venueId: strin
   };
 
   return (
-    <div style={{ padding: "0 20px 16px" }}>
+    <div className="panel-b">
       {scheduledFor ? (
         <>
           <p>
@@ -324,7 +325,7 @@ function RenameForm({ venueId, initialName }: { venueId: string; initialName: st
   }
 
   return (
-    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: 8, alignItems: "end", padding: "0 20px 16px" }}>
+    <form onSubmit={submit} className="adm-inline-form panel-b" style={{ display: "flex", gap: 8, alignItems: "end" }}>
       <div>
         <label className="lab-s" htmlFor="venue-name">
           Име на локалот
@@ -370,7 +371,7 @@ function PlanSelect({ venueId, planId, plans }: { venueId: string; planId: strin
   }
 
   return (
-    <div style={{ padding: "0 20px 16px" }}>
+    <div className="panel-b">
       <label className="lab-s" htmlFor="venue-plan">
         Ниво
       </label>

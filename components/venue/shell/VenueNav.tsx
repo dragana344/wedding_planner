@@ -80,9 +80,7 @@ export function VenueNav({
               {item.ready ? null : <span className="soon-tag">Наскоро</span>}
               {item.ready && isLocked(item.feature) ? (
                 <>
-                  <span aria-hidden="true" style={{ marginLeft: 4 }}>
-                    🔒
-                  </span>
+                  <Icon name="lock" size="sm" className="nav-lock" />
                   <span className="sr-only"> (заклучено)</span>
                 </>
               ) : null}

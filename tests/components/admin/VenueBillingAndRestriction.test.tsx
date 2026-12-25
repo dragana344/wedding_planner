@@ -138,7 +138,7 @@ describe("VenueBillingPanel", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     render(<VenueBillingPanel venueId={VENUE} billingPeriod="monthly" paidUntil="2026-12-31" payments={payments} today="2026-12-28" />);
     fireEvent.click(screen.getByRole("button", { name: "Избриши" }));
-    expect(confirm).toHaveBeenCalledWith("Да се избрише плаќањето од 1.500 ден (01.12.2026)? „Платено до“ се враќа на последното преостанато плаќање.");
+    expect(confirm).toHaveBeenCalledWith("Да се избрише плаќањето од 1.500\u00a0ден (01.12.2026)? „Платено до“ се враќа на последното преостанато плаќање.");
     expect(actions.deleteVenuePayment).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Избриши" }));
     await waitFor(() => expect(actions.deleteVenuePayment).toHaveBeenCalledWith({ venueId: VENUE, paymentId: "p1" }));

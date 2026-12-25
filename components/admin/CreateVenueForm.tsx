@@ -47,7 +47,7 @@ export function CreateVenueForm({ plans }: { plans: PlanOption[] }) {
   if (created) return <CreatedVenueCard created={created} onDone={() => setCreated(null)} />;
 
   return (
-    <form onSubmit={submit} className="adm-inline-form" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+    <form onSubmit={submit} className="adm-line adm-line-venue">
       <div>
         <label className="lab-s" htmlFor="new-venue-name">
           Име на локалот
@@ -68,7 +68,7 @@ export function CreateVenueForm({ plans }: { plans: PlanOption[] }) {
       </div>
       <div>
         <label className="lab-s" htmlFor="new-venue-phone">
-          Телефон (не е задолжително)
+          Телефон (по желба)
         </label>
         <input id="new-venue-phone" className="fld" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={50} disabled={pending} />
       </div>

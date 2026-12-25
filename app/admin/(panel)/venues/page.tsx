@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { listPlans, listVenues } from "@/lib/admin/queries";
 import { parseVenueFilters, type RawParams } from "@/lib/admin/list-filters";
-import { formatMkDate, todayIn } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 import { billingStatus } from "@/lib/admin/billing";
 import { RESTRICTION_LABELS } from "@/lib/venue/restriction";
 import { BillingStatusPill } from "@/components/admin/BillingStatusPill";
@@ -74,10 +74,10 @@ export default async function VenuesPage({ searchParams }: { searchParams: Promi
                     <Link href={`/admin/venues/${v.id}`}>{v.name}</Link>
                   </td>
                   <td data-label="Ниво">{v.planName}</td>
-                  <td data-label="Регистриран">{formatMkDate(v.createdAt)}</td>
+                  <td data-label="Регистриран">{formatVenueDatePadded(v.createdAt)}</td>
                   <td data-label="Вработени">{v.staffCount}</td>
                   <td data-label="Настани">{v.eventCount}</td>
-                  <td data-label="Последна најава">{v.lastSignInAt ? formatMkDate(v.lastSignInAt) : "-"}</td>
+                  <td data-label="Последна најава">{v.lastSignInAt ? formatVenueDatePadded(v.lastSignInAt) : "-"}</td>
                   <td data-label="Простор">{storage ? formatStorage(storage.get(v.id) ?? 0) : "-"}</td>
                   <td data-label="Плаќање">
                     <BillingStatusPill status={billingStatus(v.paidUntil, today)} />

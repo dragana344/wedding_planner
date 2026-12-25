@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { PX_PER_CM } from "./FloorPlanCanvas";
 import { fitZoom } from "@/lib/seating/zoom-to-fit";
@@ -10,6 +10,10 @@ import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
 const ZOOM_MIN = 0.15;
 const ZOOM_MAX = 1.4;
 const ZOOM_STEP = 0.15;
+
+/** Safari on an iPhone keeps full screen for videos, so there the button would do nothing. */
+const fullscreenOffered = () => Boolean(document.fullscreenEnabled);
+const neverChanges = () => () => {};
 
 /** Purely decorative gold corner flourish for the canvas frame — never
  * intercepts pointer events, so it can't interfere with dragging elements. */
@@ -104,6 +108,7 @@ export function useRoomViewport({
     return () => ro.disconnect();
   }, []);
 
+  const hasFullscreen = useSyncExternalStore(neverChanges, fullscreenOffered, () => false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   useEffect(() => {
     function onChange() {
@@ -138,9 +143,11 @@ export function useRoomViewport({
       <button type="button" className="btn btn-ghost rp-fit" onClick={() => setZoom(wholeRoomZoom(widthCm, heightCm))}>
         <Icon name="resize" size="sm" /> Цела сала
       </button>
-      <button type="button" className="btn btn-ghost" onClick={toggleFullscreen}>
-        <Icon name="expand" size="sm" /> {isFullscreen ? "Излез од цел екран" : "Цел екран"}
-      </button>
+      {hasFullscreen ? (
+        <button type="button" className="btn btn-ghost" onClick={toggleFullscreen}>
+          <Icon name="expand" size="sm" /> {isFullscreen ? "Излез од цел екран" : "Цел екран"}
+        </button>
+      ) : null}
     </>
   );
 
@@ -152,7 +159,7 @@ export function useRoomViewport({
         <div className="rp-fullscreen-toolbar">
           <ZoomButtons zoom={zoom} setZoom={setZoom} />
           <button type="button" className="btn btn-ghost" onClick={toggleFullscreen}>
-            <Icon name="x" size="sm" /> Излез од цел екран
+            <Icon name="x" size="sm" /> Излез<span className="rp-fs-more">&nbsp;од цел екран</span>
           </button>
         </div>
       ) : null}

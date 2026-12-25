@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
@@ -67,13 +68,15 @@ export function EventShowcasePhotos({ showcase }: { showcase: ShowcasePhotos }) 
   const { managerName } = useManagerElevation();
   const venueReadOnly = useReadOnly();
   const canEdit = Boolean(managerName) && !venueReadOnly;
+  // Photos added earlier stay and can be removed; the server refuses a new one.
+  const notInPackage = useFeatureLocked("showcase_photos") && canEdit;
   return (
     <fieldset className="ev-fieldset">
       <legend className="lab-s">Фотографии за промоција</legend>
       {showcasePhotos === null ? (
         <p className="ev-hint">Се вчитува...</p>
       ) : showcasePhotos.length === 0 ? (
-        <p className="ev-hint" style={{ marginBottom: 10 }}>Нема фотографии сè уште.</p>
+        notInPackage ? null : <p className="ev-hint" style={{ marginBottom: 10 }}>Нема фотографии сè уште.</p>
       ) : (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           {showcasePhotos.map((photo) => {
@@ -108,7 +111,9 @@ export function EventShowcasePhotos({ showcase }: { showcase: ShowcasePhotos }) 
           })}
         </div>
       )}
-      {!canEdit ? null : (
+      {!canEdit ? null : notInPackage ? (
+        <p className="ev-hint">Фотографиите за промоција не се вклучени во вашиот пакет.</p>
+      ) : (
         <label className="btn btn-ghost" style={{ display: "inline-flex", cursor: "pointer" }}>
           <Icon name="plus" size="sm" />
           {isUploadingShowcase ? "Се прикачува..." : "Додади фотографија"}

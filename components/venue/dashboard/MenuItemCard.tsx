@@ -226,20 +226,22 @@ function MenuItemDetailModal({
 
         {error ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{error}</p> : null}
 
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <button type="submit" className="btn btn-gold" disabled={readOnly || isSubmitting || isDeleting}>
             {isSubmitting ? "Се зачувува..." : "Зачувај промени"}
           </button>
 
           {confirmingDelete ? (
-            <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "var(--fs-md)" }}>
+            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: "var(--fs-md)" }}>
               Да се избрише јадењето?
-              <button type="button" onClick={handleDelete} disabled={isDeleting} className="btn btn-ghost" style={{ color: "var(--bad)" }}>
-                {isDeleting ? "Се брише..." : "Да, избриши"}
-              </button>
-              <button type="button" onClick={() => setConfirmingDelete(false)} disabled={isDeleting} className="btn btn-ghost">
-                Откажи
-              </button>
+              <span style={{ display: "flex", gap: 8 }}>
+                <button type="button" onClick={handleDelete} disabled={isDeleting} className="btn btn-ghost" style={{ color: "var(--bad)" }}>
+                  {isDeleting ? "Се брише..." : "Да, избриши"}
+                </button>
+                <button type="button" onClick={() => setConfirmingDelete(false)} disabled={isDeleting} className="btn btn-ghost">
+                  Откажи
+                </button>
+              </span>
             </span>
           ) : (
             <button type="button" onClick={() => setConfirmingDelete(true)} disabled={readOnly} className="btn btn-ghost" style={{ color: "var(--bad)" }}>

@@ -543,9 +543,11 @@ export function GuestAlbum({ token, features = ALL_FEATURES }: { token: string; 
         onDelete={(item) => void mine.remove(item)}
         onLoadMore={() => void mine.loadMore()}
       />
-      <p className="ga-fineprint">
-        Кога ќе прикачите нешто, овој уред се памети со колаче, а прикаченото се поврзува со него - за да ги видите и избришете вашите прикачени.
-      </p>
+      {features.photos || mine.items.length > 0 ? (
+        <p className="ga-fineprint">
+          Кога ќе прикачите нешто, овој уред се памети со колаче, а прикаченото се поврзува со него - за да ги видите и избришете вашите прикачени.
+        </p>
+      ) : null}
     </div>
   );
 }

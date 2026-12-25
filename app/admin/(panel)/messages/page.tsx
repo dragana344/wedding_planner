@@ -15,7 +15,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   ]);
   return (
     <div className="wrap">
-      <form className="bar" aria-label="Филтер на пораки">
+      <form className="bar msg-bar" aria-label="Филтер на пораки">
         <select className="fld" name="source" defaultValue={source ?? ""} aria-label="Извор">
           <option value="">Сите извори</option>
           <option value="public">Јавна форма</option>

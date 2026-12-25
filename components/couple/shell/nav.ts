@@ -12,8 +12,11 @@ export type CoupleNavItem = {
   /** The entitlements feature this section is gated on, if any (admin
    * dashboard spec §4.4). Undefined means the section is never locked. */
   feature?: FeatureKey;
+  /** What the notice says at a locked step that shares its page with others:
+   * only the step is missing there, the rest of the page is not locked. */
+  lockedMessage?: string;
   /** Groups the sidebar into labelled sections (Почетна, Известувања and
-   * Услуги stay ungrouped at the top; Поддршка is the card at the bottom). Undefined renders with no group label. */
+   * Услуги stay ungrouped at the top; Поддршка stands at the bottom). Undefined renders with no group label. */
   group?: "steps" | "other";
   /** The item's number in the organisation steps (1–9), shown in the sidebar. */
   step?: number;
@@ -53,8 +56,8 @@ export function buildCoupleNavItems(rooms: { id: string; name: string }[], dots:
           group: steps,
           step: 4,
         }))
-      : [{ href: "/couple/guests#invites", icon: "tables", label: "Испраќање покани", ready: true, group: steps, step: 4 }]),
-    { href: "/couple/guests#reminder", icon: "bell", label: "Потсетник", ready: true, feature: "reminders" as const, group: steps, step: 5 },
+      : [{ href: "/couple/guests#invites", icon: "mail", label: "Испраќање покани", ready: true, feature: "personal_invite_links" as const, lockedMessage: "Испраќањето на поканите не е вклучено во вашиот пакет.", group: steps, step: 4 }]),
+    { href: "/couple/guests#reminder", icon: "bell", label: "Потсетник", ready: true, feature: "reminders" as const, lockedMessage: "Потсетникот не е вклучен во вашиот пакет.", group: steps, step: 5 },
     { href: "/couple/greetings", icon: "gift", label: "Видео-честитки", ready: true, feature: "guest_greetings" as const, group: steps, step: 6 },
     { href: "/couple/album", icon: "photo", label: "Фотографии", ready: true, feature: "photo_album" as const, group: steps, step: 7 },
     { href: "/couple/checklist", icon: "check", label: "Чеклиста", ready: true, feature: "checklist" as const, group: steps, step: 8 },
@@ -65,7 +68,7 @@ export function buildCoupleNavItems(rooms: { id: string; name: string }[], dots:
     { href: "/couple/download", icon: "book", label: "Преземи сè", ready: true, group: other },
     // Group D 4b: the login's username and "Смени лозинка"; never locked.
     { href: "/couple/account", icon: "key", label: "Сметка", ready: true, group: other },
-    // Shown as the support card at the bottom of the sidebar, not as a link row.
+    // Shown at the bottom of the sidebar, under the list.
     { href: "/couple/support", icon: "life", label: "Поддршка", ready: true },
   ];
 }

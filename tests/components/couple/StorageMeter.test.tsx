@@ -10,9 +10,9 @@ describe("StorageMeter", () => {
     render(<StorageMeter usage={{ limitBytes: 20 * GB, photoBytes: 12 * GB, videoBytes: 1.2 * GB }} />);
     expect(screen.getByText("Ваш простор: 20 GB")).toBeInTheDocument();
     expect(screen.getByText("Искористено: 13,2 GB / 20 GB")).toBeInTheDocument();
-    expect(screen.getByLabelText("Фотографии 60 %")).toBeInTheDocument();
-    expect(screen.getByLabelText("Видеа 6 %")).toBeInTheDocument();
-    expect(screen.getByLabelText("Останато 34 %")).toBeInTheDocument();
+    expect(screen.getByLabelText("Фотографии 60%")).toBeInTheDocument();
+    expect(screen.getByLabelText("Видеа 6%")).toBeInTheDocument();
+    expect(screen.getByLabelText("Останато 34%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Повеќе простор" })).toHaveAttribute("href", "/couple/packages");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -26,7 +26,7 @@ describe("StorageMeter", () => {
     render(<StorageMeter usage={{ limitBytes: null, photoBytes: 3 * GB, videoBytes: 1 * GB }} />);
     expect(screen.getByText("Ваш простор: Неограничено")).toBeInTheDocument();
     expect(screen.getByText("Искористено: 4 GB / Неограничено")).toBeInTheDocument();
-    expect(screen.getByLabelText("Фотографии 75 %")).toBeInTheDocument();
+    expect(screen.getByLabelText("Фотографии 75%")).toBeInTheDocument();
     expect(screen.queryByText(/Останато/)).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

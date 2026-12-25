@@ -38,7 +38,7 @@ export interface HomeStep {
   status: string;
   href: string;
   icon: string;
-  /** null: shown with a count or a link, not part of the progress. */
+  /** null: shown with a count or a link, or not in the package; not part of the progress. */
   done: boolean | null;
   locked: boolean;
 }
@@ -56,6 +56,9 @@ export function seatingStepHref(rooms: { id: string }[], confirmedRoomIds: strin
   const open = rooms.find((r) => !confirmedRoomIds.includes(r.id)) ?? rooms[0];
   return open ? `/couple/seating/${open.id}` : "/couple/guests#invites";
 }
+
+/** A capital first letter, whichever part the line starts with. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
   const isLocked = (f?: FeatureKey) => Boolean(f && input.lockedFeatures.includes(f));
@@ -101,20 +104,23 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
     {
       n: 4,
       key: "seating",
-      feature: input.rooms.length > 0 ? "seating" : undefined,
-      title: "Маси и праќање покани",
-      icon: "tables",
+      // A mini-event has no tables to arrange: its step is only sending the invitations.
+      ...(input.rooms.length > 0
+        ? { feature: "seating" as const, title: "Маси и праќање покани", icon: "tables" }
+        : { feature: "personal_invite_links" as const, title: "Испраќање покани", icon: "mail" }),
       href: seatingStepHref(input.rooms, input.confirmedRoomIds),
       done: input.rooms.length > 0 ? seatingDone && sentAll : sentAll,
       status:
         input.guestTotal === 0
           ? "Прво внесете ги гостите"
-          : [
-              canSend ? `Пратени покани: ${input.invitationsSent} од ${input.guestTotal}` : null,
-              input.rooms.length > 0 ? (seatingDone ? "распоредот е потврден" : "распоредот не е потврден") : null,
-            ]
-              .filter(Boolean)
-              .join(", ") || "Гостите се внесени",
+          : sentence(
+              [
+                canSend ? `Пратени покани: ${input.invitationsSent} од ${input.guestTotal}` : null,
+                input.rooms.length > 0 ? (seatingDone ? "распоредот е потврден" : "распоредот не е потврден") : null,
+              ]
+                .filter(Boolean)
+                .join(", "),
+            ),
     },
     {
       n: 5,
@@ -172,8 +178,8 @@ export function buildHomeSteps(input: HomeStepsInput): HomeSteps {
     },
   ];
 
-  const steps: HomeStep[] = raw.map(({ feature, ...s }) => ({ ...s, locked: isLocked(feature) }));
-  const counted = steps.filter((s) => s.done !== null && !s.locked);
+  const steps: HomeStep[] = raw.map(({ feature, ...s }) => ({ ...s, locked: isLocked(feature), done: isLocked(feature) ? null : s.done }));
+  const counted = steps.filter((s) => s.done !== null);
   const doneCount = counted.filter((s) => s.done).length;
   const countedTotal = counted.length;
   return {

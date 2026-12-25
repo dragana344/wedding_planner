@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { WizardRoomLayoutEditor, type DraftElement } from "@/components/venue/events/WizardRoomLayoutEditor";
 import type { FixedElement } from "@/lib/venue/floorplan";
@@ -74,6 +74,15 @@ describe("WizardRoomLayoutEditor", () => {
     for (let i = 0; i < 6; i++) await userEvent.click(zoomOut);
     // ZOOM_MIN (30%) is below EventSeatingPage/ReservationsClient's 60% floor.
     expect(screen.getByText("30%")).toBeInTheDocument();
+  });
+
+  it("says the zoom once, and pressing it goes back to 100%", async () => {
+    render(<StatefulEditor />);
+    const zoom = within(screen.getByRole("group", { name: "Зум" }));
+    await userEvent.click(zoom.getByRole("button", { name: "Зумирај" }));
+    expect(zoom.getAllByText(/%$/).map((el) => el.textContent)).toEqual(["115%"]);
+    await userEvent.click(zoom.getByText("115%"));
+    expect(zoom.getAllByText(/%$/).map((el) => el.textContent)).toEqual(["100%"]);
   });
 
   it("readOnly hides every add control but keeps the zoom controls, and locks every element against editing", () => {

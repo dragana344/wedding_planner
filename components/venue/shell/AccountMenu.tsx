@@ -191,7 +191,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                     <Icon name="gear" size="sm" /> Смени ја мојата лозинка
                   </button>
                   <button type="button" role="menuitem" onClick={() => { deAuthorize(); setOpen(false); }}>
-                    <Icon name="left" size="sm" /> Одјави се од менаџер
+                    <Icon name="login" size="sm" /> Одјави се од менаџер
                   </button>
                 </>
               ) : (
@@ -200,7 +200,7 @@ export function AccountMenu({ venueName }: { venueName: string }) {
                 </button>
               )}
               <button type="button" role="menuitem" onClick={handleSignOut} disabled={isSigningOut}>
-                <Icon name="left" size="sm" /> {isSigningOut ? "Се одјавува..." : "Одјави се"}
+                <Icon name="login" size="sm" /> {isSigningOut ? "Се одјавува..." : "Одјави се"}
               </button>
             </>
           )}

@@ -177,14 +177,17 @@ const THEMES: Record<string, InvitationTheme> = {
   },
 };
 
+/** What the names can be broken into: words, and the parts of a hyphenated one. */
+const nameWords = (names: string) => names.split(/\s+/).flatMap((word) => word.split(/(?<=-)/));
+const longestWord = (words: string[]) => Math.max(1, ...words.map((word) => [...word].length));
+
 /**
  * Size for the couple's names: the theme's own size, shrunk until the longest
  * word (a hyphen is a place to break) fits on one line of the 480px column.
  * Without it a long surname is cut mid-word or runs into the screen edge.
  */
 function namesFontSize(names: string, theme: InvitationTheme, unit: "vw" | "cqw"): string {
-  const words = names.split(/\s+/).flatMap((word) => word.split(/(?<=-)/));
-  const longest = Math.max(1, ...words.map((word) => [...word].length));
+  const longest = longestWord(nameWords(names));
   const fits = `calc((min(100${unit} - ${unit === "cqw" ? "0px" : "40px"}, 480px) - 48px) / ${(longest * theme.displayGlyphEm).toFixed(2)})`;
   return `max(20px, min(clamp(38px, 14${unit}, ${Math.round(theme.displayFontSize * 1.25)}px), ${fits}))`;
 }
@@ -229,7 +232,7 @@ function resolveTheme(templateId: string, fontId: string | null | undefined, pal
 }
 
 /** "Ана и Марко" as its two names; anything else (one name, a company) stays whole. */
-function splitNames(names: string): [string, string] | null {
+export function splitNames(names: string): [string, string] | null {
   const parts = names.split(/\s+(?:и|&)\s+/);
   return parts.length === 2 && parts[0] && parts[1] ? [parts[0], parts[1]] : null;
 }
@@ -278,12 +281,31 @@ function CardDate({ iso, time, theme }: { iso: string; time: string | null; them
   );
 }
 
-/** A design as a small card, for the couple's picker: its own paper, lettering and ornaments with their names on it. */
+/** The width the small cards are drawn for, and a measure of that drawing as a share of the card's own width. */
+const CARD_WIDTH = 176;
+const share = (measure: number) => `calc(${Math.round(measure * 10) / 10} * var(--u))`;
+
+/** The names on a small card: the design's own size, or less where a long word or many of them need the room. */
+function cardNamesSize(names: string, theme: InvitationTheme): number {
+  const words = nameWords(names).filter((word) => !/^(и|&)$/.test(word));
+  return Math.min(theme.displayFontSize * 0.54, 130 / (longestWord(words) * theme.displayGlyphEm), 112 / (words.length * 1.05 + 0.65));
+}
+
+/**
+ * A design as a small card, for the couple's picker: its own paper, lettering
+ * and ornaments with their names on it. Like a picture, it is one drawing that
+ * gets smaller or larger with the card, so the whole of it always shows.
+ */
 export function InvitationCard({ templateId, coupleNames, eventDate }: { templateId: string; coupleNames: string; eventDate: string }) {
   const theme = resolveTheme(templateId, null, null);
   const TopMotif = theme.topMotif;
   const BottomMotif = theme.bottomMotif;
-  const longest = Math.max(1, ...coupleNames.split(/\s+/).map((word) => [...word].length));
+  const frame: React.CSSProperties =
+    theme.frame === "double"
+      ? { border: `3px double ${theme.lineColor}` }
+      : theme.frame === "soft"
+        ? { border: `1px solid ${theme.lineColor}`, borderRadius: share(8) }
+        : {};
   return (
     <span
       aria-hidden
@@ -294,7 +316,6 @@ export function InvitationCard({ templateId, coupleNames, eventDate }: { templat
         overflow: "hidden",
         containerType: "inline-size",
         aspectRatio: "5 / 7",
-        padding: 9,
         background: theme.background,
         color: theme.textColor,
         fontFamily: theme.bodyFont,
@@ -303,26 +324,26 @@ export function InvitationCard({ templateId, coupleNames, eventDate }: { templat
     >
       {theme.watercolorWash ? <WatercolorWash color={theme.textColor} /> : null}
       <span
-        style={{
-          position: "relative",
-          flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: 6,
-          ...(theme.frame === "double"
-            ? { border: `3px double ${theme.lineColor}` }
-            : theme.frame === "soft"
-              ? { border: `1px solid ${theme.lineColor}`, borderRadius: 8 }
-              : {}),
-        }}
+        style={
+          {
+            "--u": `calc(100cqw / ${CARD_WIDTH})`,
+            position: "relative",
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "space-between",
+            margin: share(9),
+            padding: share(6),
+            ...frame,
+          } as React.CSSProperties
+        }
       >
-        <span style={{ alignSelf: "stretch", display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", minHeight: 34, paddingTop: theme.topMotifCentered ? 14 : 0 }}>
-          {TopMotif ? <TopMotif color={theme.lineColor} size={44} /> : null}
-          {TopMotif && !theme.topMotifCentered ? <TopMotif color={theme.lineColor} flip size={44} /> : null}
+        <span className="inv-card-top" style={{ alignSelf: "stretch", display: "flex", justifyContent: theme.topMotifCentered ? "center" : "space-between", minHeight: share(34), paddingTop: theme.topMotifCentered ? share(14) : 0 }}>
+          {TopMotif ? <TopMotif color={theme.lineColor} /> : null}
+          {TopMotif && !theme.topMotifCentered ? <TopMotif color={theme.lineColor} flip /> : null}
         </span>
-        <span className={theme.displayFontClass} style={{ display: "block", fontSize: `min(${Math.round(theme.displayFontSize * 0.54)}px, calc(82cqw / ${(longest * theme.displayGlyphEm).toFixed(2)}))`, lineHeight: 1.05 }}>
+        <span className={theme.displayFontClass} style={{ display: "block", fontSize: share(cardNamesSize(coupleNames, theme)), lineHeight: 1.05 }}>
           {(splitNames(coupleNames) ?? [coupleNames]).map((name, i) => (
             <span key={i} style={{ display: "block" }}>
               {i > 0 ? <span style={{ display: "block", fontSize: "0.5em", lineHeight: 1.3 }}>и</span> : null}
@@ -330,9 +351,9 @@ export function InvitationCard({ templateId, coupleNames, eventDate }: { templat
             </span>
           ))}
         </span>
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingBottom: 4 }}>
-          <span style={{ fontSize: 13 }}>{formatMkDate(eventDate)}</span>
-          {BottomMotif ? <BottomMotif color={theme.lineColor} size={theme.bottomStripe ? 44 : 84} /> : null}
+        <span className={theme.bottomStripe ? "inv-card-end is-narrow" : "inv-card-end"} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: share(6), paddingBottom: share(4) }}>
+          <span style={{ fontSize: share(13), lineHeight: 1.4, whiteSpace: "nowrap" }}>{formatMkDate(eventDate)}</span>
+          {BottomMotif ? <BottomMotif color={theme.lineColor} /> : null}
         </span>
       </span>
     </span>

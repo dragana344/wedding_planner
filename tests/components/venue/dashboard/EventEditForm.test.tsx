@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { EventEditForm } from "@/components/venue/dashboard/EventEditForm";
 import { Modal } from "@/components/venue/dashboard/Modal";
 import { ManagerElevationContext } from "@/components/venue/shell/ManagerElevationContext";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -338,14 +339,14 @@ describe("EventEditForm", () => {
       onClose: () => {},
       onChanged: () => {},
     });
-    expect(screen.getByLabelText("Email на парот")).toBeRequired();
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "" } });
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toBeRequired();
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "" } });
     fireEvent.submit(screen.getByRole("button", { name: /зачувај контакт/i }).closest("form")!);
 
     expect(await screen.findByText("Внесете телефон на парот.")).toBeInTheDocument();
     expect(contactSpy).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "070 999 888" } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "070 999 888" } });
     fireEvent.submit(screen.getByRole("button", { name: /зачувај контакт/i }).closest("form")!);
     await waitFor(() =>
       expect(contactSpy).toHaveBeenCalledWith("e1", { contact_email: "ana@example.mk", contact_email_2: null, contact_phone: "070 999 888" }, "test-manager-token"),
@@ -363,9 +364,50 @@ describe("EventEditForm", () => {
     expect(whatsapp).toHaveAttribute("href", "https://wa.me/38970123456");
     expect(screen.getByRole("link", { name: "Viber" })).toHaveAttribute("href", "viber://chat?number=%2B38970123456");
 
-    fireEvent.change(screen.getByLabelText("Телефон на парот"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/^Телефон на парот/), { target: { value: "" } });
     expect(screen.queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Viber" })).not.toBeInTheDocument();
+  });
+
+  it("warns before a cancellation in the event's own words: a birthday has organizers, not a couple", async () => {
+    mockSupportingCalls();
+    renderForm({ event: { ...baseEvent, event_type: "birthday" }, onClose: () => {}, onChanged: () => {} });
+    fireEvent.change(screen.getByLabelText("Статус"), { target: { value: "cancelled" } });
+    expect(screen.getByRole("note")).toHaveTextContent(/^По откажувањето, пристапот на организаторите се затвора најдоцна за \d+ дена/);
+    expect(await screen.findByText("ana-marko")).toBeInTheDocument();
+  });
+
+  it("a package without promo photos says so instead of offering an upload that the server refuses", async () => {
+    mockSupportingCalls();
+    render(
+      <ManagerElevationProvider>
+        <LockedFeaturesProvider value={["showcase_photos"]}>
+          <EventEditForm venueId="v1" rooms={[]} menuTemplates={[]} event={baseEvent} onClose={() => {}} onChanged={() => {}} />
+        </LockedFeaturesProvider>
+      </ManagerElevationProvider>,
+    );
+    const promo = screen.getByText("Фотографии за промоција").closest("fieldset")!;
+    expect(await within(promo).findByText("Фотографиите за промоција не се вклучени во вашиот пакет.")).toBeInTheDocument();
+    expect(within(promo).queryByText("Додади фотографија")).not.toBeInTheDocument();
+    expect(within(promo).queryByText("Нема фотографии сè уште.")).not.toBeInTheDocument();
+  });
+
+  it("a package without own menus never shows the button first and takes it away after", async () => {
+    mockSupportingCalls();
+    let answer!: (enabled: boolean) => void;
+    vi.spyOn(customMenuClient, "fetchCustomMenuEnabled").mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    render(
+      <ManagerElevationProvider>
+        <LockedFeaturesProvider value={["custom_menu"]}>
+          <EventEditForm venueId="v1" rooms={[]} menuTemplates={[]} event={baseEvent} onClose={() => {}} onChanged={() => {}} />
+        </LockedFeaturesProvider>
+      </ManagerElevationProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "+ Сопствено мени" })).not.toBeInTheDocument();
+    expect(screen.getByText("Сопствено мени не е вклучено во вашиот пакет.")).toBeInTheDocument();
+    // One event can still have it on its own: the event's answer wins.
+    answer(true);
+    expect(await screen.findByRole("button", { name: "+ Сопствено мени" })).toBeInTheDocument();
   });
 
   it("disables every write action for a plain staff member who is not elevated (final review finding)", async () => {
@@ -386,8 +428,8 @@ describe("EventEditForm", () => {
     // section is gone, not disabled and not a "managers only" hint either
     // (2026-11-02: staff shouldn't see that these sections exist at all,
     // same as a sidebar item they have no access to).
-    expect(screen.queryByLabelText("Email на парот")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Вкупна цена (МКД)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Е-пошта на парот/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Вкупна цена (ден)")).not.toBeInTheDocument();
     expect(screen.queryByText("Контакт на парот")).not.toBeInTheDocument();
     expect(screen.queryByText("Финансии")).not.toBeInTheDocument();
     expect(screen.queryByText("Само за менаџери: најавете се како менаџер за да ги видите.")).not.toBeInTheDocument();
@@ -403,7 +445,7 @@ describe("EventEditForm", () => {
   it("waits for a manager's contacts and money to load instead of showing empty fields that a save would write back", () => {
     mockSupportingCalls();
     renderForm({ event: baseEvent, onClose: () => {}, onChanged: () => {}, privateLoaded: false });
-    expect(screen.queryByLabelText("Email на парот")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Е-пошта на парот/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /зачувај контакт/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /зачувај финансии/i })).not.toBeInTheDocument();
     expect(screen.getAllByText("Се вчитува...").length).toBeGreaterThanOrEqual(2);
@@ -425,8 +467,8 @@ describe("EventEditForm", () => {
       onClose: () => {},
       onChanged: () => {},
     });
-    expect(screen.getByLabelText("Email на парот")).toHaveValue("ana@example.mk");
-    expect(screen.getByLabelText("Вкупна цена (МКД)")).toHaveValue(300000);
+    expect(screen.getByLabelText(/^Е-пошта на парот/)).toHaveValue("ana@example.mk");
+    expect(screen.getByLabelText("Вкупна цена (ден)")).toHaveValue(300000);
   });
 
   it("0182: shows contracted vs final price from the latest numbers' meals (estimate marked, no-meal children apart)", () => {
@@ -552,7 +594,8 @@ describe("EventEditForm custom menu", () => {
     mockSupportingCalls();
     const enabledSpy = vi.spyOn(customMenuClient, "fetchCustomMenuEnabled").mockResolvedValue(false);
     renderForm({ event: baseEvent, onClose: () => {}, onChanged: () => {} });
-    expect(await screen.findByText("Оваа функција не е вклучена во вашиот пакет.")).toBeInTheDocument();
+    // It names what is missing: the menus themselves are in the package.
+    expect(await screen.findByText("Сопствено мени не е вклучено во вашиот пакет.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ Сопствено мени" })).not.toBeInTheDocument();
     expect(enabledSpy).toHaveBeenCalledWith("e1", "test-manager-token");
   });
@@ -563,7 +606,7 @@ describe("EventEditForm custom menu", () => {
     const { unmount } = renderForm({ event: baseEvent, onClose: () => {}, onChanged: () => {} });
     await waitFor(() => expect(enabledSpy).toHaveBeenCalled());
     expect(screen.getByRole("button", { name: "+ Сопствено мени" })).toBeInTheDocument();
-    expect(screen.queryByText("Оваа функција не е вклучена во вашиот пакет.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/во вашиот пакет/)).not.toBeInTheDocument();
     unmount();
     enabledSpy.mockClear();
     render(
@@ -603,7 +646,7 @@ describe("EventEditForm custom menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Зачувај статус" }));
     await waitFor(() => expect(statusSpy).toHaveBeenCalledWith("e1", "completed", "test-manager-token"));
 
-    const paid = screen.getByLabelText("Платено вкупно (МКД)");
+    const paid = screen.getByLabelText("Платено вкупно (ден)");
     expect(paid).toBeEnabled();
     fireEvent.change(paid, { target: { value: "10000" } });
     fireEvent.click(screen.getByRole("button", { name: "Зачувај финансии" }));

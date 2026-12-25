@@ -1,3 +1,22 @@
+/* On screen the bar and the sheet keep the side margins of the panel's other pages. */
+.s3-print-root,
+.gl-print-root {
+  --print-gutter: 44px;
+}
+.vp-venue :is(.s3-print-root, .gl-print-root) {
+  --print-gutter: 60px;
+}
+@media (max-width: 900px) {
+  .vp-venue :is(.s3-print-root, .gl-print-root) {
+    --print-gutter: 28px;
+  }
+}
+@media (max-width: 700px) {
+  .s3-print-root,
+  .gl-print-root {
+    --print-gutter: 32px;
+  }
+}
 /* The first row of a print page: the same white box with a gold left edge as on every other page. */
 .pb-bar {
   box-sizing: border-box;
@@ -5,7 +24,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 16px;
-  width: min(100% - 48px, 1029px);
+  width: min(100% - var(--print-gutter, 48px), 1029px);
   padding: 14px 18px;
   background: #fff;
   border: 1px solid #eaddbf;
@@ -28,9 +47,6 @@
   color: #6b6450;
 }
 @media (max-width: 700px) {
-  .pb-bar {
-    width: calc(100% - 30px);
-  }
   .pb-text {
     order: -1;
     flex-basis: 100%;

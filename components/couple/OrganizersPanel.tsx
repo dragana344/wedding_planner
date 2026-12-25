@@ -155,6 +155,8 @@ export function OrganizersPanel({ initial, me, eventType }: { initial: EventOrga
         </div>
       ))}
       </div>
+      ) : readOnly ? (
+        <p className="set-note" style={{ margin: 0 }}>Нема додадени организатори.</p>
       ) : null}
 
       {shown ? (

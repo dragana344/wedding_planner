@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { GuestsSummary } from "@/components/couple/guests/GuestsSummary";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
+import { oneLine } from "@/lib/dot";
 import type { GuestStats } from "@/lib/couple/guests";
 
 const stats: GuestStats = {
@@ -29,7 +31,38 @@ function mockGet(body: object) {
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => body });
 }
 
+/** What the send window says goes out on one of its lines ("Класично", "Вкупно лица"). */
+const goesOut = (label: string) => screen.getByText(label, { selector: "dt" }).nextElementSibling;
+
 afterEach(() => vi.restoreAllMocks());
+
+describe("GuestsSummary legend", () => {
+  it("keeps a number and its percent together when a line wraps", () => {
+    render(<GuestsSummary stats={stats} />);
+    expect(screen.getByText("Потврдено 2 (67%)").textContent).toBe(`Потврдено ${oneLine("2 (67%)")}`);
+  });
+});
+
+describe("GuestsSummary: invitations sent", () => {
+  const inPackage = (locked: boolean, sent: number) =>
+    render(
+      <LockedFeaturesProvider value={locked ? ["personal_invite_links"] : []}>
+        <GuestsSummary stats={{ ...stats, invitationsSent: sent }} />
+      </LockedFeaturesProvider>,
+    );
+
+  it("does not count what the package cannot send, unless some went out earlier", () => {
+    const { unmount } = inPackage(false, 0);
+    expect(screen.getByText("испратени покани")).toBeInTheDocument();
+    unmount();
+    const without = inPackage(true, 0);
+    expect(screen.queryByText("испратени покани")).not.toBeInTheDocument();
+    expect(screen.getByText("лица доаѓаат")).toBeInTheDocument();
+    without.unmount();
+    inPackage(true, 2);
+    expect(screen.getByText("испратени покани")).toBeInTheDocument();
+  });
+});
 
 describe("GuestsSummary send numbers", () => {
   it("0182: not everyone answered - send stays open, with the answer counts, the names and a prefilled estimate", async () => {
@@ -50,8 +83,8 @@ describe("GuestsSummary send numbers", () => {
     fireEvent.click(btn);
     expect(screen.getByLabelText("Проценка: Класично")).toHaveValue(3);
     expect(screen.getByLabelText("Проценка: Посно")).toHaveValue(1);
-    expect(screen.getByText("Класично: 6 (од кои проценка: 3)")).toBeInTheDocument();
-    expect(screen.getByText("Вкупно лица: 8 (од кои проценка: 4)")).toBeInTheDocument();
+    expect(goesOut("Класично")).toHaveTextContent("6 (од кои проценка: 3)");
+    expect(goesOut("Вкупно лица")).toHaveTextContent("8 (од кои проценка: 4)");
   });
 
   it("0182: sends the edited estimate; an empty field blocks the send", async () => {
@@ -79,9 +112,9 @@ describe("GuestsSummary send numbers", () => {
     mockGet({ current, notDone: [], allergyNotes: [], latest: null, changedSinceLatest: false });
     render(<GuestsSummary stats={stats} canSendNumbers />);
     fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
-    expect(screen.getByText("Класично: 3")).toBeInTheDocument();
-    expect(screen.getByText("Посно: 1")).toBeInTheDocument();
-    expect(screen.getByText("Вкупно оброци: 4")).toBeInTheDocument();
+    expect(goesOut("Класично")).toHaveTextContent(/^3$/);
+    expect(goesOut("Посно")).toHaveTextContent(/^1$/);
+    expect(goesOut("Вкупно оброци")).toHaveTextContent(/^4$/);
     expect(screen.queryByLabelText(/Проценка:/)).toBeNull();
   });
 

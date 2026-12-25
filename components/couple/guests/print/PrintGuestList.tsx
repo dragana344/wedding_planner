@@ -63,7 +63,7 @@ export function PrintGuestList({
             ) : (
               <table className="gl-print-table">
                 <colgroup>
-                  {[21, 14, 7, 10, 8, 13, 14, 13].map((w, i) => (
+                  {[19, 13, 7, 10, 10, 14, 15, 12].map((w, i) => (
                     <col key={i} style={{ width: `${w}%` }} />
                   ))}
                 </colgroup>

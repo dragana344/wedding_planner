@@ -23,6 +23,7 @@ export function transliterateToSlug(name: string): string {
     .join("");
   return latin
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, MAX_LENGTH);
+    .replace(/^-+/, "")
+    .slice(0, MAX_LENGTH)
+    .replace(/-+$/, "");
 }

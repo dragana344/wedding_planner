@@ -5,6 +5,7 @@ import "../mobile-admin.css";
 import "@/app/tablet.css";
 import "@/app/phone.css";
 import "@/app/panel-top.css";
+import "@/app/side-menu.css";
 
 export const dynamic = "force-dynamic";
 

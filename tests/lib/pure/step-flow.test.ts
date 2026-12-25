@@ -29,6 +29,13 @@ describe("step flow", () => {
     expect(flow.find((s) => s.n === 4)!.href).toBe("/couple/guests#invites");
   });
 
+  it("passes over a mini-event's step 4 when the package cannot send invitations", () => {
+    const flow = buildStepFlow({ rooms: [], isWedding: true, lockedFeatures: ["personal_invite_links"] });
+    expect(nextStep(flow, 3)?.n).toBe(5);
+    // With tables the step is still there: they are arranged without sending anything.
+    expect(nextStep(buildStepFlow({ ...base, lockedFeatures: ["personal_invite_links"] }), 3)?.n).toBe(4);
+  });
+
   it("puts the guests before the tables, points step 4 at the first room and keeps the anchor of step 5", () => {
     const flow = buildStepFlow(base);
     expect(flow.find((s) => s.n === 3)!.href).toBe("/couple/guests");

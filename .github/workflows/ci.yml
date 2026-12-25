@@ -112,6 +112,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # The local Supabase's ports (5432x) lie in the range Linux hands out for
+      # outgoing connections, so npm ci could be holding one when the containers
+      # come up. Reserved before anything connects; never fails the job.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || true
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -157,6 +162,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # The local Supabase's ports (5432x) lie in the range Linux hands out for
+      # outgoing connections, so npm ci could be holding one when the containers
+      # come up. Reserved before anything connects; never fails the job.
+      - name: Keep the Supabase ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || true
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:

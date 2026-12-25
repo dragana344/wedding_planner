@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MenuNumbersSend } from "@/components/couple/guests/MenuNumbersSend";
 
 const numbers = { menus: [{ id: "m1", name: "Класично", count: 2 }], total: 2 };
@@ -26,7 +27,8 @@ describe("MenuNumbersSend", () => {
     render(<MenuNumbersSend />);
     fireEvent.click(await screen.findByRole("button", { name: "Испрати бројки до салата" }));
     fireEvent.click(screen.getByRole("button", { name: "Потврди и испрати" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Уште 1 гостин нема конечен одговор.");
+    const dialog = screen.getByRole("dialog", { name: "Бројки до салата" });
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Уште 1 гостин нема конечен одговор.");
     await waitFor(() => expect(gets).toBe(2));
     expect(await screen.findByText(/Ана Петрова/)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toBeInTheDocument();
@@ -34,6 +36,24 @@ describe("MenuNumbersSend", () => {
     // "not done" while it's open now needs an estimate (0182): the empty
     // estimate field keeps the send disabled until it is filled in.
     expect(screen.getByRole("button", { name: "Потврди и испрати" })).toBeDisabled();
+    // The error belongs to the window: it does not stay on the page after it.
+    fireEvent.click(screen.getByRole("button", { name: "Откажи" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("opens in its own window over the page, and closing it sends nothing", async () => {
+    const fetchMock = vi.fn(() => json({ ...stateWith([{ id: "g1", full_name: "Ана Петрова" }]), prefill: { m1: 3 } }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<MenuNumbersSend />);
+    const opener = await screen.findByRole("button", { name: "Испрати бројки до салата" });
+    await userEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Бројки до салата" });
+    expect(within(dialog).getByLabelText("Проценка: Класично")).toHaveValue(3);
+    expect(within(dialog).getByText("Вкупно лица").nextElementSibling).toHaveTextContent("5 (од кои проценка: 3)");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Откажи" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(opener).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([

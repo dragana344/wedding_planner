@@ -19,7 +19,7 @@ export function ActionButton({
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <span>
+    <span className="adm-act">
       <button
         type="button"
         className="btn btn-ghost"
@@ -34,7 +34,7 @@ export function ActionButton({
       >
         {label}
       </button>
-      {message ? <span className="muted"> {message}</span> : null}
+      {message ? <span className="muted">{message}</span> : null}
     </span>
   );
 }

@@ -9,7 +9,7 @@ import { InspectLink } from "@/components/admin/inspect/InspectLink";
 import { VenueLoginEmailPanel } from "@/components/admin/VenueLoginEmailPanel";
 import { VenueTicketsPanel } from "@/components/admin/VenueTicketsPanel";
 import { VenueStoragePanel } from "@/components/admin/VenueStoragePanel";
-import { formatMkDate, todayIn } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 
 const STATUS_LABEL: Record<string, string> = {
   preparation: "Подготовка",
@@ -65,7 +65,7 @@ export default async function VenueDetailPage({ params }: { params: Promise<{ id
         {venue.rooms.length === 0 ? (
           <p className="s1-empty">Нема дефинирани простории.</p>
         ) : (
-          <ul style={{ padding: "12px 20px" }}>
+          <ul style={{ padding: "12px 20px 12px 36px", listStyle: "disc" }}>
             {venue.rooms.map((r) => (
               <li key={r.id}>{r.name}</li>
             ))}
@@ -89,7 +89,7 @@ function EventsTable({ events }: { events: { id: string; date: string; coupleNam
       <tbody>
         {events.map((e) => (
           <tr key={e.id}>
-            <td data-label="Датум">{formatMkDate(e.date)}</td>
+            <td data-label="Датум">{formatVenueDatePadded(e.date)}</td>
             <td data-label="Пар" className="tc-main">
               <Link href={`/admin/events/${e.id}`}>{e.coupleNames}</Link>
             </td>

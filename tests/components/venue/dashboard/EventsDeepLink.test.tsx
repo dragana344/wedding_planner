@@ -124,7 +124,7 @@ describe("EventsClient filter counts", () => {
     const group = screen.getByRole("group", { name: "Филтри" });
     expect(group).toHaveTextContent("Претстојни 3");
     expect(group).toHaveTextContent("Поминати 1200");
-    expect(screen.getByText("1,205")).toBeInTheDocument();
+    expect(screen.getByText("1.205")).toBeInTheDocument();
     expect(screen.getByText("Прикажани 1 од 3 настани")).toBeInTheDocument();
   });
 });

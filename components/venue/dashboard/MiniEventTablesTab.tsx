@@ -3,6 +3,7 @@
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useMemo, useState } from "react";
 import { FloorPlanCanvas, type CanvasElement } from "./FloorPlanCanvas";
+import { usePlanZoom } from "./usePlanZoom";
 import {
   listFixedElements,
   listRoomLayoutElements,
@@ -49,6 +50,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const { boxRef, zoom } = usePlanZoom(room);
   const failedToLoad = () => setLoadError(LOAD_ERROR);
 
   useEffect(() => {
@@ -181,26 +183,29 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
       <p className="ev-hint" style={{ marginBottom: 10 }}>
         {ended
           ? "Настанот заврши, масите повеќе не се менуваат."
-          : "Изберете колку маси и кои точно му треба на настанот. Гостите може да се сменат во секое време. Вратете се овде за да додадете или отстраните маси."}
+          : "Изберете кои маси му требаат на настанот. Ако се смени бројот на гости, вратете се овде и додадете или тргнете маси."}
       </p>
       <p className="lab-s" style={{ marginBottom: 10 }}>
         {countOf(selectedTableIds.length, "маса", "маси")} · {countOf(selectedCapacity, "седиште", "седишта")}
       </p>
-      <FloorPlanCanvas
-        widthCm={room.width_cm}
-        heightCm={room.height_cm}
-        elements={canvasElements}
-        selectedElementId={null}
-        onSelect={() => {}}
-        onMoveEnd={() => {}}
-        onResizeEnd={() => {}}
-        onRotateEnd={() => {}}
-        onDelete={() => {}}
-        mode="select"
-        selectedIds={selectedTableIds}
-        onToggleSelect={readOnly ? () => {} : toggleTable}
-        watermarkUrl={logoUrl}
-      />
+      <div ref={boxRef} className="ev-plan">
+        <FloorPlanCanvas
+          widthCm={room.width_cm}
+          heightCm={room.height_cm}
+          elements={canvasElements}
+          selectedElementId={null}
+          onSelect={() => {}}
+          onMoveEnd={() => {}}
+          onResizeEnd={() => {}}
+          onRotateEnd={() => {}}
+          onDelete={() => {}}
+          mode="select"
+          selectedIds={selectedTableIds}
+          onToggleSelect={readOnly ? () => {} : toggleTable}
+          watermarkUrl={logoUrl}
+          zoom={zoom}
+        />
+      </div>
       <div className="qb-legend" style={{ marginTop: 10 }}>
         <span><i style={{ background: "#16A34A" }} /> Слободна</span>
         <span><i style={{ background: "#DC2626" }} /> Резервирана</span>
@@ -208,7 +213,7 @@ export function MiniEventTablesTab({ eventId, ended = false }: { eventId: string
       </div>
       {saveError ? <p style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: "8px 0 0" }}>{saveError}</p> : null}
       {saveStatus ? <p className="muted" style={{ margin: "8px 0 0" }}>{saveStatus}</p> : null}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 16 }}>
         <button type="button" className="btn btn-gold" onClick={handleSave} disabled={isSaving || readOnly}>
           {isSaving ? "Се зачувува..." : "Зачувај маси"}
         </button>

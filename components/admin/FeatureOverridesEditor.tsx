@@ -135,7 +135,7 @@ function OverrideRowEditor({
               disabled={!limitOverride}
               value={limit}
               onChange={(e) => setLimit(e.target.value)}
-              style={{ width: 110 }}
+              style={{ width: 134 }}
             />
           </span>
         ) : null}

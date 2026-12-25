@@ -68,16 +68,16 @@ export function VenueRestrictionPanel({
   }
 
   return (
-    <form id={RESTRICTION_ANCHOR} onSubmit={submit} style={{ padding: "0 20px 16px", scrollMarginTop: 80 }}>
+    <form id={RESTRICTION_ANCHOR} onSubmit={submit} className="panel-b">
       <p style={{ margin: "0 0 12px" }}>
         Сега: <b>{RESTRICTION_LABELS[level]}</b>
         {level !== "none" && restrictedAt ? <span className="muted"> од {formatVenueDatePadded(restrictedAt)}</span> : null}
         {level !== "none" && reason ? <span className="muted"> - {reason}</span> : null}
       </p>
       <fieldset style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
-        <legend className="lab-s">Ниво на ограничување</legend>
+        <legend className="lab-s" style={{ padding: 0 }}>Ниво на ограничување</legend>
         {RESTRICTION_LEVELS.map((l) => (
-          <label key={l} style={{ display: "flex", gap: 8, alignItems: "baseline", margin: "6px 0" }}>
+          <label key={l} className="opt-row">
             <input type="radio" name="restriction-level" value={l} checked={next === l} onChange={() => setNext(l)} disabled={pending} />
             <span>
               <b>{RESTRICTION_LABELS[l]}</b> <span className="muted">{HINTS[l]}</span>

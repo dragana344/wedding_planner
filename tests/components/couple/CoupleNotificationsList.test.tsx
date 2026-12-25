@@ -42,6 +42,14 @@ describe("CoupleNotificationsList", () => {
     expect(within(nav).getByRole("link", { name: "Потсетници" })).toHaveClass("notif-blue");
   });
 
+  it("finds an amount as people type it, with plain spaces", () => {
+    const paid = { ...change("chg-9", "2028-01-01T10:00:00Z", "finance", false), detail: "Капаро: 0\u00a0ден → 120.000\u00a0ден" };
+    render(<CoupleNotificationsList items={[reply, paid]} active={null} />);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "120.000 ден" } });
+    expect(screen.getByText("Финансии")).toBeInTheDocument();
+    expect(screen.queryByText("Марија")).not.toBeInTheDocument();
+  });
+
   it("marks Сите current when unfiltered", () => {
     render(<CoupleNotificationsList items={[reply]} active={null} />);
     expect(screen.getByRole("link", { name: "Сите" })).toHaveAttribute("aria-current", "true");
@@ -105,7 +113,7 @@ describe("CoupleNotificationsList", () => {
 
   it("shows the empty state, keeping the legend", () => {
     render(<CoupleNotificationsList items={[]} active={null} />);
-    expect(screen.getByText("Нема известувања.")).toBeInTheDocument();
+    expect(screen.getByText("Нема известувања.")).toHaveClass("s4-empty");
     expect(screen.getByRole("navigation", { name: "Филтер по боја" })).toBeInTheDocument();
   });
 });

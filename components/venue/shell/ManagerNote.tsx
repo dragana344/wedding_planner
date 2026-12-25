@@ -31,7 +31,7 @@ export function ManagerLoginModal() {
   const ctx = useContext(ManagerElevationContext);
   if (!ctx?.loginOpen || !ctx.closeLogin) return null;
   return (
-    <Modal title="Најава како менаџер" onClose={ctx.closeLogin}>
+    <Modal title="Најава како менаџер" onClose={ctx.closeLogin} small>
       <ManagerLoginForm onDone={ctx.closeLogin} onCancel={ctx.closeLogin} />
     </Modal>
   );

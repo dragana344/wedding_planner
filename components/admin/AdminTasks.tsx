@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { attempt } from "@/components/admin/attempt";
 import { attachmentsError } from "@/lib/admin/attachment-limits";
 import type { AdminAccount, AdminTaskComment, AdminTaskRow } from "@/lib/admin/queries";
-import { formatVenueDatePadded, todayIn } from "@/lib/date";
+import { formatVenueDatePadded } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 import { commentOnAdminTask, createAdminTask, deleteAdminTask, setAdminTaskStatus } from "@/app/admin/(panel)/support/actions";
 import { Attachments, ThreadMessages, ThreadReplyForm } from "@/components/support/ThreadMessages";
@@ -140,7 +140,7 @@ export function AdminTasksTable({ tasks, currentAdminId }: { tasks: AdminTaskRow
       <tbody>
         {tasks.map((t) => (
           <tr key={t.id}>
-            <td data-label="Ажурирано">{formatVenueDatePadded(todayIn(undefined, new Date(t.updatedAt)))}</td>
+            <td data-label="Ажурирано">{formatVenueDatePadded(t.updatedAt)}</td>
             <td data-label="Задача" className="tc-main">
               <Link href={`/admin/support/${t.id}`}>{t.title}</Link>
               {isUnread(t, currentAdminId) ? <span className="pill p-warn" style={{ marginLeft: 8 }}>Непрочитано</span> : null}
@@ -212,8 +212,8 @@ export function AdminTaskDetail({
         </div>
         <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
           <p className="muted" style={{ margin: 0 }}>
-            Од {task.createdByEmail ?? "-"} · до {assigneeLabel(task)} · испратено {todayIn(undefined, new Date(task.createdAt))}
-            {task.completedAt ? ` · решено ${todayIn(undefined, new Date(task.completedAt))}` : ""}
+            Од {task.createdByEmail ?? "-"} · до {assigneeLabel(task)} · испратено {formatVenueDatePadded(task.createdAt)}
+            {task.completedAt ? ` · решено ${formatVenueDatePadded(task.completedAt)}` : ""}
           </p>
           {task.description ? <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{task.description}</p> : null}
           <Attachments items={task.attachments} />

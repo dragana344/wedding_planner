@@ -13,7 +13,7 @@ import { ReminderHeadsUpSlot } from "@/components/couple/ReminderHeadsUpSlot";
 import { coupleNotice } from "@/lib/changes/couple-notice";
 import { loadCoupleMarks, NO_MARKS } from "@/lib/couple/change-marks";
 import { eventStartInstant, eventEndInstant } from "@/lib/couple/event-hero";
-import { COUPLE_ACCESS_PHASE_HEADER } from "@/lib/couple/access";
+import { COUPLE_ACCESS_PHASE_HEADER, COUPLE_DOWNLOADS_HREF } from "@/lib/couple/access";
 import { getGuestStats } from "@/lib/couple/guests";
 import { FEATURE_KEYS } from "@/lib/entitlements/features";
 import { getHomeCounts, EMPTY_HOME_COUNTS } from "@/lib/couple/home-counts";
@@ -196,8 +196,9 @@ export default async function CoupleDashboardPage() {
         </section>
 
         <div className="st-start">
-          <Link href={start.href} className="st-btn st-btn-next">
-            {start.started ? "Продолжи со организацијата" : "Започни со организацијата"}
+          {/* After the event there is nothing left to organise: what can still be done is to keep it all. */}
+          <Link href={readOnly ? COUPLE_DOWNLOADS_HREF : start.href} className="st-btn st-btn-next">
+            {readOnly ? "Преземи сè" : start.started ? "Продолжи со организацијата" : "Започни со организацијата"}
           </Link>
           <Link href={THANKS_HREF} className="st-start-link">
             Порака за благодарност →
@@ -223,9 +224,9 @@ export default async function CoupleDashboardPage() {
           </div>
           <ol className="hd-grid">
             {home.steps.map((step) => (
-              <li key={step.key} className={`hd-step${step.done ? " is-done" : ""}`}>
+              <li key={step.key} className={`hd-step${step.done ? " is-done" : step.locked ? " is-locked" : readOnly ? " is-over" : ""}`}>
                 <span className="hd-step-n" aria-hidden="true">
-                  {step.done ? <Icon name="check" size="sm" /> : step.n}
+                  {step.done ? <Icon name="check" size="sm" /> : step.locked ? <Icon name="lock" size="sm" /> : step.n}
                 </span>
                 <Icon name={step.icon} size="lg" />
                 <h3>
@@ -237,7 +238,7 @@ export default async function CoupleDashboardPage() {
                   {step.done ? <span className="sr-only"> (завршено)</span> : null}
                 </p>
                 <Link href={step.href} className="hd-step-btn">
-                  {readOnly || step.locked || step.done === null
+                  {readOnly || step.done === null
                     ? "Отвори"
                     : step.done
                       ? "Измени"

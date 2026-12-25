@@ -172,6 +172,7 @@ describe("Интерни задачи (admin tasks)", () => {
   it("the receiver gets Во тек / Решено", async () => {
     queries.getAdminTask.mockResolvedValue({ task: task(), comments: [] });
     render(await AdminTaskPage({ params: Promise.resolve({ id: "t1" }) }));
+    expect(screen.getByText(/испратено 01\.01\.2028/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Во тек" }));
     await waitFor(() => expect(taskActions.setAdminTaskStatus).toHaveBeenCalledWith({ id: "t1", status: "in_progress" }));
     expect(screen.getByRole("button", { name: "Решено" })).toBeInTheDocument();

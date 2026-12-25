@@ -21,9 +21,13 @@ export const POST = withPublic(
     const manager = await requireManagerElevation(request, venueId);
     if (!manager) return NextResponse.json({ error: MANAGER_REQUIRED_ERROR }, { status: 403 });
     const { custom_menu: customMenu, ...input } = body;
+    // A new event has no event-level overrides yet: the venue's plan decides.
+    const features = customMenu || input.room_layouts ? await getVenueFeatures(venueId) : null;
+    // Without seating the database refuses a layout of the event's own, and the
+    // whole event with it (0049): the event then keeps the hall's plan.
+    if (features && !features.seating.enabled) delete input.room_layouts;
     if (customMenu) {
-      // A new event has no event-level overrides yet: the venue's plan decides.
-      if (!(await getVenueFeatures(venueId)).custom_menu.enabled) {
+      if (!features!.custom_menu.enabled) {
         return NextResponse.json({ error: LOCKED_MESSAGE }, { status: 403 });
       }
       if (customMenu.item_ids.length === 0) return NextResponse.json({ error: NO_DISHES_ERROR }, { status: 400 });

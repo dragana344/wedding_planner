@@ -154,6 +154,7 @@
 .sg-how {
   margin: 0;
   padding-left: 20px;
+  list-style: decimal;
   display: grid;
   gap: 6px;
   font-size: var(--fs-md);
@@ -175,6 +176,7 @@
 .sg-finish ul {
   margin: 8px 0 0;
   padding-left: 20px;
+  list-style: disc;
   display: grid;
   gap: 6px;
   font-size: var(--fs-md);
@@ -245,9 +247,6 @@
   font-weight: 800;
   background: color-mix(in srgb, var(--side-gold, var(--gold)) 22%, transparent);
   white-space: nowrap;
-}
-.vp.mini .nav .sg-badge {
-  display: none;
 }
 
 @media (max-width: 640px) {

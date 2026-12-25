@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useState } from "react";
+import { GuestWindow } from "@/components/couple/guests/GuestWindow";
+
+const TITLE = "Како да добиете линк од Google Maps";
 
 const STEPS = [
   "Отворете ја локацијата на Google Maps.",
@@ -44,54 +47,33 @@ function StepArt({ i }: { i: number }) {
   );
 }
 
-/** The "(i)" button next to the Google Maps link field and the dialog with the numbered how-to. */
+/** The "(i)" button next to the Google Maps link field and the window with the numbered how-to. */
 export function MapLinkHelp() {
   const [open, setOpen] = useState(false);
-  const titleId = useId();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        openerRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  const close = () => setOpen(false);
 
   return (
     <>
-      <button ref={openerRef} type="button" className="st-info" aria-label="Како да добиете линк од Google Maps" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" className="st-info" aria-label={TITLE} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         i
       </button>
       {open ? (
-        <div className="st-modal" role="presentation" onClick={() => setOpen(false)}>
-          <div className="st-modal-card" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
-            <h3 id={titleId} className="st-modal-t">
-              Како да добиете линк од Google Maps
-            </h3>
-            <p className="st-modal-p">Отворете ја локацијата на Google Maps, притиснете Share (Сподели), изберете Copy link (Копирај линк) и потоа залепете го линкот во ова поле.</p>
-            <ol className="st-howto">
-              {STEPS.map((s, i) => (
-                <li key={s}>
-                  <span className="st-howto-n">{i + 1}</span>
-                  <span className="st-howto-art">
-                    <StepArt i={i} />
-                  </span>
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ol>
-            <button ref={closeRef} type="button" className="st-btn st-btn-next" onClick={() => { setOpen(false); openerRef.current?.focus(); }}>
-              Разбрав
-            </button>
-          </div>
-        </div>
+        <GuestWindow title={TITLE} size="s" onClose={close}>
+          <ol className="st-howto">
+            {STEPS.map((s, i) => (
+              <li key={s}>
+                <span className="st-howto-n">{i + 1}</span>
+                <span className="st-howto-art">
+                  <StepArt i={i} />
+                </span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="btn btn-gold st-howto-ok" onClick={close}>
+            Разбрав
+          </button>
+        </GuestWindow>
       ) : null}
     </>
   );

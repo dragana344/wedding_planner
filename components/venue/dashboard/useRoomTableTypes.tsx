@@ -9,6 +9,13 @@ import { errorMessage } from "@/lib/venue/user-error";
 import { Modal } from "./Modal";
 import { TableTypeForm } from "@/components/venue/TableTypeForm";
 
+/** A menu opens from its tile's left edge; where it would leave the screen, from the right one. */
+function keepOnScreen(menu: HTMLDivElement | null) {
+  if (!menu) return;
+  const left = menu.parentElement!.getBoundingClientRect().left;
+  menu.classList.toggle("is-left", left + menu.offsetWidth > document.documentElement.clientWidth - 8);
+}
+
 /**
  * The room's table types: the list itself, the palette tile of each type with
  * its menu (use / rename / delete) and the rename dialog. The state lives in
@@ -83,7 +90,8 @@ export function useRoomTableTypes({
           <Icon name="table" /> {tt.name} ({placedCount(tt.id)}/{tt.quantity})
         </button>
         {openTileMenuId === tt.id ? (
-          <div className="rp-tile-menu" role="menu">
+          // A new function each time: the question about deleting can be wider than the menu.
+          <div className="rp-tile-menu" role="menu" ref={(menu) => keepOnScreen(menu)}>
             {confirmingDeleteTableTypeId === tt.id ? (
               <>
                 <p className="rp-tile-menu-note">Да се избрише „{tt.name}“?</p>

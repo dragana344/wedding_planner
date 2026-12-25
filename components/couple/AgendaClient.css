@@ -107,6 +107,29 @@
 .agenda-edit-row:first-child {
   border-top: 0;
 }
+.agenda-edit-do {
+  display: flex;
+  gap: 8px;
+}
+@media (min-width: 701px) {
+  /* The same pairs as in the form for a new one. */
+  .agenda-edit-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+  .agenda-edit-row > :is(.agenda-edit-do, .agenda-hint, [role="alert"]) {
+    grid-column: 1 / -1;
+  }
+  .agenda-edit-row > .agenda-place-auto {
+    display: flex;
+    align-items: center;
+    align-self: end;
+    min-height: 44px;
+    margin: 0;
+  }
+}
 .agenda-content {
   min-width: 0;
   overflow-wrap: anywhere;

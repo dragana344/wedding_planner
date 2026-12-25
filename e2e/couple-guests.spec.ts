@@ -62,7 +62,7 @@ test.describe("shared side and groups", () => {
     await tabs.getByRole("button", { name: /^Сите/ }).click();
 
     // (b) the group filter.
-    await page.locator("details.cg-morefilters > summary").click();
+    await page.getByRole("button", { name: "Повеќе филтри" }).click();
     await page.getByLabel("Филтер по група").selectOption(group);
     await expect(guestRow(page, first)).toBeVisible();
     await expect(guestRow(page, second)).toBeVisible();
@@ -74,7 +74,7 @@ test.describe("shared side and groups", () => {
     await bar.getByRole("button", { name: "Цела група: само ресторан" }).click();
     await expect(bar).toContainText("сите само ресторан");
     await page.reload();
-    await page.locator("details.cg-morefilters > summary").click();
+    await page.getByRole("button", { name: "Повеќе филтри" }).click();
     await page.getByLabel("Филтер по група").selectOption(group);
     await expect(page.locator("details.cg-item", { hasText: "Само ресторан" })).toHaveCount(2);
 

@@ -165,6 +165,6 @@ describe("NotificationsList (B9)", () => {
 
   it("has an empty state", () => {
     render(<NotificationsList today="2027-06-12" items={[]} />);
-    expect(screen.getByText("Сè уште нема известувања.")).toBeInTheDocument();
+    expect(screen.getByText("Сè уште нема известувања.")).toHaveClass("s4-empty");
   });
 });

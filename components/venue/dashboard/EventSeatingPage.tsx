@@ -48,7 +48,7 @@ export function EventSeatingPage({
   skipInitialization = false,
   backHref = "/venue/events",
   backLabel = "Назад кон настани",
-  onBack,
+  inWindow = false,
   initialSeating,
   seatingReadOnly = false,
   viewOnly = false,
@@ -69,10 +69,8 @@ export function EventSeatingPage({
   skipInitialization?: boolean;
   backHref?: string;
   backLabel?: string;
-  /** When rendered inside an overlay rather than a routed page, closing it is
-   * an in-place state change, not a navigation — pass this instead of relying
-   * on backHref/backLabel, which render a real <Link> otherwise. */
-  onBack?: () => void;
+  /** Inside the event's window, whose head has the title and the close button: the page leaves out its own. */
+  inWindow?: boolean;
   initialSeating?: RoomSeating;
   /** Venue staff see the lists but cannot edit them (they cannot read the guest list). */
   seatingReadOnly?: boolean;
@@ -565,22 +563,14 @@ export function EventSeatingPage({
 
   return (
     <div className="wrap vs-page">
-      {onBack ? (
-        <button
-          type="button"
-          onClick={onBack}
-          className="back-link"
-        >
-          {backLabel}
-        </button>
-      ) : (
+      {inWindow ? null : (
         <Link href={backHref} className="back-link">
-          {backLabel}
+          <Icon name="left" size="sm" /> {backLabel}
         </Link>
       )}
       <div className="vs-head">
         <div>
-          <h2 className="vs-title">{eventName}</h2>
+          {inWindow ? null : <h2 className="vs-title">{eventName}</h2>}
           <p className="muted">
             {room.name}, {countOf(seatedCount, "седиште", "седишта")}
           </p>

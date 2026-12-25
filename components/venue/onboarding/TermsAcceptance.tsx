@@ -55,7 +55,7 @@ export function TermsAcceptance({ venueName, ownerName, embedded = false }: { ve
 
   const form = (
     <form onSubmit={handleSubmit}>
-      <ul style={{ margin: "0 0 14px", paddingLeft: 18, lineHeight: 1.7 }}>
+      <ul className="terms-docs">
         <li>
           <Link href="/terms" target="_blank" rel="noopener noreferrer">
             Услови за користење

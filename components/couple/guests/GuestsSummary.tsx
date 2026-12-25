@@ -1,8 +1,10 @@
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import type { GuestStats } from "@/lib/couple/guests";
 import "@/components/couple/StatSummaryCard.css";
 import "./GuestsSummary.css";
 import { MenuNumbersSend } from "@/components/couple/guests/MenuNumbersSend";
 import { donutAltText, donutSegments, type DonutSegment } from "@/lib/couple/guest-donut";
+import { DOT, oneLine } from "@/lib/dot";
 
 // A17 / pack D: who has answered what, as a donut with a legend that carries
 // the counts AND percentages (so the split never depends on color alone, and
@@ -69,6 +71,8 @@ export function GuestsSummary({
 }) {
   const segments = donutSegments(stats);
   const altText = donutAltText(segments, stats.total, manualCount);
+  // A package without personal links sends no invitations: "0 / 80 sent" would ask for what cannot be done.
+  const sendsInvitations = !useFeatureLocked("personal_invite_links") || stats.invitationsSent > 0;
 
   return (
     <div className="panel couple-card stat-summary">
@@ -84,12 +88,14 @@ export function GuestsSummary({
             <span className="stat-summary-num">{stats.totalAttending}</span>
             <span className="stat-summary-sub">лица доаѓаат</span>
           </div>
-          <div className="stat-summary-stat">
-            <span className="stat-summary-num">
-              {stats.invitationsSent} / {stats.total}
-            </span>
-            <span className="stat-summary-sub">испратени покани</span>
-          </div>
+          {sendsInvitations ? (
+            <div className="stat-summary-stat">
+              <span className="stat-summary-num">
+                {stats.invitationsSent} / {stats.total}
+              </span>
+              <span className="stat-summary-sub">испратени покани</span>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -99,7 +105,7 @@ export function GuestsSummary({
           {segments.map((s) => (
             <li key={s.key}>
               <span aria-hidden className="stat-summary-dot" style={{ background: s.color }} />
-              <span>{`${s.label} ${s.count} (${s.percent}%)`}</span>
+              <span>{`${s.label} ${oneLine(`${s.count} (${s.percent}%)`)}`}</span>
             </li>
           ))}
           <li className="guests-donut-total">
@@ -111,29 +117,31 @@ export function GuestsSummary({
         </ul>
       </div>
 
-      {stats.total > 0 ? (
-        <>
-          {/* Numbers only: menus as "name count", and how many have given a final answer. */}
-          {stats.menus.some((m) => m.count > 0) || stats.childrenAttending > 0 ? (
-            <p className="guests-summary-menu">
-              {[
-                ...stats.menus.filter((m) => m.count > 0).map((m) => `${m.name} ${m.count}`),
-                ...(stats.childrenAttending > 0 ? [`Деца ${stats.childrenAttending}`] : []),
-                ...(stats.noMeal > 0 ? [`Без оброк ${stats.noMeal}`] : []),
-              ].join(" · ")}
+      <div className="guests-summary-more">
+        {stats.total > 0 ? (
+          <>
+            {/* Numbers only: menus as "name count", and how many have given a final answer. */}
+            {stats.menus.some((m) => m.count > 0) || stats.childrenAttending > 0 ? (
+              <p className="guests-summary-menu">
+                {[
+                  ...stats.menus.filter((m) => m.count > 0).map((m) => `${m.name} ${m.count}`),
+                  ...(stats.childrenAttending > 0 ? [`Деца ${stats.childrenAttending}`] : []),
+                  ...(stats.noMeal > 0 ? [`Без оброк ${stats.noMeal}`] : []),
+                ].join(DOT)}
+              </p>
+            ) : null}
+            <p className="guests-summary-menu" title={stats.notDone.length > 0 ? stats.notDone.map((g) => g.full_name).join(", ") : undefined}>
+              {`Одговориле ${stats.total - stats.notDone.length} / ${stats.total}`}
             </p>
-          ) : null}
-          <p className="guests-summary-menu" title={stats.notDone.length > 0 ? stats.notDone.map((g) => g.full_name).join(", ") : undefined}>
-            {`Одговориле ${stats.total - stats.notDone.length} / ${stats.total}`}
+          </>
+        ) : null}
+        {pendingAnswers > 0 ? (
+          <p className="guests-summary-menu" role="note">
+            {pendingAnswers === 1 ? "1 одговор чека" : `${pendingAnswers} одговори чекаат`} проверка и не {pendingAnswers === 1 ? "е" : "се"} во бројките.
           </p>
-        </>
-      ) : null}
-      {pendingAnswers > 0 ? (
-        <p className="guests-summary-menu" role="note">
-          {pendingAnswers === 1 ? "1 одговор чека" : `${pendingAnswers} одговори чекаат`} проверка и не {pendingAnswers === 1 ? "е" : "се"} во бројките.
-        </p>
-      ) : null}
-      {canSendNumbers && stats.menus.length > 0 ? <MenuNumbersSend refreshKey={stats} /> : null}
+        ) : null}
+        {canSendNumbers && stats.menus.length > 0 ? <MenuNumbersSend refreshKey={stats} /> : null}
+      </div>
     </div>
   );
 }

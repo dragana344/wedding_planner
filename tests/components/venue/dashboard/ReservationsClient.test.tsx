@@ -9,6 +9,7 @@ import * as eventsClient from "@/lib/venue/events-client";
 import * as reservationsClient from "@/lib/venue/reservations-client";
 import * as eventListsClient from "@/lib/venue/event-lists-client";
 import type { Reservation } from "@/lib/venue/reservations";
+import { ReadOnlyProvider } from "@/components/shared/ReadOnlyContext";
 
 vi.mock("@/components/venue/shell/ManagerElevationContext", () => ({
   useManagerElevation: () => ({ managerName: "Тест Менаџер", isOwner: false, token: "test-token" }),
@@ -219,6 +220,24 @@ describe("ReservationsClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "Избриши засекогаш" }));
     await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith("res1", "test-token", null));
     await waitFor(() => expect(screen.queryByText("Ana Ivanova")).not.toBeInTheDocument());
+  });
+
+  it("without reservations in the package: a cancelled one can still be deleted, nothing is added or changed", async () => {
+    mockFloorPlan();
+    const cancelled = { ...base, id: "res2", date: "2099-01-01", status: "cancelled" as const };
+    vi.spyOn(reservations, "listReservationsForDate").mockResolvedValue([base, cancelled]);
+    const page = (value: true | "deletable") => (
+      <ReadOnlyProvider value={value}>
+        <ReservationsClient venueId="v1" initialCounts={countsOf([base, cancelled])} rooms={[room]} />
+      </ReadOnlyProvider>
+    );
+    const { rerender } = render(page("deletable"));
+    fireEvent.click(await screen.findByRole("button", { name: "Откажани / завршени (1)" }));
+    expect(screen.getAllByRole("button", { name: "Избриши засекогаш" })).toHaveLength(1);
+    for (const name of ["Врати", "Зафатена", "Откажи"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    // A read-only venue deletes nothing either.
+    rerender(page(true));
+    expect(screen.queryByRole("button", { name: "Избриши засекогаш" })).not.toBeInTheDocument();
   });
 
   it("restores an upcoming cancelled reservation with 'Врати'", async () => {

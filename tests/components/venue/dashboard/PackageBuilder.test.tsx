@@ -45,6 +45,17 @@ describe("PackageBuilder delete", () => {
     expect(await screen.findByRole("button", { name: /потврди бришење/i })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  // On a phone the delete action goes under the name; the close button stays in the corner.
+  it("keeps the close button apart from what deletes the package", () => {
+    lib.countEventsUsingTemplate.mockResolvedValue({ upcoming: 0, past: 0 });
+    open();
+    const head = screen.getByRole("button", { name: "Затвори" }).parentElement!;
+    // The same head as every other window: it stays in view while the dishes scroll.
+    expect(head).toHaveClass("modal-head", "mp-ed-head");
+    expect(head.lastElementChild).toBe(screen.getByRole("button", { name: "Затвори" }));
+    expect(screen.getByRole("button", { name: /потврди бришење/i }).closest(".mp-ed-do")?.parentElement).toBe(head);
+  });
 });
 
 describe("PackageBuilder onSave", () => {

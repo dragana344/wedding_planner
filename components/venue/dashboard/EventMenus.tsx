@@ -1,12 +1,13 @@
 "use client";
 
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import { useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { MenuDetailModal } from "./MenuDetailModal";
 import { Modal } from "./Modal";
 import { PackageBuilder } from "./PackageBuilder";
-import { LockedBanner } from "@/components/entitlements/LockedBanner";
+import { CUSTOM_MENU_LOCKED_MESSAGE } from "@/lib/entitlements/features";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import type { EventDetail } from "@/lib/venue/events";
 import { countOf, wordFor } from "@/lib/plural";
@@ -68,8 +69,10 @@ export function useEventMenus({
   const [menuUsage, setMenuUsage] = useState<Record<string, number> | null>(null);
   const usageRequested = useRef(false);
   const [viewingMenuId, setViewingMenuId] = useState<string | null>(null);
-  // Whether the plan includes the custom menu; null until known (manager only).
-  const [customMenuEnabled, setCustomMenuEnabled] = useState<boolean | null>(null);
+  // Whether the event may have its own menu; null until known (manager only).
+  // A package without it starts from "no", so the button never shows and goes away again.
+  const menuNotInPackage = useFeatureLocked("custom_menu");
+  const [customMenuEnabled, setCustomMenuEnabled] = useState<boolean | null>(menuNotInPackage ? false : null);
   // The dish pool for the custom-menu builder; null while it is closed.
   const [customMenuDishes, setCustomMenuDishes] = useState<MenuItem[] | null>(null);
   const [customMenuError, setCustomMenuError] = useState<string | null>(null);
@@ -190,7 +193,7 @@ export function EventMenusField({ menus }: { menus: EventMenus }) {
     {menuTemplates.length === 0 && extraMenus.length === 0 ? (
       <p className="ev-hint">Без мени</p>
     ) : null}
-    {canEdit && !readOnly && customMenuEnabled === false ? <LockedBanner audience="venue" /> : null}
+    {canEdit && !readOnly && customMenuEnabled === false ? <p className="ev-hint">{CUSTOM_MENU_LOCKED_MESSAGE}</p> : null}
     {customMenuError ? (
       <p role="alert" style={{ color: "var(--bad)", fontSize: "var(--fs-md)", margin: 0 }}>{customMenuError}</p>
     ) : null}

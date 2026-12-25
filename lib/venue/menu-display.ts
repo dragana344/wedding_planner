@@ -1,3 +1,4 @@
+import { formatDen } from "@/lib/money";
 import type { MenuItem } from "@/lib/venue/menus";
 
 /** Course display metadata, in the order they're grouped/shown throughout the Мени/Пакети page. */
@@ -11,7 +12,12 @@ export const COURSE_META: Record<MenuItem["course"], { label: string; icon: stri
 };
 
 export function formatPrice(price: number): string {
-  return `${Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ден`;
+  return formatDen(price);
+}
+
+/** What a whole menu costs for one guest; the sign never stays alone at the end of a line. */
+export function formatPricePerGuest(total: number): string {
+  return `≈\u00a0${formatPrice(total)} по гостин`;
 }
 
 /** The dish-list filter chips: every course, plus "all" and "посно" (fasting-friendly —

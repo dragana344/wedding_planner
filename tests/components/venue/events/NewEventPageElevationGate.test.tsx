@@ -24,4 +24,15 @@ describe("NewEventPage - elevation gate (shown before the form, not after submit
     expect(screen.getByText(/Само менаџер или сопственик може да креира настан/)).toBeInTheDocument();
     expect(screen.queryByText("Се вчитува...")).not.toBeInTheDocument();
   });
+
+  it("has the panel's way back above it, with its arrow", () => {
+    render(
+      <ManagerElevationProvider>
+        <NewEventPage />
+      </ManagerElevationProvider>,
+    );
+    const back = screen.getByRole("link", { name: "Назад кон настани" });
+    expect(back).toHaveAttribute("href", "/venue/events");
+    expect(back.querySelector('use[href="#ic-left"]')).not.toBeNull();
+  });
 });

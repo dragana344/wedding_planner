@@ -10,8 +10,10 @@ import { Icon } from "@/components/venue/shell/Icon";
 import { PhoneQuickContact } from "@/components/shared/PhoneQuickContact";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import type { EventDetail, EventType } from "@/lib/venue/events";
+import { formatMkDate } from "@/lib/date";
 import { countOf } from "@/lib/plural";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
+import { oneLine } from "@/lib/dot";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
 import { formatDen } from "@/lib/money";
@@ -24,16 +26,8 @@ type ClientsData = { venueId: string; events: EventDetail[]; rooms: Room[]; menu
 
 type Tab = TypeFilterValue;
 
-const MK_MONTHS = [
-  "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
-  "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
-];
 const MK_DAYS = ["Недела", "Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота"];
 
-function formatDate(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  return `${d.getDate()} ${MK_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
 function weekdayName(iso: string) {
   return MK_DAYS[new Date(`${iso}T00:00:00`).getDay()];
 }
@@ -54,10 +48,10 @@ function Finance({ event }: { event: EventDetail }) {
   );
 }
 
-/** "Ана & Филип" → "АФ"; falls back to the first two letters of a single name. */
+/** "Ана и Филип" or "Ана & Филип" → "АФ"; falls back to the first two letters of a single name. */
 function getInitials(name: string): string {
   const parts = name
-    .split(/&|,/)
+    .split(/&|,|\s+и\s+/i)
     .map((p) => p.trim())
     .filter(Boolean);
   if (parts.length >= 2) {
@@ -76,6 +70,18 @@ async function fetchClientsData(managerToken: string, signal?: AbortSignal): Pro
     throw new Error(body?.error ?? "Клиентите не можеа да се вчитаат.");
   }
   return res.json();
+}
+
+/** Too long for its column, an e-mail breaks after the "@" and not inside a word. */
+function EmailLine({ address }: { address: string }) {
+  const at = address.indexOf("@") + 1;
+  return (
+    <div className="sub">
+      {address.slice(0, at)}
+      <wbr />
+      {address.slice(at)}
+    </div>
+  );
 }
 
 export function ClientsClient() {
@@ -223,7 +229,7 @@ export function ClientsClient() {
             )}
             <div className="kind">
               {type.label}
-              {event.guest_count_estimate != null ? `, ${countOf(event.guest_count_estimate, "гостин", "гости")}` : ""}
+              {event.guest_count_estimate != null ? `, ${oneLine(countOf(event.guest_count_estimate, "гостин", "гости"))}` : ""}
             </div>
           </div>
         </div>
@@ -239,18 +245,18 @@ export function ClientsClient() {
               <span className="muted">{event.contact_email ? "Без телефон" : "Нема контакт"}</span>
             )}
           </div>
-          {event.contact_email ? <div className="sub">{event.contact_email}</div> : null}
+          {event.contact_email ? <EmailLine address={event.contact_email} /> : null}
           {event.contact_phone ? <PhoneQuickContact phone={event.contact_phone} compact /> : null}
         </div>
 
         <div className="lines">
           <div>
             <Icon name="cal" size="sm" />
-            {formatDate(event.event_date)}
+            {formatMkDate(event.event_date)}
           </div>
           <div className="sub">
             {weekdayName(event.event_date)}
-            {timeRange ? `, ${timeRange}` : ""}
+            {timeRange ? `, ${oneLine(timeRange)}` : ""}
           </div>
           <div className="sub">{roomNames || "Без сала"}</div>
         </div>
@@ -356,7 +362,7 @@ export function ClientsClient() {
           <Icon name="search" size="sm" />
           <input
             type="search"
-            placeholder="Пребарај по име, е-пошта, телефон..."
+            placeholder="Барај клиент..."
             aria-label="Пребарај клиент"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

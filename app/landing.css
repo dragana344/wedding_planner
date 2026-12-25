@@ -456,7 +456,11 @@
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
   align-items: center; gap: clamp(28px, 6vw, 96px);
 }
-.lp .auth-intro { display: grid; justify-items: center; text-align: center; }
+/* Beside a form taller than the window the picture stays in the middle of the first screen. */
+.lp .auth-intro {
+  display: grid; justify-items: center; align-content: center; text-align: center;
+  align-self: start; height: min(100%, calc(100svh - 80px - 2 * clamp(28px, 6vw, 72px)));
+}
 .lp .auth-intro .hero-mark { width: min(100%, 340px); margin-bottom: 22px; }
 .lp .auth-tagline { font: 700 var(--fs-2xl)/1.3 var(--f-body); max-width: 20em; text-wrap: balance; }
 .lp .auth-card {
@@ -696,7 +700,7 @@
 .lp .vps-directory .pv-card-cover { --pv-art: #fff; }
 /* Partner profile: the couple page's panel, smaller and in the logo's colours. */
 .lp .vps-directory .pv-modal { width: min(540px, 100%); font-family: var(--f-body); }
-.lp .vps-directory .pv-modal-close { top: 12px; right: 12px; width: 36px; height: 36px; }
+.lp .vps-directory .pv-modal-close { top: 12px; margin: 12px 12px -48px; }
 .lp .vps-directory .pv-modal-hero { aspect-ratio: 16 / 7; }
 .lp .vps-directory .pv-modal-chip { top: 14px; left: 14px; padding: 6px 12px; font-size: var(--fs-xs); color: var(--red-deep); background: rgba(255, 255, 255, 0.94); }
 .lp .vps-directory .pv-modal-dot.on { background: #fff; }

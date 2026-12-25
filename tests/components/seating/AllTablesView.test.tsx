@@ -26,6 +26,11 @@ describe("AllTablesView", () => {
     expect(within(screen.getByRole("button", { name: /Кумови/ })).getByText("1/4")).toBeInTheDocument();
   });
 
+  it("its two actions are the panel's own buttons", () => {
+    render(<AllTablesView roomName="Сала" seating={seating} highlightedId={null} onHighlight={() => {}} />);
+    for (const name of ["Извези CSV", "Печати листи"]) expect(screen.getByRole("button", { name })).toHaveClass("btn", "btn-ghost");
+  });
+
   it("highlights the picked table on the plan", () => {
     const onHighlight = vi.fn();
     render(<AllTablesView roomName="Сала" seating={seating} highlightedId="t2" onHighlight={onHighlight} />);

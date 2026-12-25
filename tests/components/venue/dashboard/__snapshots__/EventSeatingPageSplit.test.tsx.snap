@@ -658,30 +658,28 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 stroke-width="4"
                 style="cursor: grab;"
               />
-              <text
-                dominant-baseline="middle"
+              <g
                 fill="#ffffff"
-                font-size="11"
-                font-weight="600"
                 pointer-events="none"
                 text-anchor="middle"
-                x="70"
-                y="70"
               >
-                Маса 1
-              </text>
-              <text
-                dominant-baseline="middle"
-                fill="#ffffff"
-                font-size="10"
-                font-weight="600"
-                pointer-events="none"
-                text-anchor="middle"
-                x="70"
-                y="83"
-              >
-                1/4
-              </text>
+                <text
+                  font-size="11"
+                  font-weight="600"
+                  x="70"
+                  y="67.96"
+                >
+                  Маса 1
+                </text>
+                <text
+                  font-size="10"
+                  font-weight="600"
+                  x="70"
+                  y="80.19999999999999"
+                >
+                  1/4
+                </text>
+              </g>
               <line
                 stroke="#171717"
                 stroke-width="1"
@@ -819,30 +817,28 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 stroke-width="3"
                 style="cursor: grab;"
               />
-              <text
-                dominant-baseline="middle"
+              <g
                 fill="#ffffff"
-                font-size="11"
-                font-weight="600"
                 pointer-events="none"
                 text-anchor="middle"
-                x="190"
-                y="70"
               >
-                Маса 2
-              </text>
-              <text
-                dominant-baseline="middle"
-                fill="#ffffff"
-                font-size="10"
-                font-weight="600"
-                pointer-events="none"
-                text-anchor="middle"
-                x="190"
-                y="83"
-              >
-                0/4
-              </text>
+                <text
+                  font-size="11"
+                  font-weight="600"
+                  x="190"
+                  y="67.96"
+                >
+                  Маса 2
+                </text>
+                <text
+                  font-size="10"
+                  font-weight="600"
+                  x="190"
+                  y="80.19999999999999"
+                >
+                  0/4
+                </text>
+              </g>
             </g>
           </svg>
         </div>
@@ -1645,30 +1641,28 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 stroke-width="4"
                 style="cursor: grab;"
               />
-              <text
-                dominant-baseline="middle"
+              <g
                 fill="#ffffff"
-                font-size="11"
-                font-weight="600"
                 pointer-events="none"
                 text-anchor="middle"
-                x="70"
-                y="70"
               >
-                Маса 1
-              </text>
-              <text
-                dominant-baseline="middle"
-                fill="#ffffff"
-                font-size="10"
-                font-weight="600"
-                pointer-events="none"
-                text-anchor="middle"
-                x="70"
-                y="83"
-              >
-                1/4
-              </text>
+                <text
+                  font-size="11"
+                  font-weight="600"
+                  x="70"
+                  y="67.96"
+                >
+                  Маса 1
+                </text>
+                <text
+                  font-size="10"
+                  font-weight="600"
+                  x="70"
+                  y="80.19999999999999"
+                >
+                  1/4
+                </text>
+              </g>
               <line
                 stroke="#171717"
                 stroke-width="1"
@@ -1806,30 +1800,28 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
                 stroke-width="3"
                 style="cursor: grab;"
               />
-              <text
-                dominant-baseline="middle"
+              <g
                 fill="#ffffff"
-                font-size="11"
-                font-weight="600"
                 pointer-events="none"
                 text-anchor="middle"
-                x="190"
-                y="70"
               >
-                Маса 2
-              </text>
-              <text
-                dominant-baseline="middle"
-                fill="#ffffff"
-                font-size="10"
-                font-weight="600"
-                pointer-events="none"
-                text-anchor="middle"
-                x="190"
-                y="83"
-              >
-                0/4
-              </text>
+                <text
+                  font-size="11"
+                  font-weight="600"
+                  x="190"
+                  y="67.96"
+                >
+                  Маса 2
+                </text>
+                <text
+                  font-size="10"
+                  font-weight="600"
+                  x="190"
+                  y="80.19999999999999"
+                >
+                  0/4
+                </text>
+              </g>
             </g>
           </svg>
         </div>
@@ -2582,13 +2574,13 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             Голема сала
           </h2>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Извези CSV
           </button>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Печати листи
@@ -2599,7 +2591,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
         >
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -2630,7 +2622,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
           </button>
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -2826,13 +2818,13 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
             Голема сала
           </h2>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Извези CSV
           </button>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Печати листи
@@ -2843,7 +2835,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
         >
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -2874,7 +2866,7 @@ exports[`rendered DOM, recorded before the split > couple desktop: plan with gue
           </button>
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -4051,13 +4043,13 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             Голема сала
           </h2>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Извези CSV
           </button>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Печати листи
@@ -4068,7 +4060,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
         >
           <button
             aria-pressed="true"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-[#B8913A] ring-2 ring-[#B8913A]"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-[#B8913A] ring-2 ring-[#B8913A]"
             type="button"
           >
             <span
@@ -4099,7 +4091,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
           </button>
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -4682,13 +4674,13 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
             Голема сала
           </h2>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Извези CSV
           </button>
           <button
-            class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+            class="btn btn-ghost"
             type="button"
           >
             Печати листи
@@ -4699,7 +4691,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
         >
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -4730,7 +4722,7 @@ exports[`rendered DOM, recorded before the split > couple phone: table list, sea
           </button>
           <button
             aria-pressed="false"
-            class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+            class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
             type="button"
           >
             <span
@@ -4771,6 +4763,15 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       class="back-link"
       href="/venue/events"
     >
+      <svg
+        aria-hidden="true"
+        class="i i-sm"
+      >
+        <use
+          href="#ic-left"
+        />
+      </svg>
+       
       Назад кон настани
     </a>
     <div
@@ -5184,30 +5185,28 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
               stroke-width="3"
               style="cursor: pointer;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="70"
-              y="70"
             >
-              Маса 1
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="70"
-              y="83"
-            >
-              1/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="70"
+                y="67.96"
+              >
+                Маса 1
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="70"
+                y="80.19999999999999"
+              >
+                1/4
+              </text>
+            </g>
           </g>
           <g
             data-testid="floor-plan-rotation-group-t2"
@@ -5283,30 +5282,28 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
               stroke-width="3"
               style="cursor: pointer;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="190"
-              y="70"
             >
-              Маса 2
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="190"
-              y="83"
-            >
-              0/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="190"
+                y="67.96"
+              >
+                Маса 2
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="190"
+                y="80.19999999999999"
+              >
+                0/4
+              </text>
+            </g>
           </g>
         </svg>
       </div>
@@ -5357,13 +5354,13 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           Голема сала
         </h2>
         <button
-          class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+          class="btn btn-ghost"
           type="button"
         >
           Извези CSV
         </button>
         <button
-          class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+          class="btn btn-ghost"
           type="button"
         >
           Печати листи
@@ -5374,7 +5371,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       >
         <button
           aria-pressed="false"
-          class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+          class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
           type="button"
         >
           <span
@@ -5405,7 +5402,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
         </button>
         <button
           aria-pressed="false"
-          class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+          class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
           type="button"
         >
           <span
@@ -5445,6 +5442,15 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       class="back-link"
       href="/venue/events"
     >
+      <svg
+        aria-hidden="true"
+        class="i i-sm"
+      >
+        <use
+          href="#ic-left"
+        />
+      </svg>
+       
       Назад кон настани
     </a>
     <div
@@ -5693,30 +5699,28 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
               stroke-width="3"
               style="cursor: default;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="70"
-              y="70"
             >
-              Маса 1
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="70"
-              y="83"
-            >
-              1/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="70"
+                y="67.96"
+              >
+                Маса 1
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="70"
+                y="80.19999999999999"
+              >
+                1/4
+              </text>
+            </g>
           </g>
           <g
             data-testid="floor-plan-rotation-group-t2"
@@ -5792,30 +5796,28 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
               stroke-width="3"
               style="cursor: default;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="190"
-              y="70"
             >
-              Маса 2
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="190"
-              y="83"
-            >
-              0/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="190"
+                y="67.96"
+              >
+                Маса 2
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="190"
+                y="80.19999999999999"
+              >
+                0/4
+              </text>
+            </g>
           </g>
         </svg>
       </div>
@@ -5866,13 +5868,13 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
           Голема сала
         </h2>
         <button
-          class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+          class="btn btn-ghost"
           type="button"
         >
           Извези CSV
         </button>
         <button
-          class="rounded-full border border-neutral-200 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:border-gold-dark"
+          class="btn btn-ghost"
           type="button"
         >
           Печати листи
@@ -5883,7 +5885,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
       >
         <button
           aria-pressed="false"
-          class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+          class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
           type="button"
         >
           <span
@@ -5914,7 +5916,7 @@ exports[`rendered DOM, recorded before the split > venue: all tables list, group
         </button>
         <button
           aria-pressed="false"
-          class="s3-table-card rounded-2xl border bg-white p-3 text-left border-neutral-200"
+          class="s3-table-card flex flex-col rounded-2xl border bg-white p-3 text-left border-neutral-200"
           type="button"
         >
           <span
@@ -5954,6 +5956,15 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
       class="back-link"
       href="/venue/events"
     >
+      <svg
+        aria-hidden="true"
+        class="i i-sm"
+      >
+        <use
+          href="#ic-left"
+        />
+      </svg>
+       
       Назад кон настани
     </a>
     <div
@@ -6268,30 +6279,28 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
               stroke-width="3"
               style="cursor: grab;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="70"
-              y="70"
             >
-              Маса 1
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="70"
-              y="83"
-            >
-              1/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="70"
+                y="67.96"
+              >
+                Маса 1
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="70"
+                y="80.19999999999999"
+              >
+                1/4
+              </text>
+            </g>
           </g>
           <g
             data-testid="floor-plan-rotation-group-t2"
@@ -6367,30 +6376,28 @@ exports[`rendered DOM, recorded before the split > venue: no history state, lega
               stroke-width="3"
               style="cursor: grab;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="190"
-              y="70"
             >
-              Маса 2
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="190"
-              y="83"
-            >
-              0/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="190"
+                y="67.96"
+              >
+                Маса 2
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="190"
+                y="80.19999999999999"
+              >
+                0/4
+              </text>
+            </g>
           </g>
         </svg>
       </div>
@@ -6440,6 +6447,15 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
       class="back-link"
       href="/venue/events"
     >
+      <svg
+        aria-hidden="true"
+        class="i i-sm"
+      >
+        <use
+          href="#ic-left"
+        />
+      </svg>
+       
       Назад кон настани
     </a>
     <div
@@ -6929,30 +6945,28 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
               stroke-width="2"
               style="cursor: grab;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="70"
-              y="70"
             >
-              Маса 1
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="70"
-              y="83"
-            >
-              1/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="70"
+                y="67.96"
+              >
+                Маса 1
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="70"
+                y="80.19999999999999"
+              >
+                1/4
+              </text>
+            </g>
             <line
               stroke="#171717"
               stroke-width="1"
@@ -7090,30 +7104,28 @@ exports[`rendered DOM, recorded before the split > venue: plan, selected table w
               stroke-width="3"
               style="cursor: grab;"
             />
-            <text
-              dominant-baseline="middle"
+            <g
               fill="#ffffff"
-              font-size="11"
-              font-weight="600"
               pointer-events="none"
               text-anchor="middle"
-              x="190"
-              y="70"
             >
-              Маса 2
-            </text>
-            <text
-              dominant-baseline="middle"
-              fill="#ffffff"
-              font-size="10"
-              font-weight="600"
-              pointer-events="none"
-              text-anchor="middle"
-              x="190"
-              y="83"
-            >
-              0/4
-            </text>
+              <text
+                font-size="11"
+                font-weight="600"
+                x="190"
+                y="67.96"
+              >
+                Маса 2
+              </text>
+              <text
+                font-size="10"
+                font-weight="600"
+                x="190"
+                y="80.19999999999999"
+              >
+                0/4
+              </text>
+            </g>
           </g>
         </svg>
       </div>

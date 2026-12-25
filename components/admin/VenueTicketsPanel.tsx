@@ -53,7 +53,7 @@ export function VenueTicketsView({ rows, total }: { rows: VenueTicketRow[]; tota
         </table>
       )}
       {total > rows.length ? (
-        <p className="muted" style={{ padding: "0 20px 16px", margin: 0 }}>
+        <p className="muted panel-b" style={{ margin: 0 }}>
           Прикажани се последните {VENUE_TICKETS_LIMIT}. Сите се во <Link href="/admin/messages">Пораки и барања</Link>.
         </p>
       ) : null}

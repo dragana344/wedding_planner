@@ -102,7 +102,7 @@ export function EventFinanceSection({
             <div className="ev-form-grid">
               <div className="ev-field">
                 <label className="lab-s" htmlFor="edit-total-price">
-                  Вкупна цена (МКД)
+                  Вкупна цена (ден)
                 </label>
                 <input
                   id="edit-total-price"
@@ -123,14 +123,14 @@ export function EventFinanceSection({
                   />
                 </div>
                 {priceLine ? (
-                  <p className="ev-hint" data-testid="price-comparison" style={{ marginTop: 6 }}>
+                  <p className="ev-hint" data-testid="price-comparison">
                     {priceLine}
                   </p>
                 ) : null}
               </div>
               <div className="ev-field">
                 <label className="lab-s" htmlFor="edit-deposit-paid">
-                  Платен капар (МКД)
+                  Платен капар (ден)
                 </label>
                 <input
                   id="edit-deposit-paid"
@@ -144,7 +144,7 @@ export function EventFinanceSection({
               </div>
               <div className="ev-field">
                 <label className="lab-s" htmlFor="edit-amount-paid">
-                  Платено вкупно (МКД)
+                  Платено вкупно (ден)
                 </label>
                 <input
                   id="edit-amount-paid"
@@ -156,7 +156,7 @@ export function EventFinanceSection({
                   placeholder={depositPaid || undefined}
                   onChange={(e) => setAmountPaid(e.target.value)}
                 />
-                <p className="ev-hint" style={{ margin: "4px 0 0" }}>
+                <p className="ev-hint">
                   Со капарот. Празно: платен е само капарот.
                 </p>
               </div>

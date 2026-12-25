@@ -5,6 +5,7 @@ import type { Greeting } from "@/lib/media/greetings";
 import { formatDay } from "@/lib/media/format";
 import { formatBytes } from "@/lib/media/limits";
 import { partHref } from "@/lib/media/download-pin";
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import "./GreetingsClient.css";
 
 const INTRO =
@@ -25,6 +26,8 @@ function Intro() {
 
 /** The couple's greetings from guests (C2, C7), with hide and delete. */
 export function GreetingsClient({ initialGreetings, zip }: { initialGreetings: Greeting[]; zip?: GreetingsZip }) {
+  // After the event hiding stays open, but the API refuses it in a section that is not in the package.
+  const locked = useFeatureLocked("guest_greetings");
   const [greetings, setGreetings] = useState(initialGreetings);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,9 +102,11 @@ export function GreetingsClient({ initialGreetings, zip }: { initialGreetings: G
                   Преземи
                 </a>
               )}
-              <button className="btn btn-ghost" type="button" onClick={() => void setHidden(g, !g.hidden)}>
-                {g.hidden ? "Прикажи" : "Скриј"}
-              </button>
+              {locked ? null : (
+                <button className="btn btn-ghost" type="button" onClick={() => void setHidden(g, !g.hidden)}>
+                  {g.hidden ? "Прикажи" : "Скриј"}
+                </button>
+              )}
               <button className="btn btn-ghost" type="button" onClick={() => void remove(g)}>
                 Избриши
               </button>

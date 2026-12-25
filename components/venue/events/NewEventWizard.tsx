@@ -19,6 +19,7 @@ import type { Room } from "@/lib/venue/rooms";
 import type { EventType, EventStatus } from "@/lib/venue/events";
 import { errorMessage } from "@/lib/venue/user-error";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 import {
   initialWizardState,
   nameChanged,
@@ -91,6 +92,9 @@ export function NewEventWizard({
   const [customMenuError, setCustomMenuError] = useState<string | null>(null);
   // The room currently resolving its starting layout (Modal open), or null.
   const [layoutRoomId, setLayoutRoomId] = useState<string | null>(null);
+  // A mini event, or a package without seating, has no table plan of its own: the hall's stays, so none is asked for.
+  const seatingLocked = useFeatureLocked("seating");
+  const ownLayouts = wizard.seatingMode === "full" && !seatingLocked;
   // roomId -> dates, in the date-step calendar's currently visible month,
   // where that room already has a full-capacity event — advisory ring-out
   // only. Rooms aren't picked yet at the date step (it comes first), so
@@ -212,13 +216,13 @@ export function NewEventWizard({
   // распоред"/"Промени" button still opens it again on request.
   const autoOfferedRoomsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (step !== 5 || wizard.seatingMode !== "full") return;
+    if (step !== 5 || !ownLayouts) return;
     const unresolved = wizard.roomIds.find((id) => !wizard.roomLayouts[id] && !autoOfferedRoomsRef.current.has(id));
     if (unresolved) {
       autoOfferedRoomsRef.current.add(unresolved);
       setLayoutRoomId(unresolved);
     }
-  }, [step, wizard.seatingMode, wizard.roomIds, wizard.roomLayouts]);
+  }, [step, ownLayouts, wizard.roomIds, wizard.roomLayouts]);
   const { token: managerToken } = useManagerElevation();
 
   useEffect(() => {
@@ -289,7 +293,7 @@ export function NewEventWizard({
   function goToStep(target: number) {
     if (target > step) {
       for (let i = step; i < target; i++) {
-        const stepError = validateStep(i, wizard);
+        const stepError = validateStep(i, wizard, undefined, ownLayouts);
         if (stepError) {
           if (i !== step) setStep(i);
           setError(stepError);
@@ -345,7 +349,7 @@ export function NewEventWizard({
   async function handleSubmit() {
     setError(null);
     for (let i = 0; i < WIZARD_STEP_COUNT; i++) {
-      const stepError = validateStep(i, wizard);
+      const stepError = validateStep(i, wizard, undefined, ownLayouts);
       if (stepError) {
         setStep(i);
         setMaxStepReached((m) => Math.max(m, i));
@@ -393,7 +397,7 @@ export function NewEventWizard({
           status: wizard.status,
           guest_count_estimate: wizard.guestCount,
           room_ids: wizard.roomIds,
-          ...(wizard.seatingMode === "full" ? { room_layouts: wizard.roomLayouts } : {}),
+          ...(ownLayouts ? { room_layouts: wizard.roomLayouts } : {}),
           menu_template_ids: wizard.menuTemplateIds,
           ...(wizard.customMenu ? { custom_menu: { name: wizard.customMenu.name, item_ids: wizard.customMenu.itemIds } } : {}),
           contacts: contacts.data,
@@ -497,8 +501,7 @@ export function NewEventWizard({
               rooms={rooms}
               selectedRoomIds={wizard.roomIds}
               singleRoom={wizard.seatingMode === "mini"}
-              seatingMode={wizard.seatingMode}
-              roomLayouts={wizard.roomLayouts}
+              roomLayouts={ownLayouts ? wizard.roomLayouts : null}
               onOpenRoomLayout={setLayoutRoomId}
               onToggleRoom={toggleRoom}
             />

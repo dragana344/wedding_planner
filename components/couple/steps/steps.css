@@ -169,40 +169,6 @@
   font-size: var(--fs-sm);
   color: #8a5a12;
 }
-.vp .st-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(46, 38, 23, 0.45);
-}
-.vp .st-modal-card {
-  width: min(460px, 100%);
-  max-height: 90vh;
-  overflow: auto;
-  padding: 22px;
-  background: var(--cs-card, #fffdf8);
-  border: 1px solid var(--cs-line, #eaddbf);
-  border-radius: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.vp .st-modal-t {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--cs-gold-dark, #86671f);
-}
-.vp .st-modal-p {
-  margin: 0;
-  font-size: var(--fs-md);
-  line-height: 1.5;
-}
 .vp .st-howto {
   list-style: none;
   margin: 0;
@@ -235,8 +201,8 @@
   color: var(--cs-gold-dark, #86671f);
   display: flex;
 }
-.vp .st-modal-card .st-btn {
-  align-self: flex-end;
+.vp .st-howto-ok {
+  margin-top: 18px;
 }
 
 /* ---------- save status ---------- */

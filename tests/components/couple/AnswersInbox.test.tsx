@@ -284,6 +284,18 @@ describe("CoupleAnswerForm (decision 7)", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ party_size: 3, children_count: 1, menu_counts: { m: 2 }, no_meal_count: 1 });
   });
 
+  it("starts from what is recorded when it opens, not from when the window opened", () => {
+    const loaded = makeGuest({ rsvp_status: "confirmed", party_size: 3, menu_counts: { m: 3 } });
+    const { rerender } = render(<CoupleAnswerForm guest={loaded} menus={menus} onSaved={vi.fn()} />);
+    // "Зачувај мени" in the same window, before the form is opened.
+    rerender(<CoupleAnswerForm guest={{ ...loaded, menu_counts: { m: 1, p: 2 }, allergies: "Ореви" }} menus={menus} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Внеси одговор" }));
+    fireEvent.click(screen.getByRole("button", { name: "Потврден" }));
+    expect(screen.getByLabelText("Мени Месо")).toHaveValue(1);
+    expect(screen.getByLabelText("Мени Посно")).toHaveValue(2);
+    expect(screen.getByLabelText("Алергии")).toHaveValue("Ореви");
+  });
+
   it("0181: shrinking the party asks to fix the children and menus in the same form", () => {
     const guest = makeGuest({ rsvp_status: "confirmed", party_size: 4, children_count: 1, menu_counts: { m: 2, p: 2 } });
     render(<CoupleAnswerForm guest={guest} menus={menus} onSaved={vi.fn()} />);

@@ -39,6 +39,11 @@ describe("ManagerNote", () => {
     await vi.waitFor(() => expect(screen.queryByRole("heading", { name: "Најава како менаџер" })).toBeNull());
   });
 
+  it("two fields get a small window, not the wide one of a form", () => {
+    renderNote();
+    expect(screen.getByRole("heading", { name: "Најава како менаџер" }).closest(".modal-panel")).toHaveClass("small");
+  });
+
   it("can be closed without signing in", () => {
     renderNote();
     fireEvent.click(screen.getByRole("button", { name: "Откажи" }));

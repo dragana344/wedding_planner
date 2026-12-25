@@ -80,6 +80,9 @@ export function PartnerDetailModal({ partner, onClose }: { partner: VendorPartne
     <>
       <div className="pv-modal-backdrop" onClick={onClose}>
         <div className="pv-modal" role="dialog" aria-modal="true" aria-labelledby="pv-modal-title" onClick={(e) => e.stopPropagation()}>
+          <button ref={closeRef} type="button" className="pv-modal-close" onClick={onClose} aria-label="Затвори">
+            <CloseIcon className="pv-modal-close-ic" />
+          </button>
           <div className={`pv-modal-hero pv-card-cover pv-cat-${partner.category}`}>
             {slides.length > 0 ? (
               <button type="button" className="pv-modal-hero-img" onClick={() => setZoomed({ src: slides[slide], alt: `${partner.name} ${slide + 1}` })} aria-label="Зголеми ја фотографијата">
@@ -93,9 +96,6 @@ export function PartnerDetailModal({ partner, onClose }: { partner: VendorPartne
               <CategoryArt category={partner.category} className="pv-modal-chip-ic" />
               {CATEGORY_LABELS[partner.category]}
             </span>
-            <button ref={closeRef} type="button" className="pv-modal-close" onClick={onClose} aria-label="Затвори">
-              <CloseIcon className="pv-modal-close-ic" />
-            </button>
             {slides.length > 1 ? (
               <div className="pv-modal-dots">
                 {slides.map((url, i) => (

@@ -8,7 +8,7 @@ import { confirmDelete } from "@/components/shared/ConfirmDelete";
 import { formatMkDate } from "@/lib/date";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/venue/shell/Icon";
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { AddPanel } from "@/components/shared/AddPanel";
 import { TimeInput } from "@/components/shared/TimeInput";
 import { AgendaPlaceFields } from "@/components/couple/AgendaPlaceFields";
@@ -24,6 +24,7 @@ import {
   type VenueInfo,
 } from "@/lib/couple/agenda-place";
 import { mapsHref } from "@/lib/couple/invitation-program";
+import { DOT } from "@/lib/dot";
 import "@/components/couple/InvitationCard.css";
 import "./AgendaClient.css";
 import { FilePicker } from "@/components/shared/FilePicker";
@@ -97,7 +98,7 @@ const itemSummary = (item: AgendaItem) =>
     item.notes,
   ]
     .filter(Boolean)
-    .join(" · ");
+    .join(DOT);
 
 export function AgendaClient({
   initialItems,
@@ -124,6 +125,7 @@ export function AgendaClient({
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [newAudience, setNewAudience] = useState<Audience>("restaurant");
@@ -691,20 +693,25 @@ export function AgendaClient({
             {items.map((item, idx) =>
               editingId === item.id ? (
                 <div key={item.id} className="agenda-edit-row">
-                  <TimeInput
-                    className="fld"
-                    value={draft.time}
-                    onChange={(v) => edit({ time: v })}
-                    aria-label="Измени време"
-                  />
-                  <input
-                    className="fld"
-                    placeholder="Наслов"
-                    value={draft.title}
-                    onChange={(e) => edit({ title: e.target.value })}
-                    required
-                    aria-label="Измени наслов"
-                  />
+                  <div>
+                    <span className="lab-s">Време</span>
+                    <TimeInput
+                      className="fld"
+                      value={draft.time}
+                      onChange={(v) => edit({ time: v })}
+                      aria-label="Измени време"
+                    />
+                  </div>
+                  <div>
+                    <span className="lab-s">Наслов</span>
+                    <input
+                      className="fld"
+                      value={draft.title}
+                      onChange={(e) => edit({ title: e.target.value })}
+                      required
+                      aria-label="Измени наслов"
+                    />
+                  </div>
                   <AgendaPlaceFields
                     key={placeEditKey}
                     idPrefix={`agenda-edit-${item.id}`}
@@ -712,13 +719,18 @@ export function AgendaClient({
                     value={draft.place}
                     onChange={(p) => edit({ place: p })}
                   />
-                  <input
-                    className="fld"
-                    placeholder="Белешки"
-                    value={draft.notes}
-                    onChange={(e) => edit({ notes: e.target.value })}
-                    aria-label="Измени белешки"
-                  />
+                  <div>
+                    <span className="lab-s">
+                      Белешки <OptionalBadge />
+                    </span>
+                    <input
+                      className="fld"
+                      placeholder="Детали..."
+                      value={draft.notes}
+                      onChange={(e) => edit({ notes: e.target.value })}
+                      aria-label="Измени белешки"
+                    />
+                  </div>
                   {personalLinks ? (
                   <div>
                     <label className="lab-s" htmlFor={`agenda-edit-audience-${item.id}`}>
@@ -803,11 +815,11 @@ export function AgendaClient({
                       </div>
                     </div>
                   ) : null}
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div className="agenda-edit-do">
                     <button
                       type="button"
                       onClick={() => void finishEdit()}
-                      className="btn btn-ghost"
+                      className="btn btn-gold"
                     >
                       Готово
                     </button>
@@ -835,13 +847,13 @@ export function AgendaClient({
                         <span>
                           {[item.location, item.address]
                             .filter(Boolean)
-                            .join(" · ")}
+                            .join(DOT)}
                           {mapsHref({
                             address: item.address,
                             map_url: item.map_url,
                           }) ? (
                             <>
-                              {" · "}
+                              {" "}
                               <a
                                 href={mapsHref({
                                   address: item.address,
@@ -862,8 +874,10 @@ export function AgendaClient({
                       <p className="agenda-notes">{item.notes}</p>
                     ) : null}
                   </div>
-                  {readOnly ? null : (
+                  {canDelete ? (
                   <div className="agenda-actions">
+                    {readOnly ? null : (
+                    <>
                     <button
                       type="button"
                       onClick={() => handleMove(item.id, "up")}
@@ -889,6 +903,8 @@ export function AgendaClient({
                     >
                       Измени
                     </button>
+                    </>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDelete(item.id)}
@@ -897,7 +913,7 @@ export function AgendaClient({
                       Избриши
                     </button>
                   </div>
-                  )}
+                  ) : null}
                 </div>
               ),
             )}

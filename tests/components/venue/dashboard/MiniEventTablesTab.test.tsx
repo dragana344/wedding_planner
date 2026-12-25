@@ -89,6 +89,17 @@ describe("MiniEventTablesTab (Project B §3)", () => {
     expect(screen.getByText("1 маса · 8 седишта")).toBeInTheDocument();
   });
 
+  it("draws the whole hall inside the window: a 20 m hall is wider than it at full size", async () => {
+    mockAll();
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(560);
+    render(<MiniEventTablesTab eventId="e1" />);
+    const plan = () => screen.getByTestId("floor-plan-element-t1").closest("svg")!;
+    await screen.findByTestId("floor-plan-element-t1");
+    await waitFor(() => expect(Number(plan().getAttribute("width"))).toBeLessThanOrEqual(560));
+    expect(Number(plan().getAttribute("width"))).toBeGreaterThan(400);
+    width.mockRestore();
+  });
+
   it("after the event the tables are shown but can't be changed (T1.3)", async () => {
     mockAll();
     const updateSpy = vi.spyOn(reservationsClient, "setReservationTablesViaApi");

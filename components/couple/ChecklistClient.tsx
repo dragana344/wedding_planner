@@ -13,7 +13,7 @@ import { CoupleHeader } from "@/components/couple/CoupleHeader";
 import { StepIntro } from "@/components/couple/steps/StepIntro";
 import "@/components/seating/couple-seating.css";
 import "./ChecklistClient.css";
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 
 /**
@@ -45,6 +45,7 @@ function itemSummary(item: { title: string; due_date: string | null }): string {
 
 function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onChanged: () => void; autoFocus: boolean }) {
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [newTitle, setNewTitle] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -169,15 +170,15 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
               <input type="checkbox" className="ck-check ck-check-sm" checked={subtask.is_done} disabled={readOnly} onChange={() => handleToggle(subtask)} aria-label={subtask.title} />
               <span className="ck-subtask-title">{subtask.title}</span>
               {readOnly ? null : (
-              <>
               <button type="button" onClick={() => startEdit(subtask)} aria-label={`Измени ${subtask.title}`} className="ck-icon-btn">
                 <Icon name="edit" size="sm" />
               </button>
+              )}
+              {canDelete ? (
               <button type="button" onClick={() => handleDelete(subtask.id)} aria-label={`Избриши ${subtask.title}`} className="ck-icon-btn">
                 <Icon name="x" size="sm" />
               </button>
-              </>
-              )}
+              ) : null}
             </li>
             )
           )}
@@ -188,8 +189,8 @@ function SubtaskList({ item, onChanged, autoFocus }: { item: ChecklistItem; onCh
         <input
           ref={inputRef}
           className="fld"
-          placeholder="Додај опција или подзадача..."
-          aria-label="Додај опција или подзадача..."
+          placeholder="Нова подзадача"
+          aria-label="Нова подзадача"
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
         />
@@ -218,6 +219,7 @@ export function ChecklistClient({
   const [items, setItems] = useState(initialItems);
   // The read-only period after the event: no add form (the API refuses anyway).
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [stats, setStats] = useState(initialStats);
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -486,19 +488,23 @@ export function ChecklistClient({
                     {item.due_date ? formatMkDate(item.due_date) : "Без рок"}
                     {isOverdue ? <b>Задоцнето</b> : null}
                   </span>
-                  {readOnly ? null : (
+                  {canDelete ? (
                   <div className="ck-actions">
-                    <button type="button" onClick={() => startEdit(item)} aria-label={`Измени ${item.title}`} className="ck-action">
-                      <Icon name="edit" size="sm" />
-                      Измени
-                    </button>
-                    <span className="ck-action-div" aria-hidden />
+                    {readOnly ? null : (
+                      <>
+                        <button type="button" onClick={() => startEdit(item)} aria-label={`Измени ${item.title}`} className="ck-action">
+                          <Icon name="edit" size="sm" />
+                          Измени
+                        </button>
+                        <span className="ck-action-div" aria-hidden />
+                      </>
+                    )}
                     <button type="button" onClick={() => handleDelete(item.id)} aria-label={`Избриши ${item.title}`} className="ck-action ck-action-danger">
                       <Icon name="trash" size="sm" />
                       Избриши
                     </button>
                   </div>
-                  )}
+                  ) : null}
                   <button
                     type="button"
                     className="ck-icon-btn ck-expand"

@@ -1,8 +1,10 @@
 /*
- * Tablets (701 to 1199 px), December 2026. Loaded last by the venue, couple and
- * admin layouts. Upright (up to 900 px) the panel has the menu in the top
- * bar (app/panel-top.css) and no sidebar; lying it has the sidebar. The space for the content is about the same
- * (740 to 890 px), so both use the same tables and columns. Phones end at 700 px.
+ * Tablets (701 to 1199 px) and what small laptops (to 1439 px) share with them,
+ * December 2026. Loaded last by the venue, couple and admin layouts. Upright (up
+ * to 900 px) the panel has the menu in the top bar (app/panel-top.css) and no
+ * sidebar; lying it has the sidebar (app/side-menu.css). The space for the
+ * content is about the same (740 to 890 px), so both use the same tables and
+ * columns. Phones end at 700 px.
  */
 
 /* Upright: pop-ups open in the middle, above everything. */
@@ -12,33 +14,23 @@
   }
 }
 
-/* Lying: a narrower menu leaves more room for the tables. */
-@media (min-width: 901px) and (max-width: 1199px) {
-  .vp.app {
-    grid-template-columns: 232px minmax(0, 1fr);
-    background: linear-gradient(to right, var(--side) 232px, var(--bg) 232px);
-  }
-  .vp .side-toggle {
-    left: 188px;
-  }
-}
-
 @media (min-width: 701px) and (max-width: 1199px) {
   /* Nothing scrolls sideways: the lists are as wide as their panel. */
-  .vp.vp-venue .ev-list .scroll {
-    overflow: visible;
-    background: none;
-  }
-  .vp.vp-venue .ev-list .scroll > .grid,
-  .vp.vp-venue .cl-list .scroll > .grid,
   .vp.vp-venue .qb-slot-row {
     min-width: 0;
   }
+}
+
+/* Известувања: no chip runs out of the page. */
+@media (min-width: 701px) {
   .vp .nf-filters,
   .vp .nf-managers {
     flex-wrap: wrap;
   }
+}
 
+/* Tablets and small laptops. */
+@media (min-width: 701px) and (max-width: 1439px) {
   /* Number cards: always one row. The icon stands beside the number, the label
      below takes the whole width, so the labels start on one line. */
   .vp :is(.tiles, .tiles-compact, .cal-stats):has(> .tile) {
@@ -77,6 +69,10 @@
   .vp :is(.tiles, .cal-stats) > .tile .num {
     font-size: var(--fs-3xl);
   }
+  /* Five in a row: "6.120" keeps its distance from the edge. */
+  .vp :is(.tiles, .cal-stats):has(> :nth-child(5):last-child) > .tile .num {
+    font-size: var(--fs-2xl);
+  }
   .vp :is(.tiles, .cal-stats) > .tile .lab {
     grid-column: 1 / -1;
     align-self: start;
@@ -88,29 +84,29 @@
     grid-column: 1 / -1;
   }
 
-  /* Dashboard: the five quick links in one row, icon above the text. */
-  .vp.vp-venue .wrap.dm > .quick-row {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .vp.vp-venue .wrap.dm > .quick-row .qa {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
+  /* Reservations: the gold tile reads from the left, like the numbers beside it. */
+  .vp.vp-venue .tiles > .qa-primary {
+    justify-content: flex-start !important;
     gap: 10px;
     padding: 14px;
   }
-  .vp.vp-venue .wrap.dm > .quick-row .qa-ic {
+  .vp.vp-venue .tiles > .qa-primary .qa-ic {
     width: 36px;
     height: 36px;
   }
+}
 
-  /* Календар and Резервации: the date box, the views or the hall, and the buttons on one line. */
+@media (min-width: 701px) and (max-width: 1359px) {
+  /* Календар: the date box, the views and the buttons on one line. Резервации: the
+     date, the hall and the search, the last two on a line of their own where the
+     whole date leaves no room for them. */
   .vp.vp-venue .cal-toolbar,
   .vp.vp-venue .qb-day > .panel-h {
-    flex-wrap: nowrap;
     gap: 8px;
     padding: 14px 16px;
+  }
+  .vp.vp-venue .cal-toolbar {
+    flex-wrap: nowrap;
   }
   .vp.vp-venue .cal-toolbar:has(> .cal-filters.is-open) {
     flex-wrap: wrap;
@@ -123,6 +119,17 @@
     padding: 0 6px;
     font-size: var(--fs-md);
   }
+  /* A week over two months takes two lines. */
+  .vp.vp-venue .cal-toolbar .dnav-l {
+    max-width: 190px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  /* The head of the one column names the weekday. */
+  .vp.vp-venue .cal-toolbar .dnav-wd {
+    display: none;
+  }
   .vp.vp-venue .dnav .dnav-t {
     padding: 0 10px;
   }
@@ -134,12 +141,76 @@
     padding-inline: 10px;
   }
   .vp.vp-venue .qb-day > .panel-h > .qb-room {
-    flex: 0 1 170px;
+    flex: 1 1 160px;
     min-width: 0;
   }
   .vp.vp-venue .qb-day > .panel-h > input.fld {
-    flex: 1 1 160px;
+    flex: 1 1 150px;
   }
+
+  /* Известувања: six filters in two even rows. */
+  .vp .nf-filters:has(> :nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vp .nf-filters:has(> :nth-child(5)) .nf-count {
+    margin-left: auto;
+  }
+
+  /* Couple: the forms with a list go one under the other, the list keeps the whole width. */
+  .vp .cs-page .sp-split,
+  .vp .sp-split,
+  .vp .cs-page.ag .cp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp .cs-page.ag .cp-split > .addp,
+  .vp .cs-page .sp-split > .addp {
+    order: -1;
+  }
+  .vp .cs-page.ag .addp fieldset {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+    align-items: start;
+  }
+  .vp .cs-page.ag .addp fieldset > .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  /* The restaurant's address stands beside the field it belongs to. */
+  .vp .cs-page.ag .addp fieldset > .agenda-place-auto {
+    display: flex;
+    align-items: center;
+    align-self: end;
+    min-height: 44px;
+    margin: 0;
+  }
+
+  /* Буџет: the three sums in three columns, each with its words under it. */
+  .vp .cs-page .bg-progress-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    align-items: end;
+    gap: 16px;
+  }
+  .vp .cs-page .bg-progress-row > p {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .vp .cs-page .bg-progress-row .bg-score-num {
+    font-size: var(--fs-4xl);
+    line-height: 1.15;
+  }
+  /* Фотографии: the QR card needs more room than the storage beside it. */
+  .vp .cs-page .s4-album-top {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+/* As wide as the calendar has no side column (panel.css). */
+@media (min-width: 701px) and (max-width: 1340px) {
   /* Under the calendar: the small month and the event types side by side, then what is coming. */
   .vp.vp-venue .cal-side {
     display: grid;
@@ -156,7 +227,9 @@
     grid-column: 1 / -1;
     order: 2;
   }
+}
 
+@media (min-width: 701px) and (max-width: 1199px) {
   /* Reservations: the two phone links and the two buttons of a row stay short. */
   .vp.vp-venue .qb-slot-table {
     padding: 0;
@@ -180,6 +253,7 @@
     padding: 12px;
   }
   .vp.vp-venue .ev-bar .chips {
+    align-self: stretch;
     flex-wrap: wrap;
     gap: 8px;
   }
@@ -191,6 +265,9 @@
     width: 100%;
     margin: 0;
   }
+  .vp.vp-venue .ev-bar .search input {
+    width: 100%;
+  }
   .vp.vp-venue .ev-list:not(.cl-list) .row {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 0.9fr) 118px !important;
     gap: 14px;
@@ -201,6 +278,28 @@
   .vp.vp-venue .ev-list:not(.cl-list) .row.head {
     padding: 12px 23px;
   }
+  /* Клиенти: a phone number, a date, an amount and a status each fit their
+     column. The heads say what the columns are, so the small icons make room. */
+  .vp.vp-venue .cl-list .row {
+    grid-template-columns: minmax(0, 1.42fr) minmax(0, 1.08fr) minmax(0, 1.16fr) minmax(108px, 0.8fr) 134px;
+  }
+  .vp.vp-venue .cl-list .row > * {
+    padding: 12px 11px;
+  }
+  .vp.vp-venue .cl-list .row.ev > .lines > div:first-child > .i {
+    display: none;
+  }
+  .vp.vp-venue .cl-list .row.ev > .ev-name {
+    gap: 10px;
+  }
+  .vp.vp-venue .cl-list .avatar-circle {
+    width: 38px;
+    height: 38px;
+  }
+  .vp.vp-venue .cl-sum {
+    grid-template-columns: minmax(0, 1fr);
+    white-space: nowrap;
+  }
   .vp.vp-venue .ev-list .thumb {
     width: 92px;
     height: 70px;
@@ -209,15 +308,7 @@
     gap: 12px;
   }
 
-  /* Известувања: six filters in two even rows, the colleagues as full-size chips. */
-  .vp .nf-filters:has(> :nth-child(5)) {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .vp .nf-filters:has(> :nth-child(5)) > * {
-    justify-content: space-between;
-  }
+  /* Известувања: the colleagues as full-size chips. */
   .vp .nf-managers > a {
     display: inline-flex;
     align-items: center;
@@ -233,6 +324,16 @@
   .vp .terms-panel {
     width: 100%;
     margin-inline: auto;
+  }
+
+  /* Поставки, Сметка: a narrower side of explanations, and the button beside a
+     single field only as wide as its word, so an e-mail address is read whole. */
+  .vp .set-grid .panel,
+  .vp .set-row {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .vp .set-line {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   /* Admin filters and one-line forms. */
@@ -256,6 +357,25 @@
     align-items: end;
     gap: 12px;
   }
+  .vp.vp-admin .msg-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .vp.vp-admin .msg-bar > select.fld {
+    min-width: 0;
+  }
+  .vp.vp-admin .bar > .seg.seg-scroll {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .vp.vp-admin .bar > .seg.seg-scroll a {
+    padding-inline: 11px;
+    white-space: nowrap;
+  }
+  .vp.vp-admin .s1-tbl .pill {
+    white-space: nowrap;
+  }
   .vp.vp-admin .s1-tbl :is(th, td) {
     padding-inline: 7px;
   }
@@ -265,51 +385,24 @@
   .vp.vp-admin .s1-tbl :is(th, td):last-child {
     padding-right: 14px;
   }
+  .vp.vp-admin .ov-detail > select.fld {
+    min-width: 122px; /* "Од нивото" and its arrow */
+  }
 
-  /* Couple: the forms with a list go one under the other, the list keeps the whole width. */
-  .vp .cs-page .sp-split,
-  .vp .sp-split,
-  .vp .cs-page.ag .cp-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .vp .cs-page.ag .cp-split > .addp,
-  .vp .cs-page .sp-split > .addp {
-    order: -1;
-  }
-  .vp .cs-page.ag .addp fieldset {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 16px;
-    align-items: start;
-  }
-  .vp .cs-page.ag .addp fieldset > .btn {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
   .vp .cs-page .inv-grid {
     grid-template-columns: minmax(0, 1fr) 316px;
   }
   .vp .cs-page .inv-opts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .vp .cs-page .bg-progress-row {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr 1fr;
-    align-items: end;
-    gap: 16px;
-  }
-  .vp .cs-page .bg-progress-row > p {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .vp .cs-page .bg-progress-row .bg-score-num {
-    font-size: var(--fs-4xl);
-    line-height: 1.15;
-  }
   .vp .cs-page .ck-filters .ck-search {
     flex: 1 1 auto;
     max-width: none;
+  }
+  .vp .cs-page .ck-filters .cs-views button {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   .vp .cs-page .guests-donut-row {
     flex-wrap: nowrap;
@@ -317,6 +410,11 @@
   .vp .cs-page .guests-donut-legend {
     flex: 1 1 0;
     gap: 8px 24px;
+  }
+  /* Белешки: the title, the text and the date share a narrower row. */
+  .vp .cs-page .nt-row-main {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 174px;
+    gap: 16px;
   }
   .vp .cs-page .cm-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -332,9 +430,18 @@
   .vp .cs-page .pk-ticks {
     grid-template-columns: minmax(0, 1fr);
   }
-  .s4-print-controls .s4-print-main {
-    grid-column: 2;
-    justify-self: end;
+}
+
+/* A small window with the side menu open: the names need the room of the circles. */
+@media (min-width: 901px) and (max-width: 1000px) {
+  .vp.vp-venue .cl-list .avatar-circle {
+    display: none;
+  }
+  .vp.vp-venue .quick-row .qa {
+    padding: 14px 10px;
+  }
+  .vp.app.vp-venue .quick-row .qa-tx b {
+    font-size: var(--fs-sm);
   }
 }
 
@@ -347,6 +454,25 @@
   .gl-print-table :is(th, td) {
     padding-inline: 6px;
     overflow-wrap: anywhere;
+  }
+  .gl-print-table th:nth-child(5) {
+    padding-inline: 2px; /* "Седиште" whole */
+  }
+  .gl-print-table :is(th, td):nth-child(3) {
+    padding-inline: 4px; /* "Лица" whole */
+  }
+  /* A phone number stays on one line. */
+  .gl-print-table col:nth-child(1) {
+    width: 18% !important;
+  }
+  .gl-print-table col:nth-child(2) {
+    width: 17% !important;
+  }
+  .gl-print-table col:nth-child(3) {
+    width: 6% !important;
+  }
+  .gl-print-table col:is(:nth-child(4), :nth-child(5)) {
+    width: 9% !important;
   }
   .pb-bar:has(.gl-print-filter) {
     flex-wrap: nowrap;
@@ -374,34 +500,49 @@
   .vp.vp-admin .s1-tbl :is(th, td):last-child {
     padding-right: 10px;
   }
-  .vp .cs-page .inv-opts .inv-opt-v {
-    font-size: var(--fs-lg) !important;
-  }
 }
 
-/* Покана on upright tablets: the handwritten names and "опционално" fit their boxes. */
+/* Admin tables on an upright tablet: nine columns and their panel are equally wide. */
 @media screen and (min-width: 801px) and (max-width: 900px) {
-  .vp .cs-page .inv-opts .inv-opt-v {
-    font-size: var(--fs-xl) !important;
+  .vp.vp-admin .s1-tbl :is(th, td) {
+    padding-inline: 5px;
   }
-}
-@media screen and (min-width: 701px) and (max-width: 900px) {
-  .vp .cs-page .inv-own .panel-t {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  .vp.vp-admin .s1-tbl :is(th, td):first-child {
+    padding-left: 18px;
   }
-}
-
-/* The kitchen sheet is as wide as the screen when the screen is narrower than A4. */
-@media screen and (min-width: 701px) and (max-width: 794px) {
-  .vp .s3-print-page.is-kitchen {
-    width: 100%;
+  .vp.vp-admin .s1-tbl :is(th, td):last-child {
+    padding-right: 12px;
   }
 }
 
-@media screen and (min-width: 701px) and (max-width: 760px) {
+/* Покана: the message and the photo stand beside each other only where each has
+   room for its button. */
+@media screen and (min-width: 701px) and (max-width: 1199px) {
+  .vp .cs-page .inv-own {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+}
+
+/* Календар where one line is too narrow: the date and the views above, the filters
+   and the new event under them, each at its own edge. */
+@media screen and (min-width: 701px) and (max-width: 800px),
+  screen and (min-width: 901px) and (max-width: 1099px) {
   .vp.vp-venue .cal-toolbar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .vp.vp-venue .cal-toolbar > .dnav {
+    justify-self: start;
+  }
+  .vp.vp-venue .cal-toolbar > :is(.seg, .cal-new) {
+    justify-self: end;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filter-toggle {
+    justify-self: start;
+    margin: 0;
+  }
+  .vp.vp-venue .cal-toolbar > .cal-filters.is-open {
+    grid-column: 1 / -1;
   }
 }

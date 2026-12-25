@@ -6,6 +6,8 @@ import { diffMenuNumbers, estimateNote, NO_MEAL_LABEL, sentHeadcount, sentMenus,
 import { countOf } from "@/lib/plural";
 import { formatVenueDateTime } from "@/lib/date";
 import type { TimelineStage } from "@/lib/menu-timeline";
+import { GuestWindow } from "@/components/couple/guests/GuestWindow";
+import { SendOutcomeLine } from "@/components/couple/guests/InviteSend";
 
 type State = {
   current: MenuNumbers;
@@ -101,6 +103,12 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
     setConfirming(true);
   }
 
+  function close() {
+    if (busy) return;
+    setConfirming(false);
+    setError(null);
+  }
+
   const needsEstimate = (state?.notDone.length ?? 0) > 0;
   if (!state || state.current.menus.length === 0) return null;
   const { current, notDone, allergyNotes, latest, changedSinceLatest } = state;
@@ -135,76 +143,86 @@ export function MenuNumbersSend({ refreshKey }: { refreshKey?: unknown }) {
         </details>
       ) : null}
 
-      {confirming ? (
-        <div role="group" aria-label="Потврда за испраќање">
-          {needsEstimate ? (
-            <fieldset style={{ border: 0, padding: 0, margin: "0 0 10px" }}>
-              <legend className="guests-summary-menu">
-                <b>{`Проценка за ${notDone.length} без одговор`}</b>
-              </legend>
-              {current.menus.map((m) => (
-                <label key={m.id} style={{ display: "flex", gap: 8, alignItems: "center", margin: "4px 0" }}>
-                  <span style={{ flex: 1 }}>{m.name}</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    step={1}
-                    aria-label={`Проценка: ${m.name}`}
-                    value={estimate[m.id] ?? ""}
-                    onChange={(e) => setEstimate((prev) => ({ ...prev, [m.id]: e.target.value }))}
-                    style={{ width: 80 }}
-                  />
-                </label>
-              ))}
-            </fieldset>
-          ) : null}
-          <ul>
-            {sentMenus(preview).map((m) => (
-              <li key={m.id}>{`${m.name}: ${withEstimate(m.count, m.estimated)}`}</li>
-            ))}
-            {(current.noMeal ?? 0) > 0 ? <li>{`${NO_MEAL_LABEL}: ${current.noMeal}`}</li> : null}
-          </ul>
-          <p>{`Вкупно оброци: ${withEstimate(current.total + previewEstimate, previewEstimate)}`}</p>
-          <p>{`Вкупно лица: ${withEstimate(sentHeadcount(preview), previewEstimate)}`}</p>
-          {allergyNotes.length > 0 ? (
-            <div style={{ margin: "10px 0" }}>
-              <p className="guests-summary-menu">
-                <b>Алергии кај гостите</b>
-              </p>
-              <ul>
-                {allergyNotes.map((g) => (
-                  <li key={g.menuId}>
-                    {g.menuName}: {g.notes.map((n) => `${n.guestName} - ${n.text}`).join("; ")}
-                  </li>
-                ))}
-              </ul>
-              <label htmlFor="menu-numbers-allergy-summary" className="guests-summary-menu" style={{ display: "block", marginTop: 6 }}>
-                Белешка за салата (незадолжително)
-              </label>
-              <textarea
-                id="menu-numbers-allergy-summary"
-                value={allergySummary}
-                onChange={(e) => setAllergySummary(e.target.value)}
-                rows={3}
-                maxLength={2000}
-                style={{ width: "100%" }}
-              />
-            </div>
-          ) : null}
-          <button type="button" className="btn btn-primary" disabled={busy || estimateBad} onClick={() => void send()}>
-            Потврди и испрати
-          </button>{" "}
-          <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(false)}>
-            Откажи
-          </button>
-        </div>
-      ) : !readOnly && (!latest || changedSinceLatest) ? (
-        <button type="button" className="btn btn-primary" onClick={openConfirm}>
+      {!readOnly && (!latest || changedSinceLatest) ? (
+        <button type="button" className="btn btn-gold" onClick={openConfirm}>
           {latest ? "Испрати повторно" : "Испрати бројки до салата"}
         </button>
       ) : null}
-      {error ? <p role="alert">{error}</p> : null}
+      {confirming ? (
+        <GuestWindow title="Бројки до салата" note={<SendOutcomeLine outcome={error ? { ok: false, text: error } : null} />} size="s" onClose={close}>
+          <div className="gw-nums">
+            {needsEstimate ? (
+              <div className="gw-est">
+                <h3 className="gw-h">{`Проценка за ${notDone.length} без одговор`}</h3>
+                {current.menus.map((m) => (
+                  <label key={m.id} className="gw-row">
+                    <span>{m.name}</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      step={1}
+                      className="fld"
+                      aria-label={`Проценка: ${m.name}`}
+                      value={estimate[m.id] ?? ""}
+                      onChange={(e) => setEstimate((prev) => ({ ...prev, [m.id]: e.target.value }))}
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            <div>
+              <h3 className="gw-h">Се испраќа</h3>
+              <dl className="gw-sum">
+                {sentMenus(preview).map((m) => (
+                  <div key={m.id}>
+                    <dt>{m.name}</dt>
+                    <dd>{withEstimate(m.count, m.estimated)}</dd>
+                  </div>
+                ))}
+                {(current.noMeal ?? 0) > 0 ? (
+                  <div>
+                    <dt>{NO_MEAL_LABEL}</dt>
+                    <dd>{current.noMeal}</dd>
+                  </div>
+                ) : null}
+                <div className="gw-total">
+                  <dt>Вкупно оброци</dt>
+                  <dd>{withEstimate(current.total + previewEstimate, previewEstimate)}</dd>
+                </div>
+                <div className="gw-total">
+                  <dt>Вкупно лица</dt>
+                  <dd>{withEstimate(sentHeadcount(preview), previewEstimate)}</dd>
+                </div>
+              </dl>
+            </div>
+            {allergyNotes.length > 0 ? (
+              <div>
+                <h3 className="gw-h">Алергии кај гостите</h3>
+                <ul className="gw-notes">
+                  {allergyNotes.map((g) => (
+                    <li key={g.menuId}>
+                      <b>{g.menuName}:</b> {g.notes.map((n) => `${n.guestName} - ${n.text}`).join("; ")}
+                    </li>
+                  ))}
+                </ul>
+                <label className="cg-field">
+                  <span className="lab-s">Белешка за салата (по желба)</span>
+                  <textarea className="fld" rows={3} maxLength={2000} value={allergySummary} onChange={(e) => setAllergySummary(e.target.value)} />
+                </label>
+              </div>
+            ) : null}
+            <div className="gw-do">
+              <button type="button" className="btn btn-gold" disabled={busy || estimateBad} onClick={() => void send()}>
+                {busy ? "Се испраќа..." : "Потврди и испрати"}
+              </button>
+              <button type="button" className="btn btn-ghost" disabled={busy} onClick={close}>
+                Откажи
+              </button>
+            </div>
+          </div>
+        </GuestWindow>
+      ) : null}
     </div>
   );
 }

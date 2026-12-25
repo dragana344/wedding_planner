@@ -52,8 +52,8 @@ describe("describeChange", () => {
 
   it("finance", () => {
     const c = ch("finance", "finance", { total: 100000, deposit: 0 }, { total: 120000, deposit: 0 });
-    expect(describeChange(c, show)).toBe("Цена: 100.000 ден → 120.000 ден");
-    expect(describeChange(ch("finance", "finance", { total: 1, deposit: 5000 }, { total: 1, deposit: 10000 }), show)).toBe("Платен капар: 5.000 ден → 10.000 ден");
+    expect(describeChange(c, show)).toBe("Цена: 100.000\u00a0ден → 120.000\u00a0ден");
+    expect(describeChange(ch("finance", "finance", { total: 1, deposit: 5000 }, { total: 1, deposit: 10000 }), show)).toBe("Платен капар: 5.000\u00a0ден → 10.000\u00a0ден");
     expect(describeChange(c, redact)).toBe("Финансиите се променети");
   });
 });

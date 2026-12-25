@@ -45,12 +45,12 @@ export function localIsoDate(date: Date): string {
 const MK_MONTHS = ["јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"];
 const MK_WEEKDAYS = ["недела", "понеделник", "вторник", "среда", "четврток", "петок", "сабота"];
 
-/** "2026-11-14" → "14 ноември 2026". Anything that is not an ISO date comes back unchanged. */
-export function formatMkDate(isoDate: string): string {
+/** "2026-11-14" → "14 ноември 2026" (or "14 ноември"). Anything that is not an ISO date comes back unchanged. */
+export function formatMkDate(isoDate: string, show: { year?: boolean } = {}): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate);
   if (!match) return isoDate;
   const month = MK_MONTHS[Number(match[2]) - 1];
-  return month ? `${Number(match[3])} ${month} ${match[1]}` : isoDate;
+  return month ? `${Number(match[3])} ${month}${show.year === false ? "" : ` ${match[1]}`}` : isoDate;
 }
 
 /**

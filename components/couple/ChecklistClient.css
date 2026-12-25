@@ -93,6 +93,7 @@
   margin-left: 0;
 }
 .ck .ck-ring {
+  flex: none;
   width: 14px;
   height: 14px;
   border: 1.6px solid currentColor;
@@ -293,6 +294,10 @@
   display: flex;
   gap: 8px;
 }
+/* On the fields' own line: as high as they are. */
+.cs-page .ck-edit-actions .cs-btn {
+  height: 44px;
+}
 .ck .ck-stale {
   grid-column: 1 / -1;
   display: flex;
@@ -425,6 +430,12 @@
   .ck .ck-expand {
     grid-column: 3;
     grid-row: 1;
+  }
+  .ck .ck-row-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ck .ck-edit-actions .cs-btn {
+    flex: 1 1 0;
   }
 }
 

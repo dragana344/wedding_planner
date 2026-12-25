@@ -3,16 +3,34 @@
 import { OptionalBadge } from "@/components/couple/steps/OptionalBadge";
 import "@/components/couple/steps/steps.css";
 import { useEffect, useState } from "react";
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import QRCode from "qrcode";
 import { INVITATION_TEMPLATES } from "@/lib/couple/invitation-templates";
 import { INVITATION_FONTS, INVITATION_PALETTES, getInvitationFont, getInvitationPalette } from "@/lib/couple/invitation-style";
 import { ORIGINAL_PALETTE_ID, invitationPaletteFor } from "@/lib/couple/event-theme";
-import { FullInvitation, INVITATION_FONT_CLASSES, InvitationCard } from "@/components/invite/FullInvitation";
+import { FullInvitation, INVITATION_FONT_CLASSES, InvitationCard, splitNames } from "@/components/invite/FullInvitation";
 import type { Invitation, PublicInvitation } from "@/lib/couple/invitations";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { FilePicker } from "@/components/shared/FilePicker";
+
+/** What each font is shown with: the two first names, or the first two words of an event that is not of a couple. */
+function sampleOf(names: string): string {
+  const pair = splitNames(names);
+  return pair ? pair.map((name) => name.split(/\s+/)[0]).join(" и ") : names.split(/\s+/).slice(0, 2).join(" ");
+}
+
+/** The sample in one font: its own size, less in a narrow card, and on two lines where one line would be too small to judge. */
+function FontSample({ text, size, glyphEm, className = "" }: { text: string; size: number; glyphEm: number; className?: string }) {
+  const lastSpace = text.lastIndexOf(" ");
+  const fits = (letters: number) => `calc(100cqw / ${(letters * glyphEm * 1.1).toFixed(2)})`;
+  const twoLines = `min(${Math.min(20, Math.round(8.4 / glyphEm))}px, ${fits(Math.max(lastSpace, text.length - lastSpace - 1))})`;
+  return (
+    <span aria-hidden className={`inv-opt-v ${className}`}>
+      <span style={{ fontSize: `min(${size}px, max(${fits(text.length)}, ${twoLines}))` }}>{text}</span>
+    </span>
+  );
+}
 
 export function InvitationClient({
   initialInvitation,
@@ -40,6 +58,7 @@ export function InvitationClient({
 }) {
   // After the event the invitation is only looked at: the link, the QR code and the preview stay.
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [invitation, setInvitation] = useState(initialInvitation);
   const [templateId, setTemplateId] = useState(initialInvitation?.template_id ?? INVITATION_TEMPLATES[0].id);
   const [message, setMessage] = useState(initialInvitation?.message ?? "");
@@ -202,13 +221,15 @@ export function InvitationClient({
     palette_id: invitationPaletteFor(paletteId, themePaletteId),
     photo_path: invitation?.photo_path ?? null,
   };
+  const sample = sampleOf(coupleNames);
   const previewPhotoUrl = invitation?.photo_path && photoUrlPrefix ? `${photoUrlPrefix}${invitation.photo_path}` : null;
 
   return (
     <div className="inv-page">
      <div className="inv-grid">
-      <fieldset className="inv-main" disabled={readOnly}>
-       <section className="panel inv-sec" role="group" aria-labelledby="invitation-design-label">
+      <fieldset className="inv-main" disabled={!canDelete}>
+       <fieldset className="inv-choices" disabled={readOnly}>
+       <section className="panel inv-sec inv-sec-designs" role="group" aria-labelledby="invitation-design-label">
         <h2 id="invitation-design-label" className="panel-t">Дизајн</h2>
         <div className="inv-designs">
           {INVITATION_TEMPLATES.map((template) => (
@@ -227,14 +248,12 @@ export function InvitationClient({
         <h2 id="invitation-font-label" className="panel-t">Фонт</h2>
         <div className="inv-opts">
           <button type="button" className="inv-opt" onClick={() => setFontId(null)} aria-pressed={fontId === null}>
-            <span aria-hidden className="inv-opt-v inv-opt-auto">{coupleNames}</span>
+            <FontSample text={sample} size={18} glyphEm={0.6} className="inv-opt-auto" />
             <span className="inv-opt-n">Според дизајнот</span>
           </button>
           {INVITATION_FONTS.map((font) => (
             <button key={font.id} type="button" className="inv-opt" onClick={() => setFontId(font.id)} aria-pressed={fontId === font.id}>
-              <span aria-hidden className={`inv-opt-v ${INVITATION_FONT_CLASSES[font.id]}`} style={{ fontSize: Math.round(font.displayFontSize * 0.5) }}>
-                {coupleNames}
-              </span>
+              <FontSample text={sample} size={Math.round(font.displayFontSize * 0.5)} glyphEm={font.displayGlyphEm} className={INVITATION_FONT_CLASSES[font.id]} />
               <span className="inv-opt-n">{font.name}</span>
             </button>
           ))}
@@ -266,20 +285,21 @@ export function InvitationClient({
           ))}
         </div>
        </section>
+       </fieldset>
 
        <section className="panel inv-sec inv-own">
         <div>
           <h2 className="panel-t">
             <label htmlFor="invitation-message">Порака</label> <OptionalBadge />
           </h2>
-          <textarea id="invitation-message" className="fld" placeholder="Порака за вашите гости" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} rows={4} />
+          <textarea id="invitation-message" className="fld" placeholder="Порака за вашите гости" aria-label="Порака (опционално)" value={message} onChange={(e) => setMessage(e.target.value)} disabled={readOnly} maxLength={300} rows={4} />
         </div>
         <div>
           <h2 className="panel-t">
             <label htmlFor={photoEnabled ? "invitation-photo" : undefined}>Фотографија</label> <OptionalBadge />
           </h2>
           {photoEnabled ? (
-            <FilePicker id="invitation-photo" aria-label="Фотографија (опционално)" buttonLabel="Избери фотографија" showName={false} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={isUploadingPhoto || isRemovingPhoto} />
+            <FilePicker id="invitation-photo" aria-label="Фотографија (опционално)" buttonLabel="Избери фотографија" showName={false} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={handlePhotoChange} disabled={readOnly || isUploadingPhoto || isRemovingPhoto} />
           ) : (
             <p className="inv-note">Не е вклучено во вашиот пакет.</p>
           )}

@@ -141,6 +141,10 @@
   border-color: #3f7a36;
   color: #fff;
 }
+.vp .cs-page.home .hd-step.is-locked .hd-step-n {
+  border-color: var(--cs-line);
+  color: var(--cs-muted);
+}
 .vp .cs-page.home .hd-step h3 {
   margin: 0;
   font-size: var(--fs-lg);
@@ -169,7 +173,7 @@
   font-weight: 700;
   text-decoration: none;
 }
-.vp .cs-page.home .hd-step.is-done .hd-step-btn {
+.vp .cs-page.home .hd-step:is(.is-done, .is-locked, .is-over) .hd-step-btn {
   background: #fff;
   border: 1px solid var(--cs-line);
   color: var(--cs-ink);

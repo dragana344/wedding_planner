@@ -5,21 +5,17 @@ import { useRouter } from "next/navigation";
 import { STATUS_META, TYPE_META } from "@/lib/venue/event-display";
 import type { ReportData, ReportFilters } from "@/lib/venue/reports";
 import { estimateNote } from "@/lib/menu-numbers";
+import { formatCount, formatDen } from "@/lib/money";
 import { useManagerElevation, reportElevationRejected } from "@/components/venue/shell/ManagerElevationContext";
 import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 // Spelled out rather than Intl: browsers without Macedonian month data
 // (some phone/headless builds) print "2026 M07" instead of a name.
 const MONTHS = ["јануари", "февруари", "март", "април", "мај", "јуни", "јули", "август", "септември", "октомври", "ноември", "декември"];
-const NUMBER = new Intl.NumberFormat("de-DE"); // 230.000 — the dot grouping used for денари
 
 function monthLabel(month: string): string {
   const [year, mm] = month.split("-");
   return `${MONTHS[Number(mm) - 1]} ${year}`;
-}
-
-function money(n: number): string {
-  return `${NUMBER.format(Math.round(n))} ден`;
 }
 
 /** One series (count per category), so one hue; every bar carries its label
@@ -192,7 +188,7 @@ export function ReportsClient({
         </div>
         <div className="tile">
           <div>
-            <div className="num">{NUMBER.format(totals.guests)}</div>
+            <div className="num">{formatCount(totals.guests)}</div>
             <div className="lab">
               Гости
               <span>{totals.guestsEstimated > 0 ? `конечни бројки, ${estimateNote(totals.guestsEstimated)}` : "конечни бројки"}</span>
@@ -201,26 +197,26 @@ export function ReportsClient({
         </div>
         <div className="tile">
           <div>
-            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.contracted)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{formatDen(totals.contracted)}</div>
             <div className="lab">Договорено<span>вкупна цена, без откажани</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.paid)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{formatDen(totals.paid)}</div>
             <div className="lab">Платено<span>со задржаните капари</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
-            <div className="num" style={{ whiteSpace: "nowrap" }}>{money(totals.owed)}</div>
+            <div className="num" style={{ whiteSpace: "nowrap" }}>{formatDen(totals.owed)}</div>
             <div className="lab">Останува да се плати<span>договорено − платено</span></div>
           </div>
         </div>
         <div className="tile">
           <div>
             <div className="num">{report.cancelled.count}</div>
-            <div className="lab">Откажани<span>{`задржани капари: ${money(report.cancelled.keptDeposits)}`}</span></div>
+            <div className="lab">Откажани<span>{`задржани капари: ${formatDen(report.cancelled.keptDeposits)}`}</span></div>
           </div>
         </div>
       </section>
@@ -257,10 +253,10 @@ export function ReportsClient({
                     <tr key={m.month}>
                       <td>{monthLabel(m.month)}</td>
                       <td data-label="Настани">{m.events}</td>
-                      <td data-label="Гости" className="is-wide">{NUMBER.format(m.guests)}</td>
-                      <td data-label="Договорено">{money(m.contracted)}</td>
-                      <td data-label="Платено">{money(m.paid)}</td>
-                      <td data-label="Останува">{money(m.owed)}</td>
+                      <td data-label="Гости" className="is-wide">{formatCount(m.guests)}</td>
+                      <td data-label="Договорено">{formatDen(m.contracted)}</td>
+                      <td data-label="Платено">{formatDen(m.paid)}</td>
+                      <td data-label="Останува">{formatDen(m.owed)}</td>
                     </tr>
                   ))}
                 </tbody>

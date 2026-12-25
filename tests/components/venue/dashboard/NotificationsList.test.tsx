@@ -55,7 +55,18 @@ describe("NotificationsList", () => {
     expect(screen.getByText("Број на гости · Ана & Марко")).toBeInTheDocument();
     expect(screen.queryByText("Нов настан")).not.toBeInTheDocument();
     fireEvent.change(search, { target: { value: "нема-такво" } });
-    expect(screen.getByText("Нема известувања за „нема-такво“.")).toBeInTheDocument();
+    expect(screen.getByText("Нема известувања за „нема-такво“.")).toHaveClass("s4-empty");
+  });
+
+  it("finds an amount or a time as people type it, with plain spaces", () => {
+    const paid: VenueNotification = { ...change, id: "c2", title: "Финансии · Ана & Марко", detail: "Капаро: 0\u00a0ден → 120.000\u00a0ден, 18:00\u00a0–\u2060\u00a001:00" };
+    render(<NotificationsList items={[base, paid]} today="2028-01-01" legend={{ active: null, params: {} }} />);
+    const search = screen.getByRole("searchbox", { name: "Пребарај известување" });
+    for (const typed of ["120.000 ден", "18:00 – 01:00", "  капаро:  0 ден"]) {
+      fireEvent.change(search, { target: { value: typed } });
+      expect(screen.getByText("Финансии · Ана & Марко")).toBeInTheDocument();
+      expect(screen.queryByText("Нов настан")).not.toBeInTheDocument();
+    }
   });
 
   it("shows the legend as filter links that keep other params, marks the active one, and clears with Сите", () => {

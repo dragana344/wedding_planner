@@ -291,6 +291,7 @@
     padding: 14px 16px;
     border-width: 0 0 1px !important;
     border-radius: 0;
+    text-align: left; /* the row is a button in Клиенти */
   }
   .vp .ev-list .row.ev > :not(.ev-name):not(:last-child) {
     grid-column: 1 / -1;
@@ -306,10 +307,6 @@
   .vp .ev-list .row.ev > .lines .sub {
     margin: 0;
     padding: 0;
-  }
-  .vp .ev-list .row.ev > .lines .sub::before {
-    content: "·";
-    margin-right: 2px;
   }
   .vp .ev-list .row.ev > .lines div {
     gap: 6px;
@@ -352,9 +349,11 @@
   .vp .modal-panel,
   .vp .modal-panel.wide {
     max-width: none;
+    --mp-y: 18px;
+    --mp-x: 16px;
     max-height: 94dvh;
     border-radius: 20px 20px 0 0;
-    padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+    padding: var(--mp-top) var(--mp-x) calc(20px + env(safe-area-inset-bottom));
   }
   .vp .modal-close {
     width: 40px;
@@ -461,6 +460,20 @@
     padding: 0;
     max-width: 100%;
   }
+  /* The filters fill their rows: two or three to a row, all as wide as the
+     search, and none left alone at the side. (Настани sets flex inline.) */
+  .vp .ev-bar .chips > :is(.chip, .tf-more, .tf-picked) {
+    flex: 1 1 auto !important;
+    justify-content: center;
+  }
+  .vp .ev-bar :is(.tf-more, .tf-picked) > .chip {
+    flex: 1 1 auto;
+    width: 100%;
+    justify-content: center;
+  }
+  .vp .ev-bar .chips.tf > .chip > svg {
+    display: none;
+  }
 }
 
 /* ---------- Извештаи ---------- */
@@ -525,8 +538,8 @@
   }
 }
 
-/* Мени / Пакети on phones: switch and "+ Ново" share one row; each dish is
-   name + price on one line, diet tags under the name. */
+/* Мени / Пакети on phones: the title and "+ Ново" share one row, the two tabs take
+   the next one; each dish is name + price on one line, diet tags under the name. */
 @media (max-width: 700px) {
   .vp .mp-head {
     display: grid;
@@ -534,13 +547,14 @@
     gap: 10px;
     align-items: center;
   }
-  .vp .mp-head .panel-t {
+  .vp .mp-head .seg {
     grid-column: 1 / -1;
   }
   .vp .mp-head .seg button {
     flex: 1;
   }
   .vp .mp-head > .btn {
+    grid-area: 1 / 2;
     min-height: 42px;
     padding: 0 14px;
     white-space: nowrap;
@@ -567,32 +581,66 @@
   .vp .mp-dish-row-main .mp-tag {
     grid-column: 1;
     justify-self: start;
+    margin-left: 0;
   }
   .vp .mp-dish-row-main .mp-lead {
     display: none;
   }
 }
 
-/* Room floor-plan editor on phones: the "Додај елемент" tiles become one
-   swipeable row so the room itself shows up without a long scroll. */
+/* Room floor-plan editor on phones: the "Додај елемент" tiles are short buttons
+   that wrap, as on wider screens, so every element is on the screen. */
 @media (max-width: 700px) {
   .vp .rp-tile-grid {
-    display: flex !important;
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scroll-snap-type: x proximity;
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
   }
   .vp .rp-tile-grid .rp-tile {
-    flex: 0 0 92px;
-    min-height: 74px;
-    padding: 8px 6px;
-    font-size: var(--fs-xs);
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 6px 6px 6px 10px;
+    border-radius: 10px;
+    font-size: var(--fs-sm);
     line-height: 1.2;
-    scroll-snap-align: start;
+    text-align: left;
+  }
+  .vp .rp-tile-grid .rp-tile svg {
+    width: 18px;
+    height: 18px;
+  }
+  .vp .rp-tile-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* The size, the two small buttons and the print on two lines, not three. */
+  .vp .rp-panel > .panel-h {
+    justify-content: flex-start;
+    gap: 10px 8px;
+  }
+  .vp .rp-panel > .panel-h > :is(.rp-head-room, .qb-floor-actions) {
+    display: contents;
+  }
+  .vp .rp-panel .rp-dims-badge {
+    margin-left: auto;
+  }
+  .vp .rp-panel .qb-floor-actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  /* The saved plans: the list and its button on whole rows. */
+  .vp .rp-plans > .btn,
+  .vp .rp-plans .ev-field,
+  .vp .rp-plans .rp-presets-save,
+  .vp .rp-plans .rp-presets-save > .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .vp .rp-plans .rp-presets-save {
+    margin: 4px 0 0;
+    padding: 14px 0 0;
+    border-width: 1px 0 0;
+    border-top: 1px solid var(--line);
   }
   .vp .rp-canvas-toolbar {
     gap: 8px;

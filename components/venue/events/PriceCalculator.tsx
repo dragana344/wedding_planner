@@ -121,7 +121,7 @@ function Keypad({ onApply }: { onApply: (total: number) => void }) {
           .
         </button>
       </div>
-      <button type="button" className="btn btn-primary ev-calc-apply" disabled={Number(display) < 0} onClick={() => onApply(asPrice(Number(display)))}>
+      <button type="button" className="btn btn-gold ev-calc-apply" disabled={Number(display) < 0} onClick={() => onApply(asPrice(Number(display)))}>
         Примени во вкупна цена
       </button>
     </div>
@@ -145,7 +145,7 @@ function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total
         </label>
         <div className="ev-wiz-cur">
           <input id="ev-calc-per-guest" className="fld" type="number" min={0} step="0.01" value={perGuest} onChange={(e) => setPerGuest(e.target.value)} placeholder="0" autoFocus />
-          <span>МКД</span>
+          <span>ден</span>
         </div>
       </div>
       <div className="ev-calc-multiply">×</div>
@@ -156,11 +156,11 @@ function PerGuest({ guestCount, onApply }: { guestCount: number; onApply: (total
         <input id="ev-calc-guests" className="fld" type="number" min={0} value={guests} onChange={(e) => setGuests(e.target.value)} />
       </div>
       <p className="ev-calc-total">
-        Вкупно <b>{formatDenExact(total).replace("ден", "МКД")}</b>
+        Вкупно <b>{formatDenExact(total)}</b>
       </p>
       <button
         type="button"
-        className="btn btn-primary ev-calc-apply"
+        className="btn btn-gold ev-calc-apply"
         onClick={() => onApply(total, { price, guests: people })}
       >
         Примени во вкупна цена

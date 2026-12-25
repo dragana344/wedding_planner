@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { CoupleHeader } from "@/components/couple/CoupleHeader";
+import { COUPLE_ACCESS_PHASE_HEADER, COUPLE_DOWNLOADS_HREF } from "@/lib/couple/access";
 import { FIRST_STEP_HREF } from "@/lib/couple/step-flow";
 import "@/components/couple/steps/steps.css";
 
@@ -14,7 +15,10 @@ const LINE = { display: "block", color: "inherit", overflowWrap: "anywhere" } as
 // entry, no feature gate, no writes, so it works in the "memories" phase too
 // (proxy.ts only requires a valid couple session).
 export default async function ThanksPage() {
-  const eventId = (await headers()).get("x-couple-event-id")!;
+  const requestHeaders = await headers();
+  const eventId = requestHeaders.get("x-couple-event-id")!;
+  // After the event the panel is read-only: no step to start, only the memories to keep.
+  const memories = requestHeaders.get(COUPLE_ACCESS_PHASE_HEADER) === "memories";
   const client = createServiceRoleClient();
   const { data: event } = await client.from("events").select("couple_names, venue_id").eq("id", eventId).single();
   const { data: venue } = event
@@ -60,8 +64,8 @@ export default async function ThanksPage() {
               ) : null}
             </div>
           ) : null}
-          <Link href={FIRST_STEP_HREF} className="st-btn st-btn-next">
-            Започни со чекор 1
+          <Link href={memories ? COUPLE_DOWNLOADS_HREF : FIRST_STEP_HREF} className="st-btn st-btn-next">
+            {memories ? "Преземи сè" : "Започни со чекор 1"}
           </Link>
         </section>
       </div>

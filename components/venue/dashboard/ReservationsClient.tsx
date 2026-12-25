@@ -1,6 +1,6 @@
 "use client";
 
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/venue/shell/Icon";
 import { DateNav } from "@/components/venue/dashboard/DateNav";
@@ -23,6 +23,7 @@ import {
 import { errorMessage } from "@/lib/venue/user-error";
 import { setReservationStatusViaApi, deleteReservationViaApi } from "@/lib/venue/reservations-client";
 import { getVenueLogoUrl } from "@/lib/venue/venue-profile";
+import { DOT } from "@/lib/dot";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 import { ReservationWizard } from "./ReservationWizard";
 import { useStaffNameGate } from "@/components/venue/shell/StaffNamePrompt";
@@ -42,6 +43,7 @@ export function ReservationsClient({
 }) {
   const { token: managerToken } = useManagerElevation();
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   // 0190: an archived hall still names its past bookings, but takes no new ones.
   const activeRooms = rooms.filter((r) => !r.archived_at);
   // Decision 6: without a manager login, each change carries the staff member's own name.
@@ -264,7 +266,7 @@ export function ReservationsClient({
           <span className="qb-rp-main">
             <b>{r.guest_name}</b>
             <span>
-              {[roomForRow?.name, `${r.party_size} ${r.party_size === 1 ? "гостин" : "гости"}`, r.server_name].filter(Boolean).join(" · ")}
+              {[roomForRow?.name, `${r.party_size} ${r.party_size === 1 ? "гостин" : "гости"}`, r.server_name].filter(Boolean).join(DOT)}
             </span>
           </span>
           <span className={`pill ${status.pill}`}>{status.label}</span>
@@ -284,7 +286,7 @@ export function ReservationsClient({
         <span>{r.server_name ?? "-"}</span>
         <span className={`pill ${status.pill}`}>{status.label}</span>
         <span className={`qb-row-actions${active ? " is-pair" : ""}`}>
-          {readOnly ? null : active ? (
+          {!canDelete || (readOnly && active) ? null : active ? (
             <>
               <button type="button" className="btn btn-ghost" onClick={() => handleToggleOccupied(r.id, r.status)}>
                 {r.status === "reserved" ? "Зафатена" : "Слободна"}
@@ -297,7 +299,7 @@ export function ReservationsClient({
             <span className="muted">Се уредува од страницата на настанот</span>
           ) : (
             <>
-              {r.status === "cancelled" && r.date >= today ? (
+              {!readOnly && r.status === "cancelled" && r.date >= today ? (
                 <button type="button" className="btn btn-ghost" onClick={() => handleRestore(r.id)}>
                   Врати
                 </button>
@@ -409,7 +411,7 @@ export function ReservationsClient({
           <input
             className="fld"
             type="search"
-            placeholder="Име, телефон, датум или сала"
+            placeholder="Барај гостин..."
             aria-label="Пребарај резервации"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -512,7 +514,7 @@ function ReservationSearchResults({
                     `${hit.party_size} ${hit.party_size === 1 ? "гостин" : "гости"}`,
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join(DOT)}
                 </span>
               </span>
               <span className={`pill ${status.pill}`}>{status.label}</span>

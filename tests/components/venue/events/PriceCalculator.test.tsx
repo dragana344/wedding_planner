@@ -15,7 +15,7 @@ describe("PriceCalculator", () => {
     render(<PriceCalculator guestCount={50} onApply={onApply} />);
     await userEvent.click(screen.getByRole("button", { name: /Калкулатор/i }));
     await userEvent.type(screen.getByLabelText("Цена по гостин"), "1200");
-    expect(screen.getByText("60.000 МКД")).toBeInTheDocument();
+    expect(screen.getByText("60.000 ден")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Примени во вкупна цена" }));
     expect(onApply).toHaveBeenCalledWith(60000, { price: 1200, guests: 50 });
   });

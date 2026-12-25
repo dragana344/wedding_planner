@@ -8,6 +8,7 @@ import { jsonOrThrow } from "@/lib/couple/client-utils";
 import { formatVenueDateTime } from "@/lib/date";
 import { REVIEW_REASON_LABELS, SOURCE_LABELS, describeChanges, overInvited, overInvitedLabel, type InboxAnswer } from "@/lib/couple/rsvp-answer-view";
 import { isStrongSuggestion } from "@/lib/couple/rsvp-match";
+import { DOT } from "@/lib/dot";
 
 const ANSWER_LABELS: Record<InboxAnswer["status"], string> = STATUS_LABELS;
 
@@ -216,7 +217,7 @@ function AppliedAnswer({ answer, menus }: { answer: InboxAnswer; menus: { id: st
         </p>
         {answer.guestName && answer.guestName !== answer.fullName ? <p className="cg-meta cg-small">Внесено име: {answer.fullName}</p> : null}
         <AnswerDetails answer={answer} menus={menus} />
-        {changes.length > 0 ? <p className="cg-meta ca-changes">{changes.join(" · ")}</p> : null}
+        {changes.length > 0 ? <p className="cg-meta ca-changes">{changes.join(DOT)}</p> : null}
       </div>
     </div>
   );

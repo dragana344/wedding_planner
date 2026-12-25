@@ -9,6 +9,7 @@ import { StorageMeter } from "@/components/couple/StorageMeter";
 import { CopyButton } from "@/components/shared/CopyButton";
 import { formatDay as dayOf, formatTime as timeOf } from "@/lib/media/format";
 import { partHref } from "@/lib/media/download-pin";
+import { useFeatureLocked } from "@/components/shared/LockedFeaturesContext";
 
 const ALL = "";
 
@@ -76,6 +77,8 @@ export function AlbumClient({
   /** The package has "Печатење QR кодови" (print_qr). */
   canPrintQr: boolean;
 }) {
+  // After the event hiding stays open, but the API refuses it in a section that is not in the package.
+  const locked = useFeatureLocked("photo_album");
   const [photos, setPhotos] = useState(initialPhotos);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [uploader, setUploader] = useState(ALL);
@@ -234,9 +237,11 @@ export function AlbumClient({
                 {p.hidden && <span className="badge">Скриена</span>}
               </div>
               <div className="s4-photo-actions">
-                <button className="btn btn-ghost" type="button" onClick={() => void setHidden(p, !p.hidden)}>
-                  {p.hidden ? "Прикажи" : "Скриј"}
-                </button>
+                {locked ? null : (
+                  <button className="btn btn-ghost" type="button" onClick={() => void setHidden(p, !p.hidden)}>
+                    {p.hidden ? "Прикажи" : "Скриј"}
+                  </button>
+                )}
                 <button className="btn btn-ghost" type="button" onClick={() => void remove(p)}>
                   Избриши
                 </button>

@@ -1,0 +1,311 @@
+/*
+ * The side menu above 900 px, for the venue, the couple and the admin. The name
+ * on top and the last block stay in place; only the list between them scrolls,
+ * and only in a window too short for it, after the rows have given up their
+ * spare height. Hidden, the menu goes whole: the same button then stands in the
+ * header with its name. Up to 900 px the menu is under the top bar instead
+ * (app/panel-top.css), and none of this applies.
+ */
+
+/* How far the list fades at its top and bottom edge while there is more there. */
+@property --nav-up {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --nav-down {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes nav-edges {
+  0% {
+    --nav-up: 0px;
+    --nav-down: 28px;
+  }
+  15% {
+    --nav-up: 28px;
+  }
+  85% {
+    --nav-down: 28px;
+  }
+  100% {
+    --nav-up: 28px;
+    --nav-down: 0px;
+  }
+}
+
+@media (min-width: 901px) {
+  .vp.app {
+    --side-w: 287px;
+    --head-h: 77px; /* the header's own height, so the two lines meet */
+    --head-x: 30px; /* where the header and the page under it start */
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    background: none;
+  }
+  .vp.app.vp-venue {
+    --head-h: 86px;
+  }
+  .vp.app.cs-themed {
+    --head-x: 22px; /* the couple's pages (.cs-page) */
+  }
+  /* One row on every page, however long its subtitle or the account's name. */
+  .vp.app .top {
+    flex-wrap: nowrap;
+    padding-inline: var(--head-x);
+  }
+  .vp.app .top .meta {
+    flex: none;
+  }
+  .vp.app .top .who {
+    text-align: left;
+  }
+  .vp.app .top .who .n {
+    display: block;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .vp.app .top .who .n + br {
+    display: none;
+  }
+  .vp.app.cs-themed .wrap.cs-page {
+    padding-inline: 22px;
+  }
+  .vp.app .side {
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .vp.app .side > .brand {
+    flex: none;
+    height: var(--head-h);
+    padding: 0 52px 0 20px; /* the hide button stands at the right */
+  }
+
+  /* ---------- the list ---------- */
+  .vp.app .side .nav {
+    flex: 1 1 0;
+    gap: 0;
+    min-height: 0;
+    padding: 8px 12px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4f59 transparent;
+  }
+  /* The faded edge says there is more: no bar beside the rows. Where it cannot
+     fade (an older browser, or animations turned off) the bar stays. */
+  @supports (animation-timeline: scroll(self)) {
+    @media (prefers-reduced-motion: no-preference) {
+      .vp.app .side .nav {
+        scrollbar-width: none;
+        mask-image: linear-gradient(to bottom, transparent, #000 var(--nav-up), #000 calc(100% - var(--nav-down)), transparent);
+        animation-name: nav-edges;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(self);
+      }
+    }
+  }
+  .vp.app .side :is(.nav a, .side-support) {
+    flex: 0 1 44px; /* never under its own text: a flex item stops at its content */
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 3px 13px;
+    border-radius: 10px;
+    color: var(--side-text);
+    font-size: var(--fs-md);
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .vp.app .side .nav a.nav-support {
+    display: none;
+  }
+  .vp.app .side :is(.nav a, .side-support) > .i {
+    margin: 2px; /* as wide as a step's number: all names start on one line */
+    color: #8f949e;
+  }
+  .vp.app .side .nav a > .nav-lock {
+    flex: none;
+    margin: 0 0 0 auto; /* not in the package: at the row's end, where the count badges stand */
+  }
+  .vp.app .side :is(.nav a, .side-support):hover {
+    background: #1d2027;
+    color: #fff;
+  }
+  .vp.app .side :is(.nav a, .side-support):hover > .i {
+    color: var(--gold-hi);
+  }
+  .vp.app .side :is(.nav a, .side-support).on {
+    background: var(--gold);
+    box-shadow: none;
+    color: var(--on-gold);
+    font-weight: 700;
+  }
+  .vp.app .side :is(.nav a, .side-support).on > .i {
+    color: var(--on-gold);
+  }
+  .vp.app .side .nav-sec {
+    display: flex;
+    flex: 0 1 38px;
+    align-items: flex-end;
+    min-height: 32px; /* always nearer to its own steps than to the row above */
+    margin: 0 13px;
+    padding-bottom: 4px;
+    color: #8c919b;
+    line-height: 1.3;
+  }
+
+  /* ---------- the last block ---------- */
+  .vp.app .side-foot {
+    flex: none;
+    padding: 8px 12px 12px;
+    border-top: 1px solid var(--side-line);
+  }
+  .vp.app .side-support {
+    min-height: 40px;
+  }
+  .vp.app .side-privacy {
+    display: block;
+    width: fit-content;
+    margin-left: 47px; /* under the name above it */
+    color: #8c919b;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
+    text-decoration: none;
+  }
+  .vp.app .side-privacy:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  .vp.app .side .quick {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* ---------- hiding it ---------- */
+  .vp.app .side-toggle {
+    position: fixed;
+    top: calc((var(--head-h) - 36px) / 2);
+    left: calc(var(--side-w) - 48px);
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: #8c919b;
+    cursor: pointer;
+  }
+  .vp.app .side-toggle:hover {
+    background: #1d2027;
+    color: #fff;
+  }
+  .vp.app .side-toggle .i {
+    width: 20px;
+    height: 20px;
+  }
+  .vp.app.menu-off {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vp.app.menu-off .side {
+    display: none;
+  }
+  .vp.app.menu-off .top {
+    padding-left: calc(var(--head-x) + 120px);
+  }
+  .vp.app.menu-off .side-toggle {
+    top: calc((var(--head-h) - 42px) / 2);
+    left: var(--head-x);
+    z-index: 40; /* on the header (30), under every window (50 and up) */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 102px;
+    height: 42px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 600 var(--fs-lg)/1 var(--sans);
+  }
+  .vp.app.menu-off .side-toggle:hover {
+    border-color: var(--gold);
+  }
+  .vp.app .side-toggle .top-menu-ic {
+    position: relative;
+    display: grid;
+  }
+  .vp.app .side-toggle .top-dot {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--surface);
+    border-radius: 50%;
+    background: var(--bad);
+  }
+}
+
+/* A tablet on its side: a narrower menu leaves more room for the tables. */
+@media (min-width: 901px) and (max-width: 1199px) {
+  .vp.app {
+    --side-w: 232px;
+  }
+  .vp.app .side > .brand {
+    gap: 12px;
+    padding: 0 50px 0 16px;
+  }
+  .vp.app.vp-venue .side .brand-sub {
+    display: none; /* the venue's name takes both lines */
+  }
+  .vp.app .side .nav,
+  .vp.app .side-foot {
+    padding-inline: 10px;
+  }
+  .vp.app .side :is(.nav a, .side-support) {
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .vp.app .side .nav-sec {
+    margin-inline: 10px;
+  }
+  .vp.app .side-privacy {
+    margin-left: 42px;
+  }
+  .vp.app.vp-venue .top .meta-clock {
+    display: none; /* the header is one row; the device shows the time too */
+  }
+}
+/* A finger needs the whole height of a row: there the list scrolls sooner. */
+@media (min-width: 901px) and (pointer: coarse) {
+  .vp.app .side :is(.nav a, .side-support) {
+    flex: none;
+    min-height: 44px;
+  }
+}
+
+/* A button has no place on paper. */
+@media print {
+  .vp.app .side-toggle,
+  .vp.app.menu-off .side-toggle {
+    display: none;
+  }
+}
+
+/* A link to a part of the page, and a field that gets the focus, stop under the
+   bar and not behind it (narrower screens: panel-top.css). */
+@media screen and (min-width: 901px) {
+  html:has(.vp.app .top) {
+    scroll-padding-top: 100px;
+  }
+}

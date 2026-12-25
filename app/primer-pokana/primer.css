@@ -1,5 +1,6 @@
 /* /primer-pokana: a sample of the guests' invitation, at phone width. */
 .pp {
+  display: flow-root; /* the last margin stays on this background */
   min-height: 100dvh;
   background: #ece4d5;
   color: #2b2620;

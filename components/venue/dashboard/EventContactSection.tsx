@@ -75,32 +75,38 @@ export function EventContactSection({
           <fieldset disabled={!canEdit || readOnly} style={{ border: 0, padding: 0, margin: "0 0 12px" }}>
           <div className="ev-form-grid">
             <div className="ev-field">
+              <label className="lab-s" htmlFor="contact-email">
+                Е-пошта на парот <span className="req">*</span>
+              </label>
               <input
+                id="contact-email"
                 className="fld"
                 type="email"
-                aria-label="Email на парот"
-                placeholder="Email на парот"
                 required
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
               />
             </div>
             <div className="ev-field">
+              <label className="lab-s" htmlFor="contact-email-2">
+                Втора е-пошта (по желба)
+              </label>
               <input
+                id="contact-email-2"
                 className="fld"
                 type="email"
-                aria-label="Втора е-пошта (по желба)"
-                placeholder="Втора е-пошта (по желба)"
                 value={contactEmail2}
                 onChange={(e) => setContactEmail2(e.target.value)}
               />
             </div>
             <div className="ev-field">
+              <label className="lab-s" htmlFor="contact-phone">
+                Телефон на парот <span className="req">*</span>
+              </label>
               <input
+                id="contact-phone"
                 className="fld"
                 type="tel"
-                aria-label="Телефон на парот"
-                placeholder="Телефон на парот"
                 required
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
@@ -108,7 +114,7 @@ export function EventContactSection({
             </div>
           </div>
           {internationalPhone(contactPhone) ? (
-            <div style={{ display: "flex", gap: 10, margin: "6px 0 0" }}>
+            <div className="ev-btns">
               <a className="btn btn-ghost" href={`https://wa.me/${internationalPhone(contactPhone)}`} target="_blank" rel="noopener noreferrer">
                 WhatsApp
               </a>

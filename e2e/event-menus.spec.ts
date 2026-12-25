@@ -78,8 +78,8 @@ test("two menus → guest RSVP → couple sends numbers → venue sees them and 
   await anonPage.getByRole("combobox", { name: `Статус за ${guest2}` }).selectOption("declined");
   await expect(anonPage.getByRole("combobox", { name: `Статус за ${guest2}` })).toHaveValue("declined");
   await anonPage.getByRole("button", { name: "Испрати бројки до салата" }).click();
-  const confirm = anonPage.getByRole("group", { name: "Потврда за испраќање" });
-  await expect(confirm.getByText("Вкупно лица: 2")).toBeVisible();
+  const confirm = anonPage.getByRole("dialog", { name: "Бројки до салата" });
+  await expect(confirm.getByText("Вкупно лица", { exact: true }).locator("xpath=following-sibling::dd")).toHaveText("2");
   await confirm.getByRole("button", { name: "Потврди и испрати" }).click();
   await expect(anonPage.getByText(/^Испратено \d/)).toBeVisible();
 

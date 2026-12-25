@@ -9,7 +9,7 @@ export function DateNav({
   onNext,
   onToday,
 }: {
-  label: string;
+  label: React.ReactNode;
   prevLabel: string;
   nextLabel: string;
   onPrev: () => void;

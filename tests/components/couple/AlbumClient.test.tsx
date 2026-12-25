@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AlbumClient } from "@/components/couple/AlbumClient";
+import { LockedFeaturesProvider } from "@/components/shared/LockedFeaturesContext";
 import type { EventPhoto } from "@/lib/media/photos";
 
 // C3/C10: the couple's album - browse, filter, preview, hide, delete, download.
@@ -132,5 +133,16 @@ describe("AlbumClient", () => {
     const dialog = screen.getByRole("dialog", { name: "Преглед на видео" });
     expect(dialog.querySelector("video")).toHaveAttribute("src", "https://storage.test/v1.mp4");
     expect(within(dialog).queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("in a locked section offers what still works (open, delete), not hiding, which the server refuses", () => {
+    render(
+      <LockedFeaturesProvider value={["photo_album"]}>
+        <AlbumClient initialPhotos={PHOTOS} hasMore={false} usage={USAGE} zipParts={1} zipBefore={PIN} guestPath={null} canPrintQr={false} />
+      </LockedFeaturesProvider>,
+    );
+    const card = screen.getByTestId("photo-p2");
+    expect(within(card).queryByRole("button", { name: "Скриј" })).toBeNull();
+    expect(within(card).getByRole("button", { name: "Избриши" })).toBeInTheDocument();
   });
 });

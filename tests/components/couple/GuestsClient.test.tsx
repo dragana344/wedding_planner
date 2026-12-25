@@ -75,6 +75,26 @@ describe("GuestsClient", () => {
     expect(JSON.parse(init.body)).toMatchObject({ full_name: "Марко С.", email: "marko@example.mk", side: null });
   });
 
+  it("fills every row of the add form, with or without the side and the attendance", () => {
+    const cases = [
+      { eventType: "wedding", personalLinks: true, lone: false, rest: "2" },
+      { eventType: "wedding", personalLinks: false, lone: true, rest: "3" },
+      { eventType: "birthday", personalLinks: true, lone: true, rest: "3" },
+      { eventType: "birthday", personalLinks: false, lone: false, rest: "4" },
+    ];
+    for (const { eventType, personalLinks, lone, rest } of cases) {
+      const { unmount } = render(<GuestsClient initialGuests={[]} initialStats={makeStats({ total: 0, pending: 0 })} eventType={eventType} personalLinks={personalLinks} />);
+      const answer = screen.getByLabelText("Одговор на гостинот").closest("label")!;
+      // Two in a row: the last one takes both places when its row has no other field.
+      expect(answer.classList.contains("cg-lone")).toBe(lone);
+      // Four in a row: the notes take what the row has left.
+      expect(screen.getByLabelText("Белешки (по желба)").style.getPropertyValue("--cg-rest")).toBe(rest);
+      // cg-name is a guest's name in the list: a field with it has no box.
+      expect(screen.getByLabelText("Име и презиме")).not.toHaveClass("cg-name");
+      unmount();
+    }
+  });
+
   it("opens the add form straight away while the list is empty", () => {
     render(<GuestsClient initialGuests={[]} initialStats={makeStats({ total: 0, pending: 0 })} eventType="birthday" />);
     expect(screen.getByRole("button", { name: "Нов гостин", expanded: true })).toBeInTheDocument();
@@ -511,12 +531,53 @@ describe("GuestsClient sending invitations (A9)", () => {
   }
   const statsResponse = { ok: true, json: async () => ({ guests: [], stats: makeStats({ invitationsSent: 1 }) }) };
 
-  it("opens WhatsApp with the personal message and marks the guest sent", async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ seat: null }) }).mockResolvedValueOnce(sentResponse(petar, "whatsapp")).mockResolvedValueOnce(statsResponse);
+  function openSend(name = "Петар Петровски") {
+    fireEvent.click(screen.getByRole("button", { name: `Прати покана на ${name}` }));
+    return screen.getByRole("dialog", { name: "Прати покана" });
+  }
+
+  it("opens a small window of its own: whom it goes to, whether it was sent, and the ways to send", () => {
+    global.fetch = vi.fn();
+    render(<GuestsClient initialGuests={[{ ...petar, email: "petar@example.mk" }]} initialStats={stats} eventType="wedding" share={share} greetingsEnabled />);
+
+    const dialog = within(openSend());
+    for (const text of ["Петар Петровски", "070 123 456", "petar@example.mk", "Не е испратена"]) expect(dialog.getByText(text)).toBeInTheDocument();
+    for (const name of ["WhatsApp", "Viber", "SMS"]) expect(dialog.getByRole("link", { name })).toBeInTheDocument();
+    for (const name of ["Email", "Копирај линк"]) expect(dialog.getByRole("button", { name })).toBeInTheDocument();
+    // Nothing of the guest's card in it, and nothing read for that card.
+    expect(dialog.queryByLabelText("Присуство на гостинот")).not.toBeInTheDocument();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it("says what a press does: the apps open with the message ready, the app's own email leaves at once", () => {
+    const withEmail = { ...petar, email: "petar@example.mk" };
+    for (const [guest, emailEnabled, text] of [
+      [petar, true, "WhatsApp, Viber и SMS се отвораат со готова порака."],
+      [withEmail, true, "WhatsApp, Viber и SMS се отвораат со готова порака. Email се испраќа веднаш."],
+      [withEmail, false, "WhatsApp, Viber, SMS и Email се отвораат со готова порака."],
+    ] as const) {
+      const { unmount } = render(<GuestsClient initialGuests={[guest]} initialStats={stats} eventType="wedding" share={{ ...share, emailEnabled }} />);
+      expect(within(openSend()).getByText(text)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("goes on to the sending from the guest's details", () => {
+    global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ seat: null }) });
     render(<GuestsClient initialGuests={[petar]} initialStats={stats} eventType="wedding" share={share} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
-    const dialog = await screen.findByRole("dialog", { name: "Петар Петровски" });
+    fireEvent.click(screen.getByRole("button", { name: "Детали за Петар Петровски" }));
+    const details = within(screen.getByRole("dialog", { name: "Петар Петровски" }));
+    expect(details.queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
+    fireEvent.click(details.getByRole("button", { name: "Прати покана" }));
+    expect(screen.getAllByRole("dialog")).toEqual([screen.getByRole("dialog", { name: "Прати покана" })]);
+  });
+
+  it("opens WhatsApp with the personal message and marks the guest sent", async () => {
+    global.fetch = vi.fn().mockResolvedValueOnce(sentResponse(petar, "whatsapp")).mockResolvedValueOnce(statsResponse);
+    render(<GuestsClient initialGuests={[petar]} initialStats={stats} eventType="wedding" share={share} />);
+
+    const dialog = openSend();
     const whatsapp = within(dialog).getByRole("link", { name: "WhatsApp" });
     expect(whatsapp.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/38970123456\?text=/);
     expect(decodeURIComponent(whatsapp.getAttribute("href")!.split("text=")[1])).toContain(link);
@@ -535,7 +596,7 @@ describe("GuestsClient sending invitations (A9)", () => {
   it("copies the personal link and marks it sent by link", async () => {
     const writeText = vi.fn(async () => undefined);
     Object.assign(navigator, { clipboard: { writeText } });
-    global.fetch = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ seat: null }) }).mockResolvedValueOnce(sentResponse(petar, "link")).mockResolvedValueOnce(statsResponse);
+    global.fetch = vi.fn().mockResolvedValueOnce(sentResponse(petar, "link")).mockResolvedValueOnce(statsResponse);
     render(<GuestsClient initialGuests={[petar]} initialStats={stats} eventType="wedding" share={share} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
@@ -547,8 +608,7 @@ describe("GuestsClient sending invitations (A9)", () => {
   it("emails through the app when email is set up, else offers a mail link", async () => {
     const withEmail = { ...petar, email: "petar@example.mk" };
     global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ seat: null }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ sent: 1, skipped: 0, failed: 0 }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ sent: 1, already: 0, skipped: 0, failed: 0 }) })
       .mockResolvedValue({ ok: true, json: async () => ({ guests: [{ ...withEmail, invitation_sent_at: "2027-01-01T10:00:00Z", invitation_channel: "email" }], stats: makeStats({ invitationsSent: 1 }) }) });
     const { unmount } = render(<GuestsClient initialGuests={[withEmail]} initialStats={stats} eventType="wedding" share={share} />);
     fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
@@ -561,6 +621,26 @@ describe("GuestsClient sending invitations (A9)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
     const mail = await screen.findByRole("link", { name: "Email" });
     expect(mail.getAttribute("href")).toMatch(/^mailto:petar@example\.mk\?subject=/);
+  });
+
+  it("says in one sentence whether the one email left", async () => {
+    const withEmail = { ...petar, email: "petar@example.mk" };
+    for (const [answer, role, text] of [
+      [{ sent: 1 }, "status", "Поканата за Петар Петровски е испратена."],
+      [{ failed: 1 }, "alert", "Поканата за Петар Петровски не е испратена. Проверете ја адресата и обидете се повторно."],
+      [{ already: 1 }, "status", "Петар Петровски веќе ја има поканата."],
+      [{ skipped: 1 }, "alert", "Петар Петровски нема Email адреса."],
+    ] as const) {
+      global.fetch = vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () => (url === "/api/couple/guests/email" ? Object.assign({ sent: 0, already: 0, skipped: 0, failed: 0 }, answer) : { guests: [withEmail], stats }),
+      })) as unknown as typeof fetch;
+      const { unmount } = render(<GuestsClient initialGuests={[withEmail]} initialStats={stats} eventType="wedding" share={share} />);
+      const dialog = within(openSend());
+      fireEvent.click(dialog.getByRole("button", { name: "Email" }));
+      expect(await dialog.findByRole(role)).toHaveTextContent(text);
+      unmount();
+    }
   });
 
   it("asks for the invitation first when there is none", async () => {
@@ -598,13 +678,14 @@ describe("GuestsClient sending invitations (A9)", () => {
     global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ seat: null, guests: [sentBefore], stats, sent: 1, already: 0, skipped: 0, failed: 0 }) });
     render(<GuestsClient initialGuests={[sentBefore]} initialStats={stats} eventType="wedding" share={share} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Детали за Петар Петровски" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Email" }));
+    const dialog = within(openSend());
+    expect(dialog.getByText(/^Испратена .*2027.* преку WhatsApp$/)).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Email" }));
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledWith("/api/couple/guests/email", expect.objectContaining({ body: JSON.stringify({ guest_ids: ["g7"], resend: true }) })));
   });
 
-  it("says in the guest's details why the email did not go out, and forgets it for the next guest", async () => {
+  it("says where it was pressed why the email did not go out, and forgets it for the next guest", async () => {
     const withEmail = { ...petar, email: "petar@example.mk" };
     global.fetch = vi.fn(async (url: string) =>
       url === "/api/couple/guests/email"
@@ -613,9 +694,8 @@ describe("GuestsClient sending invitations (A9)", () => {
     ) as unknown as typeof fetch;
     render(<GuestsClient initialGuests={[withEmail]} initialStats={stats} eventType="wedding" share={share} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Прати покана на Петар Петровски" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Email" }));
-    const dialog = screen.getByRole("dialog", { name: "Петар Петровски" });
+    const dialog = openSend();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Email" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Премногу обиди. Обидете се повторно подоцна.");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Затвори" }));
@@ -649,6 +729,15 @@ describe("GuestsClient sending invitations (A9)", () => {
       fireEvent.click(button);
       return button;
     }
+
+    it("shows ten guests at a time, the next ones on request", () => {
+      render(<GuestsClient initialGuests={many} initialStats={stats} eventType="wedding" share={share} />);
+      fireEvent.click(screen.getByRole("button", { name: "Масовно праќање" }));
+      const dialog = within(screen.getByRole("dialog", { name: "Масовно праќање" }));
+      expect(dialog.getAllByRole("listitem")).toHaveLength(10);
+      fireEvent.click(dialog.getByRole("button", { name: "Прикажи уште 10" }));
+      expect(dialog.getAllByRole("listitem")).toHaveLength(20);
+    });
 
     it("sends it in parts, so one long request cannot be cut off, and reports the total", async () => {
       server([
@@ -685,7 +774,7 @@ describe("GuestsClient without personal invite links in the package", () => {
     expect(screen.queryByRole("button", { name: "Масовно праќање" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Детали за Ана Петровска" }));
     const dialog = await screen.findByRole("dialog", { name: "Ана Петровска" });
-    expect(within(dialog).getByText("Не е вклучено во вашиот пакет.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Праќањето покани не е вклучено во вашиот пакет.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link", { name: "WhatsApp" })).not.toBeInTheDocument();
   });
 });

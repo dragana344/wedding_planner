@@ -11,16 +11,18 @@ import { Modal } from "./Modal";
 import { MenuDetailModal } from "./MenuDetailModal";
 import type { EventDetail } from "@/lib/venue/events";
 import { countOf } from "@/lib/plural";
+import { formatCount } from "@/lib/money";
 import { STATUS_META, TYPE_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
 import type { Room } from "@/lib/venue/rooms";
 import type { MenuItem, MenuTemplate } from "@/lib/venue/menus";
-import { addDaysToIso, formatVenueDatePadded } from "@/lib/date";
+import { addDaysToIso, formatMkDate, formatVenueDatePadded } from "@/lib/date";
 import { continuationsByDate } from "@/lib/venue/calendar-lanes";
 import type { EventCounts, EventListView } from "@/lib/venue/event-windows";
 import type { EventSearchHit, SearchResult } from "@/lib/venue/venue-search";
 import { fetchEventById, fetchEventCounts, fetchEventsInRange, fetchEventsPage, searchEventsViaApi } from "@/lib/venue/event-lists-client";
 import { useVenueToday } from "@/components/venue/shell/useVenueToday";
 import { hasEventEnded } from "@/lib/venue/event-end";
+import { DOT, oneLine } from "@/lib/dot";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
 
 type Filter = EventListView;
@@ -47,32 +49,16 @@ const COUNT_OF: Record<Filter, keyof EventCounts> = {
 const LIST_ERROR = "Настаните не можеа да се вчитаат.";
 const SEARCH_ERROR = "Пребарувањето не успеа. Обидете се повторно.";
 
-const MK_MONTHS = [
-  "Јануари", "Февруари", "Март", "Април", "Мај", "Јуни",
-  "Јули", "Август", "Септември", "Октомври", "Ноември", "Декември",
-];
 const MK_DAYS = ["Недела", "Понеделник", "Вторник", "Среда", "Четврток", "Петок", "Сабота"];
 
-/** ISO date (YYYY-MM-DD) formatted as "12 Септември 2026". */
-function formatDate(iso: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  return `${d.getDate()} ${MK_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
-/** "23 Ное 2026", or "23 Ное" within the current year (phone event rows). */
+/** "23 ное 2026", or "23 ное" within the current year (phone event rows). */
 function formatShortDate(iso: string, today: string) {
-  const d = new Date(`${iso}T00:00:00`);
-  const day = `${d.getDate()} ${MK_MONTHS[d.getMonth()].slice(0, 3)}`;
-  return iso.slice(0, 4) === today.slice(0, 4) ? day : `${day} ${d.getFullYear()}`;
+  const [day, month, year] = formatMkDate(iso).split(" ");
+  const short = `${day} ${month.slice(0, 3)}`;
+  return year === today.slice(0, 4) ? short : `${short} ${year}`;
 }
 function weekdayName(iso: string) {
   return MK_DAYS[new Date(`${iso}T00:00:00`).getDay()];
-}
-
-// Intl's mk-MK thousands-separator formatting differs between Node (SSR) and
-// the browser (client render), which trips a hydration mismatch — so this
-// formats manually instead of via toLocaleString.
-function formatCount(n: number): string {
-  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 /** Neutral placeholder artwork for events with no showcase photo. */
@@ -467,7 +453,7 @@ export function EventsClient({
                           type.label,
                         ]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .join(DOT)}
                       </div>
                       {event.guest_count_estimate != null ? (
                         <div className="guests">
@@ -481,11 +467,11 @@ export function EventsClient({
                   <div className="lines">
                     <div>
                       <Icon name="cal" size="sm" />
-                      {formatDate(event.event_date)}
+                      {formatMkDate(event.event_date)}
                     </div>
                     <div className="sub">
                       {weekdayName(event.event_date)}
-                      {timeRange ? ` · ${timeRange}` : ""}
+                      {timeRange ? `${DOT}${oneLine(timeRange)}` : ""}
                     </div>
                     {isContinued ? <div className="sub">продолжува од вчера · до {event.end_time?.slice(0, 5)}</div> : null}
                   </div>
@@ -656,7 +642,7 @@ function EventSearchResults({
                   </div>
                   <div className="kind">{eventTypeLabel(hit)}</div>
                   <div className="evp-mline">
-                    {[formatVenueDatePadded(hit.event_date), timeRange, roomNames || null].filter(Boolean).join(" · ")}
+                    {[formatVenueDatePadded(hit.event_date), timeRange && oneLine(timeRange), roomNames || null].filter(Boolean).join(DOT)}
                   </div>
                 </div>
                 <div className="lines">
@@ -666,7 +652,7 @@ function EventSearchResults({
                   </div>
                   <div className="sub">
                     {weekdayName(hit.event_date)}
-                    {timeRange ? ` · ${timeRange}` : ""}
+                    {timeRange ? `${DOT}${oneLine(timeRange)}` : ""}
                   </div>
                 </div>
                 <div className="lines">

@@ -59,7 +59,7 @@
   .vp .s1-cards td:not([data-label]) {
     margin-top: 6px;
   }
-  .vp .s1-cards td:not([data-label]):empty {
+  .vp .s1-cards td:empty {
     display: none;
   }
   .vp .s1-cards td .fld,
@@ -80,6 +80,13 @@
 }
 
 /* Filter fold (components/admin/FilterBar.tsx) and labelled date fields. */
+/* The lists give way before the button leaves the row. */
+@media (min-width: 1200px) {
+  .vp.vp-admin form.bar:has(> .fbar-date) > select.fld {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}
 .vp .fbar-toggle {
   display: none;
 }
@@ -127,6 +134,7 @@
     align-items: stretch;
   }
   .vp:where(.vp-admin) .bar > *,
+  .vp:where(.vp-admin) .bar > .search input,
   .vp .bar .fld {
     width: 100%;
     min-width: 0;
@@ -147,6 +155,9 @@
   }
   .vp .bar > .seg a,
   .vp .bar > .seg button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex: 1 1 0;
     min-width: 0;
     padding: 9px 6px;
@@ -215,12 +226,17 @@
   .vp .adm-inline-form {
     flex-direction: column;
     align-items: stretch !important;
-    padding-left: 16px !important;
-    padding-right: 16px !important;
+    align-self: stretch;
   }
   .vp .adm-inline-form > * {
+    flex: none !important; /* a width set for a row is not a height here */
     width: 100%;
     min-width: 0;
+    max-width: none !important;
+  }
+  .vp .adm-inline-form > :is(span, .adm-form-end) > .btn {
+    width: 100%;
+    justify-content: center;
   }
   .vp .adm-inline-form .fld {
     width: 100% !important;

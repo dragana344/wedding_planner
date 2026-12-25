@@ -85,6 +85,27 @@ describe("POST /api/venue/events", () => {
     expect(row!.manager_name).toBe("Тест Менаџер");
   });
 
+  it("creates the event in a hall when the package has no seating: only the layout of its own is left out", async () => {
+    const roomId = (await admin.from("rooms").insert({ venue_id: venueId, name: "Сала без распоред" }).select("id").single()).data!.id as string;
+    await admin.from("venue_feature_overrides").upsert({ venue_id: venueId, feature_key: "seating", enabled: false });
+    try {
+      const table = { element_type: "table", table_type_id: null, x_cm: 10, y_cm: 10, width_cm: 160, length_cm: 160, rotation_deg: 0, label: "Маса 1", group_id: null, table_role: "guest" };
+      const res = await createRoute(
+        req("/api/venue/events", "POST", {
+          ...validCreateBody, event_date: "2027-01-09", room_ids: [roomId], room_layouts: { [roomId]: [table] },
+          credentials: { username: `bez-raspored-${Date.now()}`, password: "a-strong-password-1" },
+        }, managerToken),
+        { params: Promise.resolve({}) },
+      );
+      const body = await res.json();
+      expect(res.status, JSON.stringify(body)).toBe(200);
+      const { data } = await admin.from("event_layout_elements").select("id").eq("event_id", body.id);
+      expect(data).toEqual([]);
+    } finally {
+      await admin.from("venue_feature_overrides").delete().eq("venue_id", venueId).eq("feature_key", "seating");
+    }
+  });
+
   it("refuses with no manager token", async () => {
     const res = await createRoute(req("/api/venue/events", "POST", validCreateBody), { params: Promise.resolve({}) });
     expect(res.status).toBe(403);

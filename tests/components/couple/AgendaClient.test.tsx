@@ -43,6 +43,12 @@ describe("AgendaClient", () => {
     expect(screen.getAllByRole("link", { name: "Мапа" }).map((a) => a.getAttribute("href"))).toContain("https://maps.example/church");
   });
 
+  it("puts no dot between the place and the map button", () => {
+    renderAgenda();
+    const place = screen.getAllByRole("link", { name: "Мапа" })[0].parentElement!;
+    expect(place.textContent!.replace(/\s+/g, " ")).toBe("Црква Св. Климент Охридски · Охрид 1 Мапа");
+  });
+
   it("adds an item held somewhere else, typing the place by hand", async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -129,6 +135,17 @@ describe("AgendaClient", () => {
       expect(screen.queryByRole("button", { name: /^зачувај$/i })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Готово" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Откажи" })).toBeInTheDocument();
+    });
+
+    it("names every field of the edit form, and Готово is its main button", () => {
+      global.fetch = vi.fn();
+      renderAgenda();
+      open();
+      const row = document.querySelector<HTMLElement>(".agenda-edit-row")!;
+      const names = [...row.querySelectorAll(".lab-s")].map((e) => e.firstChild?.textContent?.trim());
+      expect(names).toEqual(expect.arrayContaining(["Време", "Наслов", "Каде", "Белешки", "Фотографија"]));
+      expect(screen.getByRole("button", { name: "Готово" })).toHaveClass("btn-gold");
+      expect(screen.getByRole("button", { name: "Откажи" })).toHaveClass("btn-ghost");
     });
 
     it("Откажи drops typed changes, cancels the timer and sends nothing", async () => {
@@ -227,6 +244,18 @@ describe("AgendaClient", () => {
       expect(screen.queryByRole("button", { name: /^измени$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /^избриши$/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Помести надолу" })).not.toBeInTheDocument();
+      expect(document.querySelector(".st-save")).toBeNull();
+    });
+
+    it("without the agenda in the package: an entry can still be deleted, nothing else is offered", () => {
+      global.fetch = vi.fn();
+      render(
+        <ReadOnlyProvider value="deletable">
+          <AgendaClient initialItems={items} coupleNames="Ана и Марко" eventDate="2026-10-18" venue={venue} />
+        </ReadOnlyProvider>,
+      );
+      expect(screen.getAllByRole("button", { name: "Избриши" })).toHaveLength(2);
+      for (const name of ["Измени", "Помести нагоре", "Помести надолу"]) expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
       expect(document.querySelector(".st-save")).toBeNull();
     });
 

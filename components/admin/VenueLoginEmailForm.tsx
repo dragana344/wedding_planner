@@ -45,7 +45,7 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
   }
 
   return (
-    <div style={{ display: "grid", gap: 10, padding: "0 20px 16px" }}>
+    <div className="panel-b" style={{ display: "grid", gap: 10 }}>
       <p style={{ margin: 0 }}>
         Е-пошта за најава: <b>{currentEmail || "-"}</b>
       </p>
@@ -58,7 +58,7 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
           setConfirming(true);
         }}
       >
-        <div>
+        <div style={{ flex: "1 1 240px", maxWidth: 320 }}>
           <label className="lab-s" htmlFor={`login-email-${venueId}`}>
             Нова е-пошта за најава
           </label>
@@ -74,6 +74,7 @@ export function VenueLoginEmailForm({ venueId, currentEmail }: { venueId: string
             maxLength={320}
             required
             disabled={pending}
+            style={{ width: "100%" }}
           />
         </div>
         <button type="submit" className="btn btn-ghost" disabled={pending || !newEmail.trim() || confirming}>

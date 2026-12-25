@@ -12,6 +12,7 @@ import type { MenuTemplateWithItems } from "@/components/venue/events/EventWizar
 import type { Room } from "@/lib/venue/rooms";
 import { listMenuTemplatesWithItems } from "@/lib/venue/menus";
 import { useManagerElevation } from "@/components/venue/shell/ManagerElevationContext";
+import { Icon } from "@/components/venue/shell/Icon";
 import { ManagerNote } from "@/components/venue/shell/ManagerNote";
 
 export default function NewEventPage() {
@@ -66,7 +67,7 @@ export default function NewEventPage() {
   return (
     <div className="wrap">
       <Link className="back-link" href="/venue/events">
-        Назад кон настани
+        <Icon name="left" size="sm" /> Назад кон настани
       </Link>
 
       {venueReadOnly ? (

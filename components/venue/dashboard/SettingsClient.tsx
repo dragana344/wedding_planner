@@ -544,7 +544,7 @@ export function SettingsClient() {
             className="btn btn-ghost"
             style={{ color: "var(--bad)" }}
           >
-            <Icon name="left" size="sm" /> {isSigningOut ? "Се одјавува..." : "Одјави се"}
+            <Icon name="login" size="sm" /> {isSigningOut ? "Се одјавува..." : "Одјави се"}
           </button>
           <button
             type="button"

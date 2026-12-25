@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import type { VenueNotification } from "@/lib/venue/notifications";
 import { VENUE_TIME_ZONE, formatMkDate } from "@/lib/date";
+import { asTyped } from "@/lib/dot";
 import { VENUE_LEGEND, type NotificationColor, type NotificationCounts } from "@/lib/notification-colors";
 import { NotificationSeenButton } from "@/components/venue/dashboard/NotificationSeenButton";
 import { usePaged } from "@/components/venue/dashboard/ShowMore";
@@ -86,9 +87,9 @@ export function NotificationsList({
   tools?: React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
+  const needle = asTyped(query);
   const matching = needle
-    ? items.filter((n) => `${n.title} ${n.detail ?? ""}`.toLowerCase().includes(needle))
+    ? items.filter((n) => asTyped(`${n.title} ${n.detail ?? ""}`).includes(needle))
     : items;
   // 10 at a time (newest first); a new colour, manager, range filter or search starts over.
   const page = usePaged(matching, JSON.stringify([legend?.active, legend?.params, managerFilter?.active, needle]));
@@ -111,9 +112,9 @@ export function NotificationsList({
       ) : null}
       {managerFilter ? <ManagerFilter active={managerFilter.active} options={managerFilter.options} params={managerFilter.params} /> : null}
       {items.length === 0 ? (
-        <p className="nf-empty">Сè уште нема известувања.</p>
+        <p className="s4-empty">Сè уште нема известувања.</p>
       ) : matching.length === 0 ? (
-        <p className="nf-empty">Нема известувања за „{query.trim()}“.</p>
+        <p className="s4-empty">Нема известувања за „{query.trim()}“.</p>
       ) : null}
       {Array.from(days, ([day, list]) => (
         <section key={day}>

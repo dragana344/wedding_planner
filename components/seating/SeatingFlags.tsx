@@ -14,7 +14,7 @@ export function SeatingFlags({ flags, className }: { flags: SeatFlag[] | undefin
       <summary>
         <b>{seatFlagsSummary(flags.length)}</b>
       </summary>
-      <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+      <ul style={{ margin: "6px 0 0", paddingLeft: 18, listStyle: "disc" }}>
         {flags.map((f) => (
           <li key={f.guestId}>
             {f.fullName}: {f.text}

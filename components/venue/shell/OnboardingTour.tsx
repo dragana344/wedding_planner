@@ -39,12 +39,12 @@ const BUBBLE_SPACE = 230;
 const BUBBLE_WIDTH = 260;
 
 /**
- * The step's link where it can be seen now: in the sidebar, or on phones
- * and upright tablets the "Мени" button, because there the links are in the
- * closed menu.
+ * The step's link where it can be seen now: in the sidebar, or the "Мени"
+ * button that opens it, on phones and upright tablets and where the sidebar
+ * is hidden.
  */
 function visibleTarget(href: string): DOMRect | null {
-  for (const el of document.querySelectorAll(`[data-tour="${href}"], .top-menu`)) {
+  for (const el of document.querySelectorAll(`[data-tour="${href}"], .top-menu, .menu-off .side-toggle`)) {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.top >= 0 && r.left >= 0 && r.top < window.innerHeight && r.left < window.innerWidth) return r;
   }

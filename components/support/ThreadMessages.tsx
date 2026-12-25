@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatMkDate } from "@/lib/date";
+import { formatMkDate, todayIn } from "@/lib/date";
 import { FilePicker } from "@/components/shared/FilePicker";
 
 export type ThreadAttachment = { path: string; url: string };
@@ -55,7 +55,7 @@ export function ThreadMessages({ entries, empty }: { entries: ThreadEntry[]; emp
       {entries.map((e) => (
         <li key={e.id} className={`sp-msg${e.mine ? " is-mine" : ""}`}>
           <div className="sp-msg-meta">
-            <strong>{e.author}</strong> · {formatMkDate(e.createdAt.slice(0, 10))} {time(e.createdAt)}
+            <strong>{e.author}</strong> · {formatMkDate(todayIn(undefined, new Date(e.createdAt)))} {time(e.createdAt)}
           </div>
           <div className="sp-msg-body">{e.body}</div>
           {e.attachments ? <Attachments items={e.attachments} /> : null}

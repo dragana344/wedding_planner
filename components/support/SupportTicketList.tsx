@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react";
 import type { SupportTicket } from "@/lib/venue/support";
-import { formatMkDate } from "@/lib/date";
+import { formatVenueDatePadded } from "@/lib/date";
 import { SUPPORT_STATUS_LABEL, SUPPORT_STATUS_PILL } from "@/lib/support/status";
 import { SupportTicketThread } from "./SupportTicketThread";
 
@@ -40,7 +40,7 @@ export function SupportTicketList({
           return (
             <Fragment key={t.id}>
               <tr>
-                <td>{formatMkDate(t.createdAt.slice(0, 10))}</td>
+                <td>{formatVenueDatePadded(t.createdAt)}</td>
                 <td>
                   {t.problem}
                   {t.requesterUnread ? <span className="pill p-bad" style={{ marginLeft: 8 }}>Нов одговор</span> : null}

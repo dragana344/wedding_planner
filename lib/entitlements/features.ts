@@ -58,6 +58,9 @@ export type ResolvedFeature = { enabled: boolean; limit: number | null };
 export type FeatureMap = Record<FeatureKey, ResolvedFeature>;
 
 export const LOCKED_MESSAGE = "Оваа функција не е вклучена во вашиот пакет.";
+/** Beside the menus of an event: only the menu of its own is missing. */
+export const CUSTOM_MENU_LOCKED_MESSAGE = "Сопствено мени не е вклучено во вашиот пакет.";
+export const PRINT_QR_LOCKED_MESSAGE = "Печатењето QR картички не е вклучено во вашиот пакет.";
 
 /** Templates open without `invitation_all_templates`; the database checks the same list (0063). */
 export const BASIC_TEMPLATE_IDS: readonly string[] = INVITATION_TEMPLATES.filter((t) => !t.premium).map((t) => t.id);

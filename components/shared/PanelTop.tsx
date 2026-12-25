@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 
 /*
- * The parts of a panel's top bar that stand only on phones and upright
- * tablets (up to 900px, app/panel-top.css), shared by the venue, couple and
- * admin shells. Wider screens have the sidebar and show none of this.
+ * The parts of the panels' menu that the venue, couple and admin shells share.
+ * TopMenuButton, TopAlert and the named groups stand only on phones and upright
+ * tablets (up to 900px, app/panel-top.css); wider screens have the side menu
+ * (app/side-menu.css), and SideToggle to put it away.
  */
 
 /** Opens the menu (#panel-nav). On a phone the whole title is the button. */
@@ -29,6 +30,24 @@ export function TopMenuButton({
       </span>
       <span className="top-menu-lab">Мени</span>
       {dot ? <span className="sr-only"> (има ново)</span> : null}
+    </button>
+  );
+}
+
+/**
+ * Puts the side menu away whole, and from the header brings it back. One button
+ * for both, so it keeps the focus; hidden, it says "Мени" as on a tablet.
+ */
+export function SideToggle({ off, dot, onClick }: { off: boolean; /** Something new waits in the menu. */ dot?: boolean; onClick: () => void }) {
+  const hide = "Сокриј мени";
+  return (
+    <button type="button" className="side-toggle" aria-controls="panel-nav" aria-expanded={!off} aria-label={off ? undefined : hide} title={off ? undefined : hide} onClick={onClick}>
+      <span className="top-menu-ic">
+        <Icon name={off ? "burger" : "side"} />
+        {off && dot ? <span className="top-dot" aria-hidden="true" /> : null}
+      </span>
+      {off ? "Мени" : null}
+      {off && dot ? <span className="sr-only"> (има ново)</span> : null}
     </button>
   );
 }

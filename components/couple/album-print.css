@@ -2,7 +2,7 @@
 /* Four equal fields and the action on one line, in the page's first white box. */
 .s4-print-controls {
   display: grid;
-  grid-template-columns: 1.5fr 1.5fr 1fr 1.2fr auto;
+  grid-template-columns: 1.45fr 1.25fr 0.7fr 1.15fr auto;
   gap: 12px;
   align-items: end;
   margin-bottom: 20px;
@@ -26,13 +26,30 @@
 .s4-print-controls .btn {
   min-height: 44px;
 }
-@media (max-width: 1100px) {
+/* Every choice is as wide as its longest text: two rows until all five fit in one. */
+@media (max-width: 1439px) {
   .s4-print-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .s4-print-controls > * {
+    grid-column: span 2;
+  }
+  .s4-print-controls > label:nth-child(-n + 2) {
+    grid-column: span 3;
   }
   .s4-print-controls .btn {
-    grid-column: 1 / -1;
     justify-content: center;
+  }
+}
+@media (max-width: 700px) {
+  .s4-print-controls {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .s4-print-controls > * {
+    grid-column: auto;
+  }
+  .s4-print-controls > :is(label:nth-child(-n + 2), .btn) {
+    grid-column: 1 / -1;
   }
 }
 .s4-sheet {

@@ -4,12 +4,12 @@
 // guests' meals while none were sent); children eating no meal are not
 // priced. Pure; client-safe.
 
-import { formatDen } from "@/lib/money";
+import { formatCount, formatDen } from "@/lib/money";
 import { estimateNote, NO_MEAL_LABEL } from "@/lib/menu-numbers";
 
 /** "1.500" — whole numbers grouped like formatDen, without the unit. */
 function grouped(n: number): string {
-  return formatDen(n).replace(/ ден$/, "");
+  return formatCount(Math.round(n));
 }
 
 /**

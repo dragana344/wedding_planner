@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { VENUE_TIME_ZONE } from "@/lib/date";
+import { asTyped } from "@/lib/dot";
 import { COUPLE_LEGEND, coupleKindColor, type NotificationColor, type NotificationCounts } from "@/lib/notification-colors";
 import { Icon } from "@/components/venue/shell/Icon";
 import type { CoupleNotification } from "@/lib/couple/notifications";
@@ -95,8 +96,8 @@ export function CoupleNotificationsList({
   counts?: NotificationCounts;
 }) {
   const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
-  const matching = needle ? items.filter((n) => `${n.title} ${n.detail ?? ""}`.toLowerCase().includes(needle)) : items;
+  const needle = asTyped(query);
+  const matching = needle ? items.filter((n) => asTyped(`${n.title} ${n.detail ?? ""}`).includes(needle)) : items;
   // Newest unseen change per section (items are newest first), so a late arrival stays unseen.
   const newestUnseen = new Map<string, string>();
   for (const n of items) {
@@ -117,9 +118,9 @@ export function CoupleNotificationsList({
         </label>
       </div>
       {items.length === 0 ? (
-        <p className="nf-empty">Нема известувања.</p>
+        <p className="s4-empty">Нема известувања.</p>
       ) : matching.length === 0 ? (
-        <p className="nf-empty">Нема известувања за „{query.trim()}“.</p>
+        <p className="s4-empty">Нема известувања за „{query.trim()}“.</p>
       ) : null}
       {Array.from(days, ([day, list]) => (
         <section key={day}>

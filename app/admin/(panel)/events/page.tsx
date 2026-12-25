@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/venue/shell/Icon";
 import { listEvents, listVenueNames } from "@/lib/admin/queries";
 import { parseEventFilters, type RawParams } from "@/lib/admin/list-filters";
-import { formatMkDate, todayIn } from "@/lib/date";
+import { formatVenueDatePadded, todayIn } from "@/lib/date";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +77,7 @@ export default async function EventsPage({
             <tbody>
               {events.map((e) => (
                 <tr key={e.id} className={e.date < today ? "row-past" : undefined}>
-                  <td data-label="Датум">{formatMkDate(e.date)}</td>
+                  <td data-label="Датум">{formatVenueDatePadded(e.date)}</td>
                   <td data-label="Време">{e.startTime ? e.startTime.slice(0, 5) : "-"}</td>
                   <td data-label="Локал">{e.venueName}</td>
                   <td data-label="Пар" className="tc-main">

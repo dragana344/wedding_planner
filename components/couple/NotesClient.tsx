@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { StaleSaveError, jsonOrThrow } from "@/lib/couple/client-utils";
-import { useReadOnly } from "@/components/shared/ReadOnlyContext";
+import { useCanDelete, useReadOnly } from "@/components/shared/ReadOnlyContext";
 import { confirmDelete } from "@/components/shared/ConfirmDelete";
 import type { Note } from "@/lib/couple/notes";
 import {
@@ -97,6 +97,7 @@ export function NotesClient({
   initialNotes: Note[];
 }) {
   const readOnly = useReadOnly();
+  const canDelete = useCanDelete();
   const [notes, setNotes] = useState(initialNotes);
   const [search, setSearch] = useState("");
   const [draftId, setDraftId] = useState<string | null>(null);
@@ -469,7 +470,7 @@ export function NotesClient({
             ? `Последно зачувано: ${formatSavedAt(lastSavedAt)}`
             : "";
 
-  const canDelete = draftId !== null || !isBlank(draftTitle, draftContent);
+  const isStarted = draftId !== null || !isBlank(draftTitle, draftContent);
   const filteredNotes = notes.filter((n) => matchesSearch(n, search));
 
   return (
@@ -654,17 +655,18 @@ export function NotesClient({
               </div>
               {error ? <p className="cs-error">{error}</p> : null}
 
-              {readOnly ? null : (
+              {canDelete ? (
               <div className="nt-actions">
                 <button
                   type="button"
                   onClick={handleDelete}
-                  disabled={!canDelete}
+                  disabled={!isStarted}
                   className="cs-btn"
                 >
                   <Icon name="trash" size="sm" />
                   Избриши
                 </button>
+                {readOnly ? null : (
                 <div className="nt-actions-right">
                   <button
                     type="button"
@@ -681,8 +683,9 @@ export function NotesClient({
                     Зачувај
                   </button>
                 </div>
+                )}
               </div>
-              )}
+              ) : null}
             </div>
           ) : null}
         </section>

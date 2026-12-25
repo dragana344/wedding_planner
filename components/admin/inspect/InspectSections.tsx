@@ -14,6 +14,7 @@ import { dmy, formatStorage } from "@/lib/admin/inspect-format";
 import { addDaysToIso } from "@/lib/date";
 import { STATUS_META, eventTypeLabel, formatTimeRange } from "@/lib/venue/event-display";
 import { RESTRICTION_LABELS, isRestrictionLevel } from "@/lib/venue/restriction";
+import { DOT } from "@/lib/dot";
 
 // The sections of "Погледни како локалот" (app/admin/(panel)/venues/[id]/
 // inspect/page.tsx). Display only: there is no form, button or write here —
@@ -55,7 +56,7 @@ export function InspectOverview({ overview }: { overview: InspectOverviewData })
     { label: "Настани (вкупно)", value: overview.events },
     { label: "Претстојни настани", value: overview.upcomingEvents },
     { label: "Откажани настани", value: overview.cancelledEvents },
-    { label: "Резервации (30 дена)", value: overview.reservationsNext30Days },
+    { label: "Резервации (30\u00a0дена)", value: overview.reservationsNext30Days },
     { label: "Сали", value: overview.halls },
     { label: "Маси", value: overview.tables },
     { label: "Менија", value: overview.menus },
@@ -183,7 +184,7 @@ export function InspectReservations({ venueId, from, days }: { venueId: string; 
           Резервации по ден: {dmy(from)} – {dmy(to)}
         </h2>
       </div>
-      <nav aria-label="Период" style={{ display: "flex", gap: 12, padding: "0 20px 12px" }}>
+      <nav aria-label="Период" className="panel-b" style={{ display: "flex", gap: 12 }}>
         <Link href={link(addDaysToIso(from, -INSPECT_RESERVATION_DAYS))} prefetch={false}>‹ Претходни {INSPECT_RESERVATION_DAYS} дена</Link>
         <Link href={link(addDaysToIso(from, INSPECT_RESERVATION_DAYS))} prefetch={false}>Следни {INSPECT_RESERVATION_DAYS} дена ›</Link>
       </nav>
@@ -213,7 +214,7 @@ export function InspectReservations({ venueId, from, days }: { venueId: string; 
           </tbody>
         </table>
       )}
-      <p className="muted" style={{ padding: "0 20px 16px", margin: 0 }}>
+      <p className="muted panel-b" style={{ margin: 0 }}>
         Само бројки по ден - имињата и телефоните на гостите не се прикажуваат.
       </p>
     </section>
@@ -249,7 +250,7 @@ export function InspectHalls({ halls }: { halls: InspectHall[] }) {
                 <td data-label="Видови маси">
                   {h.tableTypes.length === 0
                     ? "-"
-                    : h.tableTypes.map((t) => `${t.name}: ${t.quantity} × ${t.seats} места`).join(" · ")}
+                    : h.tableTypes.map((t) => `${t.name}: ${t.quantity} × ${t.seats} места`).join(DOT)}
                 </td>
                 <td data-label="Маси на планот">{h.placedTables}</td>
               </tr>
@@ -267,7 +268,7 @@ export function InspectMenus({ menus, dishes }: { menus: InspectMenu[]; dishes: 
       <div className="panel-h">
         <h2 className="panel-t">Менија</h2>
       </div>
-      <p className="muted" style={{ padding: "0 20px", margin: 0 }}>
+      <p className="muted panel-b" style={{ margin: 0 }}>
         Јадења во листата на локалот: {dishes}
       </p>
       {menus.length === 0 ? (

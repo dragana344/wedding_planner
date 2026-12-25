@@ -30,13 +30,7 @@ function Twig({ flip = false }: { flip?: boolean }) {
 
 /** Read-only list of the menus the venue set for this event — one printed-menu-style card per menu, side by side. */
 export function EventMenusView({ menus, totals }: { menus: CoupleEventMenu[]; totals?: { id: string; count: number }[] }) {
-  if (menus.length === 0) {
-    return (
-      <div className="panel couple-card">
-        <p style={{ margin: 0 }}>{NO_MENUS_MESSAGE}</p>
-      </div>
-    );
-  }
+  if (menus.length === 0) return <p className="s4-empty">{NO_MENUS_MESSAGE}</p>;
   const countById = new Map((totals ?? []).map((t) => [t.id, t.count]));
 
   return (

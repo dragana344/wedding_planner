@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { FloorPlanCanvas, type CanvasElement } from "@/components/venue/dashboard/FloorPlanCanvas";
+import { DOT } from "@/lib/dot";
 
 const table: CanvasElement = {
   id: "t1",
@@ -467,6 +468,30 @@ describe("FloorPlanCanvas inside a parent with a CSS scale", () => {
   });
 });
 
+describe("FloorPlanCanvas text on small tables", () => {
+  const seated: CanvasElement = { ...table, width_cm: 180, height_cm: 180, label: "Маса 12", badge: "8/10", seatCount: 10 };
+  const written = () => {
+    const group = screen.getByTestId("floor-plan-element-t1").closest("g")!;
+    return { texts: Array.from(group.querySelectorAll("text")).map((t) => t.textContent), sizes: Array.from(group.querySelectorAll("text")).map((t) => Number(t.getAttribute("font-size"))), title: group.querySelector("title")?.textContent };
+  };
+
+  it("at full size a table shows its name and seats", () => {
+    renderCanvas({ elements: [seated] });
+    expect(written()).toMatchObject({ texts: ["Маса 12", "8/10"], title: undefined });
+  });
+
+  it("a plan shown whole on a phone leaves only the number, inside the table; the rest is said on hover", () => {
+    renderCanvas({ elements: [seated], zoom: 0.36 });
+    expect(written()).toMatchObject({ texts: ["12"], title: `Маса 12${DOT}8/10` });
+  });
+
+  it("shrunk by its parent, the plan does the same and the number stays readable on the screen", () => {
+    renderCanvas({ elements: [seated], parentScale: 0.36 });
+    expect(written().texts).toEqual(["12"]);
+    expect(written().sizes[0] * 0.36).toBeGreaterThanOrEqual(11.9);
+  });
+});
+
 describe("FloorPlanCanvas watermark (Project C)", () => {
   it("renders the venue's logo faintly behind the plan when given one, and nothing when not", () => {
     renderCanvas({ watermarkUrl: "https://cdn.example/logo.png" });
@@ -506,6 +531,13 @@ describe("FloorPlanCanvas chair rendering (round and rectangular tables)", () =>
     expect(Array.from(group.querySelectorAll('[data-testid="seat-number"]')).map((t) => t.textContent)).toEqual([
       "1", "2", "3", "4", "5", "6",
     ]);
+  });
+
+  // Seats are numbered for the list of one table's guests; where whole tables are picked there is no such list.
+  it("leaves the chairs unnumbered where whole tables are picked", () => {
+    renderCanvas({ elements: [{ ...table, seatCount: 6 }], mode: "select", selectedIds: ["t1"], onToggleSelect: vi.fn() });
+    const group = screen.getByTestId("floor-plan-element-t1").closest("g")!;
+    expect(group.querySelectorAll('[data-testid="seat-number"]')).toHaveLength(0);
   });
 
   it("leaves the chairs unnumbered when the table isn't selected", () => {

@@ -80,17 +80,19 @@ function PlanDetailsForm({ plan }: { plan: PlanRow }) {
         </label>
         <input id="plan-sort" className="fld" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
       </div>
-      <label className="chk-box">
-        {/* Couples on /couple/packages only ever see plans with is_public = true
-            (migration 0052) — the default plan and any custom/negotiated plan
-            stay hidden unless an admin explicitly opts one in here. */}
-        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Прикажи на страницата Пакети
-      </label>
-      <div className="adm-form-end">
-        {status ? <span className="muted">{status}</span> : null}
-        <button type="submit" className="btn btn-gold" disabled={pending}>
-          Зачувај
-        </button>
+      <div className="adm-form-last">
+        <label className="chk-box">
+          {/* Couples on /couple/packages only ever see plans with is_public = true
+              (migration 0052) — the default plan and any custom/negotiated plan
+              stay hidden unless an admin explicitly opts one in here. */}
+          <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} /> Прикажи на страницата Пакети
+        </label>
+        <div className="adm-form-end">
+          {status ? <span className="muted">{status}</span> : null}
+          <button type="submit" className="btn btn-gold" disabled={pending}>
+            Зачувај
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -119,7 +121,7 @@ function DefaultPanel({ plan }: { plan: PlanRow }) {
   }
 
   return (
-    <div style={{ padding: "0 20px 16px" }}>
+    <div className="panel-b">
       <p style={{ margin: 0 }}>
         {plan.isDefault
           ? "Ова е стандардното ниво за нови локали."
@@ -169,7 +171,7 @@ function DeletePlanPanel({ planId, planName }: { planId: string; planName: strin
   }
 
   return (
-    <div style={{ padding: "0 20px 16px" }}>
+    <div className="panel-b">
       <p className="muted">Не може да се избрише стандардното ниво или ниво што го користат локали - прво преместете ги.</p>
       <ConfirmTyped expected={planName} label="Избриши ниво" onConfirm={confirm} pending={pending} />
       {error ? <p className="auth-error">{error}</p> : null}

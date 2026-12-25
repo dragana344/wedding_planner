@@ -70,6 +70,17 @@ describe("WeekCalendarClient - overnight events", () => {
   });
 });
 
+describe("WeekCalendarClient - the shown date", () => {
+  it("keeps the weekday of a day apart from the date, so that a narrow bar can leave it to the column's head", () => {
+    const { container } = render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
+    expect(container.querySelector(".dnav-wd")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ден" }));
+    const label = container.querySelector(".dnav-l")!;
+    expect(label.querySelector(".dnav-wd")!.textContent).toMatch(/^(Понеделник|Вторник|Среда|Четврток|Петок|Сабота|Недела), $/);
+    expect(label.textContent).toMatch(/^\S+, \d{1,2} \S+ \d{4}$/);
+  });
+});
+
 describe("WeekCalendarClient - two events on one day", () => {
   const two = [
     baseEvent({ id: "a", couple_names: "Ана и Петар", start_time: "18:00:00", end_time: "23:00:00" }),
@@ -204,7 +215,8 @@ describe("WeekCalendarClient - events past midnight on the next day (group C)", 
   it("names both years in the week over New Year (T1.3)", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-30T12:00:00+01:00") });
     render(<WeekCalendarClient rooms={[]} events={[]} totalCapacity={0} />);
-    expect(screen.getByText("28 Декември 2026 - 3 Јануари 2027")).toBeInTheDocument();
+    // In a narrow header the line may break after the dash only, never inside a date.
+    expect(screen.getByText("28 декември 2026 - 3 јануари 2027").textContent).toBe("28\u00a0декември\u00a02026\u00a0- 3\u00a0јануари\u00a02027");
     vi.useRealTimers();
   });
 

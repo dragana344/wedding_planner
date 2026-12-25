@@ -218,8 +218,8 @@ function VendorForm({
   const coverUrl = getVendorPartnerPhotoUrl(coverPhotoPath);
 
   return (
-    <form onSubmit={save} className="s1-price-fields">
-      {error ? <p className="s1-empty">{error}</p> : null}
+    <form onSubmit={save} className="vp-form">
+      {error ? <p className="s1-empty vp-form-wide">{error}</p> : null}
       <div>
         <label className="lab-s" htmlFor={`vp-category-${uid}`}>
           Категорија
@@ -244,17 +244,17 @@ function VendorForm({
         </label>
         <input id={`vp-city-${uid}`} className="fld" value={draft.city} onChange={(e) => set({ city: e.target.value })} required />
       </div>
-      <div>
+      <div className="vp-form-short">
         <label className="lab-s" htmlFor={`vp-short-${uid}`}>
           Краток опис
         </label>
         <input id={`vp-short-${uid}`} className="fld" value={draft.shortDescription} onChange={(e) => set({ shortDescription: e.target.value })} required />
       </div>
-      <div>
+      <div className="vp-form-wide">
         <label className="lab-s" htmlFor={`vp-full-${uid}`}>
           Целосен опис
         </label>
-        <textarea id={`vp-full-${uid}`} className="fld" value={draft.fullDescription} onChange={(e) => set({ fullDescription: e.target.value })} />
+        <textarea id={`vp-full-${uid}`} className="fld" rows={2} value={draft.fullDescription} onChange={(e) => set({ fullDescription: e.target.value })} />
       </div>
       <div>
         <label className="lab-s" htmlFor={`vp-phone-${uid}`}>
@@ -292,11 +292,8 @@ function VendorForm({
         </label>
         <input id={`vp-facebook-${uid}`} className="fld" value={draft.facebookUrl} onChange={(e) => set({ facebookUrl: e.target.value })} />
       </div>
-      <label className="lab-s">
-        <input type="checkbox" checked={draft.isFeatured} onChange={(e) => set({ isFeatured: e.target.checked })} /> Издвоено
-      </label>
       {vendorId ? (
-        <>
+        <div className="vp-media vp-form-wide">
           <div>
             <label className="lab-s" htmlFor={`vp-cover-${uid}`}>
               Насловна фотографија
@@ -326,20 +323,23 @@ function VendorForm({
               </div>
             ) : null}
           </div>
-          <p className="s1-empty" style={{ fontSize: "var(--fs-sm)" }}>
-            Фотографиите стануваат видливи на платформата веднаш штом се прикачени.
-          </p>
-        </>
+          <p className="muted">Фотографиите стануваат видливи на платформата веднаш штом се прикачени.</p>
+        </div>
       ) : null}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, gridColumn: "1 / -1" }}>
-        <button type="submit" className="btn btn-primary" disabled={pending}>
-          Зачувај
-        </button>
-        {onCancel ? (
-          <button type="button" className="btn btn-ghost" disabled={pending} onClick={onCancel}>
-            Откажи
+      <div className="s1-price-foot vp-form-wide">
+        <label>
+          <input type="checkbox" checked={draft.isFeatured} onChange={(e) => set({ isFeatured: e.target.checked })} /> Издвоено
+        </label>
+        <span className="s1-price-actions">
+          {onCancel ? (
+            <button type="button" className="btn btn-ghost" disabled={pending} onClick={onCancel}>
+              Откажи
+            </button>
+          ) : null}
+          <button type="submit" className="btn btn-gold" disabled={pending}>
+            Зачувај
           </button>
-        ) : null}
+        </span>
       </div>
     </form>
   );

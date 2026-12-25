@@ -18,7 +18,7 @@ vi.mock("@/lib/admin/queries", () => ({
     { id: "op1", venueName: "Сала Затворена", receivedOn: "2027-12-01", amount: 4500.1, periodFrom: "2027-12-01", periodTo: "2027-12-31", note: null },
   ]),
   listVenues: vi.fn(async () => [
-    { id: "v1", name: "Сала Езеро", planId: "p", planName: "Стандарден", createdAt: "2028-01-01T00:00:00Z", staffCount: 2, eventCount: 9, lastSignInAt: null, blockedAt: null, restriction: "read_only", paidUntil: null },
+    { id: "v1", name: "Сала Езеро", planId: "p", planName: "Стандарден", createdAt: "2027-12-31T23:30:00Z", staffCount: 2, eventCount: 9, lastSignInAt: "2028-02-02T23:10:00Z", blockedAt: null, restriction: "read_only", paidUntil: null },
   ]),
   listPlans: vi.fn(async () => [
     { id: "p1", name: "Стандарден", description: null, sortOrder: 0, isDefault: true, isPublic: false, venueCount: 3, features: {} },
@@ -78,6 +78,9 @@ describe("admin pages", () => {
     expect(screen.getByText("Само за читање")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Простор" })).toBeInTheDocument();
     expect(screen.getByText("1,5 GB")).toBeInTheDocument();
+    // The Skopje day, in short digits: both were already the next day there.
+    expect(screen.getByRole("cell", { name: "01.01.2028" })).toHaveAttribute("data-label", "Регистриран");
+    expect(screen.getByRole("cell", { name: "03.02.2028" })).toHaveAttribute("data-label", "Последна најава");
   });
 
   // 0208: payments of a deleted venue are kept for accounting and still listed.

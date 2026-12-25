@@ -30,5 +30,6 @@ describe("admin EventsPage", () => {
     const futureRow = screen.getByText("Пар Иднина").closest("tr")!;
     expect(pastRow).toHaveClass("row-past");
     expect(futureRow).not.toHaveClass("row-past");
+    expect(futureRow).toHaveTextContent("01.01.2999");
   });
 });

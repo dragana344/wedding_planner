@@ -38,7 +38,6 @@
   letter-spacing: 0;
 }
 .vp.vp-venue .btn-gold,
-.vp.vp-venue .btn-primary,
 .vp.vp-venue .qa-primary,
 .vp.vp-venue .qa-primary:hover,
 .vp.vp-venue .seg button[aria-pressed="true"],
@@ -47,19 +46,10 @@
   box-shadow: none;
   filter: none;
 }
-/* The phone menu (a light sheet) marks the open page with its own tint. */
-@media (min-width: 901px) {
-  .vp.vp-venue .nav a.on,
-  .vp.vp-venue .nav button.on {
-    background: var(--side-gold);
-    box-shadow: none;
-  }
-}
 .vp.vp-venue .mini-cal .mc-d.is-today {
   background: var(--gold);
 }
-.vp.vp-venue .btn-gold:hover,
-.vp.vp-venue .btn-primary:hover {
+.vp.vp-venue .btn-gold:hover {
   background: var(--gold-lo);
   filter: none;
 }
@@ -78,19 +68,11 @@
   display: none;
 }
 
-/* c03 Sidebar: no "Online access 24/7" box. */
-.vp.vp-venue .devs {
-  display: none;
-}
-
 /* c04 Sidebar: the new-reservation button as one plain line. */
 .vp.vp-venue .quick {
   background: var(--side-gold);
   padding: 12px 14px;
   border-radius: 10px;
-}
-.vp.vp-venue .quick > span {
-  display: none;
 }
 .vp.vp-venue .quick b {
   font-size: var(--fs-md);
@@ -165,8 +147,8 @@
   color: var(--ink);
 }
 .vp.vp-venue .nf-pill[aria-current="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  border-color: var(--gold-lo);
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
 }
 .vp.vp-venue .nf-pill .nf-count {
   background: var(--line-soft);
@@ -178,10 +160,25 @@
   box-shadow: none;
 }
 
-/* c14 Forms: the save button sized to its text, not the full width. */
-.vp.vp-venue .ev-form > .btn {
-  align-self: flex-start;
-  width: auto;
+/* The three documents the owner accepts: a list of links that look like links. */
+.vp .terms-docs {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  line-height: 1.7;
+  list-style: disc;
+}
+.vp .terms-docs a {
+  color: var(--gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* c14 Forms: on phones the buttons of a row share its width (the lone save button: panel.css). */
+@media (max-width: 700px) {
+  .vp.vp-venue .ev-form > .actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
 
 /* c15 Dashboard layout (desktop): the numbers stay in one row, then three
@@ -231,6 +228,23 @@
   .vp.vp-venue .dash-grid .plan-row {
     grid-template-columns: 10px max-content minmax(0, 1fr) auto;
     column-gap: 14px;
+  }
+}
+/* Two narrow lists side by side: an event's start stands over its end, as on phones, and the name gets the room. */
+@media (min-width: 701px) and (max-width: 1399px) {
+  .vp.vp-venue .dm-p-day .plan-time {
+    max-width: 56px;
+  }
+}
+/* On the smallest laptops the status goes under the name as well, again as on phones. */
+@media (min-width: 901px) and (max-width: 1199px) {
+  .vp.vp-venue .dm-p-day .plan-row {
+    grid-template-columns: 10px max-content minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .vp.vp-venue .dm-p-day .plan-row > .pill {
+    grid-column: 3;
+    justify-self: start;
   }
 }
 
@@ -343,6 +357,31 @@
     min-width: 0;
   }
 }
+/* Настани: the list is as wide as its panel, so nothing hides behind a scroll. */
+@media (min-width: 701px) {
+  .vp.vp-venue .ev-list .scroll {
+    overflow: visible;
+    background: none;
+  }
+  .vp.vp-venue .ev-list .scroll > .grid {
+    min-width: 0;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .vp.vp-venue .ev-list:not(.cl-list) .row {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) 130px !important;
+  }
+  .vp.vp-venue .ev-list .thumb {
+    width: 110px;
+    height: 80px;
+  }
+}
+/* Pages for printing stand on the panel's own background, not on a white block. */
+@media screen {
+  .vp.vp-venue .s3-print-root {
+    background: none;
+  }
+}
 @media (min-width: 1100px) {
   .vp.vp-venue .qb-slot-row {
     grid-template-columns: 52px minmax(0, 1.2fr) 188px minmax(0, 1fr) 52px minmax(0, 0.8fr) 116px 190px;
@@ -374,7 +413,7 @@
     gap: 0;
   }
   .vp.vp-venue .cl-list .row {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) 140px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr) 150px;
     gap: 0;
     align-items: stretch;
     width: 100%;
@@ -447,6 +486,40 @@
   font-weight: 400;
   color: var(--muted);
 }
+/* Клиенти: the chips and the search are one flow, so the search takes what is
+   left of the last row, and the list of all kinds opens as wide as the bar:
+   beside its button it went under the side menu. */
+@media (min-width: 701px) {
+  .vp.vp-venue .ev-bar:has(> .chips.tf) {
+    position: relative;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .vp.vp-venue .ev-bar > .chips.tf {
+    display: contents;
+  }
+  .vp.vp-venue .ev-bar > .chips.tf ~ .search {
+    flex: 1 1 200px;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .vp.vp-venue .ev-bar > .chips.tf ~ .search input {
+    width: 100%;
+  }
+  .vp.vp-venue .ev-bar .tf-more {
+    position: static;
+  }
+  .vp.vp-venue .ev-bar .tf-pop {
+    right: -1px;
+    left: -1px;
+    width: auto;
+  }
+  .vp.vp-venue .ev-bar .tf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
 /* Клиенти: no empty lines for missing contact details. */
 @media (min-width: 701px) {
   .vp.vp-venue .row.ev {
@@ -497,9 +570,16 @@
   color: #7a4a06;
   font-size: var(--fs-md);
 }
-/* Нов настан: the question is the heading, the step count sits beside it. */
+/* Нов настан: the question is the heading, the step count sits beside it. Where not
+   every question leaves it that room, it stands under all of them, in one place. */
 .vp.vp-venue .ev-wiz-head .ev-wiz-title {
   margin: 0;
+}
+@media (max-width: 1199px) {
+  .vp.vp-venue .ev-wiz-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 .vp.vp-venue .ev-wiz-preview-eyebrow {
   letter-spacing: 0;
@@ -562,7 +642,7 @@
   gap: 10px;
 }
 .vp.vp-venue .ev-bar-end .search {
-  width: 200px;
+  width: 212px;
   margin: 0;
 }
 .vp.vp-venue .ev-bar-end .search input {
@@ -611,12 +691,8 @@
   .vp.vp-venue .tiles-compact {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
-  .vp.vp-venue .cl-list .scroll,
   .vp.vp-venue .qb-slot-table {
     overflow-x: auto;
-  }
-  .vp.vp-venue .cl-list .scroll > .grid {
-    min-width: 820px;
   }
   .vp.vp-venue .qb-slot-row {
     min-width: 800px;
@@ -643,5 +719,20 @@
 @media (min-width: 701px) {
   .vp.vp-venue .quick-row .qa {
     align-items: flex-start;
+  }
+}
+/* Too narrow for the icon beside the text: it stands above it. */
+@media (min-width: 701px) and (max-width: 1439px) {
+  .vp.vp-venue .quick-row {
+    gap: 12px;
+  }
+  .vp.vp-venue .quick-row .qa {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+  .vp.vp-venue .quick-row .qa-ic {
+    width: 36px;
+    height: 36px;
   }
 }

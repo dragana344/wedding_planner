@@ -167,9 +167,10 @@ export function wizardOrganizers(state: WizardState): {
  * same required fields the previous single-page form enforced (type, name,
  * date, deposit ≤ total, username + a ≥10-char password, a working email and
  * phone for the couple), just surfaced one step at a time instead of all at
- * once.
+ * once. `ownLayouts` is false where the package has no seating, so no hall
+ * needs a table plan.
  */
-export function validateStep(step: number, state: WizardState, today: string = todayIn()): string | null {
+export function validateStep(step: number, state: WizardState, today: string = todayIn(), ownLayouts: boolean = true): string | null {
   switch (step) {
     case 0:
       return state.type ? null : "Изберете тип на настан";
@@ -190,7 +191,7 @@ export function validateStep(step: number, state: WizardState, today: string = t
       // Project B §2: a mini-event claims exactly one room; a full event may skip this step.
       if (state.seatingMode === "mini" && state.roomIds.length !== 1) return "Изберете една сала";
       // Every full-capacity room needs its starting layout resolved (picked or built) before moving on.
-      if (state.seatingMode === "full" && state.roomIds.some((id) => !state.roomLayouts[id])) {
+      if (ownLayouts && state.seatingMode === "full" && state.roomIds.some((id) => !state.roomLayouts[id])) {
         return "Изберете или создајте распоред за секоја избрана сала";
       }
       return null;
